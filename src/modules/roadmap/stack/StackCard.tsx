@@ -28,10 +28,15 @@ type StackCardProps = {
   /** The ring as laid out, which the card finds its feature on; a picture that no longer holds it (a finished one dismissed, too) closes the card. */
   tiers: RoadmapStackTier[];
   onClose: () => void;
+  /**
+   * Whether the card draws its own back arrow. Left off, it does. The roadmap's pop-out (`RoadmapCircle`) turns it off: there the one
+   * press that leaves is the pop-out's own ×, and a card is put away by Escape, a turn of the stack or a press anywhere off it.
+   */
+  back?: boolean;
 };
 
 /** The frame every card of the stack opens in: the way back, then what it holds. It owns Escape while it is on screen. */
-function CardFrame({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+function CardFrame({ label, onClose, back = true, children }: { label: string; onClose: () => void; back?: boolean; children: ReactNode }) {
   const { t } = useTranslation();
   const hostWindow = useHostWindow();
   const isPageHeld = useIsPageHeld();
@@ -40,7 +45,7 @@ function CardFrame({ label, onClose, children }: { label: string; onClose: () =>
   // Focus goes back to the stack when the card leaves, and into the card as it opens, so the keyboard that opened it can close it.
   useReturnFocus();
   useEffect(() => {
-    backRef.current?.focus({ preventScroll: true });
+    (backRef.current ?? frameRef.current)?.focus({ preventScroll: true });
   }, []);
 
   // Escape is the card's while nothing that owns the key (a menu on the plan's card, one of the roadmap's questions) is in
@@ -60,12 +65,14 @@ function CardFrame({ label, onClose, children }: { label: string; onClose: () =>
   }, [hostWindow, onClose, isPageHeld]);
 
   return (
-    <div ref={frameRef} {...OWNS_ESCAPE} role="group" aria-label={label} className="flex min-w-0 flex-col gap-2">
-      <div className="flex">
-        <Button ref={backRef} variant="outline" size="icon" className="h-9 w-9 bg-card shadow-sm max-md:h-11 max-md:w-11" aria-label={t('roadmap.stack.back')} onClick={onClose}>
-          <ArrowLeft aria-hidden="true" />
-        </Button>
-      </div>
+    <div ref={frameRef} {...OWNS_ESCAPE} role="group" aria-label={label} tabIndex={back ? undefined : -1} className="flex min-w-0 flex-col gap-2 outline-none">
+      {back && (
+        <div className="flex">
+          <Button ref={backRef} variant="outline" size="icon" className="h-9 w-9 bg-card shadow-sm max-md:h-11 max-md:w-11" aria-label={t('roadmap.stack.back')} onClick={onClose}>
+            <ArrowLeft aria-hidden="true" />
+          </Button>
+        </div>
+      )}
       {/* One shadow under whatever the card holds, so it reads as standing over the stack. */}
       <div className="min-w-0 [filter:drop-shadow(0_10px_24px_rgb(0_0_0/0.28))]">{children}</div>
     </div>
@@ -82,7 +89,7 @@ function CardFrame({ label, onClose, children }: { label: string; onClose: () =>
  * Its questions (the goal first for a feature with none, the promote, the block, the delete) are the roadmap's own
  * dialogs, opened over the card; a goal just written carries on to what it was written for.
  */
-function FeatureCard({ wall, onClose }: { wall: RoadmapStackWall; onClose: () => void }) {
+function FeatureCard({ wall, onClose, back }: { wall: RoadmapStackWall; onClose: () => void; back?: boolean }) {
   const { t } = useTranslation();
   const { feature, epic, milestone } = wall;
   const { plans, hidden, carriedNames, route } = useDispatcherPlans();
@@ -159,7 +166,7 @@ function FeatureCard({ wall, onClose }: { wall: RoadmapStackWall; onClose: () =>
   const blocks = feature.blocked !== null || epicBlocked !== null || milestoneBlocked !== null;
 
   return (
-    <CardFrame label={feature.title} onClose={onClose}>
+    <CardFrame label={feature.title} onClose={onClose} back={back}>
       <div data-roadmap-stack-feature={held !== null ? 'plan' : 'facts'} data-roadmap-word={word} className="flex min-w-0 flex-col gap-2">
         {blocks && (
           <div className="flex flex-col gap-2">
@@ -232,7 +239,7 @@ function findOnStack(tiers: RoadmapStackTier[], target: RoadmapStackTarget): Roa
  *
  * Used by `stack/StackOf`, as the `card` it hands `RoadmapStack` to place.
  */
-export function StackCard({ target, tiers, onClose }: StackCardProps) {
+export function StackCard({ target, tiers, onClose, back }: StackCardProps) {
   const wall = findOnStack(tiers, target);
 
   // A picture can end the card: once it no longer holds the feature there is nothing left to show.
@@ -242,5 +249,5 @@ export function StackCard({ target, tiers, onClose }: StackCardProps) {
   }, [gone, onClose]);
 
   if (wall === null) return null;
-  return <FeatureCard key={wall.feature.name} wall={wall} onClose={onClose} />;
+  return <FeatureCard key={wall.feature.name} wall={wall} onClose={onClose} back={back} />;
 }

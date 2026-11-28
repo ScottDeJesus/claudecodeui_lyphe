@@ -23,6 +23,8 @@ type StackOfProps = {
   arriveFrom?: RoadmapStackRest;
   arrivals?: number;
   returns?: number;
+  /** Whether an open card draws its own back arrow (`StackCard`'s `back`). Left off, it does; the pop-out turns it off. */
+  cardBack?: boolean;
 };
 
 /**
@@ -39,7 +41,7 @@ type StackOfProps = {
  * Used by `RoadmapStackFace` (the Roadmap tab's Stack face, always standing), `RoadmapStanding` (the station's room) and
  * `RoadmapCircle` (the small circle on the sessions home and beside a chat, small until pressed).
  */
-export function StackOf({ rest, standing, onStand, restLabel, arriveFrom, arrivals, returns }: StackOfProps) {
+export function StackOf({ rest, standing, onStand, restLabel, arriveFrom, arrivals, returns, cardBack }: StackOfProps) {
   const stackRef = useRef<RoadmapStackHandle>(null);
   // The card that is open on the ring, by its feature's name; one at a time.
   const [open, setOpen] = useState<RoadmapStackTarget | null>(NO_CARD);
@@ -70,7 +72,7 @@ export function StackOf({ rest, standing, onStand, restLabel, arriveFrom, arriva
       arriveFrom={arriveFrom}
       arrivals={arrivals}
       returns={returns}
-      card={open !== null && <StackCard target={open} tiers={tiers} onClose={close} />}
+      card={open !== null && <StackCard target={open} tiers={tiers} onClose={close} back={cardBack} />}
     />
   );
 }
