@@ -1,10 +1,10 @@
 import '@/modules/project-workspace/places/places.css';
 
-import { Menu } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CompanionCore, useCompanion } from '@/modules/companion';
+import { PlacesDial } from '@/modules/project-workspace/places/PlacesWheel';
 import type { Place } from '@/shared/types';
 import { Tooltip } from '@/shared/ui';
 
@@ -44,7 +44,7 @@ type PlacesRailProps = {
  * for a word owed; the green for finished work unseen), as the dial shows it at that place's bearing. A press goes there by the
  * place's own `go`, so the last chat floats as it does from the wheel.
  *
- * TOP TO FOOT: the menu's press (a hamburger), which hides the rail, where the same press at the start of each page's head shows it again; the places visited most (the wheel's inner
+ * TOP TO FOOT: the menu's press (the dial, the wheel folded small), which hides the rail, where the same press at the start of each page's head shows it again; the places visited most (the wheel's inner
  * ring) but the station; the rest (its outer ring) but the two that open over the page; then, at the foot, those two (Accounts and
  * Settings) and Kaylee's core, which is the way to her station and wears her two rings (her conversation's fullness, the account's
  * week) as it does on every page.
@@ -142,9 +142,8 @@ export function PlacesRail({ places, waiting, corePlaced, onFold, drawer = false
       aria-label={t('places.wheel', { defaultValue: 'Places' })}
     >
       <Tooltip position="right" showOnFocus content={headWords}>
-        <button ref={headRef} type="button" className="places-rail-fold grid place-items-center p-0" data-places-rail-head="" aria-expanded={!folded} aria-label={headWords} onClick={drawer ? onHide : onFold}>
-          <Menu className="size-5" strokeWidth={1.75} aria-hidden="true" />
-          {waiting.length > 0 && <span className="places-burger-bead" data-mark={waiting.some((place) => place.mark?.kind === 'owed') ? 'owed' : 'done'} aria-hidden="true" />}
+        <button ref={headRef} type="button" className="places-menu places-rail-fold" data-places-rail-head="" aria-expanded={!folded} aria-label={headWords} onClick={drawer ? onHide : onFold}>
+          <PlacesDial places={places} waiting={waiting} />
         </button>
       </Tooltip>
       {!folded && (

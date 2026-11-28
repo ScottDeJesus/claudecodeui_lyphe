@@ -231,11 +231,7 @@ html[data-places-rail] body .pwa-status-clear { left: calc(var(--safe-area-inset
   content: ''; position: absolute; left: 50%; top: 56px; bottom: 92px; width: 1px; translate: -50% 0; background: var(--hairline); pointer-events: none;
 }
 .places-rail[data-core]::before { bottom: 40px; }
-.places-rail-fold { position: relative; width: 36px; height: 36px; flex: none; margin-bottom: 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-control, 2px); background: var(--canvas); color: var(--ink); }
-/* What waits elsewhere, at the corner of the menu's press, on the rail's head and on a page's. */
-.places-burger-bead { position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; box-shadow: 0 0 0 2px var(--canvas); pointer-events: none; }
-.places-burger-bead[data-mark='owed'] { background: var(--accent); }
-.places-burger-bead[data-mark='done'] { background: var(--pos-dot); }
+.places-rail-fold { position: relative; width: 40px; height: 40px; flex: none; margin-bottom: 12px; background: var(--canvas); }
 .places-rail-fold:focus-visible { outline: 1px solid var(--focus); outline-offset: 2px; }
 
 .places-rail-run {
