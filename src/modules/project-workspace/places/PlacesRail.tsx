@@ -1,6 +1,7 @@
 import '@/modules/project-workspace/places/places.css';
 
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CompanionCore, useCompanion } from '@/modules/companion';
@@ -21,6 +22,11 @@ type PlacesRailProps = {
    * station): one companion is never drawn twice on a page. Its place is kept either way, so no mark moves between pages.
    */
   corePlaced: boolean;
+  /**
+   * The acts that are not places, over the rail's foot: the applications' (the list of them always; reload, close and open in a tab
+   * while one is up) and New project. None at the station. Each is its glyph, named by its tooltip (written out in a phone's drawer).
+   */
+  acts: { key: string; label: string; icon: ComponentType<{ className?: string }>; run: () => void }[];
   /** The menu's press at the rail's head, at a desk: the rail is hidden, and the same press at the start of each page's head brings it back. */
   onFold: () => void;
   /**
@@ -46,7 +52,7 @@ type PlacesRailProps = {
  *
  * TOP TO FOOT: the menu's press (the dial, the wheel folded small), which hides the rail, where the same press at the start of each page's head shows it again; the places visited most (the wheel's inner
  * ring) but the station; the rest (its outer ring) but the two that open over the page; then, at the foot, those two (Accounts and
- * Settings) and Kaylee's core, which is the way to her station and wears her two rings (her conversation's fullness, the account's
+ * Settings), over them the acts that are not places (Apps and what can be done to an application that is up, New project), and Kaylee's core, which is the way to her station and wears her two rings (her conversation's fullness, the account's
  * week) as it does on every page.
  *
  * IT MAKES ITS OWN ROOM. While it is mounted the document carries `data-places-rail`, by which every page's box (the workspace frame,
@@ -58,7 +64,7 @@ type PlacesRailProps = {
  * Drawn by this module's `PlacesProvider`, once for every page, while the reader's `placesRail` is on: standing at a desk, and on a
  * phone while its drawer is out.
  */
-export function PlacesRail({ places, waiting, corePlaced, onFold, drawer = false, onHide, folded = false }: PlacesRailProps) {
+export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer = false, onHide, folded = false }: PlacesRailProps) {
   const { t } = useTranslation();
   const { picture } = useCompanion();
   const companionName = picture?.settings.name ?? t('companion.defaultName');
@@ -154,6 +160,30 @@ export function PlacesRail({ places, waiting, corePlaced, onFold, drawer = false
         {rest.map(mark)}
       </div>
       <div className="places-rail-foot">
+        {acts.map((act) => {
+          const Glyph = act.icon;
+          return (
+            <Tooltip key={act.key} position="right" showOnFocus content={act.label}>
+              <button
+                type="button"
+                className="places-rail-place"
+                data-place-act={act.key}
+                role={drawer ? 'menuitem' : undefined}
+                aria-label={act.label}
+                onClick={() => {
+                  act.run();
+                  onHide?.();
+                }}
+              >
+                <span className="places-rail-glyph">
+                  <Glyph className="size-5" />
+                </span>
+                {drawer && <span className="places-rail-word">{act.label}</span>}
+              </button>
+            </Tooltip>
+          );
+        })}
+        {acts.length > 0 && <span className="places-rail-gap" aria-hidden="true" />}
         {foot.map(mark)}
         <div className="places-rail-core" style={{ width: RAIL_CORE_SIZE, height: RAIL_CORE_SIZE }}>
           {corePlaced && station !== undefined && (
