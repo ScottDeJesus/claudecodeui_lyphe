@@ -13473,8 +13473,8 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/ears
 - A change to `vite.config.js` restarts the live :5183 once and reloads its open tabs. The stager's scratch Vite extends this config (`.verify/lib/vite-scratch.config.mjs`), so an entry reaches it.
 
 ## The build — what a plain `vite build` holds
-- `useEars` imports `earsEngine.ts`, which makes the worker and the worklet through `new Worker(new URL(…))` and `?worker&url`, so a plain `npx vite build --outDir "$D/dist"` (1 m 14 s) carries the ears' assets.
-- 2026-10-30, `dist/assets/`: `earsWorker-*.js` 561 kB with onnxruntime inside it; `ort-wasm-simd-threaded.asyncify-*.wasm` 26.9 MB and its `.mjs` 53 kB; `earsCapture.worklet-*.js` 1.4 kB, self-contained. Only `earsWorker-*.js` holds onnxruntime: no `index-*` chunk does.
+- `useEars` imports `earsEngine.ts`, which makes the worker and the worklet through `new Worker(new URL(…))` and `?worker&url`, so a plain `node_modules/.bin/vite build --outDir "$D/dist"` carries the ears' assets. The build is Vite 8.4.0 (Rolldown bundles, Lightning CSS minifies): about 6 s of bundling, and 1 m 15 s as `scripts/prod-client-build.sh` runs it, the Brotli pass (`CLOUDCLI_PRECOMPRESS=1`) being nearly all the rest (forced build of 2026-11-28).
+- 2026-11-28, `.prod-client/builds/20261128-123405/assets/`: `earsWorker-*.js` 561.8 kB with onnxruntime inside it; `ort-wasm-simd-threaded.asyncify-*.wasm` 26.9 MB and its `.mjs` 53.1 kB; `earsCapture.worklet-*.js` 1.4 kB, self-contained. onnxruntime is named in 0 `index-*` chunk(s) and 0 other chunk(s) besides `earsWorker-*.js`.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/package.json, /home/lyphe/.claude/claudecodeui_lyphe/package-lock.json, /home/lyphe/.claude/claudecodeui_lyphe/vite.config.js
 

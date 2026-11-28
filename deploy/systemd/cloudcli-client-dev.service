@@ -1,0 +1,31 @@
+# DEPLOY:
+#   deploy/systemd/install.sh cloudcli-client-dev.service
+#   sudo systemctl daemon-reload && sudo systemctl restart cloudcli-client-dev.service
+[Unit]
+Description=CloudCLI dev client (Vite HMR, :5183 on the LAN and Tailscale; Docker bridges dropped)
+After=network.target cloudcli-server-dev.service
+Wants=cloudcli-server-dev.service
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=__REPO__
+EnvironmentFile=__REPO__/.env
+Environment=NODE_ENV=development
+Environment=PATH=__REPO__/node_modules/.bin:__HOME__/.npm-global/bin:__HOME__/.local/share/pnpm:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
+# The wildcard bind also publishes :5183 on every Docker bridge gateway (19 containers, several
+# third-party images) and there is no host firewall. Behind the port is a password-only login in
+# front of a pty, the filesystem root, and the operator's Claude credentials, so the bridges are
+# dropped BY INTERFACE (docker0 and every br-*) before Vite binds — any subnet Docker allocates
+# later, its 192.168.0.0/16 fallback included, is covered. Root-only step ('+'); the -C probe
+# keeps it idempotent, and Cerberus's cloudcli/bridge.dropped check counts them every five
+# minutes; its entry puts back any that went missing.
+ExecStartPre=+/bin/sh -c 'for i in docker0 br-+; do /usr/sbin/iptables -C INPUT -p tcp --dport 5183 -i $i -j DROP 2>/dev/null || /usr/sbin/iptables -I INPUT -p tcp --dport 5183 -i $i -j DROP; done'
+ExecStart=__REPO__/node_modules/.bin/vite --host 0.0.0.0 --port 5183 --strictPort
+Restart=always
+RestartSec=5
+User=__USER__
+
+[Install]
+WantedBy=multi-user.target

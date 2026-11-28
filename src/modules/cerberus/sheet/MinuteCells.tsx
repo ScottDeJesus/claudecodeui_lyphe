@@ -187,7 +187,7 @@ export function MinuteCells({ cells, selectedFrom, onPick }: {
           tabIndex={0}
           aria-label={t('cerberus.sheet.cells')}
           aria-activedescendant={shownIndex === null ? undefined : `${optionId}-${shownIndex}`}
-          className="flex h-[26px] cursor-pointer touch-pan-y gap-0.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+          className="flex h-[26px] cursor-pointer !touch-pan-y gap-0.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
           onPointerDown={point}
           onPointerMove={point}
           onPointerLeave={() => setActiveIndex(null)}

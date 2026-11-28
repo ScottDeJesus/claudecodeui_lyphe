@@ -3,7 +3,7 @@
 // `server/shared/gemini-budget-relay.ts` is edited by the people building the relay, and this config used to import it. That made it a
 // CONFIG DEPENDENCY, and Vite restarts the whole dev server on every save of one: every open page reloaded onto a cold module graph
 // (measured 2026-11-13: two restarts inside one second at 08:19:40, and the HTTPS front's dial to :5183 refused at 08:19:44).
-// Imported from here with a computed specifier, which esbuild does not follow when it bundles the config, it is not a dependency.
+// Imported from here with a computed specifier, which Vite's config bundler (Rolldown, in Vite 8.4.0) does not follow, it is not a dependency.
 // Node loads the `.ts` itself (type stripping: the file is erasable syntax and imports node built-ins only, so no build step stands
 // between a save and the running rule), and the dev server swaps a saved version in without a restart.
 //

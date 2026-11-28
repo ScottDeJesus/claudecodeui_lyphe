@@ -19,7 +19,9 @@
 import { randomUUID } from 'node:crypto'
 
 const RELOAD_AFTER_PING = /(await waitForSuccessfulPing\(url\.href\);\s*)location\.reload\(\);/
-const AFTER_UPDATE = 'await hmrClient.notifyListeners("vite:afterUpdate", payload);'
+// The object the call is made on is renamed between releases (`activeHmrClient` in 8.4.0, another
+// name before it), so the anchor matches the call on any identifier.
+const AFTER_UPDATE = /await [A-Za-z_$][\w$]*\.notifyListeners\("vite:afterUpdate", payload\);/
 
 // Prepended to the served Vite client.
 const CLIENT_HELPER = `
@@ -64,12 +66,15 @@ export default function keepPageOnReconnect() {
     transform(code, id) {
       if (!id.includes('vite/dist/client/client.mjs')) return null
       if (!RELOAD_AFTER_PING.test(code)) {
-        this.warn('keep-page-on-reconnect: the Vite client reload was not found; Vite reloads as before')
+        this.warn(`keep-page-on-reconnect: the Vite client reload (${RELOAD_AFTER_PING}) was not found; Vite reloads as before`)
         return null
       }
       let next = code.replace(RELOAD_AFTER_PING, '$1await __keepPageOrReload();')
-      if (next.includes(AFTER_UPDATE)) {
-        next = next.replace(AFTER_UPDATE, `${AFTER_UPDATE} __markDevStateApplied();`)
+      if (AFTER_UPDATE.test(next)) {
+        next = next.replace(AFTER_UPDATE, '$& __markDevStateApplied();')
+      } else {
+        // Without it a kept page never refreshes the state it applied, so the first return after a live edit reloads.
+        this.warn(`keep-page-on-reconnect: the Vite client after-update call (${AFTER_UPDATE}) was not found; a page kept after an HMR update reloads on its next return`)
       }
       return CLIENT_HELPER + next
     },

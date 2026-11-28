@@ -303,7 +303,7 @@ export function RoadmapStack({ tiers, arrival, open, onOpen, card, handleRef, re
           : { tabIndex: -1, 'aria-hidden': true })}
         data-roadmap-stack-facing={reading.facing ?? ''}
         className={cn(
-          'absolute inset-0 block h-full w-full touch-none select-none font-mono outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring',
+          'absolute inset-0 block h-full w-full !touch-none select-none font-mono outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring',
           overTier ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing',
         )}
         onPointerDown={(event) => {

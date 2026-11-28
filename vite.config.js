@@ -1,3 +1,5 @@
+import os from 'node:os'
+import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -10,12 +12,15 @@ import precompressedAssets from './vite-plugins/precompressedAssets.js'
 // The client shows the installed package version so it can be compared against the
 // version the server process is actually running. Importing package.json here and
 // injecting it keeps the frontend free of imports that reach outside src/. Imported, not
-// read from disk: Vite bundles this config with esbuild, which makes package.json a config
+// read from disk: Vite 8 bundles this config with Rolldown, which makes package.json a config
 // dependency, so a version bump restarts the dev server on its own and the new number is
 // baked in. A one-time read here served the old version until the config itself changed.
-import pkg from './package.json'
+// The import attribute is for Vite 8's native config loader (configLoader: 'native', planned as the
+// default in a later major): the bundle loader in force today loads the bare import, but Vite 8.4.0
+// warns that 'native' would not.
+import pkg from './package.json' with { type: 'json' }
 
-export default defineConfig(async ({ mode }) => {
+export default defineConfig(async ({ mode, isPreview }) => {
   // Load env file based on `mode` in the current working directory.
   const env = loadEnv(mode, process.cwd(), '')
   // Read at run time, never imported: a file this config imports is a config dependency, and Vite restarts the dev server on every save of one.
@@ -41,6 +46,11 @@ export default defineConfig(async ({ mode }) => {
     // build time, served with a year's cache on hashed assets.
     // budgetRelay.plugin: a saved `server/shared/gemini-budget-relay.ts` becomes the running rule without a restart.
     plugins: [react(), keepPageOnReconnect(), compressResponses(), precompressedAssets(), budgetRelay.plugin],
+    // Vite 8 refuses a second `vite preview` of the same root, config file and mode, through a lock kept under
+    // cacheDir. :5184 and every scratch preview (the relay cases start them side by side) each bind a --strictPort
+    // port of their own, so a preview gets a cacheDir of its own and the lock never sets two of them against each
+    // other. A preview reads nothing else from cacheDir; dev and build keep Vite's default.
+    ...(isPreview ? { cacheDir: path.join(os.tmpdir(), `cloudcli-vite-preview-${process.pid}`) } : {}),
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version)
     },
@@ -80,7 +90,7 @@ export default defineConfig(async ({ mode }) => {
     server: {
       host,
       port: parseInt(env.VITE_PORT) || 5173,
-      // Vite 7 refuses any Host header that is not an IP or localhost. This app is opened directly
+      // Vite 8 refuses any Host header that is not an IP, localhost or a name in allowedHosts. This app is opened directly
       // under those names on the LAN and a VPN — the machine name and its DNS name included — so
       // they are listed in the comma-separated VITE_ALLOWED_HOSTS or such a visit renders a 403 page.
       allowedHosts: (env.VITE_ALLOWED_HOSTS || '').split(',').map((name) => name.trim()).filter(Boolean),
@@ -117,18 +127,12 @@ export default defineConfig(async ({ mode }) => {
     },
     build: {
       outDir: 'dist',
-      chunkSizeWarningLimit: 1000,
-      rollupOptions: {
-        output: {
-          manualChunks: {
-            // No CodeMirror chunk: a manual chunk collects shared helpers too (the JSX runtime among
-            // them), which made the entry preload all 616 kB of it. Left to Rollup, CodeMirror stays
-            // in the lazy PRD editor's own chunk.
-            'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-            'vendor-xterm': ['@xterm/xterm', '@xterm/addon-fit', '@xterm/addon-clipboard', '@xterm/addon-webgl']
-          }
-        }
-      }
+      chunkSizeWarningLimit: 1000
+      // No manual chunks, measured: left to the bundler the build is one 2,820 KB entry, no
+      // modulepreload and 219 files, the nearest to the 2-request cold load the old vendor split
+      // gave; every grouping tried (react, xterm, CodeMirror, alone or together) cost 48 requests
+      // on a cold load, because a manual chunk also collects the shared helpers the entry needs.
+      // Rolldown also refuses manualChunks as an object.
     }
   }
 })

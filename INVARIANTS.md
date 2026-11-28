@@ -842,7 +842,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/celebrationC
 
 Symptom: a new component's classes are absent on the shared dev client (`:5183`): its title renders at about 16px and nothing animates. Creating or editing the file does not cure it.
 
-Cause: Vite 7.1.8 turns Tailwind 3's content glob (a postcss `dir-dependency` message) into the list of files that EXIST when `src/index.css` is built (`globSync` in `node_modules/vite/dist/node/chunks/dep-CuuNgwUk.js`, near line 32184). A file created later is not on the list, so no change to it rebuilds the stylesheet.
+Cause: Vite 8.4.0 turns Tailwind 3's content glob (a postcss `dir-dependency` message) into the list of files that EXIST when `src/index.css` is built (`globSync` in the postcss `dir-dependency` branch of `node_modules/vite/dist/node/chunks/node.js`). A file created later is not on the list, so no change to it rebuilds the stylesheet.
 
 | when | do |
 |---|---|
@@ -3633,7 +3633,7 @@ Symptom: the roadmap tree cannot be swiped sideways on a phone, while the same s
 
 Cause: `src/index.css` at `max-width: 768px` sets `touch-action: pan-y` on `.overflow-y-auto`. The tree's pane (`[data-roadmap-tree]`, `RoadmapTree.tsx`) is `overflow-x-auto` always and gains `overflow-y-auto` once the drawing is floored at 0.6 scale, which a phone's height does. `pan-y` then forbids the sideways pan. Measured 2026-10-06 at 390×660: a CDP touch swipe moved `scrollLeft` 179 → 179 of 386 before the cure and 179 → 386 after.
 
-Cure: the rule reads `.overflow-y-auto:not(.overflow-x-auto)`, so a container that scrolls sideways as well keeps both axes; the second copy of the same rule lower in the block was removed.
+Cure: the rule reads `.overflow-y-auto:not(.overflow-x-auto)`, so a container that scrolls sideways as well keeps both axes; the second copy of the same rule lower in the block was removed. The block stands as plain CSS after Tailwind's layers, not in `@layer components`: inside a layer Tailwind copied it beside every `overflow-y-auto` variant with empty selectors, which Lightning CSS (Vite 8's minifier) refuses.
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && grep -c 'overflow-y-auto:not(.overflow-x-auto)' src/index.css && grep -cE '^\s*\.overflow-y-auto\s*\{' src/index.css || true
@@ -25015,9 +25015,10 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.cl
 A file `vite.config.js` imports is a config dependency: Vite restarts the whole dev server, every open page with it, on each save of one. `server/shared/gemini-budget-relay.ts`, which builders edit, was one.
 
 - symptom: a save of the relay prints `… changed, restarting server…` in `journalctl -u cloudcli-client-dev`; every open page reloads onto a cold module graph, and the HTTPS front's dial to :5183 is refused while Vite comes back (2026-11-13: two restarts inside one second at 08:19:40, the front refused at 08:19:44).
-- fix: `vite.config.js` imports only `vite-plugins/budgetRelay.js`, which loads the relay at RUN time with a computed specifier that esbuild does not follow. The dev server swaps a saved relay in (`budget relay reloaded, no restart`); `vite preview` reads it once, at start. Another server file the proxy needs is read the same way, never imported.
+- fix: `vite.config.js` imports only `vite-plugins/budgetRelay.js`, which loads the relay at RUN time with a computed specifier that Vite's config bundler (Rolldown, in Vite 8.4.0) does not follow. The dev server swaps a saved relay in (`budget relay reloaded, no restart`); `vite preview` reads it once, at start. Another server file the proxy needs is read the same way, never imported.
 - the relay stays loadable by Node's own type stripping: erasable TypeScript only (no `enum`, no `namespace`) and `node:` built-ins only, because no build step stands between a save and the running rule. A file that will not load leaves the proxy naming no budget, so the connector refuses a call that reaches Gemini; a save that does not parse keeps the previous rule.
 - measured 2026-11-13: Vite's `loadConfigFromFile` listed the relay as a config dependency before and does not after; a whitespace-only save of the relay left 0 `restarting server` lines and one `budget relay reloaded, no restart`, and the proxy's three header cases (box with a header, box with none, the HTTPS front with a forged header) answered the same before the save, after it and after its restore. Mechanism and rows: MAN-9523.
+- measured 2026-11-28 on Vite 8.4.0: `loadConfigFromFile` lists `shared/networkHosts.js`, the four `vite-plugins/` files, `package.json` and the config itself, nothing under `server/`.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/gemini-budget-relay.ts, /home/lyphe/.claude/claudecodeui_lyphe/vite.config.js, /home/lyphe/.claude/claudecodeui_lyphe/vite-plugins/budgetRelay.js
 
