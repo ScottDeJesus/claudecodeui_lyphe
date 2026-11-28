@@ -399,6 +399,9 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     { key: 'rail', label: t('places.rail.unfold', { defaultValue: 'Show as a rail' }), icon: PanelLeft, run: () => setPreference('placesRail', true) },
   ], [stationShowing, switcherActs, t, newProject, setPreference]);
 
+  // The same acts at the rail's foot, but the one that only the wheel needs (unfolding into the rail).
+  const railActs = useMemo(() => acts.filter((act) => act.key !== 'rail'), [acts]);
+
   // THE WHEEL: up, folding away, or not drawn.
   const [wheel, setWheel] = useState<WheelState | null>(null);
   const openWheel = useCallback((opener: HTMLElement | null, heldPointer: number | null) => {
@@ -554,9 +557,9 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   return (
     <PlacesContext.Provider value={value}>
       {children}
-      {rail && <PlacesRail folded={railFolded} places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} onFold={foldRail} />}
+      {rail && <PlacesRail folded={railFolded} places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={railActs} onFold={foldRail} />}
       {drawer && drawerOut && (
-        <PlacesRail drawer places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} onFold={foldRail} onHide={hideDrawer} />
+        <PlacesRail drawer places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={railActs} onFold={foldRail} onHide={hideDrawer} />
       )}
       {wheel !== null && (
         <PlacesWheel places={places} acts={acts} from={wheel.from} held={wheel.held} leaving={wheel.leaving} onClose={closeWheel} />
