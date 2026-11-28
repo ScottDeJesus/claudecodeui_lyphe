@@ -6260,7 +6260,7 @@ const rows = [
 fs.writeFileSync(file, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
 (sessionCompactionsDb as any).listCompactions = () => [{ oldProviderSessionId: 'OLD', oldJsonlPath: '/nowhere.jsonl', sessionId: 'CHAT', createdAt: '2026-10-09T10:00:00.000Z', postTokens: 36057 }];
 const read = async (p: string, sid: string) => fs.readFileSync(p, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.sessionId === sid);
-const stitched = await stitchCompactedHistory({ sessionId: 'CHAT', liveTranscriptPath: file, liveProviderSessionId: 'P', readTranscriptRows: async (p, sid) => (p === file ? read(p, sid) : []) });
+const stitched = await stitchCompactedHistory({ sessionId: 'CHAT', liveTranscriptPath: file, liveProviderSessionId: 'P', readHistoryRows: async (p, sid) => (p === file ? read(p, sid) : []) });
 const history = withOpeningContext(summarizeClaudeTokenUsage(stitched.liveRows), stitched.openingContextTokens);
 const route = await createProviderTokenUsageService({ getSessionById: () => ({ session_id: 'CHAT', provider: 'claude', provider_session_id: 'P', jsonl_path: file }) as any, isProviderSessionSuperseded: () => false }).getSessionTokenUsage('CHAT');
 console.log(`history used=${history.used} route used=${route.used} ${history.used === route.used ? 'AGREE' : 'DISAGREE'}`);

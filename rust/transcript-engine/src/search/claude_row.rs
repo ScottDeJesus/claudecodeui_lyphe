@@ -2,7 +2,7 @@
 //! refusals first (no content, an API error, a lookalike, the resume placeholder, a role that is not
 //! a turn's, a harness-written user row), then a string content (compact summary, local command,
 //! local command output, internal content, plain text), then a content array's text blocks.
-//! Four of its rules are shared with the chat's own readers; each names its TypeScript twin.
+//! Three of its rules are shared with the chat's own readers; each names its TypeScript twin.
 
 use regex::Regex;
 use serde_json::Value;
@@ -62,7 +62,7 @@ impl RowReader {
         // Neither is something said in the chat: a bookkeeping record that wears a turn's shape would
         // surface every prompt a second time, and the CLI's resume stand-in would read as the chat's
         // last assistant text.
-        if is_claude_turn_lookalike(row) || is_resume_placeholder_row(row) {
+        if is_claude_turn_lookalike(row.role.as_deref(), row.kind.as_deref()) || is_resume_placeholder_row(row) {
             return None;
         }
         let role = match row.role.as_deref() {
@@ -117,11 +117,12 @@ impl RowReader {
     }
 }
 
-/// Twin of isClaudeTurnLookalike in server/shared/claude-transcript-rows.ts; the two change together.
-/// A record carrying a turn's message (a role of user or assistant) without being typed a turn: the
-/// CLI's bookkeeping, such as api-request-blob.
-fn is_claude_turn_lookalike(row: &RowView<'_>) -> bool {
-    matches!(row.role.as_deref(), Some("user" | "assistant")) && !matches!(row.kind.as_deref(), Some("user" | "assistant"))
+/// The turn lookalike rule, in its one home: a record carrying a turn's message (a role of user or
+/// assistant) without being typed a turn, the CLI's bookkeeping such as api-request-blob. Read from a
+/// row's `message.role` and `type`. Search, the history reader (src/rows.rs), the live tail (src/tail.rs)
+/// and the subagent reader (src/subagents/) all read with it; no TypeScript copy exists.
+pub fn is_claude_turn_lookalike(role: Option<&str>, kind: Option<&str>) -> bool {
+    matches!(role, Some("user" | "assistant")) && !matches!(kind, Some("user" | "assistant"))
 }
 
 /// Twin of isResumePlaceholderRow in server/shared/claude-transcript-rows.ts; the two change together.

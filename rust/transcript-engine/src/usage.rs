@@ -42,7 +42,7 @@ struct UsageRecord {
     usage: Map<String, Value>,
 }
 
-pub fn run(args: &[String], out: &mut dyn Write) -> Result<(), VerbError> {
+pub fn run(args: &[String], _job: Option<&str>, out: &mut dyn Write) -> Result<(), VerbError> {
     let [path] = args else {
         return Err(VerbError::Job("usage takes exactly one absolute path".into()));
     };

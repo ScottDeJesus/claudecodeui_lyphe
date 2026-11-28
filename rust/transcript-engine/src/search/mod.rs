@@ -1,4 +1,4 @@
-//! 'transcript-engine search': its job on stdin,
+//! 'transcript-engine search': its job (stdin for a one-shot run),
 //! {"words":[…],"maxPerSession":n,"transparentWrappers":[…],"files":[{"path":…,"sessions":[…]}]},
 //! and one record per file in input order: {"i":n} when the gate refuses the file or no row of it is
 //! a hit, {"i":n,"error":…} when it cannot be read, else {"i":n,"summaries":{…},"matches":[…]}.
@@ -8,14 +8,16 @@
 //! started only while fewer than HELD_AHEAD_PER_THREAD records per thread stand between it and the
 //! record being waited for, so one slow early file cannot fill memory with later ones.
 
-mod claude_row;
+pub(crate) mod claude_row;
 mod gate;
-mod matcher;
-mod row;
+pub(crate) mod matcher;
+pub(crate) mod row;
 mod session_state;
 
+pub(crate) use claude_row::is_claude_turn_lookalike;
+
 use std::collections::BTreeMap;
-use std::io::{self, Read, Write};
+use std::io::Write;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{mpsc, Condvar, Mutex, PoisonError};
@@ -48,21 +50,18 @@ struct FileEntry {
     sessions: Vec<String>,
 }
 
-pub fn run(args: &[String], out: &mut dyn Write) -> Result<(), VerbError> {
+pub fn run(args: &[String], job: Option<&str>, out: &mut dyn Write) -> Result<(), VerbError> {
     if !args.is_empty() {
-        return Err(VerbError::Job("search reads its job from stdin and takes no arguments".into()));
+        return Err(VerbError::Job("search takes no arguments: its job is JSON".into()));
     }
-    let job = read_job()?;
+    let job = read_job(job)?;
     let searcher = Searcher::new(&job).map_err(VerbError::Job)?;
     write_in_order(job.files.len(), &|index| searcher.record_of(index, &job.files[index]).to_string(), out)
 }
 
-fn read_job() -> Result<Job, VerbError> {
-    let mut input = String::new();
-    io::stdin()
-        .read_to_string(&mut input)
-        .map_err(|error| VerbError::Job(format!("the job could not be read from stdin: {error}")))?;
-    let job: Job = serde_json::from_str(&input).map_err(|error| VerbError::Job(format!("the job is not a search job: {error}")))?;
+fn read_job(job: Option<&str>) -> Result<Job, VerbError> {
+    let input = job.ok_or_else(|| VerbError::Job("search needs its job".into()))?;
+    let job: Job = serde_json::from_str(input).map_err(|error| VerbError::Job(format!("the job is not a search job: {error}")))?;
     if job.words.is_empty() || job.words.iter().any(String::is_empty) {
         return Err(VerbError::Job("the job's words are empty".into()));
     }

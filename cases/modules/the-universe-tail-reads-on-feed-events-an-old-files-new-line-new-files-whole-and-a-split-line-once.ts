@@ -18,7 +18,9 @@ async function until(ok: () => boolean, ms: number): Promise<boolean> {
   return ok();
 }
 const firstLine = (error: any) => String(error?.message ?? error).split("\n")[0];
-const line = (n: string | number, pad = "") => JSON.stringify(pad ? { n, pad } : { n }) + "\n";
+/** A turn line holding one Edit call whose input is `input`: the tail hands over tool calls, and each heard body is that call's line again. */
+const toolLine = (input: object) => JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", name: "Edit", input }] } }) + "\n";
+const line = (n: string | number, pad = "") => toolLine(pad ? { n, pad } : { n });
 
 /** The real tail over a real feed on a scratch root, driven the way the sessions watcher drives the feed. */
 async function rig(t: { defer: (cleanup: () => unknown) => void }, label: string) {
@@ -43,7 +45,7 @@ async function rig(t: { defer: (cleanup: () => unknown) => void }, label: string
       const off = feed.subscribe(listener);
       return () => { subscription.unsubscribed += 1; off(); };
     },
-    onLine: (file: string, body: string) => { const key = path.relative(root, file); heard.set(key, [...(heard.get(key) ?? []), body]); },
+    onCalls: (file: string, calls: any[]) => { for (const call of calls) ((body: string) => { const key = path.relative(root, file); heard.set(key, [...(heard.get(key) ?? []), body]); })(toolLine(call.input as object).trim()); },
     logError: (m: string) => errors.push("tail: " + m),
   });
   const report = (kind: string, file: string) => feed.report(kind, "claude", file, kind === "unlink" ? undefined : fs.lstatSync(file));

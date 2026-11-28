@@ -1,7 +1,9 @@
 /**
- * The engine's last known state. Only a `--version` answer sets it ok (the run at module load, and the
- * one started after a run that exits 0 while the state is not ok); a header alone sets nothing, since an
- * engine can die after writing one. Each failure a call records sets it not ok. Nothing polls.
+ * The engine's last known state. A resident's header sets it ok with the header's version, and so does
+ * every answer (a done or refused line) of a resident whose header is known; after a lost resident only an
+ * answer does (engine-resident.ts); an unexpected close of the resident, a failed search run, a missing or stale
+ * binary and a bad TRANSCRIPT_ENGINE_THREADS set it not ok. A search run that exits 0 while the state is
+ * not ok asks the recovery listeners to launch a resident, whose header confirms it. Nothing polls.
  * The first known state, and every change between ok and not ok after it, logs one `[transcript-engine]` line.
  */
 import type { TranscriptEngineStatus } from './transcript-engine.types.js';
@@ -13,33 +15,20 @@ let current: TranscriptEngineStatus = {
   error: 'the engine has not answered yet',
 };
 let isKnown = false;
-/** Rises with every recorded failure, so a `--version` answer that predates a failure is known for stale. */
-let failureGeneration = 0;
-let isLearningVersion = false;
 const recoveryListeners: Array<() => void> = [];
 
 export function transcriptEngineStatus(): TranscriptEngineStatus {
   return { ...current };
 }
 
-/** A `--version` run starts; its answer is handed back with the generation returned here. */
-export function beginVersionLearn(): number {
-  isLearningVersion = true;
-  return failureGeneration;
-}
-
-/** `--version` answered with the door's protocol. Dropped when a failure was recorded after that run started. */
-export function recordEngineVersion(version: string, protocol: number, learnedAtGeneration: number): void {
-  isLearningVersion = false;
-  if (learnedAtGeneration !== failureGeneration) {
-    return;
-  }
+/** A resident wrote its header with the door's protocol. */
+export function recordEngineReady(version: string, protocol: number): void {
   settle({ ok: true, version, protocol, error: null });
 }
 
-/** A run exited 0. While the state is not ok, that asks the recovery listeners (one `--version` run) to confirm it. */
+/** A search run exited 0. While the state is not ok, that asks the recovery listeners to launch a resident. */
 export function recordEngineCompleted(): void {
-  if (current.ok || isLearningVersion) {
+  if (current.ok) {
     return;
   }
   for (const listener of recoveryListeners) {
@@ -49,8 +38,6 @@ export function recordEngineCompleted(): void {
 
 /** The engine could not be run, is stale, is misconfigured, or died on its own. */
 export function recordEngineBroken(error: string): void {
-  failureGeneration += 1;
-  isLearningVersion = false;
   settle({ ok: false, version: null, protocol: null, error });
 }
 

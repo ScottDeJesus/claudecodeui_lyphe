@@ -1,7 +1,7 @@
 import path from 'node:path';
 
 import { subscribeTranscriptFeed } from '@/modules/providers/index.js';
-import { isClaudeTurnLookalike } from '@/shared/claude-transcript-rows.js';
+import type { TranscriptToolCall } from '@/modules/transcript-engine/index.js';
 import { expandHome } from '@/shared/utils.js';
 import type { UniverseActivityInput } from '@/shared/types.js';
 
@@ -115,38 +115,18 @@ export function createTranscriptTap(dependencies: TranscriptTapDependencies): Tr
     nodeForEndpoint: (id) => dependencies.map.nodeIndexForEndpoint(id),
   };
 
-  /** The rows of the tool-call blocks one transcript record holds, pushed as they resolve. */
-  const emit = (file: string, body: string): void => {
-    let record: unknown;
-    try {
-      record = JSON.parse(body);
-    } catch {
-      // A line that will not parse is skipped. A transcript is the CLI's file, and one bad line is
-      // not a reason to stop following the rest of it.
-      return;
-    }
-    if (typeof record !== 'object' || record === null) return;
-    // A bookkeeping record that wears an assistant message (`api-request-blob`) replays tool calls the
-    // transcript already holds: every one of them would pulse its star a second time.
-    if (isClaudeTurnLookalike(record)) return;
-    const message = (record as { message?: unknown }).message;
-    if (typeof message !== 'object' || message === null) return;
-    const content = (message as { content?: unknown }).content;
-    if (!Array.isArray(content)) return;
-
+  /** The rows of the tool calls the tail found in one file's appended lines, pushed as they resolve. */
+  const emit = (file: string, calls: TranscriptToolCall[]): void => {
     // The file's stem is the session: `<sid>.jsonl` for a conversation, and `agent-<id>` for a
     // subagent, which is the thread that owns it and the name a reader can find it by.
     const session = path.basename(file, '.jsonl');
     // Read time, not the record's own `timestamp`: this tap only ever sees bytes written after it
     // started, so the clock at read time IS the event time to within the feed's settle deadline.
     const at = Date.now();
-    for (const block of content) {
-      if (typeof block !== 'object' || block === null) continue;
-      const typed = block as { type?: unknown; name?: unknown; input?: unknown };
-      if (typed.type !== 'tool_use' || typeof typed.name !== 'string') continue;
+    for (const call of calls) {
       const input =
-        typeof typed.input === 'object' && typed.input !== null ? (typed.input as Record<string, unknown>) : {};
-      const row = rowsForToolUse(typed.name, input, session, resolver);
+        typeof call.input === 'object' && call.input !== null ? (call.input as Record<string, unknown>) : {};
+      const row = rowsForToolUse(call.name, input, session, resolver);
       if (row !== null) dependencies.push({ ...row, at });
     }
   };
@@ -154,7 +134,7 @@ export function createTranscriptTap(dependencies: TranscriptTapDependencies): Tr
   const tail = createTranscriptTail({
     root: TRANSCRIPTS_ROOT,
     subscribe: subscribeTranscriptFeed,
-    onLine: emit,
+    onCalls: emit,
     logError: dependencies.logError,
   });
 

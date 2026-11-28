@@ -1609,7 +1609,7 @@ section: 03-conversation-handoff/002 The pieces
 | `server/modules/providers/services/sessions-watcher.service.ts` | Watches provider directories (subagent transcripts included), hands every event to the transcript feed, subscribes the session index to it, debounces, broadcasts upserts in batches |
 | `server/modules/providers/services/transcript-feed.service.ts` | The transcript feed: in-memory size ledger, settle deadline, `subscribeTranscriptFeed` on the providers barrel (MAN-348) |
 | `server/modules/providers/services/session-synchronizer.service.ts` | Shared full scan, per-file indexing, `pruneOrphanedSessions` |
-| `server/modules/providers/list/claude/claude-sessions.provider.ts` | `resolveEditAnchor` — walks `parentUuid` back to the previous assistant row; `fetchHistory` reads a compacted chat as one conversation through `stitchCompactedHistory` (MAN-8054); only records that are turns become rows (`server/shared/claude-transcript-rows.ts`: `isClaudeTurnLookalike` refuses the CLI's `api-request-blob`, `isResumePlaceholderRow` the "No response requested." stand-in); a plain-mode send with an image is a content array the CLI does not expand, so its text block loses the `/plain ` prefix in `stripTransparentWrapperPrefix` (`server/shared/local-commands.ts`) as the tagged form does — otherwise the optimistic echo (the typed words) never retires against it and the message draws twice |
+| `server/modules/providers/list/claude/claude-sessions.provider.ts` | `resolveEditAnchor` — walks `parentUuid` back to the previous assistant row; `fetchHistory` reads a compacted chat as one conversation through `stitchCompactedHistory` (MAN-8054); only records that are turns become rows (the transcript engine's `rows` verb refuses the CLI's `api-request-blob` with `is_claude_turn_lookalike`, the rule's one home; `isResumePlaceholderRow` in `server/shared/claude-transcript-rows.ts` drops the "No response requested." stand-in); a plain-mode send with an image is a content array the CLI does not expand, so its text block loses the `/plain ` prefix in `stripTransparentWrapperPrefix` (`server/shared/local-commands.ts`) as the tagged form does — otherwise the optimistic echo (the typed words) never retires against it and the message draws twice |
 | `server/modules/providers/list/codex/codex-sessions.provider.ts` | `resolveEditAnchor` and `rewindSession` — forks the thread and repoints the session row |
 | `server/modules/providers/list/claude/claude-fork.provider.ts`, `.../codex/codex-fork.provider.ts` | Branch a conversation into an independent one |
 | `src/modules/chat/hooks/useChatComposerState.ts` | Allocates the session on the first send; builds `chat.send` and `chat.edit-send` |
@@ -4148,7 +4148,7 @@ or, when a turn names none (a stop, a resume), by `<task-id>` — which is the a
 backgrounded agents get no such turn at all (one that ends while a turn is running is delivered
 to the model in-context and never written; measured: 13 background launches, one notification
 turn), so for them the finish is the last record of the agent's own transcript once it has
-reached its closing reply (`finishedAt` in `readClaudeSubagentTranscript`). A launch receipt
+reached its closing reply (`finishedAt` from `readClaudeSubagentTranscripts`, the `subagents` verb's `lastRecordAt`). A launch receipt
 alone carries no time.
 
 | Folded row | Becomes |
@@ -6319,10 +6319,10 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/universe/universe
 ## MAN-442 — Tap 2 — the transcripts
 section: 09-universe/005 The two taps/007 Tap 2 — the transcripts
 
-A live byte-offset tail over `~/.claude/projects/**/*.jsonl`, which hands over complete lines and knows nothing
-about what is written in them (`universe-transcript-tail.ts` header). Offsets are in memory and never on disk,
+A live byte-offset tail over `~/.claude/projects/**/*.jsonl`, which hands over the tool calls of each appended window's complete lines,
+as the transcript engine found them, and knows no tool name and no star (`universe-transcript-tail.ts` header). Offsets are in memory and never on disk,
 deliberately: shared with the durable cursors next door, they would replay months of history on first paint. The tail is told: the transcript feed hands it every add, change and unlink with the size the file reached, and
-the tail reads from its offset to that size at once. It reads only what the feed tells it of, so while nothing is
+the tail asks the engine for its offset to that size at once. It reads only what the feed tells it of, so while nothing is
 written it does no work.
 
 **The feed is the only read path.** `createTranscriptTail` takes `subscribe` (`subscribeTranscriptFeed`, passed by the
@@ -6331,8 +6331,13 @@ tap): every add, change and unlink of a `*.jsonl` under the root arrives as a `T
 offset, else `previousSize`, else `size`; a shrunk file's offset clamps to the new size. `readTo` is the one reader: one
 read per file at a time, an event landing mid-read raises that file's target and the running read continues to it. A
 transcript older than the process starts at the feed's `previousSize`, never at 0, so its history is never read. Each
-pass reads at most `MAX_READ_BYTES` (4 MB) and hands over only whole lines: a half-flushed line waits for the event
-that completes it, and a record longer than the window is skipped to the next line break with one journal line.
+pass is one `tailTranscript({ file, offset, size, window: MAX_READ_BYTES })` call to the transcript engine's door, answered by its `tail` verb
+(`rust/transcript-engine/src/tail.rs`): the engine reads at most 4 MB at the offset and never past the size, splits the bytes up to
+the last newline into lines, and answers `next` (the byte after that newline) with the tool calls of those lines, `{name, input}` in
+line then block order. A half-flushed line answers `next` at the offset and waits whole for the event that completes it. A record
+longer than the window is stepped over to the next line break (`skipped`), and a file the engine cannot read keeps its offset; each
+writes one journal line per file until the file reads cleanly. A call the engine cannot answer (a refusal word of the door) skips the
+window, so the offset goes to the size and nothing is read late, with one journal line until a window is answered again.
 `stop()` unsubscribes and clears offsets and targets.
 
 The meaning is the tap's (`universe-transcript.tap.ts`). `ADMITTED_TOOLS` admits
@@ -6343,7 +6348,9 @@ and `Bash`** — thousands a day, which would bury the edits that mean something
 and a shell command is not a file. **It reads only records that are turns.** The CLI's
 `api-request-blob` stores the request body it is about to send — an earlier assistant message with its tool
 calls among it — and wears that message's shape; read as a turn it would pulse every star a second time, so
-`emit` skips it (`isClaudeTurnLookalike`, `server/shared/claude-transcript-rows.ts`).
+the engine leaves its calls out (`is_claude_turn_lookalike`, `rust/transcript-engine/src/search/claude_row.rs`). The tap is handed
+the calls and parses nothing: `emit(file, calls)` takes the session from the file's stem and `at` from the clock, gives each call
+its input when that is an object and `{}` otherwise, and `rowsForToolUse` decides.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/universe/universe-transcript-tail.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/universe/universe-transcript.tap.ts
 
@@ -7081,7 +7088,7 @@ A swap that throws leaves the seed's transcript unrecorded: the unswap is a no-o
 
 | Trap | Why / do |
 | --- | --- |
-| The swap's `jsonl_path` is the new session's own sibling file when it exists, else the OLD transcript | The CLI writes the new file ~100 ms after announcing the id; a row naming a missing file is pruned with its chat by the next `pruneOrphanedSessions`. The indexer repoints once the file appears. In the gap the live read of the old file under the new id returns no rows (`readTranscriptRows` keeps only rows carrying the id it is given) |
+| The swap's `jsonl_path` is the new session's own sibling file when it exists, else the OLD transcript | The CLI writes the new file ~100 ms after announcing the id; a row naming a missing file is pruned with its chat by the next `pruneOrphanedSessions`. The indexer repoints once the file appears. In the gap the live read of the old file under the new id returns no rows (`readHistoryRows` keeps only rows carrying the id it is given) |
 | A history stitch must skip the live read when the id it is handed is a record's `oldProviderSessionId` | A caller that took the id before the swap landed pairs the old id with the fresh path, which in the gap is still the old file: every compacted row would draw twice and the history cache would keep the doubled read |
 | Do not use `assignProviderSessionId` for the move | It keeps `jsonl_path` on purpose; the history reads the live transcript from `jsonl_path`, so the chat would read the old file under the new id |
 | `unswapCompactedSession` records the abandoned seed at the chat's current `jsonl_path` when the indexer already repointed it there (differs from the old path), else beside the old transcript | A transcript can sit outside `encode(project_path)`; the sibling path is only the CLI's default guess |

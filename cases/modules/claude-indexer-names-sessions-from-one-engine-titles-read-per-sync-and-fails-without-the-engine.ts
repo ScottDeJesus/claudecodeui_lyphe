@@ -3,7 +3,7 @@
 // its own file; pickSessionTitle prefers custom-title over ai-title over last-prompt, the last non-blank string of each
 // for the session itself, and history.jsonl's display comes after them; a file whose record is an error has no title;
 // a rejected readTitleRows fails the sync. Runs over a scratch HOME (the projects root) and a scratch DATABASE_PATH,
-// with the engine behind a wrapper that logs each titles job.
+// with the engine behind a wrapper that logs each titles job, a one-shot run's or a request to its resident (serve).
 //
 // protects: server/modules/providers/list/claude/claude-session-synchronizer.provider.ts, server/modules/transcript-engine/, rust/transcript-engine/src/titles.rs, rust/transcript-engine/src/main.rs
 // writes: none
@@ -69,6 +69,10 @@ runCase(async (t: any) => {
     "  sed 's#" + at(5) + "#" + missing + "#g' \"$job\" | \"" + REAL_ENGINE + "\" \"$@\"",
     "  exit $?",
     "fi",
+    "if [ \"$verb\" = serve ]; then",
+    "  tee -a \"" + log + "\" | sed -u 's#" + at(5) + "#" + missing + "#g' | \"" + REAL_ENGINE + "\" \"$@\"",
+    "  exit $?",
+    "fi",
     "exec \"" + REAL_ENGINE + "\" \"$@\"",
   ].join("\n") + "\n", { mode: 0o755 });
 
@@ -91,8 +95,13 @@ runCase(async (t: any) => {
       return row ? row.custom_name : undefined;
     };
     const jobs = (): unknown[] => (fs.existsSync(log) ? fs.readFileSync(log, "utf8").split("\n").filter((l) => l.trim()) : []).map((l) => {
-      try { return JSON.parse(l).files; } catch { return "an unreadable job " + l.slice(0, 60); }
-    });
+      try {
+        const job = JSON.parse(l);
+        // A request to the resident carries its verb; only a titles request is a titles job.
+        if (job && typeof job === "object" && "verb" in job) return job.verb === "titles" ? job.job?.files : null;
+        return job.files;
+      } catch { return "an unreadable job " + l.slice(0, 60); }
+    }).filter((files) => files !== null);
     const listed = (some: unknown[]) => some.reduce((n: number, files) => n + (Array.isArray(files) ? files.length : 1), 0);
     const short = (files: unknown) => (Array.isArray(files) ? JSON.stringify(files.map((f) => path.relative(project, String(f)))) : String(files));
     const wrong: string[] = [];

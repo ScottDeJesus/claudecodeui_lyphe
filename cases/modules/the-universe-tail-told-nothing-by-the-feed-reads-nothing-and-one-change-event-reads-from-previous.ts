@@ -18,7 +18,9 @@ async function until(ok: () => boolean, ms: number): Promise<boolean> {
   return ok();
 }
 const firstLine = (error: any) => String(error?.message ?? error).split("\n")[0];
-const line = (n: string) => JSON.stringify({ n }) + "\n";
+/** A turn line holding one Edit call whose input is `input`: the tail hands over tool calls, and each heard body is that call's line again. */
+const toolLine = (input: object) => JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", name: "Edit", input }] } }) + "\n";
+const line = (n: string) => toolLine({ n });
 
 runCase(async (t: { defer: (cleanup: () => unknown) => void }) => {
   let mod: any;
@@ -46,7 +48,7 @@ runCase(async (t: { defer: (cleanup: () => unknown) => void }) => {
       listener = handed;
       return () => { unsubscribed += 1; listener = null; };
     },
-    onLine: (file: string, body: string) => heard.push(path.relative(root, file) + " " + body),
+    onCalls: (file: string, calls: any[]) => { for (const call of calls) ((body: string) => heard.push(path.relative(root, file) + " " + body))(toolLine(call.input as object).trim()); },
     logError: (message: string) => errors.push(message),
   });
   let stopped = false;

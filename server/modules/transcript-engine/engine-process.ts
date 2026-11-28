@@ -1,6 +1,6 @@
 /**
- * The one place the transcript engine's binary is run: the spawn helper every verb of the door goes
- * through, and the `--version` run that teaches engine-status.ts the engine's state.
+ * The engine's binary and its one-shot runs: the spawn helper `search` goes through (one process per
+ * search), and the launch helpers and refusals engine-resident.ts shares with it.
  *
  * The binary is TRANSCRIPT_ENGINE_BIN, else <app root>/rust/target/release/transcript-engine;
  * TRANSCRIPT_ENGINE_THREADS, when set, is passed as --threads. Both are read at each call, so neither
@@ -14,18 +14,16 @@ import type { Readable } from 'node:stream';
 import type { AnyRecord } from '@/shared/types.js';
 import { AppError, findApplicationRoot, getModuleDirectory } from '@/shared/utils.js';
 
-import { beginVersionLearn, recordEngineBroken, recordEngineCompleted, recordEngineVersion } from './engine-status.js';
+import { recordEngineBroken, recordEngineCompleted } from './engine-status.js';
 import type { TranscriptEngineVerb } from './transcript-engine.types.js';
 
 /** Changes together with `PROTOCOL` in rust/transcript-engine/src/main.rs whenever a verb's input or output changes. */
 export const TRANSCRIPT_ENGINE_PROTOCOL = 1;
 
-const ENGINE_NAME = 'transcript-engine';
+export const ENGINE_NAME = 'transcript-engine';
 const BUILD_HINT = 'Build it with `npm run build:engine`.';
-const VERSION_TIMEOUT_MS = 10_000;
 /** Twin of MAX_THREADS in rust/transcript-engine/src/main.rs: a wider pool never finishes starting. */
 const TRANSCRIPT_ENGINE_MAX_THREADS = 256;
-const VERSION_LINE = /^transcript-engine (\S+) protocol (\d+)$/;
 /** Exits that refuse one call's input (2: the job, 3: the file usage reads); they say nothing against the engine itself. */
 const INPUT_REFUSAL_EXITS = new Set([2, 3]);
 const APP_ROOT = findApplicationRoot(getModuleDirectory(import.meta.url));
@@ -149,53 +147,6 @@ export function openEngineRun(verb: TranscriptEngineVerb, options: EngineRunOpti
   return { next, end };
 }
 
-/** Learns the engine's version and protocol from one `--version` run. Never rejects: what it learns goes to the status. */
-export function learnEngineVersion(): Promise<void> {
-  const binary = engineBinaryPath();
-  if (!fs.existsSync(binary)) {
-    unavailable(`There is no transcript engine at ${binary}.`);
-    return Promise.resolve();
-  }
-  const generation = beginVersionLearn();
-  return new Promise((resolve) => {
-    // Read through spawn, not execFile: execFile's timeout destroys the unread stdout, so a boot that holds the loop past
-    // VERSION_TIMEOUT_MS read an answer already waiting as "exited 0, stdout empty". Here the kill only ends a child that
-    // is still running; one that has exited keeps its output, and its close event judges it.
-    const child = spawn(binary, ['--version'], { stdio: ['ignore', 'pipe', 'pipe'] });
-    let stdout = '';
-    let stderr = '';
-    child.stdout.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => { stdout += chunk; });
-    child.stderr.setEncoding('utf8');
-    child.stderr.on('data', (chunk: string) => { stderr += chunk; });
-    const timer = setTimeout(() => child.kill('SIGKILL'), VERSION_TIMEOUT_MS);
-    // A child that cannot start emits error AND then close; error alone judges it, so close cannot hide the reason.
-    let hasFailedToStart = false;
-    child.on('error', (error) => {
-      hasFailedToStart = true;
-      clearTimeout(timer);
-      recordEngineBroken(`${binary} --version could not be started: ${error.message}`);
-      resolve();
-    });
-    child.on('close', (code, signal) => {
-      clearTimeout(timer);
-      if (hasFailedToStart) {
-        return;
-      }
-      const match = VERSION_LINE.exec(stdout.trim());
-      if (!match) {
-        const how = signal ? `ended by ${signal} after ${VERSION_TIMEOUT_MS} ms` : `exited ${code}`;
-        recordEngineBroken(`${binary} --version did not answer (${how}); stdout ${JSON.stringify(stdout.slice(0, 200))}, stderr ${JSON.stringify(lastLineOf(stderr) ?? '')}`);
-      } else if (Number(match[2]) !== TRANSCRIPT_ENGINE_PROTOCOL) {
-        stale(`The transcript engine at ${binary} speaks protocol ${match[2]}; this server speaks ${TRANSCRIPT_ENGINE_PROTOCOL}.`);
-      } else {
-        recordEngineVersion(match[1], TRANSCRIPT_ENGINE_PROTOCOL, generation);
-      }
-      resolve();
-    });
-  });
-}
-
 /** A record the door cannot use: the engine and the door disagree, so the engine counts as not ok. */
 export function protocolFailure(verb: TranscriptEngineVerb, reason: string): AppError {
   const message = `The transcript engine's ${verb} answer cannot be read: ${reason}`;
@@ -207,13 +158,13 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function engineBinaryPath(): string {
+export function engineBinaryPath(): string {
   const configured = process.env.TRANSCRIPT_ENGINE_BIN?.trim();
   return configured || path.join(APP_ROOT, 'rust', 'target', 'release', ENGINE_NAME);
 }
 
 /** The server's own configuration, so a bad value is refused here and counts against the engine's health, not one call's input. */
-function threadArguments(): string[] | AppError {
+export function threadArguments(): string[] | AppError {
   const configured = process.env.TRANSCRIPT_ENGINE_THREADS?.trim();
   if (!configured) {
     return [];
@@ -226,19 +177,19 @@ function threadArguments(): string[] | AppError {
   return ['--threads', configured];
 }
 
-function unavailable(reason: string): AppError {
+export function unavailable(reason: string): AppError {
   const message = `${reason} ${BUILD_HINT}`;
   recordEngineBroken(message);
   return new AppError(message, { code: 'TRANSCRIPT_ENGINE_UNAVAILABLE', statusCode: 503 });
 }
 
-function stale(reason: string): AppError {
+export function stale(reason: string): AppError {
   const message = `${reason} ${BUILD_HINT}`;
   recordEngineBroken(message);
   return new AppError(message, { code: 'TRANSCRIPT_ENGINE_STALE', statusCode: 503 });
 }
 
-function spawnRefusal(binary: string, error: Error): AppError {
+export function spawnRefusal(binary: string, error: Error): AppError {
   const code = 'code' in error && typeof error.code === 'string' ? error.code : null;
   if (code === 'ENOENT' || code === 'EACCES') {
     return unavailable(`The transcript engine at ${binary} could not be started (${code}).`);
@@ -248,7 +199,7 @@ function spawnRefusal(binary: string, error: Error): AppError {
   return new AppError(message, { code: 'TRANSCRIPT_ENGINE_FAILED', statusCode: 503 });
 }
 
-function parseJsonObject(text: string): Record<string, unknown> | null {
+export function parseJsonObject(text: string): Record<string, unknown> | null {
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -261,7 +212,7 @@ function parseJsonObject(text: string): Record<string, unknown> | null {
   return isRecord(value) ? value : null;
 }
 
-function lastLineOf(text: string): string | null {
+export function lastLineOf(text: string): string | null {
   const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
   return lines.at(-1) ?? null;
 }

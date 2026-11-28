@@ -1,5 +1,6 @@
 // The one door spawns the engine (rust-transcript-engine, phase 4: the join): of server/modules/transcript-engine/,
-// engine-process.ts alone starts a process; no other file of server/ names TRANSCRIPT_ENGINE_BIN, the release binary's
+// engine-process.ts (one search run) and engine-resident.ts (the resident, rust-transcript-readers-rest seam 2) alone
+// start a process; no other file of server/ names TRANSCRIPT_ENGINE_BIN, the release binary's
 // path or the door's engine-process module; no file of server/, src/ or scripts/ spells a reader the engine replaced
 // (extractClaudeSearchableMessage, extractSessionTitle); no file of server/modules/providers/services/ spells the search
 // service's deleted INTERNAL_CONTENT_PREFIXES or isInternalContent (the history reader's own three-prefix list in
@@ -18,7 +19,7 @@ import { broken, held, runCase } from "../lib/case.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DOOR_DIR = "server/modules/transcript-engine/";
-const SPAWNER = DOOR_DIR + "engine-process.ts";
+const SPAWNERS = [DOOR_DIR + "engine-process.ts", DOOR_DIR + "engine-resident.ts"];
 const INDEXER = "server/modules/providers/list/claude/claude-session-synchronizer.provider.ts";
 const DELETED = ["extractClaudeSearchableMessage", "extractSessionTitle"];
 const SEARCH_DIR = "server/modules/providers/services/";
@@ -36,9 +37,9 @@ function gitGrep(wrong, args, ...folders) {
 runCase(async () => {
   const wrong = [];
   const starters = gitGrep(wrong, ["-E", "-e", STARTS_A_PROCESS], DOOR_DIR);
-  if (!starters.includes(SPAWNER)) wrong.push(SPAWNER + " starts no process");
-  const others = starters.filter((file) => file !== SPAWNER);
-  if (others.length) wrong.push("the door starts a process outside engine-process.ts, in " + others.join(", "));
+  for (const spawner of SPAWNERS) if (!starters.includes(spawner)) wrong.push(spawner + " starts no process");
+  const others = starters.filter((file) => !SPAWNERS.includes(file));
+  if (others.length) wrong.push("the door starts a process outside engine-process.ts and engine-resident.ts, in " + others.join(", "));
   const namers = gitGrep(wrong, ["-E", "-e", NAMES_THE_ENGINE], "server").filter((file) => !file.startsWith(DOOR_DIR));
   if (namers.length) wrong.push("the engine is reached outside the door, in " + namers.join(", "));
   for (const name of DELETED) {
@@ -58,6 +59,6 @@ runCase(async () => {
   const ownRead = /\breadFile(Sync)?\b|createReadStream|\breadline\b/.exec(indexer);
   if (ownRead) wrong.push(INDEXER + " still reads a transcript itself (" + ownRead[0] + ")");
   if (wrong.length) return broken(wrong.join("; "));
-  return held("engine-process.ts is the door's one spawner, no other server file reaches the engine, none of " + DELETED.join(", ") +
+  return held("engine-process.ts and engine-resident.ts are the door's only spawners, no other server file reaches the engine, none of " + DELETED.join(", ") +
     " is spelled in server/, src/ or scripts/, none of " + SEARCH_ONLY.join(", ") + " in " + SEARCH_DIR + ", and the indexer reads no transcript itself");
 });

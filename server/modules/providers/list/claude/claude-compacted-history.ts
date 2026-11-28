@@ -186,7 +186,7 @@ export async function stitchCompactedHistory(input: {
   sessionId: string;
   liveTranscriptPath: string | null | undefined;
   liveProviderSessionId: string;
-  readTranscriptRows: ReadClaudeTranscriptRows;
+  readHistoryRows: ReadClaudeTranscriptRows;
 }): Promise<StitchedClaudeHistory> {
   const compactions = sessionCompactionsDb.listCompactions(input.sessionId);
   const supersededRows = new WeakSet<AnyRecord>();
@@ -199,8 +199,8 @@ export async function stitchCompactedHistory(input: {
   const liveIdIsCompacted = compactions.some((record) => record.oldProviderSessionId === input.liveProviderSessionId);
 
   const [liveRows, ...compactedTranscripts] = await Promise.all([
-    liveIdIsCompacted ? Promise.resolve([]) : input.readTranscriptRows(input.liveTranscriptPath, input.liveProviderSessionId),
-    ...compactions.map((record) => input.readTranscriptRows(record.oldJsonlPath, record.oldProviderSessionId)),
+    liveIdIsCompacted ? Promise.resolve([]) : input.readHistoryRows(input.liveTranscriptPath, input.liveProviderSessionId),
+    ...compactions.map((record) => input.readHistoryRows(record.oldJsonlPath, record.oldProviderSessionId)),
   ]);
   if (compactions.length === 0) {
     return { rows: liveRows, liveRows, supersededRows, openingContextTokens: null };
