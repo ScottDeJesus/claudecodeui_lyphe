@@ -120,12 +120,12 @@ type PlacesValue = {
    */
   rail: boolean;
   /**
-   * Whether, on a phone, the menu brings the rail out as a drawer over the page in place of the wheel: the same choice (`placesRail`) where
-   * a rail cannot stand. The menu's press opens it (`openDrawer`); a place chosen, its head's press, Escape or a press off it hides it.
+   * Whether this is a phone, where the rail is a drawer over the page that the menu's press brings out (`showRail`) and the same press at
+   * the drawer's head, a place chosen, Escape or a press off it puts away.
    */
   drawer: boolean;
-  /** Brings the rail out over the page, on a phone. */
-  openDrawer: () => void;
+  /** The menu's press where the rail is not showing: stands it again at a desk (the reader's `placesRail`), brings the drawer out on a phone. */
+  showRail: () => void;
 };
 
 const PlacesContext = createStableContext<PlacesValue | null>(import.meta.hot, 'PlacesContext', null);
@@ -187,14 +187,20 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const { placesRail } = useUiPreferences();
   const setPreference = useSetUiPreference();
   const { isMobile } = useDeviceSettings({ trackPWA: false });
-  const rail = placesRail && !isMobile;
+  // At a desk the rail's column always stands: whole, or folded to its head's press alone (the reader's `placesRail`), so the press that
+  // hides it and the press that shows it are one press on one spot.
+  const rail = !isMobile;
+  const railFolded = !placesRail;
   // On a phone the same choice is a drawer the menu brings out and puts away, never a column the page gives width to.
-  const drawer = placesRail && isMobile;
+  const drawer = isMobile;
   // Whether the drawer is out.
   const [drawerOut, setDrawerOut] = useState(false);
-  const openDrawer = useCallback(() => setDrawerOut(true), []);
   const hideDrawer = useCallback(() => setDrawerOut(false), []);
-  const foldRail = useCallback(() => setPreference('placesRail', false), [setPreference]);
+  const showRail = useCallback(() => {
+    if (isMobile) setDrawerOut(true);
+    else setPreference('placesRail', true);
+  }, [isMobile, setPreference]);
+  const foldRail = useCallback(() => setPreference('placesRail', !placesRail), [setPreference, placesRail]);
 
   const homeName = t('home.title', { defaultValue: 'Home' });
   const stationName = t('station.title', { defaultValue: 'Kaylee Station' });
@@ -541,14 +547,14 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   }, [trailFrom]);
 
   const value = useMemo<PlacesValue>(
-    () => ({ places, waiting, menuMark, openWheel, newProject, rail, drawer, openDrawer }),
-    [places, waiting, menuMark, openWheel, newProject, rail, drawer, openDrawer],
+    () => ({ places, waiting, menuMark, openWheel, newProject, rail, drawer, showRail }),
+    [places, waiting, menuMark, openWheel, newProject, rail, drawer, showRail],
   );
 
   return (
     <PlacesContext.Provider value={value}>
       {children}
-      {rail && <PlacesRail places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} onFold={foldRail} />}
+      {rail && <PlacesRail folded={railFolded} places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} onFold={foldRail} />}
       {drawer && drawerOut && (
         <PlacesRail drawer places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} onFold={foldRail} onHide={hideDrawer} />
       )}

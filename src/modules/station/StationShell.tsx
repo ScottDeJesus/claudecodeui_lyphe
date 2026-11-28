@@ -16,7 +16,7 @@ import type { StationKayleeForm } from '@/modules/station/StationKaylee';
 import { StationStage } from '@/modules/station/StationStage';
 import { StationTalk } from '@/modules/station/StationTalk';
 import { openHome } from '@/shared/cloudcliDoors';
-import { ROADMAP_CIRCLE_AT_DESK, ROADMAP_CIRCLE_ON_PHONE } from '@/shared/constants';
+import { HEAD_MENU_ROOM, ROADMAP_CIRCLE_AT_DESK, ROADMAP_CIRCLE_ON_PHONE } from '@/shared/constants';
 import { useIsPageHeld } from '@/shared/context/HeldPageContext';
 import { useHostWindow } from '@/shared/context/HostWindowContext';
 import { useStationDoors } from '@/shared/context/StationLayerContext';
@@ -39,7 +39,7 @@ const CIRCLE_TOP = 66;
 const CIRCLE_RADIUS = 33;
 
 /** Where the roadmap's circle rests on a phone, at the head's start: the sessions home's own place for it, so it does not move between the two. */
-const CIRCLE_ON_PHONE: RoadmapStackRest = ROADMAP_CIRCLE_ON_PHONE;
+const CIRCLE_ON_PHONE: RoadmapStackRest = { ...ROADMAP_CIRCLE_ON_PHONE, cx: ROADMAP_CIRCLE_ON_PHONE.cx + HEAD_MENU_ROOM };
 
 /** The halo's width in px, by where it stands: beside the lines, over them in the companion's column, and on a phone. */
 const HALO_BESIDE = 300;

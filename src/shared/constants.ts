@@ -787,6 +787,13 @@ export const SESSIONS_HOME_PATH = '/home';
 export const ROADMAP_CIRCLE_AT_DESK = { cx: 66, cy: 78, radius: 33 } as const;
 export const ROADMAP_CIRCLE_ON_PHONE = { cx: 42, cy: 51, radius: 27 } as const;
 
+/**
+ * The room, in px, the menu's press takes at the start of a head (`PlacesMenu`: the press and the gap after it): what the roadmap's
+ * circle moves over by on a page whose head draws the menu at its start, so the two never share a spot. Read by project-workspace's
+ * `WorkspaceHome` and the station module's `StationShell`.
+ */
+export const HEAD_MENU_ROOM = 44;
+
 // ---------------------------
 
 

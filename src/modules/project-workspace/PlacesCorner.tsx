@@ -22,7 +22,7 @@ export function PlacesCorner({ frame }: PlacesCornerProps) {
   return (
     <div
       data-places-corner=""
-      className={cn(HEAD_ROW, 'pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto justify-end')}
+      className={cn(HEAD_ROW, 'pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto justify-start')}
       style={frame === undefined ? undefined : { maxWidth: frame }}
     >
       <div className="pointer-events-auto flex">

@@ -1,10 +1,10 @@
 import '@/modules/project-workspace/places/places.css';
 
+import { Menu } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CompanionCore, useCompanion } from '@/modules/companion';
-import { PlacesDial } from '@/modules/project-workspace/places/PlacesWheel';
 import type { Place } from '@/shared/types';
 import { Tooltip } from '@/shared/ui';
 
@@ -21,7 +21,7 @@ type PlacesRailProps = {
    * station): one companion is never drawn twice on a page. Its place is kept either way, so no mark moves between pages.
    */
   corePlaced: boolean;
-  /** The dial at the rail's head, pressed: the rail folds back into the wheel's menu. */
+  /** The menu's press at the rail's head, at a desk: the rail is hidden, and the same press at the start of each page's head brings it back. */
   onFold: () => void;
   /**
    * On a phone: the rail is a drawer brought out over the page by the menu's press, and takes no width from it. It is a menu of the
@@ -30,6 +30,11 @@ type PlacesRailProps = {
   drawer?: boolean;
   /** The drawer is put away. */
   onHide?: () => void;
+  /**
+   * At a desk: the rail is hidden but for the menu's press at its head, in a narrow strip of its own, so the press that brings it back
+   * stands where the press that hid it stood.
+   */
+  folded?: boolean;
 };
 
 /**
@@ -39,7 +44,7 @@ type PlacesRailProps = {
  * for a word owed; the green for finished work unseen), as the dial shows it at that place's bearing. A press goes there by the
  * place's own `go`, so the last chat floats as it does from the wheel.
  *
- * TOP TO FOOT: the dial (the wheel folded small), which folds the rail back into the menu; the places visited most (the wheel's inner
+ * TOP TO FOOT: the menu's press (a hamburger), which hides the rail, where the same press at the start of each page's head shows it again; the places visited most (the wheel's inner
  * ring) but the station; the rest (its outer ring) but the two that open over the page; then, at the foot, those two (Accounts and
  * Settings) and Kaylee's core, which is the way to her station and wears her two rings (her conversation's fullness, the account's
  * week) as it does on every page.
@@ -53,7 +58,7 @@ type PlacesRailProps = {
  * Drawn by this module's `PlacesProvider`, once for every page, while the reader's `placesRail` is on: standing at a desk, and on a
  * phone while its drawer is out.
  */
-export function PlacesRail({ places, waiting, corePlaced, onFold, drawer = false, onHide }: PlacesRailProps) {
+export function PlacesRail({ places, waiting, corePlaced, onFold, drawer = false, onHide, folded = false }: PlacesRailProps) {
   const { t } = useTranslation();
   const { picture } = useCompanion();
   const companionName = picture?.settings.name ?? t('companion.defaultName');
@@ -63,9 +68,9 @@ export function PlacesRail({ places, waiting, corePlaced, onFold, drawer = false
   useLayoutEffect(() => {
     if (drawer) return undefined;
     const root = document.documentElement;
-    root.setAttribute('data-places-rail', '');
+    root.setAttribute('data-places-rail', folded ? 'folded' : '');
     return () => root.removeAttribute('data-places-rail');
-  }, [drawer]);
+  }, [drawer, folded]);
 
   // The drawer takes the focus as it comes out, and Escape puts it away before the page hears the key.
   const headRef = useRef<HTMLButtonElement>(null);
@@ -120,10 +125,9 @@ export function PlacesRail({ places, waiting, corePlaced, onFold, drawer = false
     );
   };
 
-  const fold = t('places.rail.fold', { defaultValue: 'Fold into the wheel' });
 
   const hide = t('places.rail.hide', { defaultValue: 'Hide the navigation' });
-  const headWords = drawer ? hide : fold;
+  const headWords = folded ? t('places.rail.show', { defaultValue: 'Show the navigation' }) : hide;
 
   return (
     <>
@@ -132,15 +136,19 @@ export function PlacesRail({ places, waiting, corePlaced, onFold, drawer = false
       className="places-rail"
       data-places-rail-nav=""
       data-drawer={drawer ? 'true' : undefined}
+      data-folded={folded ? 'true' : undefined}
       data-core={corePlaced ? 'true' : undefined}
       role={drawer ? 'menu' : undefined}
       aria-label={t('places.wheel', { defaultValue: 'Places' })}
     >
       <Tooltip position="right" showOnFocus content={headWords}>
-        <button ref={headRef} type="button" className="places-menu places-rail-fold" data-places-rail-head="" aria-label={headWords} onClick={drawer ? onHide : onFold}>
-          <PlacesDial places={places} waiting={waiting} />
+        <button ref={headRef} type="button" className="places-rail-fold grid place-items-center p-0" data-places-rail-head="" aria-expanded={!folded} aria-label={headWords} onClick={drawer ? onHide : onFold}>
+          <Menu className="size-5" strokeWidth={1.75} aria-hidden="true" />
+          {waiting.length > 0 && <span className="places-burger-bead" data-mark={waiting.some((place) => place.mark?.kind === 'owed') ? 'owed' : 'done'} aria-hidden="true" />}
         </button>
       </Tooltip>
+      {!folded && (
+      <>
       <div className="places-rail-run">
         {most.map(mark)}
         <span className="places-rail-gap" aria-hidden="true" />
@@ -160,6 +168,8 @@ export function PlacesRail({ places, waiting, corePlaced, onFold, drawer = false
           )}
         </div>
       </div>
+      </>
+      )}
     </nav>
     </>
   );

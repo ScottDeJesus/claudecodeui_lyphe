@@ -216,6 +216,9 @@
  * rule for that box (`index.css`), whose inset it keeps.
  */
 html[data-places-rail] { --places-rail-width: 72px; }
+/* Hidden at a desk, it is a strip as wide as the menu's press needs, with that press alone. */
+html[data-places-rail='folded'] { --places-rail-width: 52px; }
+.places-rail[data-folded]::before { display: none; }
 html[data-places-rail] body .pwa-status-clear { left: calc(var(--safe-area-inset-left, 0px) + var(--places-rail-width)); }
 
 .places-rail {
@@ -228,7 +231,11 @@ html[data-places-rail] body .pwa-status-clear { left: calc(var(--safe-area-inset
   content: ''; position: absolute; left: 50%; top: 56px; bottom: 92px; width: 1px; translate: -50% 0; background: var(--hairline); pointer-events: none;
 }
 .places-rail[data-core]::before { bottom: 40px; }
-.places-rail-fold { position: relative; width: 40px; height: 40px; flex: none; margin-bottom: 12px; background: var(--canvas); }
+.places-rail-fold { position: relative; width: 36px; height: 36px; flex: none; margin-bottom: 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-control, 2px); background: var(--canvas); color: var(--ink); }
+/* What waits elsewhere, at the corner of the menu's press, on the rail's head and on a page's. */
+.places-burger-bead { position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; box-shadow: 0 0 0 2px var(--canvas); pointer-events: none; }
+.places-burger-bead[data-mark='owed'] { background: var(--accent); }
+.places-burger-bead[data-mark='done'] { background: var(--pos-dot); }
 .places-rail-fold:focus-visible { outline: 1px solid var(--focus); outline-offset: 2px; }
 
 .places-rail-run {
@@ -277,12 +284,12 @@ html[data-places-rail] body .pwa-status-clear { left: calc(var(--safe-area-inset
 /* ON A PHONE the rail is a drawer over the dimmed page: it clears the status bar, stands over every page's layers, and slides in. */
 .places-rail-scrim { position: fixed; inset: 0; z-index: 69; background: rgb(0 0 0 / 0.5); animation: places-fade var(--duration-fade) ease both; }
 .places-rail[data-drawer] {
-  z-index: 70; padding-top: calc(12px + var(--safe-area-inset-top, 0px)); padding-bottom: calc(12px + var(--safe-area-inset-bottom, 0px));
+  z-index: 70; padding-top: calc(4px + var(--safe-area-inset-top, 0px)); padding-bottom: calc(12px + var(--safe-area-inset-bottom, 0px));
   border-right: 1px solid var(--hairline); box-shadow: 8px 0 24px rgb(0 0 0 / 0.28); animation: places-rail-out 180ms var(--ease-enter, ease-out) both;
 }
 .places-rail[data-drawer] { --places-rail-width: 216px; align-items: stretch; }
 .places-rail[data-drawer]::before { top: calc(56px + var(--safe-area-inset-top, 0px)); left: 36px; }
-.places-rail[data-drawer] .places-rail-fold { margin-left: 16px; }
+.places-rail[data-drawer] .places-rail-fold { width: 28px; height: 28px; margin-left: 12px; }
 .places-rail[data-drawer] .places-rail-run, .places-rail[data-drawer] .places-rail-foot { align-items: stretch; }
 .places-rail[data-drawer] .places-rail-place { display: flex; align-items: center; justify-content: flex-start; gap: 14px; padding-left: 22px; text-align: left; }
 .places-rail[data-drawer] .places-rail-core { margin-left: 8px; }
