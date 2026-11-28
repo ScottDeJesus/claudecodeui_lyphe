@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { HealActions } from '@/modules/heal/HealActions';
 import { HealCardList } from '@/modules/heal/HealCardList';
+import { HealCharts } from '@/modules/heal/HealCharts';
 import { HealCycleList } from '@/modules/heal/HealCycleList';
 import { HealKindList } from '@/modules/heal/HealKindList';
 import { HealPills } from '@/modules/heal/HealPills';
@@ -144,8 +145,10 @@ export function HealPanel({ projectChoices }: { projectChoices: readonly Project
               )}
               data-heal-body
             >
-              <div className="[@container(min-width:48rem)]:col-span-2">
+              {/* The pills, then the page at a glance (`HealCharts`): the friction by kind, the heals a day at a time, today. */}
+              <div className="flex min-w-0 flex-col gap-6 [@container(min-width:48rem)]:col-span-2">
                 <HealPills summary={state.summary} activePill={activePill} onSelect={onPillSelect} />
+                <HealCharts summary={state.summary} />
               </div>
 
               {/* The left column takes the cell the kinds held alone, so the body's grid and the heals keep theirs. Inside it

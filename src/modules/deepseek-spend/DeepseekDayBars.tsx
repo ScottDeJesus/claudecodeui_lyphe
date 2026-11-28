@@ -1,69 +1,73 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { count, tokens, usd } from '@/modules/jev';
 import type { DeepseekDay } from '@/shared/types';
-import { cn } from '@/shared/utils';
+import { DayChart, SegmentedControl } from '@/shared/ui';
 
-/** The plot's height, the same as the Jev view's so the two burn charts read at one scale. */
-const PLOT_PX = 96;
-
-/** `2026-09-19` → `Sep 19`, built from the parts so the box's own zone never shifts the day. */
-function dateLabel(day: string): string {
-  const [y, m, d] = day.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
+/** What the days can measure. */
+type DeepseekMeasure = 'usd' | 'outings' | 'tokens';
+const MEASURES: DeepseekMeasure[] = ['usd', 'outings', 'tokens'];
 
 /**
- * Used by DeepseekBurn: the last fourteen local days of DeepSeek spend as bars, drawn the way
- * JevDayBars draws Jev's — one series (per-row dollars), a ruled zero baseline, the tallest bar the
- * whole plot with its max printed, today solid and the rest muted, a zero day a one-pixel stub so a
- * quiet day never reads as a missing one. Each bar carries its whole reading, the list figure
- * included, as its title.
+ * DEEPSEEK, A DAY AT A TIME, on the kit's `DayChart`. Spend is two lines on one scale: what each day cost as its rows were
+ * priced, and what the same rows would have cost at the list rate (dashed), so the room between the lines is what the
+ * off-peak hours saved. Outings and tokens are a column a day. The day under the pointer is read out.
+ *
+ * Rendered by `DeepseekBurn`, under the balance and its three tiles.
  */
 export function DeepseekDayBars({ days }: { days: DeepseekDay[] }) {
   const { t } = useTranslation();
-  const max = Math.max(0, ...days.map((day) => day.usd));
-  const total = days.reduce((sum, day) => sum + day.usd, 0);
+  // Which measure the days show.
+  const [measure, setMeasure] = useState<DeepseekMeasure>('usd');
+
+  const words: Record<DeepseekMeasure, string> = {
+    usd: t('deepseekUsage.chart.measure.usd', { defaultValue: 'Spend' }),
+    outings: t('deepseekUsage.chart.measure.outings', { defaultValue: 'Outings' }),
+    tokens: t('deepseekUsage.chart.measure.tokens', { defaultValue: 'Tokens' }),
+  };
+  const paid = days.reduce((sum, day) => sum + day.usd, 0);
+  const list = days.reduce((sum, day) => sum + day.usd_list, 0);
   const outings = days.reduce((sum, day) => sum + day.outings, 0);
-  const last = days.length - 1;
+  const moved = days.reduce((sum, day) => sum + day.tokens, 0);
+  const note = (day: DeepseekDay) =>
+    t('deepseekUsage.chart.dayNote', { defaultValue: '{{outings}} outings · {{tokens}} tok', outings: count(day.outings), tokens: tokens(day.tokens) });
 
   return (
-    <div className="flex flex-col gap-1" data-deepseek-daybars>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-        <span className="font-mono tabular-nums">{t('deepseekUsage.chart.max', { value: usd(max) })}</span>
-        <span>{t('deepseekUsage.chart.series')}</span>
-        <span className="font-mono tabular-nums">{t('deepseekUsage.chart.total', { value: usd(total), outings: count(outings) })}</span>
-      </div>
-      <div
-        className="flex items-end gap-1 border-b border-border"
-        style={{ height: PLOT_PX }}
-        role="list"
-        aria-label={t('deepseekUsage.chart.label')}
-      >
-        {days.map((day, i) => {
-          const height = max > 0 && day.usd > 0 ? Math.max(1, Math.round((day.usd / max) * PLOT_PX)) : 1;
-          const title = t('deepseekUsage.chart.barTitle', {
-            date: dateLabel(day.day), outings: count(day.outings), tokens: tokens(day.tokens), usd: usd(day.usd), list: usd(day.usd_list),
-          });
-          return (
-            <div
-              key={day.day}
-              role="listitem"
-              title={title}
-              aria-label={title}
-              className={cn('min-w-0 flex-1 rounded-t-sm transition-opacity hover:opacity-80', i === last ? 'bg-primary' : 'bg-primary/40')}
-              style={{ height }}
-            />
-          );
-        })}
-      </div>
-      <div className="flex gap-1" aria-hidden="true">
-        {days.map((day, i) => (
-          <span key={day.day} className="min-w-0 flex-1 text-center font-mono text-[10px] tabular-nums text-muted-foreground">
-            {(last - i) % 2 === 0 ? Number(day.day.slice(8)) : ''}
-          </span>
-        ))}
-      </div>
+    <div className="flex min-w-0 flex-col gap-3" data-deepseek-daybars>
+      <SegmentedControl
+        label={t('deepseekUsage.chart.measureLabel', { defaultValue: 'What the days measure' })}
+        options={MEASURES.map((value) => ({ value, label: words[value] }))}
+        value={measure}
+        onChange={setMeasure}
+      />
+      {measure === 'usd' ? (
+        <DayChart
+          key="usd"
+          form="lines"
+          series={[
+            { label: t('deepseekUsage.chart.paid', { defaultValue: 'As priced' }), total: usd(paid), mark: 'ink' },
+            { label: t('deepseekUsage.chart.list', { defaultValue: 'At the list rate' }), total: usd(list), mark: 'pale' },
+          ]}
+          days={days.map((day) => ({ day: day.day, values: [day.usd, day.usd_list], figures: [usd(day.usd), usd(day.usd_list)], note: note(day) }))}
+          label={t('deepseekUsage.chart.plotUsd', { defaultValue: 'Spend by day against the list rate, the last {{count}} days', count: days.length })}
+          tickWords={(value) => usd(value)}
+          todayLabel={t('deepseekUsage.chart.today', { defaultValue: 'today' })}
+        />
+      ) : (
+        <DayChart
+          key={measure}
+          form="columns"
+          series={[{ label: words[measure], total: measure === 'outings' ? count(outings) : tokens(moved), mark: 'ink' }]}
+          days={days.map((day) => {
+            const value = measure === 'outings' ? day.outings : day.tokens;
+            return { day: day.day, values: [value], figures: [measure === 'outings' ? count(value) : tokens(value)], note: usd(day.usd) };
+          })}
+          label={t('deepseekUsage.chart.plot', { defaultValue: '{{measure}} by day, the last {{count}} days', measure: words[measure], count: days.length })}
+          tickWords={(value) => (measure === 'outings' ? count(value) : tokens(value))}
+          todayLabel={t('deepseekUsage.chart.today', { defaultValue: 'today' })}
+        />
+      )}
     </div>
   );
 }
