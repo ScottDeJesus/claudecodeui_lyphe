@@ -14,7 +14,7 @@ import { broken, held, runCase } from "../lib/case.mjs";
 const DESKTOP = { width: 1440, height: 900 };
 const WAIT_MS = 30000;
 // Read off src/ and the live page 2026-11-18: the rail, the home's Menu and its Cerberus entry, the routes the view reads.
-const CERBERUS = 'nav[aria-label="Views"] button[aria-label="Cerberus"]';
+const CERBERUS = ':is(nav[aria-label="Views"] button[aria-label="Cerberus"], [data-places-rail-nav] button[data-place="cerberus"])';
 const HOME_MENU = 'button[aria-label="Menu"]';
 const MENU_ENTRY = ':is([role="menu"], [role="dialog"]) :is(button, [role="menuitem"])';
 const OVERVIEW = "**/api/upload-runs/overview*";

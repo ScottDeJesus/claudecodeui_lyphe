@@ -14,7 +14,7 @@ import { broken, held, runCase } from "../lib/case.mjs";
 const DESKTOP = { width: 1440, height: 900 };
 const WAIT_MS = 30000;
 // Read off src/ 2026-11-18: the rail (console.mjs's RAIL), the tab strip's Uploads tab, the routes the view reads.
-const CERBERUS = 'nav[aria-label="Views"] button[aria-label="Cerberus"]';
+const CERBERUS = ':is(nav[aria-label="Views"] button[aria-label="Cerberus"], [data-places-rail-nav] button[data-place="cerberus"])';
 // The sessions home draws no rail: its Menu button opens a menu whose Cerberus entry opens the tab (read off the live page
 // 2026-11-18). Every other page keeps the rail docked from 768.
 const HOME_MENU = 'button[aria-label="Menu"]';

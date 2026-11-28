@@ -274,7 +274,23 @@ html[data-places-rail] body .pwa-status-clear { left: calc(var(--safe-area-inset
 }
 .places-rail-bead[data-mark='done'] { background: var(--pos-dot); }
 
+/* ON A PHONE the rail is a drawer over the dimmed page: it clears the status bar, stands over every page's layers, and slides in. */
+.places-rail-scrim { position: fixed; inset: 0; z-index: 69; background: rgb(0 0 0 / 0.5); animation: places-fade var(--duration-fade) ease both; }
+.places-rail[data-drawer] {
+  z-index: 70; padding-top: calc(12px + var(--safe-area-inset-top, 0px)); padding-bottom: calc(12px + var(--safe-area-inset-bottom, 0px));
+  border-right: 1px solid var(--hairline); box-shadow: 8px 0 24px rgb(0 0 0 / 0.28); animation: places-rail-out 180ms var(--ease-enter, ease-out) both;
+}
+.places-rail[data-drawer] { --places-rail-width: 216px; align-items: stretch; }
+.places-rail[data-drawer]::before { top: calc(56px + var(--safe-area-inset-top, 0px)); left: 36px; }
+.places-rail[data-drawer] .places-rail-fold { margin-left: 16px; }
+.places-rail[data-drawer] .places-rail-run, .places-rail[data-drawer] .places-rail-foot { align-items: stretch; }
+.places-rail[data-drawer] .places-rail-place { display: flex; align-items: center; justify-content: flex-start; gap: 14px; padding-left: 22px; text-align: left; }
+.places-rail[data-drawer] .places-rail-core { margin-left: 8px; }
+.places-rail-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 20px; }
+.places-rail-place[data-here] .places-rail-word { color: var(--ink); }
+@keyframes places-rail-out { from { transform: translateX(-100%); } to { transform: none; } }
+
 @media (prefers-reduced-motion: reduce) {
-  .places-rail, .places-rail-bead { animation: none !important; }
+  .places-rail, .places-rail-bead, .places-rail-scrim { animation: none !important; }
   .places-rail-place, .places-rail-glyph, .places-rail-glyph::before, .places-rail-glyph::after { transition: none !important; }
 }

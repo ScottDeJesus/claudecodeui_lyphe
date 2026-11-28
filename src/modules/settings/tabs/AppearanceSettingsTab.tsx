@@ -175,7 +175,7 @@ export default function AppearanceSettingsTab({
           {/* The navigation's two faces: the wheel's menu in each head's corner, or the rail down the left edge of every page. */}
           <SettingRow
             label={t('appearance.placesRail.label', { defaultValue: 'Navigation rail' })}
-            description={t('appearance.placesRail.description', { defaultValue: 'Shows the places as a rail down the left edge of every page, in place of the wheel menu. On a phone the wheel stays.' })}
+            description={t('appearance.placesRail.description', { defaultValue: 'Shows the places as a rail down the left edge of every page, in place of the wheel menu. On a phone the menu button brings it out as a drawer.' })}
           >
             <SettingsToggle
               checked={placesRail}

@@ -50,7 +50,7 @@ async function pickPlace(page, id, arrived) {
 
 /** The rail stands in the workspace; the home screen draws none, so the case enters through the wheel's Cerberus place (a read-only view) and presses the rail's Analytics there. */
 async function openFromRail(page) {
-  const rail = page.locator("[data-view-id=\"analytics\"]").first();
+  const rail = page.locator("[data-view-id=\"analytics\"], [data-places-rail-nav] button[data-place=\"analytics\"]").first();
   if (!(await shown(rail))) await pickPlace(page, "cerberus", () => shown(rail));
   if (!(await shown(rail))) return false;
   await rail.click();

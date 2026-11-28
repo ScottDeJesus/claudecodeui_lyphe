@@ -29,8 +29,14 @@ async function openGeminiTab(t) {
     try { served[door] = { status: response.status(), body: await response.json() }; } catch { served[door] = { status: response.status(), body: null }; }
   });
   await page.evaluate(() => { try { localStorage.setItem("apiSubTab", "gemini"); } catch {} });
-  await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("menu", { name: "Places" }).getByRole("menuitem", { name: "API" }).click();
+  // The rail's own API mark where the navigation stands as a rail (the default at a desk since 2026-11-28), else the wheel's.
+  const railApi = page.locator('[data-places-rail-nav] button[data-place="api"]');
+  if ((await railApi.count()) > 0) {
+    await railApi.first().click();
+  } else {
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("menu", { name: "Places" }).getByRole("menuitem", { name: "API" }).click();
+  }
   const until = Date.now() + 20000;
   for (;;) {
     const drawn = await page.evaluate(() => !document.querySelector("[data-gemini-reading]") && !!document.querySelector('[data-gemini-section="cloudcli"]'));

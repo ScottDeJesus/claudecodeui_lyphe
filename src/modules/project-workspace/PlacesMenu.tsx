@@ -29,7 +29,7 @@ import { cn } from '@/shared/utils';
  */
 export function PlacesMenu() {
   const { t } = useTranslation();
-  const { places, waiting, menuMark, openWheel, rail } = usePlaces();
+  const { places, waiting, menuMark, openWheel, rail, drawer, openDrawer } = usePlaces();
   const markId = useId();
   // While the rail stands it is the way to every place, and no head draws a second one.
   if (rail) return null;
@@ -46,12 +46,15 @@ export function PlacesMenu() {
       title={t('places.menu')}
       aria-haspopup="menu"
       onPointerDown={(event) => {
+        // On a phone with the rail chosen, the press brings the rail out as a drawer (on its click), never the wheel.
+        if (drawer) return;
         if (event.button !== 0 || !event.isPrimary) return;
         openWheel(event.currentTarget, event.pointerId);
       }}
       onClick={(event) => {
         // A pointer's press brought it up on the way down; a key's press (no pointer, `detail` 0) arrives here alone.
-        if (event.detail === 0) openWheel(event.currentTarget, null);
+        if (drawer) openDrawer();
+        else if (event.detail === 0) openWheel(event.currentTarget, null);
       }}
     >
       <PlacesDial places={places} waiting={waiting} />

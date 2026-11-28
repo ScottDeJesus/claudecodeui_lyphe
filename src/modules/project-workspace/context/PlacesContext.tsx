@@ -119,6 +119,13 @@ type PlacesValue = {
    * desk only. While it does, the menu in each head's corner (`PlacesMenu`) draws nothing: the rail is the way to every place.
    */
   rail: boolean;
+  /**
+   * Whether, on a phone, the menu brings the rail out as a drawer over the page in place of the wheel: the same choice (`placesRail`) where
+   * a rail cannot stand. The menu's press opens it (`openDrawer`); a place chosen, its head's press, Escape or a press off it hides it.
+   */
+  drawer: boolean;
+  /** Brings the rail out over the page, on a phone. */
+  openDrawer: () => void;
 };
 
 const PlacesContext = createStableContext<PlacesValue | null>(import.meta.hot, 'PlacesContext', null);
@@ -181,6 +188,12 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const setPreference = useSetUiPreference();
   const { isMobile } = useDeviceSettings({ trackPWA: false });
   const rail = placesRail && !isMobile;
+  // On a phone the same choice is a drawer the menu brings out and puts away, never a column the page gives width to.
+  const drawer = placesRail && isMobile;
+  // Whether the drawer is out.
+  const [drawerOut, setDrawerOut] = useState(false);
+  const openDrawer = useCallback(() => setDrawerOut(true), []);
+  const hideDrawer = useCallback(() => setDrawerOut(false), []);
   const foldRail = useCallback(() => setPreference('placesRail', false), [setPreference]);
 
   const homeName = t('home.title', { defaultValue: 'Home' });
@@ -377,10 +390,8 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
       ...switcherActs.filter((act) => act.key !== 'chat' && !act.disabled),
       { key: 'new-project', label: t('places.newProject', { defaultValue: 'New project' }), icon: FolderPlus, run: newProject },
     ]),
-    ...(isMobile ? [] : [
-      { key: 'rail', label: t('places.rail.unfold', { defaultValue: 'Show as a rail' }), icon: PanelLeft, run: () => setPreference('placesRail', true) },
-    ]),
-  ], [stationShowing, switcherActs, t, newProject, isMobile, setPreference]);
+    { key: 'rail', label: t('places.rail.unfold', { defaultValue: 'Show as a rail' }), icon: PanelLeft, run: () => setPreference('placesRail', true) },
+  ], [stationShowing, switcherActs, t, newProject, setPreference]);
 
   // THE WHEEL: up, folding away, or not drawn.
   const [wheel, setWheel] = useState<WheelState | null>(null);
@@ -530,14 +541,17 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   }, [trailFrom]);
 
   const value = useMemo<PlacesValue>(
-    () => ({ places, waiting, menuMark, openWheel, newProject, rail }),
-    [places, waiting, menuMark, openWheel, newProject, rail],
+    () => ({ places, waiting, menuMark, openWheel, newProject, rail, drawer, openDrawer }),
+    [places, waiting, menuMark, openWheel, newProject, rail, drawer, openDrawer],
   );
 
   return (
     <PlacesContext.Provider value={value}>
       {children}
       {rail && <PlacesRail places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} onFold={foldRail} />}
+      {drawer && drawerOut && (
+        <PlacesRail drawer places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} onFold={foldRail} onHide={hideDrawer} />
+      )}
       {wheel !== null && (
         <PlacesWheel places={places} acts={acts} from={wheel.from} held={wheel.held} leaving={wheel.leaving} onClose={closeWheel} />
       )}

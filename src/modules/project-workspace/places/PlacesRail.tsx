@@ -1,6 +1,6 @@
 import '@/modules/project-workspace/places/places.css';
 
-import { useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CompanionCore, useCompanion } from '@/modules/companion';
@@ -23,6 +23,13 @@ type PlacesRailProps = {
   corePlaced: boolean;
   /** The dial at the rail's head, pressed: the rail folds back into the wheel's menu. */
   onFold: () => void;
+  /**
+   * On a phone: the rail is a drawer brought out over the page by the menu's press, and takes no width from it. It is a menu of the
+   * places, named as the wheel's is. A place chosen, its head's press, Escape or a press on the dimmed page hides it (`onHide`).
+   */
+  drawer?: boolean;
+  /** The drawer is put away. */
+  onHide?: () => void;
 };
 
 /**
@@ -40,19 +47,44 @@ type PlacesRailProps = {
  * IT MAKES ITS OWN ROOM. While it is mounted the document carries `data-places-rail`, by which every page's box (the workspace frame,
  * the sessions home, the station: each `pwa-status-clear`) starts at the rail's far edge (`places.css`). Nothing of a page is covered.
  *
- * Drawn by this module's `PlacesProvider`, once for every page, while the reader's `placesRail` is on at a desk.
+ * ON A PHONE IT IS A DRAWER (`drawer`): the menu in a head's corner brings it out over the dimmed page, and a place chosen, the dial
+ * at its head, Escape or a press on the dimmed page puts it away. It takes no width from the page there.
+ *
+ * Drawn by this module's `PlacesProvider`, once for every page, while the reader's `placesRail` is on: standing at a desk, and on a
+ * phone while its drawer is out.
  */
-export function PlacesRail({ places, waiting, corePlaced, onFold }: PlacesRailProps) {
+export function PlacesRail({ places, waiting, corePlaced, onFold, drawer = false, onHide }: PlacesRailProps) {
   const { t } = useTranslation();
   const { picture } = useCompanion();
   const companionName = picture?.settings.name ?? t('companion.defaultName');
 
   // A layout effect, so the pages have moved over in the commit that draws the rail and it is never painted over one.
+  // A drawer lies over the page and moves nothing.
   useLayoutEffect(() => {
+    if (drawer) return undefined;
     const root = document.documentElement;
     root.setAttribute('data-places-rail', '');
     return () => root.removeAttribute('data-places-rail');
-  }, []);
+  }, [drawer]);
+
+  // The drawer takes the focus as it comes out, and Escape puts it away before the page hears the key.
+  const headRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!drawer) return undefined;
+    headRef.current?.focus({ preventScroll: true });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      onHide?.();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [drawer, onHide]);
+  const go = (place: Place) => () => {
+    place.go();
+    onHide?.();
+  };
 
   const station = places.find((place) => place.id === 'station');
   const atFoot = (place: Place) => place.id === 'accounts' || place.id === 'settings';
@@ -69,15 +101,20 @@ export function PlacesRail({ places, waiting, corePlaced, onFold }: PlacesRailPr
           type="button"
           className="places-rail-place"
           data-place={place.id}
+          data-place-name={place.id}
           data-here={place.here ? 'true' : undefined}
           aria-current={place.here ? 'page' : undefined}
-          aria-label={words}
-          onClick={place.go}
+          role={drawer ? 'menuitem' : undefined}
+          aria-label={drawer ? place.label : words}
+          aria-description={drawer && place.mark !== null ? place.mark.words : undefined}
+          onClick={go(place)}
         >
           <span className="places-rail-glyph">
             {place.mark !== null && <span className="places-rail-bead" data-mark={place.mark.kind} aria-hidden="true" />}
             <Glyph className="size-5" strokeWidth={1.75} />
           </span>
+          {/* On a phone there is no pointer to hover with, so the drawer writes each place's name beside its mark. */}
+          {drawer && <span className="places-rail-word">{place.label}</span>}
         </button>
       </Tooltip>
     );
@@ -85,10 +122,22 @@ export function PlacesRail({ places, waiting, corePlaced, onFold }: PlacesRailPr
 
   const fold = t('places.rail.fold', { defaultValue: 'Fold into the wheel' });
 
+  const hide = t('places.rail.hide', { defaultValue: 'Hide the navigation' });
+  const headWords = drawer ? hide : fold;
+
   return (
-    <nav className="places-rail" data-places-rail-nav="" data-core={corePlaced ? 'true' : undefined} aria-label={t('places.wheel', { defaultValue: 'Places' })}>
-      <Tooltip position="right" showOnFocus content={fold}>
-        <button type="button" className="places-menu places-rail-fold" aria-label={fold} onClick={onFold}>
+    <>
+    {drawer && <div className="places-rail-scrim" data-places-rail-scrim="" aria-hidden="true" onClick={onHide} />}
+    <nav
+      className="places-rail"
+      data-places-rail-nav=""
+      data-drawer={drawer ? 'true' : undefined}
+      data-core={corePlaced ? 'true' : undefined}
+      role={drawer ? 'menu' : undefined}
+      aria-label={t('places.wheel', { defaultValue: 'Places' })}
+    >
+      <Tooltip position="right" showOnFocus content={headWords}>
+        <button ref={headRef} type="button" className="places-menu places-rail-fold" data-places-rail-head="" aria-label={headWords} onClick={drawer ? onHide : onFold}>
           <PlacesDial places={places} waiting={waiting} />
         </button>
       </Tooltip>
@@ -104,7 +153,7 @@ export function PlacesRail({ places, waiting, corePlaced, onFold }: PlacesRailPr
             <CompanionCore
               size={RAIL_CORE_SIZE}
               label={t('home.station', { name: companionName })}
-              onPress={station.go}
+              onPress={go(station)}
               layered={false}
               pressMarks={{ 'data-rail-core': '' }}
             />
@@ -112,5 +161,6 @@ export function PlacesRail({ places, waiting, corePlaced, onFold }: PlacesRailPr
         </div>
       </div>
     </nav>
+    </>
   );
 }
