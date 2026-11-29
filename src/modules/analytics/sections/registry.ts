@@ -51,4 +51,12 @@ export const ANALYTICS_SECTIONS: AnalyticsSection[] = [
     defaultDays: 30,
     Body: lazy(() => import('@/modules/analytics/sections/rnd/RndReadingsSection').then((m) => ({ default: m.RndReadingsSection }))),
   },
+  {
+    // Read from what the app already holds (the dispatcher's frame, Heal's reading), not from a reader of the server's.
+    id: 'outcomes',
+    titleKey: 'analytics.sections.outcomes',
+    windows: [7, 30, 90],
+    defaultDays: 30,
+    Body: lazy(() => import('@/modules/analytics/sections/outcomes/OutcomesSection').then((m) => ({ default: m.OutcomesSection }))),
+  },
 ];

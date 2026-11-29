@@ -3,6 +3,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useDebrief } from '@/modules/debrief/hooks/useDebrief';
+import { useOutcomeCosts } from '@/modules/outcomes';
 import { SCREEN_FRAME } from '@/shared/constants';
 import type { DebriefLanding, DebriefStreak, Place } from '@/shared/types';
 import { Button, DayChart, IconWord, Readout, Rule, ScrollArea } from '@/shared/ui';
@@ -10,6 +11,8 @@ import { cn } from '@/shared/utils';
 
 /** How many days the bugs' chart shows, today included. */
 const CHART_DAYS = 14;
+/** How far back the page's cost of an outcome looks, in days: long enough that a quiet day does not leave it empty. */
+const OUTCOME_DAYS = 30;
 /** The most landings the list names; the rest are a count under it. */
 const LANDINGS_SHOWN = 12;
 
@@ -32,6 +35,8 @@ type DebriefPanelProps = {
  *   finished work.
  * - LANDED TODAY: the cards that reached Done, the heals that ended and the candidates filed, newest first.
  * - RUNS: a quiet line for each run worth one (days in a row with a bug fixed, heals landed in a row, candidates adopted).
+ * - WHAT AN OUTCOME COST: dollars per feature shipped, per bug fixed and per heal landed over thirty days, the three figures the
+ *   Analytics area's Outcomes section opens with.
  * - THE BUGS, A DAY AT A TIME: fixed against opened over the last fourteen days.
  *
  * It only reads, from what the other pages already ask (`useDebrief`). The first face of Insights; drawn by project-workspace's
@@ -44,6 +49,8 @@ export function DebriefPanel({ waiting }: DebriefPanelProps) {
   const runsId = useId();
   const daysId = useId();
   const { bugs, heals, scout, spend, landings, streaks, refresh } = useDebrief();
+  const outcomes = useOutcomeCosts(OUTCOME_DAYS);
+  const outcomesId = useId();
 
   const count = (figure: number) => figure.toLocaleString();
   const unknown = t('debrief.unknown', { defaultValue: 'not known' });
@@ -179,6 +186,26 @@ export function DebriefPanel({ waiting }: DebriefPanelProps) {
             )}
           </section>
         </div>
+
+        <section className="flex min-w-0 flex-col gap-4" aria-labelledby={outcomesId} data-debrief-outcomes="">
+          <Rule id={outcomesId} end={t('debrief.outcomesWindow', { defaultValue: '{{count}} days', count: OUTCOME_DAYS })}>{t('debrief.outcomesTitle', { defaultValue: 'What an outcome cost' })}</Rule>
+          <div className="grid grid-cols-1 gap-x-10 gap-y-5 sm:grid-cols-3">
+            {([
+              ['features', outcomes.features, t('debrief.perFeature', { defaultValue: 'Per feature shipped' })],
+              ['bugs', outcomes.bugs, t('debrief.perBug', { defaultValue: 'Per bug fixed · last day' })],
+              ['heals', outcomes.heals, t('debrief.perHeal', { defaultValue: 'Per heal landed' })],
+            ] as const).map(([id, cost, label]) => (
+              <div key={id} data-debrief-outcome={id}>
+                <Readout
+                  label={label}
+                  value={cost === null || cost.each === null ? null : usd(cost.each)}
+                  note={cost === null ? silent : t('debrief.outcomeNote', { defaultValue: '{{total}} over {{count}}', total: usd(cost.usd), count: cost.count })}
+                  unknownLabel={unknown}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
 
         {days.length > 0 && (
           <section className="flex flex-col gap-4" aria-labelledby={daysId} data-debrief-days="">
