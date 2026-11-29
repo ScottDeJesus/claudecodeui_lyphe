@@ -1,4 +1,4 @@
-// protects: src/index.css, tailwind.config.js, postcss.config.js
+// protects: src/index.css, src/tailwind/names.css, vite-plugins/styleChain.js
 // writes: none
 //
 // src/index.css as the repo holds it → built by the repo's Vite 8 or later through Tailwind and Lightning CSS → the

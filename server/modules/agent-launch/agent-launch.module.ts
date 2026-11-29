@@ -7,7 +7,7 @@ import type { AgentLaunchResult } from '@/shared/types.js';
 import { expandHome } from '@/shared/utils.js';
 
 import { createAgentLaunchRouter } from './agent-launch.routes.js';
-import { createAgentLaunchService, type AgentLaunchService } from './agent-launch.service.js';
+import { createAgentLaunchService, type AgentLaunchService, type LaunchRowWords } from './agent-launch.service.js';
 
 /**
  * The launch table's CLI, unless the operator moved it. The env name is the runner-switch idiom
@@ -48,6 +48,6 @@ export function createAgentLaunchModule(): AgentLaunchModule {
  * One launch-table row's Claude side as a launch would read it now, through the same CLI door the routes use. The R&D
  * spike route asks `rnd.spike` here for the model its chat starts on, so the table stays the one home of that word.
  */
-export function resolveLaunchRow(name: string): Promise<AgentLaunchResult<Record<string, unknown>>> {
+export function resolveLaunchRow(name: string): Promise<AgentLaunchResult<LaunchRowWords>> {
   return launchService().resolve(name, 'claude');
 }

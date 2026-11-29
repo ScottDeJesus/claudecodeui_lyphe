@@ -3,8 +3,8 @@
 #
 # Run by cloudcli-client-prod-build-watch.service (deploy/prod-client-watch/watch-build.mjs) at the
 # watcher's own start and after each settled burst of saves to an input; it builds only when a client
-# input changed since the last build (`--force` builds regardless; `--inputs` prints the inputs, one
-# per line, for the watcher, and exits before the lock). One build at a time: a second run
+# input changed since the last build (`--force` builds regardless; `--inputs` prints the inputs and
+# `--not-bundled` the paths under them the bundle never reads, one per line, for the watcher, and exits before the lock). One build at a time: a second run
 # while one is building exits at once; the watcher's, run with `--wait-lock`, waits for it. Each build lands in its own directory and
 # `.prod-client/current` is re-pointed at it in one rename, so the server never sees a half-written
 # tree. The previous build's hashed assets are carried forward for two days: a tab opened before
@@ -13,10 +13,21 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-# Everything `vite build` reads: sources, styling config, the VITE_* values inlined from .env, the
+# Everything `vite build` reads: sources (the Tailwind theme is under src/tailwind), the stylesheet chain (vite-plugins), the VITE_* values inlined from .env, the
 # shared helpers vite.config.js imports, and the dependency set. The build watcher reads this list.
-INPUTS=(src public shared index.html vite.config.js vite-plugins tailwind.config.js postcss.config.js
+INPUTS=(src public shared index.html vite.config.js vite-plugins
   tsconfig.json .env package.json package-lock.json)
+# Paths under those inputs that `vite build` never reads, as find -path patterns (`*` spans directories): no
+# client source imports a .md (no `?raw`, the one import.meta.glob takes locale .json), and Tailwind's @source
+# scans only js/ts, so a manual page saved there changes nothing served. public/ is copied whole: its .md stay inputs.
+# The build watcher reads this list too (`--not-bundled`), so a save it names neither starts nor passes a build.
+NOT_BUNDLED=('src/*.md' 'shared/*.md' 'vite-plugins/*.md')
+NOT_BUNDLED_PREDICATES=()
+for pattern in "${NOT_BUNDLED[@]}"; do NOT_BUNDLED_PREDICATES+=(! -path "$pattern"); done
+if [ "${1:-}" = "--not-bundled" ]; then
+  printf '%s\n' "${NOT_BUNDLED[@]}"
+  exit 0
+fi
 if [ "${1:-}" = "--inputs" ]; then
   printf '%s\n' "${INPUTS[@]}"
   exit 0
@@ -38,7 +49,7 @@ elif ! flock -n 9; then
 fi
 
 if [ "${1:-}" != "--force" ] && [ -f "$STAMP" ] && [ -L "$ROOT/current" ] &&
-  [ -z "$(find "${INPUTS[@]}" -newer "$STAMP" -print -quit 2>/dev/null)" ]; then
+  [ -z "$(find "${INPUTS[@]}" -newer "$STAMP" "${NOT_BUNDLED_PREDICATES[@]}" -print -quit 2>/dev/null)" ]; then
   exit 0
 fi
 
@@ -46,12 +57,18 @@ fi
 touch "$ROOT/.building"
 ID=$(date +%Y%m%d-%H%M%S)
 OUT="$ROOT/builds/$ID"
+# The build being replaced: its Brotli twins are reused for every file whose bytes did not change.
+PREVIOUS=$(readlink "$ROOT/current" 2>/dev/null || true)
+PREVIOUS_DIR=""
+if [ -n "$PREVIOUS" ] && [ -d "$ROOT/$PREVIOUS" ]; then
+  PREVIOUS_DIR="$ROOT/$PREVIOUS"
+fi
 # A build that fails leaves no directory behind; the stamp is untouched, so the next run retries.
-trap 'rm -rf "$OUT"' ERR
-CLOUDCLI_PRECOMPRESS=1 node_modules/.bin/vite build --outDir "$OUT" --emptyOutDir --logLevel error
+trap 'rm -rf "$OUT" "$OUT.brotli-twins"' ERR
+CLOUDCLI_PRECOMPRESS=1 CLOUDCLI_PRECOMPRESS_PREVIOUS="$PREVIOUS_DIR" \
+  node_modules/.bin/vite build --outDir "$OUT" --emptyOutDir --logLevel error
 trap - ERR
 
-PREVIOUS=$(readlink "$ROOT/current" 2>/dev/null || true)
 if [ -n "$PREVIOUS" ] && [ -d "$ROOT/$PREVIOUS/assets" ]; then
   find "$ROOT/$PREVIOUS/assets" -type f -mtime -2 -exec cp -p --update=none -t "$OUT/assets" {} +
 fi
@@ -61,8 +78,9 @@ mv -Tf "$ROOT/current.next" "$ROOT/current"
 mv -f "$ROOT/.building" "$STAMP"
 
 # Keep the live build and the one it replaced; anything else has been carried forward or aged out.
+# Each build's Brotli settings stamp (builds/<id>.brotli-twins) goes with it.
 for dir in "$ROOT"/builds/*/; do
   name="builds/$(basename "$dir")"
-  [ "$name" = "builds/$ID" ] || [ "$name" = "$PREVIOUS" ] || rm -rf "$dir"
+  [ "$name" = "builds/$ID" ] || [ "$name" = "$PREVIOUS" ] || rm -rf "$dir" "${dir%/}.brotli-twins"
 done
 echo "prod client built: $ID"

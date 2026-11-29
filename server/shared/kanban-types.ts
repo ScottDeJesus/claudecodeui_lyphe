@@ -51,6 +51,10 @@ export const KANBAN_PRIORITIES: readonly KanbanPriority[] = ['low', 'medium', 'h
  * Consumers: `kanban-boards.db.ts` (the mapper), `kanban-boards.service.ts` (every board verb),
  * and `src/shared/kanban-types.ts`.
  */
+/** The machines that own a board of their own: their tickets land there whatever folder they name. */
+export const KANBAN_BOARD_DETECTORS = ['cerberus'] as const;
+export type KanbanBoardDetector = (typeof KANBAN_BOARD_DETECTORS)[number];
+
 export type KanbanBoard = {
   id: string;
   name: string;
@@ -62,6 +66,10 @@ export type KanbanBoard = {
    *  one: turning autonomy on with none is a 409 `KANBAN_BOARD_NEEDS_REPOS`. Stored as JSON text in
    *  `kanban_boards.repos`. */
   repos: string[];
+  /** The detector whose board this is (`kanban_boards.detector`, unique where set), or null for a board a person made.
+   *  A detector's board is never answered by `boardForPath`, runs itself with no folder named, cannot be archived
+   *  (409 `KANBAN_BOARD_IS_DETECTORS`) and takes only the cards its detector files (409 `KANBAN_BOARD_TAKES_TICKETS`). */
+  detector: KanbanBoardDetector | null;
   sortOrder: number;
   archived: boolean;
   createdAt: string;

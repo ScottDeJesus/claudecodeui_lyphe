@@ -17,7 +17,7 @@
  *    file holds the geometry an input does not have, and says `.vv-input`'s own colours and ground
  *    back where src/index.css's rules for a bare `textarea` override them.
  *  - `.vv-timeline__dot` carries no colour. Its element spells `data-tone` + `bg-tone-dot` — the
- *    tone swap's own dot, named in tailwind.config.js — so a timeline's dot and a status mark the
+ *    tone swap's own dot, named in src/tailwind/names.css — so a timeline's dot and a status mark the
  *    Cerberus tab draws the same way cannot drift, and the name has a consumer that makes Tailwind
  *    emit it. The rule here is its geometry.
  *

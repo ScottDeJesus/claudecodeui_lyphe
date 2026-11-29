@@ -40,7 +40,7 @@ export function AppPane({ src, title, side }: AppPaneProps) {
       <div
         data-pane-side={side}
         tabIndex={-1}
-        className="flex h-full w-full items-center justify-center bg-background p-4 outline-none"
+        className="flex h-full w-full items-center justify-center bg-background p-4 outline-hidden"
       >
         <EmptyState
           icon={ExternalLink}

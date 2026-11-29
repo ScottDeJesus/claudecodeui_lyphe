@@ -65,10 +65,10 @@ function CardFrame({ label, onClose, back = true, children }: { label: string; o
   }, [hostWindow, onClose, isPageHeld]);
 
   return (
-    <div ref={frameRef} {...OWNS_ESCAPE} role="group" aria-label={label} tabIndex={back ? undefined : -1} className="flex min-w-0 flex-col gap-2 outline-none">
+    <div ref={frameRef} {...OWNS_ESCAPE} role="group" aria-label={label} tabIndex={back ? undefined : -1} className="flex min-w-0 flex-col gap-2 outline-hidden">
       {back && (
         <div className="flex">
-          <Button ref={backRef} variant="outline" size="icon" className="h-9 w-9 bg-card shadow-sm max-md:h-11 max-md:w-11" aria-label={t('roadmap.stack.back')} onClick={onClose}>
+          <Button ref={backRef} variant="outline" size="icon" className="h-9 w-9 bg-card shadow-xs max-md:h-11 max-md:w-11" aria-label={t('roadmap.stack.back')} onClick={onClose}>
             <ArrowLeft aria-hidden="true" />
           </Button>
         </div>

@@ -39,3 +39,6 @@ export { nodeSessions } from './node-sessions.js';
 // `colocated-hosts.ts`) after a node's hosts are listed (the card's session count); no other path
 // would tell open screens to re-read.
 export { hintChanged } from './cerberus-broadcast.js';
+// createDiagnosisMcpRouter: mounted by the server entrypoint at `/internal/cerberus/diagnoses`, outside the user-token gate:
+// a diagnosis in Code Mode reaches its six tools there (loopback, while it runs, to its own bearer secret).
+export { createDiagnosisMcpRouter } from './diagnosis/diagnosis-mcp.js';

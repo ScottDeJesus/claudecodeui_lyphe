@@ -52,7 +52,7 @@ export function FollowupsStageView({ focus, reading, onOpenChat }: FollowupsStag
           aria-label={t('station.needs.followups.list', { chat: focus.label, defaultValue: '{{chat}}’s follow-ups' })}
           tabIndex={-1}
           data-station-fire=""
-          className="min-w-0 outline-none"
+          className="min-w-0 outline-hidden"
         >
           <FollowupsContext.Provider value={reading}>
             <FollowupsWidgetBody />

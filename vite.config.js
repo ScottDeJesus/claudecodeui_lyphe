@@ -8,6 +8,7 @@ import { createBudgetRelay } from './vite-plugins/budgetRelay.js'
 import keepPageOnReconnect from './vite-plugins/keepPageOnReconnect.js'
 import compressResponses from './vite-plugins/compressResponses.js'
 import precompressedAssets from './vite-plugins/precompressedAssets.js'
+import { styleChain } from './vite-plugins/styleChain.js'
 
 // The client shows the installed package version so it can be compared against the
 // version the server process is actually running. Importing package.json here and
@@ -25,6 +26,7 @@ export default defineConfig(async ({ mode, isPreview }) => {
   const env = loadEnv(mode, process.cwd(), '')
   // Read at run time, never imported: a file this config imports is a config dependency, and Vite restarts the dev server on every save of one.
   const budgetRelay = await createBudgetRelay()
+  const chain = styleChain()
 
   const configuredHost = env.HOST || '0.0.0.0'
   // if the host is not a loopback address, it should be used directly. 
@@ -45,7 +47,9 @@ export default defineConfig(async ({ mode, isPreview }) => {
     // precompressedAssets: the production client on :5184 (`vite preview`) — Brotli twins written at
     // build time, served with a year's cache on hashed assets.
     // budgetRelay.plugin: a saved `server/shared/gemini-budget-relay.ts` becomes the running rule without a restart.
-    plugins: [react(), keepPageOnReconnect(), compressResponses(), precompressedAssets(), budgetRelay.plugin],
+    // chain: how a stylesheet is built (vite-plugins/styleChain.js), shared with the stylesheet cases.
+    plugins: [...chain.plugins, react(), keepPageOnReconnect(), compressResponses(), precompressedAssets(), budgetRelay.plugin],
+    css: chain.css,
     // Vite 8 refuses a second `vite preview` of the same root, config file and mode, through a lock kept under
     // cacheDir. :5184 and every scratch preview (the relay cases start them side by side) each bind a --strictPort
     // port of their own, so a preview gets a cacheDir of its own and the lock never sets two of them against each

@@ -1,3 +1,4 @@
+@reference "../../../../index.css";
 /* The transcript's entrances. FRAMES ONLY — never an element card: a plain list, a quotation and
    the footnotes render identically in the streaming and the settled half and carry no key, so a
    CSS entrance on one would play while it streams and again when it settles, while a frame exists

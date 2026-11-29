@@ -1,5 +1,6 @@
 // PLACE: the first step of every pass of the board's note applier runs `dispatcher bug pending --json`; for each ticket
-// `kanbanBoardsService.boardForPath(path)` picks the board. A board: `createCard` in the ticket's `lane` at its
+// `kanbanBoardsService.boardForPath(path)` picks the board, but a ticket Cerberus filed goes to Cerberus's own board
+// (`detectorBoard('cerberus')`), its stamp naming repos [its own path]. A board: `createCard` in the ticket's `lane` at its
 // priority, the ticket's source as the actor, `addTag` for its ticket tag `ticket:<id>` and then per tag,
 // `addAttachmentFromPath` per shot, then
 // `dispatcher bug placed <id> --result -` with {board: {id, name, repos, autonomy}, card: {id}}. No board: the stamp is
@@ -114,14 +115,19 @@ runCase(async (t: { defer: (cleanup: () => unknown) => void }) => {
     const ids = new Set(watchTries.map((c) => parsed(c).card?.id));
     if (ids.size !== 1) wrong.push(`the watch's retried stamp names ${ids.size} different cards: the retry made a card again`);
   }
-  const watchCards = onBoard.filter((c) => c.title === "the watch's ticket");
-  if (watchCards.length !== 1) wrong.push(`the board holds ${watchCards.length} cards for the watch's ticket, not one`);
+  const cerberus = boards.detectorBoard("cerberus");
+  const cerberusStamp = JSON.stringify({ id: cerberus.id, name: "Cerberus", repos: [R], autonomy: true });
+  const watchBoard = watchTries.length > 0 ? JSON.stringify(parsed(watchTries[watchTries.length - 1]).board) : "none";
+  if (watchTries.length > 0 && watchBoard !== cerberusStamp) wrong.push(`the watch's stamp names board ${watchBoard}, not ${cerberusStamp}`);
+  if (onBoard.some((c) => c.title === "the watch's ticket")) wrong.push("the watch's ticket became a card on its folder's board, not on Cerberus's");
+  const watchCards = roster.boardCards(cerberus.id).filter((c: any) => c.title === "the watch's ticket");
+  if (watchCards.length !== 1) wrong.push(`Cerberus's board holds ${watchCards.length} cards for the watch's ticket, not one`);
   else {
     if (cards.createdBy(watchCards[0].id) !== "cerberus") wrong.push(`the watch's card was created by ${cards.createdBy(watchCards[0].id)}, not cerberus`);
     if (!(watchCards[0].tags ?? []).includes("ticket:4")) wrong.push(`the watch's card carries tags [${watchCards[0].tags}], not its ticket's tag ticket:4`);
   }
-  if (onBoard.length !== 3) wrong.push(`the board holds ${onBoard.length} cards, not the three placed tickets: ${onBoard.map((c) => c.title).join(" | ")}`);
+  if (onBoard.length !== 2) wrong.push(`the folder's board holds ${onBoard.length} cards, not the chat's and the night's tickets: ${onBoard.map((c) => c.title).join(" | ")}`);
 
   if (wrong.length > 0) return broken(wrong.join("; "));
-  return held(`bug pending ran first; three tickets became cards in their lane, priority and source (tags, ticket:<id> tag and shot carried) stamped {board, card}; the stray one stamped unplaced by its folder; the failed stamp retried ${watchTries.length - 1}x on the same card`);
+  return held(`bug pending ran first; the chat's and the night's tickets became cards on the folder's board in their lane, priority and source (tags, ticket:<id> tag and shot carried) stamped {board, card}; the watch's became cerberus's card on Cerberus's board, stamped repos [its folder]; the stray one stamped unplaced by its folder; the failed stamp retried ${watchTries.length - 1}x on the same card`);
 });

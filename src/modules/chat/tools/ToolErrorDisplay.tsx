@@ -33,7 +33,7 @@ export const ToolErrorDisplay: React.FC<ToolErrorDisplayProps> = ({ content, lab
     <div
       className={cn(
         'mt-2 overflow-hidden rounded-lg border border-[var(--danger-dot)] bg-[var(--danger-soft)] transition-all duration-200',
-        open && 'shadow-sm',
+        open && 'shadow-xs',
       )}
     >
       <div
@@ -48,19 +48,19 @@ export const ToolErrorDisplay: React.FC<ToolErrorDisplayProps> = ({ content, lab
           }
         }}
         className={cn(
-          'flex items-center gap-2 px-2.5 py-1.5 outline-none',
+          'flex items-center gap-2 px-2.5 py-1.5 outline-hidden',
           hasContent && 'cursor-pointer focus-visible:ring-1 focus-visible:ring-ring',
         )}
       >
         <svg
-          className="h-3.5 w-3.5 flex-shrink-0 text-[var(--danger-ink)]"
+          className="h-3.5 w-3.5 shrink-0 text-[var(--danger-ink)]"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
         >
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
         </svg>
-        <span className="flex-shrink-0 text-xs font-medium text-[var(--danger-ink)]">{label}</span>
+        <span className="shrink-0 text-xs font-medium text-[var(--danger-ink)]">{label}</span>
         {!open && hasContent && (
           /* Not a <code>/<pre> tag: the global `.chat-message code` rule forces
              `white-space: pre-wrap !important`, which would defeat `truncate`. */

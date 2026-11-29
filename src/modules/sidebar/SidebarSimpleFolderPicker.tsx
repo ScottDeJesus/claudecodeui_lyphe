@@ -66,7 +66,7 @@ export default function SidebarSimpleFolderPicker({
                 // FILL: onPick
                 onClick={() => onPick(folder.folderId)}
               >
-                <Folder className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+                <Folder className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">{folder.name}</span>
               </Button>
             );
@@ -83,7 +83,7 @@ export default function SidebarSimpleFolderPicker({
               // FILL: onPick
               onClick={() => onPick(null)}
             >
-              <FolderInput className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+              <FolderInput className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="truncate">{t('simpleList.noFolder')}</span>
             </Button>
           )}

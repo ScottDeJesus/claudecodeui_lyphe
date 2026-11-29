@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useCerberus } from '@/modules/cerberus/context/CerberusContext';
 import { useDiagnosis } from '@/modules/cerberus/hooks/useDiagnosis';
+import { DiagnosisSize } from '@/modules/cerberus/sheet/DiagnosisSize';
 import { FixOutput } from '@/modules/cerberus/sheet/FixOutput';
 import { MarkIcon } from '@/modules/cerberus/StatusMarks';
 import { UnreachableBanner } from '@/modules/cerberus/UnreachableBanner';
@@ -244,6 +245,7 @@ export function DiagnosisPanel({ diagnosisId, held, onPromote }: DiagnosisPanelP
 
         {diagnosis.status === 'done' && (
           <div className="flex flex-col gap-1.5 border-t border-border pt-3 motion-safe:animate-shape-rise">
+            <DiagnosisSize diagnosis={diagnosis} t={t} />
             {diagnosis.summary !== null && (
               <p className="font-serif text-xl leading-[1.3] text-foreground [overflow-wrap:anywhere] [text-wrap:pretty]">{diagnosis.summary}</p>
             )}

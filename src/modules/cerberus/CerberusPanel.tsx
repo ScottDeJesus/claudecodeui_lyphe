@@ -10,6 +10,7 @@ import { CerberusFoot } from '@/modules/cerberus/CerberusFoot';
 import { CerberusInstrument } from '@/modules/cerberus/CerberusInstrument';
 import { useCerberus } from '@/modules/cerberus/context/CerberusContext';
 import { ProjectChoicesContext } from '@/modules/cerberus/context/ProjectChoicesContext';
+import { FixesView } from '@/modules/cerberus/fixes/FixesView';
 import { fleetItems, groupOf } from '@/modules/cerberus/fleet/fleetModel';
 import { FleetOpening } from '@/modules/cerberus/fleet/FleetOpening';
 import { NodeOpening } from '@/modules/cerberus/fleet/NodeOpening';
@@ -259,7 +260,8 @@ export function CerberusPanel({ projectChoices }: CerberusPanelProps) {
                   </div>
                 </div>
               )}
-              <div ref={homeRef} className="relative min-h-0 flex-1">
+              {/* The room the Openings hang in. The Fixes face finds it by its mark and hangs its own here, outside the scroller. */}
+              <div ref={homeRef} data-cerberus-room="" className="relative min-h-0 flex-1">
                 {view === 'fleet' && (
                   <div role="tabpanel" aria-label={t('cerberus.fleet.tabs.fleet')} className="h-full">
                     {instrument(false)}
@@ -272,6 +274,11 @@ export function CerberusPanel({ projectChoices }: CerberusPanelProps) {
                     {view === 'catalog' && (
                       <div role="tabpanel" aria-label={t('cerberus.catalog.tab')} className={VIEW_ENTER}>
                         <CatalogView />
+                      </div>
+                    )}
+                    {view === 'fixes' && (
+                      <div role="tabpanel" aria-label={t('cerberus.fixes.tab')} className={VIEW_ENTER}>
+                        <FixesView onOpenSheet={onOpenSheet} />
                       </div>
                     )}
                     {view === 'history' && (

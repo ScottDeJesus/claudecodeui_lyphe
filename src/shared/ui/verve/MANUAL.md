@@ -24,7 +24,7 @@ This note says how the Verve design language is wired into this repo.
 section: README/001 The rules that keep it one source
 
 1. **Import order is load-bearing.** `src/main.tsx` imports `tokens.css` *before* `index.css`,
-   because `@tailwind base` and every utility mapped onto a token have to resolve against
+   because Tailwind's preflight and every utility mapped onto a token have to resolve against
    properties that already exist. Swapping the two lines is not a style preference.
 
 2. **Never declare a colour token twice.** `--accent`, `--canvas`, `--ink`, `--border` and
@@ -32,14 +32,13 @@ section: README/001 The rules that keep it one source
    `--nav-*` values are `color-mix()` over a Verve token — but a second declaration is a second
    palette, and two palettes drift inside a single phase.
 
-3. **Colour reaches a screen through Tailwind, never as a literal.** `tailwind.config.js`
+3. **Colour reaches a screen through Tailwind, never as a literal.** `src/tailwind/names.css`
    maps every colour name (`bg-primary`, `text-muted-foreground`, `border-border`, …) to
-   `color-mix(in srgb, var(--token) calc(<alpha-value> * 100%), transparent)`. The `color-mix`
-   is what carries the alpha modifier (`bg-primary/10`) through a custom property — a bare
-   `var(--accent)` cannot. So a screen spells Tailwind names: not hex, not `var(--…)`. A library
+   `--color-<name>: var(--token)`. Tailwind writes the alpha modifier (`bg-primary/10`) as
+   `color-mix(in oklab, var(--token) 10%, transparent)` over it. So a screen spells Tailwind names: not hex, not `var(--…)`. A library
    component spells neither — its colour is a `.vv-*` rule, per the section below. Adding a
    *name* is not adding a colour: `ink-faint`, `warn-ink` and `accent-ink` joined the map — the
-   first two for the task board, the third for accent TEXT — each one `color-mix` over a token
+   first two for the task board, the third for accent TEXT — each one a `--color-<name>` over a token
    `tokens.css` already declared. `accent-ink` is the readable half of a pair, because `primary`
    is the accent FILL: a green WORD is `text-accent-ink`, a green SHAPE is `text-primary`, and
    the wrong way round is how the sidebar's most important label went under AA. `accent-soft` and
@@ -56,7 +55,7 @@ section: README/001 The rules that keep it one source
    it. `--tone-glyph` has no name: it holds a string, not a colour. A name whose
    `var()` points at no existing token is rule 2's second palette in a Tailwind spelling.
    Elevation reaches a screen the same way: `shadow-rest`, `shadow-hover`, `shadow-lift`,
-   `shadow-overlay` and `shadow-modal` (`tailwind.config.js` `boxShadow`) name `tokens.css`'s
+   `shadow-overlay` and `shadow-modal` (`--shadow-*` in `src/tailwind/names.css`) name `tokens.css`'s
    `--shadow-*` rungs, so a floating panel spells `shadow-lift`, never `var(--shadow-lift)`.
 
    A module carries its own stylesheet only where a selector must reach markup no className can: a
@@ -108,7 +107,7 @@ section: README/001 The rules that keep it one source
    side of the swap, and the five named sizes it stands beside, is
    [docs/architecture/MANUAL.md (08-rendered-shapes)](../../../../docs/architecture/MANUAL.md) §"Header, type and motion".
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/main.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/shell/utils/terminalTheme.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/tailwind.config.js
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/main.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/shell/utils/terminalTheme.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/tailwind/names.css
 
 ## MAN-740 — The library those tokens paint
 section: README/002 The library those tokens paint

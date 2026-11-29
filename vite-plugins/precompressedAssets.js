@@ -3,6 +3,10 @@
 // Build: when `CLOUDCLI_PRECOMPRESS=1` (set by scripts/prod-client-build.sh, and only there, so a
 // plain `npm run build` into dist/ is unchanged), every compressible file the bundle writes gets a
 // `.br` (quality 11) beside it — the preview server streams files off disk and compresses nothing.
+// `CLOUDCLI_PRECOMPRESS_PREVIOUS` names the build being replaced: a file whose bytes equal that
+// build's file at the same path, and whose twin there still decompresses to those bytes, takes that
+// twin instead of a fresh compression, but only when that build's stamp (`<build>.brotli-twins`, beside
+// the build folder so the preview never serves it) shows it made its twins with the same settings.
 //
 // Preview: a request whose file has a `.br` twin, from a client that takes br, is answered with the
 // twin, with an ETag from its size and mtime so a revalidation is a 304. A page navigation (a route
@@ -14,9 +18,15 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { brotliCompressSync, constants } from 'node:zlib'
+import { brotliCompressSync, brotliDecompressSync, constants } from 'node:zlib'
 
 const MIN_BYTES = 1024
+const BROTLI_QUALITY = 11
+// Each build records how it made its twins. A previous build's twins are reused only when its record
+// matches, so a settings change reaches every file on the next build, not only the files that changed.
+// The stamp sits beside the build folder, never in it: the preview serves every file inside it.
+const TWIN_STAMP_SUFFIX = '.brotli-twins'
+const TWIN_STAMP = `quality ${BROTLI_QUALITY}`
 const IMMUTABLE = 'public, max-age=31536000, immutable'
 
 const TYPES = {
@@ -47,6 +57,76 @@ function acceptsBrotli(header) {
     })
 }
 
+// The watcher rebuilds dozens of times a day and nearly every hashed asset comes out unchanged:
+// compressing them all again was 64 of the build's 70 seconds. Bytes are compared, never names
+// alone, so a file with no hash in its name (index.html, the manifest) is reused only when unchanged.
+function writeBrotliTwins(outDir, previousDir) {
+  const counts = { reused: 0, compressed: 0 }
+  const reusable = previousDir !== null && readTwinStamp(previousDir) === TWIN_STAMP
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name)
+      if (entry.isDirectory()) {
+        walk(file)
+        continue
+      }
+      if (!TYPES[path.extname(file)]) continue
+      const body = fs.readFileSync(file)
+      if (body.length < MIN_BYTES) continue
+      const twin = `${file}.br`
+      if (reusable && copyUnchangedTwin(body, path.join(previousDir, path.relative(outDir, file)), twin)) {
+        counts.reused++
+        continue
+      }
+      fs.writeFileSync(twin, brotliCompressSync(body, {
+        params: { [constants.BROTLI_PARAM_QUALITY]: BROTLI_QUALITY, [constants.BROTLI_PARAM_SIZE_HINT]: body.length },
+      }))
+      counts.compressed++
+    }
+  }
+  walk(outDir)
+  fs.writeFileSync(outDir + TWIN_STAMP_SUFFIX, TWIN_STAMP)
+  return counts
+}
+
+// The settings a build made its twins with; null for a build from before the stamp existed.
+function readTwinStamp(buildDir) {
+  try {
+    return fs.readFileSync(buildDir + TWIN_STAMP_SUFFIX, 'utf8')
+  } catch (error) {
+    if (error.code === 'ENOENT') return null
+    throw error
+  }
+}
+
+// True when the previous build holds this exact file and a twin that decompresses to it, now written
+// to `twin`. A fresh file, not a hard link: the twin gets this build's mtime, as a fresh compression
+// would, so the two-day carry-forward and the ETag behave exactly as before.
+function copyUnchangedTwin(body, previousFile, twin) {
+  let previousTwin
+  try {
+    if (fs.statSync(previousFile).size !== body.length) return false
+    if (!body.equals(fs.readFileSync(previousFile))) return false
+    previousTwin = fs.readFileSync(`${previousFile}.br`)
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return false
+    throw error
+  }
+  if (!decompressesTo(previousTwin, body)) return false
+  fs.writeFileSync(twin, previousTwin)
+  return true
+}
+
+// A twin damaged on disk is compressed again rather than carried forward. The only call here is the
+// decompression of an in-memory buffer, so any error it raises means the twin is not a valid stream.
+function decompressesTo(twin, body) {
+  try {
+    return brotliDecompressSync(twin).equals(body)
+  } catch {
+    return false
+  }
+}
+
 export default function precompressedAssets() {
   let outDir = 'dist'
 
@@ -57,22 +137,9 @@ export default function precompressedAssets() {
     },
     writeBundle() {
       if (process.env.CLOUDCLI_PRECOMPRESS !== '1') return
-      const walk = (dir) => {
-        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-          const file = path.join(dir, entry.name)
-          if (entry.isDirectory()) {
-            walk(file)
-            continue
-          }
-          if (!TYPES[path.extname(file)]) continue
-          const body = fs.readFileSync(file)
-          if (body.length < MIN_BYTES) continue
-          fs.writeFileSync(`${file}.br`, brotliCompressSync(body, {
-            params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_SIZE_HINT]: body.length },
-          }))
-        }
-      }
-      walk(outDir)
+      const previous = process.env.CLOUDCLI_PRECOMPRESS_PREVIOUS
+      const counts = writeBrotliTwins(outDir, previous ? path.resolve(previous) : null)
+      console.log(`brotli twins: ${counts.reused} reused from the previous build, ${counts.compressed} compressed`)
     },
     configurePreviewServer(server) {
       const root = path.resolve(server.config.root, server.config.build.outDir)

@@ -209,7 +209,7 @@ function SidebarProjectItem({
                       type="text"
                       value={renameDraft}
                       onChange={(event) => onRenameDraftChange(event.target.value)}
-                      className="w-full rounded-lg border-2 border-primary/40 bg-background px-3 py-2 text-sm text-foreground shadow-sm transition-all duration-200 focus:border-primary focus:shadow-md focus:outline-none"
+                      className="w-full rounded-lg border-2 border-primary/40 bg-background px-3 py-2 text-sm text-foreground shadow-xs transition-all duration-200 focus:border-primary focus:shadow-md focus:outline-hidden"
                       placeholder={t('projects.projectNamePlaceholder')}
                       autoFocus
                       autoComplete="off"
@@ -237,7 +237,7 @@ function SidebarProjectItem({
                           <TaskIndicator
                             status={taskStatus}
                             size="xs"
-                            className="ml-2 hidden flex-shrink-0 md:inline-flex"
+                            className="ml-2 hidden shrink-0 md:inline-flex"
                           />
                         )}
                       </div>
@@ -254,7 +254,7 @@ function SidebarProjectItem({
                 {isEditing ? (
                   <>
                     <button
-                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shadow-sm transition-all duration-150 active:scale-90 active:shadow-none"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shadow-xs transition-all duration-150 active:scale-90 active:shadow-none"
                       onClick={(event) => {
                         event.stopPropagation();
                         saveProjectName();
@@ -263,7 +263,7 @@ function SidebarProjectItem({
                       <Check className="h-4 w-4 text-primary-foreground" />
                     </button>
                     <button
-                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary shadow-sm transition-all duration-150 active:scale-90 active:shadow-none"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary shadow-xs transition-all duration-150 active:scale-90 active:shadow-none"
                       onClick={(event) => {
                         event.stopPropagation();
                         onCancelEditingProject();
@@ -387,7 +387,7 @@ function SidebarProjectItem({
             </div>
           </div>
 
-          <div className="flex flex-shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             {isEditing ? (
               <>
                 <div

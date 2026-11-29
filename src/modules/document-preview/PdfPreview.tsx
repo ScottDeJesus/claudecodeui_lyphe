@@ -230,7 +230,7 @@ export function PdfPreview({ name, blob }: DocumentViewProps) {
         {pages.map((page) => (
           <figure key={page.number} className="flex flex-col gap-1.5">
             <div
-              className="relative w-full overflow-hidden rounded-md bg-card shadow-sm ring-1 ring-border"
+              className="relative w-full overflow-hidden rounded-md bg-card shadow-xs ring-1 ring-border"
               style={{ aspectRatio: `${page.width} / ${page.height}` }}
             >
               <canvas

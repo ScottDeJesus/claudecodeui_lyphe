@@ -21,6 +21,10 @@
 // Every time is epoch MILLISECONDS and every duration (`every`, `timeout`, `cadence`, `staleAfter`)
 // is SECONDS. JSON is camelCase, as it is on every Cerberus wire.
 
+import type { CerberusFixStanding, CerberusSizing } from '@/shared/cerberus-fix-types';
+
+export type { CerberusFixProblem, CerberusFixStanding, CerberusFixView, CerberusSizing } from '@/shared/cerberus-fix-types';
+
 // ---------------------------
 
 //----------------- VOCABULARY ------------
@@ -428,6 +432,8 @@ export type CerberusRunView = {
 export type CerberusNeed = {
   check: CerberusCheckView;
   fix: CerberusCatalogEntryView | null;
+  /** Where the check stands in the fix pipeline, as its last plan found; null when the pipeline holds nothing on it. */
+  fixStanding: CerberusFixStanding | null;
   run: CerberusRunView | null;
   diagnosis: CerberusDiagnosisView | null;
 };
@@ -502,6 +508,10 @@ export type CerberusDiagnosisView = {
   summary: string | null;
   evidence: string[];
   proposal: { name: string; cmd: string; general: string } | null;
+  /** Asclepius's size of the cure (`cerberus-fix-types.ts`); null when no cause was found, and for every diagnosis made before sizes. */
+  sizing: CerberusSizing | null;
+  /** Whether the diagnosis was sized at all: false only for one never sized (failed, or ended before sizes), so a null `sizing` reads "No cause found" only when this is true. */
+  sized: boolean;
   error: string | null;
   steps: CerberusDiagnosisStep[];
   when: 'failing' | 'warn';
@@ -686,6 +696,8 @@ export type CerberusCheckDetail = {
   run: CerberusRunView | null;
   diagnosis: CerberusDiagnosisView | null;
   autoDiagnosis: { on: boolean; setAt: number | null; setBy: string | null };
+  /** Where the check stands in the fix pipeline, as its last plan found; null when the pipeline holds nothing on it. */
+  fix: CerberusFixStanding | null;
 };
 
 /**

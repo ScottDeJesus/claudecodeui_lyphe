@@ -28,7 +28,7 @@ export default function SidebarFooter({
   const updateTitle = releaseInfo?.title || `v${latestVersion}`;
 
   return (
-    <div className="flex-shrink-0" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0)' }}>
+    <div className="shrink-0" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0)' }}>
       {/* Restart-required: the running server version differs from the installed/frontend one
           (updated but not restarted). A Banner, so the ▲ carries the state as well as the fill. */}
       {restartRequired && (
@@ -56,7 +56,7 @@ export default function SidebarFooter({
               className="group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-primary/10"
               onClick={onShowVersionModal}
             >
-              <div className="relative flex-shrink-0">
+              <div className="relative shrink-0">
                 <ArrowUpCircle className="h-4 w-4 text-primary" />
                 <span className="vv-pulse absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-primary" />
               </div>
@@ -73,7 +73,7 @@ export default function SidebarFooter({
               className="flex h-11 w-full items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-3.5 transition-all active:scale-[0.98]"
               onClick={onShowVersionModal}
             >
-              <div className="relative flex-shrink-0">
+              <div className="relative shrink-0">
                 <ArrowUpCircle className="h-4 w-4 text-primary" />
                 <span className="vv-pulse absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-primary" />
               </div>

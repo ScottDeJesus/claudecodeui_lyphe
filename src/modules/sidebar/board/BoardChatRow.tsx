@@ -134,7 +134,7 @@ export function BoardChatRow({
               else if (event.key === 'Escape') setIsEditing(false);
             }}
             autoFocus
-            className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+            className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-1 text-sm focus:outline-hidden focus:ring-1 focus:ring-primary"
           />
         </div>
       ) : (
@@ -182,7 +182,7 @@ export function BoardChatRow({
             iconOnly
             variant="ghost"
             size="icon"
-            triggerClassName="h-7 w-7 flex-shrink-0 text-muted-foreground finger:h-11 finger:w-11"
+            triggerClassName="h-7 w-7 shrink-0 text-muted-foreground finger:h-11 finger:w-11"
             items={[
               { key: 'board-chat-rename', label: t('simpleList.rename'), icon: Edit2, onSelect: startRename },
               { key: 'board-chat-pin', label: row.pinned ? t('simpleList.unpin') : t('simpleList.pin'), icon: row.pinned ? PinOff : Pin, onSelect: onTogglePin },

@@ -157,7 +157,7 @@ export function NoteStageView({ focus, note, readFailed = null, pageHref, onPin,
   }
   if (note === null) {
     return (
-      <div ref={goneRef} tabIndex={-1} data-station-note="gone" className="outline-none">
+      <div ref={goneRef} tabIndex={-1} data-station-note="gone" className="outline-hidden">
         <StageGone focus={focus} />
       </div>
     );

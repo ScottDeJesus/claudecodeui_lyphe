@@ -77,7 +77,7 @@ export function TurnRail({ scrollerRef, messageCount }: TurnRailProps) {
             aria-current={lit ? 'true' : undefined}
             title={label}
             onClick={() => go(index)}
-            className="group grid h-3.5 w-7 place-items-center outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="group grid h-3.5 w-7 place-items-center outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
           >
             <span
               aria-hidden="true"

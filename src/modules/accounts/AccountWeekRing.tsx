@@ -85,7 +85,7 @@ export function AccountWeekRing({ radius, pressable = true, drawn = true, classN
         const rect = event.currentTarget.getBoundingClientRect();
         toggleSwitcher({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, clear: rect.height / 2 + 6 });
       }}
-      className={cn(box, 'outline-none focus-visible:ring-1 focus-visible:ring-ring')}
+      className={cn(box, 'outline-hidden focus-visible:ring-1 focus-visible:ring-ring')}
       style={{ width: side, height: side }}
     >
       {drawing}

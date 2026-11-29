@@ -28,6 +28,7 @@ const DROPPING_PREFIXES = ['#', '.#'];
 const LOG_PREFIX = '[prod-build-watch]';
 
 const inputs = readInputs();
+const notBundled = readNotBundled();
 /** The running build's child process, or null. */
 let building = null;
 /** Why the next build runs, when a change settled during the running one; null otherwise. */
@@ -46,6 +47,24 @@ console.log(`${LOG_PREFIX} watching ${trees.size} directory inputs and ${inputs.
 requestBuild('start');
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
+
+/**
+ * The paths under an input the bundle never reads, as the build script lists them: find -path patterns, where
+ * `*` spans directories. Only `*` is spoken; a pattern using more of find's glob is refused at start.
+ */
+function readNotBundled() {
+    const listed = execFileSync(BUILD_SCRIPT, ['--not-bundled'], { cwd: REPO, encoding: 'utf8' });
+    return listed.split('\n').filter((pattern) => pattern !== '').map((pattern) => {
+        if (/[?[\]\\]/.test(pattern)) throw new Error(`${BUILD_SCRIPT} --not-bundled: unsupported pattern ${pattern}`);
+        const literal = pattern.split('*').map((part) => part.replace(/[.+^${}()|]/g, '\\$&'));
+        return new RegExp(`^${literal.join('.*')}$`);
+    });
+}
+
+/** Whether a repo-relative path under an input can reach the bundle. */
+function isBundled(repoPath) {
+    return !notBundled.some((pattern) => pattern.test(repoPath));
+}
 
 /** The build inputs, as the script that builds from them lists them. */
 function readInputs() {
@@ -90,7 +109,7 @@ function armTreeIfDirectory(name) {
     trees.delete(name);
     if (!stat?.isDirectory()) return;
     const close = watchTree(absolute, {
-        isWatched: isInputFile,
+        isWatched: (relativePath) => isInputFile(relativePath) && isBundled(path.join(name, relativePath)),
         // The tree hands each save straight on; the shared settle does the waiting.
         settleMs: 0,
         maxWaitMs: null,

@@ -197,7 +197,7 @@ export default function MermaidDiagram({ code }: MermaidDiagramProps) {
             openViewer();
           }
         }}
-        className="my-3 cursor-zoom-in rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+        className="my-3 cursor-zoom-in rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/60"
       >
         <div
           className="flex justify-center overflow-x-auto rounded-xl border border-border bg-card p-4 [&_svg]:h-auto [&_svg]:max-w-full"

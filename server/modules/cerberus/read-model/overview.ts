@@ -11,6 +11,7 @@ import type {
 import { HUB_NODE_ID } from '../definition-document.js';
 import { nodeSessions } from '../node-sessions.js';
 import { pauseWindows } from '../updates.service.js';
+import { fixStandingOf } from '../fix/fix-standings.js';
 
 import { activity } from './activity.js';
 import { buildServiceCells, stripStart } from './cells.js';
@@ -217,6 +218,7 @@ export function buildOverview(inputs: CerberusReadInputs): CerberusOverview {
         fix: fixes.get(`${check.node}/${check.key}`) ?? null,
         run: runs.get(`${check.node}/${check.key}`) ?? null,
         diagnosis: diagnoses.get(`${check.node}/${check.key}`) ?? null,
+        fixStanding: fixStandingOf(check.node, check.key),
       }))
       .sort(needsYouOrder),
     muted: checks.filter((check) => check.mute !== null),

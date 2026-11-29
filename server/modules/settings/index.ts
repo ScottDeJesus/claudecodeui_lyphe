@@ -19,3 +19,5 @@ export { kickDispatcher } from './dispatcher-kick.js';
  */
 export { readCustomCompactionSwitch, summarizerStatus } from './custom-compaction-switch.js';
 export type { SummarizerStatus } from '@/shared/types.js';
+// diagnosisCodeModeLaunch: used by Cerberus's diagnoser (`cerberus/diagnosis/diagnosis-code-mode.ts`) to ask the house whether a diagnosis launches in Code Mode.
+export { diagnosisCodeModeLaunch } from './code-mode.js';

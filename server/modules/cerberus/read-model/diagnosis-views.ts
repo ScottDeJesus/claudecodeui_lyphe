@@ -3,6 +3,7 @@ import type { CerberusActivity, CerberusCheckView, CerberusDiagnosisView, Cerber
 
 import { whenDiagnosed } from '../diagnosis/diagnosis-promotion.js';
 import { oneOffLapsesAt } from '../diagnosis/diagnosis-proposal.js';
+import { isSizing } from '../diagnosis/diagnosis-sizing.js';
 import { scopeOfDiagnosis } from '../diagnosis/diagnosis-step-words.js';
 
 import { clockOffsetOf, diagnosisRunViews } from './run-views.js';
@@ -43,7 +44,7 @@ import { clockOffsetOf, diagnosisRunViews } from './run-views.js';
 const SHEET_DIAGNOSIS_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /** The JSON text of a column, or `fallback` — logged — when it is not what the store promises. */
-function readJson<T>(row: CerberusDiagnosisRow, column: 'evidence' | 'proposal', isShape: (value: unknown) => value is T, fallback: T): T {
+function readJson<T>(row: CerberusDiagnosisRow, column: 'evidence' | 'proposal' | 'sizing', isShape: (value: unknown) => value is T, fallback: T): T {
   const text = row[column];
   if (text === null) return fallback;
   try {
@@ -88,6 +89,8 @@ function diagnosisViews(rows: CerberusDiagnosisRow[], withRunLines: boolean): Ce
       summary: row.summary,
       evidence: readJson(row, 'evidence', isTextList, []),
       proposal: row.proposal === null ? null : readJson(row, 'proposal', isProposal, null),
+      sizing: row.sizing === null || row.sizing === 'null' ? null : readJson(row, 'sizing', isSizing, null),
+      sized: row.sizing !== null,
       error: row.error,
       steps,
       when: whenDiagnosed(row),

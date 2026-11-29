@@ -53,7 +53,7 @@ export function createDiagnosisRouter(readInputs: () => CerberusReadInputs): Rou
     '/diagnoses',
     asyncHandler(async (request: Request, response: Response) => {
       const body = readBody(request);
-      const id = startDiagnosis(
+      const id = await startDiagnosis(
         {
           node: requiredText(body, 'node'),
           check: requiredText(body, 'check'),

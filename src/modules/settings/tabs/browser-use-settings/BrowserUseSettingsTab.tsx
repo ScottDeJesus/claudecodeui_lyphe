@@ -148,7 +148,7 @@ export default function BrowserUseSettingsTab() {
                   size="sm"
                   onClick={() => void installBrowserBinaries()}
                   disabled={isInstalling || status?.installInProgress}
-                  className="flex-shrink-0 finger:h-11 finger:w-11 finger:px-0"
+                  className="shrink-0 finger:h-11 finger:w-11 finger:px-0"
                   aria-label={isInstalling || status?.installInProgress ? 'Installing...' : 'Install Runtime'}
                   title={isInstalling || status?.installInProgress ? 'Installing...' : 'Install Runtime'}
                 >

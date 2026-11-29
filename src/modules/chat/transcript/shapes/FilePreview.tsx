@@ -38,7 +38,7 @@ export function FilePreviewFrame({ path, kind, url, alt }: FilePreviewFrameProps
           title={label}
           aria-label={label}
           onClick={() => setExpanded(true)}
-          className="inline-block max-w-full cursor-zoom-in border border-border/70 bg-card align-top focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-block max-w-full cursor-zoom-in border border-border/70 bg-card align-top focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           {/* `my-0`: the transcript's prose container gives every `img` a 2em margin, which would be
               drawn as a blank band above and below the picture inside this border. */}

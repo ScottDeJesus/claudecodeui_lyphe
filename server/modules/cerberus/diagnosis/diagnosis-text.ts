@@ -1,5 +1,7 @@
 import type { CerberusDiagnosisSubmission } from '@/shared/cerberus-types.js';
 
+import { maskedSizing } from './diagnosis-sizing.js';
+
 /**
  * How free text moves between the store and the diagnosing agent: masked, on one line, cut to size.
  *
@@ -111,5 +113,6 @@ export function maskedConclusion(submission: CerberusDiagnosisSubmission): Cerbe
     summary: maskCredentials(summary),
     evidence: evidence.map((line) => maskCredentials(line)),
     proposal: proposal === null ? null : { ...proposal, name: maskCredentials(proposal.name) },
+    sizing: maskedSizing(submission.sizing, maskCredentials),
   };
 }

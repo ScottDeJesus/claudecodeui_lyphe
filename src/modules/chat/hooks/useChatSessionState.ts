@@ -26,11 +26,6 @@ import type { SearchTarget } from '@/modules/chat/utils/searchTargetLocator';
 
 const INITIAL_VISIBLE_MESSAGES = 100;
 /**
- * How far the transcript must overflow its scroller before `fillViewportWithHistory`
- * stops loading older pages — enough that the scroll-up pager has room to fire.
- */
-const VIEWPORT_FILL_MARGIN_PX = 200;
-/**
  * Longest a chat stays behind the loading wheel after it is selected. The wheel normally
  * lifts when the rows have settled at the bottom; this only guards a load that never ends.
  */
@@ -198,6 +193,14 @@ function chatMessageToNormalized(
 /* ------------------------------------------------------------------ */
 /*  Hook                                                              */
 /* ------------------------------------------------------------------ */
+
+/**
+ * How far above the foot a reader must be to count as scrolled up (isNearBottom). The older-page pager
+ * asks only for a reader scrolled up, so the viewport fill keeps loading until the transcript overflows by
+ * at least this much: a smaller overflow would leave a reader at the top still "at the foot", with no
+ * door to older history.
+ */
+const NEAR_BOTTOM_THRESHOLD_PX = 50;
 
 export function useChatSessionState({
   isActive,
@@ -591,7 +594,7 @@ export function useChatSessionState({
     const container = scrollContainerRef.current;
     if (!container) return false;
     const { scrollTop, scrollHeight, clientHeight } = container;
-    return scrollHeight - scrollTop - clientHeight < 50;
+    return scrollHeight - scrollTop - clientHeight < NEAR_BOTTOM_THRESHOLD_PX;
   }, []);
 
   const loadOlderMessages = useCallback(
@@ -725,6 +728,10 @@ export function useChatSessionState({
       // being landed on their message, the landing does.
       && !pendingInitialScrollRef.current
       && !landingHoldRef.current
+      // Only the reader asks for older pages, by scrolling up from the foot: a scroll that leaves them at
+      // the foot is the app's own (an open's settle, the follow), and on a short transcript the foot itself
+      // sits within a screen of the top.
+      && isUserScrolledUpRef.current
       && container.scrollHeight > container.clientHeight
       && container.scrollTop < container.clientHeight
     ) {
@@ -1003,6 +1010,11 @@ export function useChatSessionState({
     const sessionKey = `${selectedSessionId}:${selectedProject.projectId}`;
 
     const existingSlot = sessionStore.getSessionSlot(selectedSessionId);
+    // This effect re-runs whenever one of its dependencies changes identity (a fresh selectedProject
+    // object, a new callback), often while the chat's first page is still out. That load is this key's;
+    // "hydrated" alone (a fetchedAt) is set only when it lands, so without this the re-run requested the
+    // same page a second time.
+    if (lastLoadedSessionKeyRef.current === sessionKey && existingSlot?.status === 'loading') return;
     const isCurrentHydratedSession =
       lastLoadedSessionKeyRef.current === sessionKey
       && Boolean(existingSlot?.fetchedAt);
@@ -1427,7 +1439,9 @@ export function useChatSessionState({
     if (!isActive || !container || isLoadingSessionMessages || isLoadingMoreRef.current || chatMessages.length === 0) return;
     // A landing parks its message near the top of the loaded rows; filling the screen then would re-pin the foot.
     if (landingHoldRef.current || landingPendingRef.current) return;
-    if (container.scrollHeight > container.clientHeight + VIEWPORT_FILL_MARGIN_PX) return;
+    // A transcript a reader can scroll up from the foot gets its older pages from the scroll-up pager, as
+    // they scroll toward them; one too short for that is filled here, since no scroll of theirs can ask.
+    if (container.scrollHeight - container.clientHeight >= NEAR_BOTTOM_THRESHOLD_PX) return;
     // One attempt per state: a load that brought nothing back is not retried in a loop.
     const attemptKey = `${activeSessionId}:${chatMessages.length}:${visibleMessageCount}`;
     if (lastFillAttemptRef.current === attemptKey) return;

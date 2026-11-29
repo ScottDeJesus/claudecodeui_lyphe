@@ -122,7 +122,7 @@ export default function TerminalShortcutsPanel({
        window loses to a `z-50` dialog. Positioned by the pane it serves, all three go away
        (doctrine §4: a component may paint, but must not position itself). */
     <div className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 px-2 ${showOnDesktop ? '' : 'md:hidden'}`}>
-      <div className="pointer-events-auto flex items-center gap-1 overflow-x-auto rounded-lg border border-border bg-popover/95 px-1.5 py-1.5 shadow-lg backdrop-blur-sm [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="pointer-events-auto flex items-center gap-1 overflow-x-auto rounded-lg border border-border bg-popover/95 px-1.5 py-1.5 shadow-lg backdrop-blur-xs [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <button
           type="button"
           onPointerDown={preventFocusSteal}

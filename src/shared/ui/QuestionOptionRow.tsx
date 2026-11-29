@@ -44,7 +44,7 @@ export const QuestionOptionRow: React.FC<QuestionOptionRowProps> = ({
       {keyHint !== undefined && (
         <kbd
           className={cn(
-            'flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md border font-mono text-xs tabular-nums transition-colors duration-quick',
+            'flex h-6 w-6 shrink-0 items-center justify-center rounded-md border font-mono text-xs tabular-nums transition-colors duration-quick',
             selected
               ? 'border-transparent bg-primary font-semibold text-primary-foreground'
               : 'border-border bg-muted text-muted-foreground',
@@ -63,7 +63,7 @@ export const QuestionOptionRow: React.FC<QuestionOptionRowProps> = ({
       </span>
       <Check
         aria-hidden
-        className={cn('h-4 w-4 flex-shrink-0 text-accent-ink transition-opacity duration-quick', selected ? 'opacity-100' : 'opacity-0')}
+        className={cn('h-4 w-4 shrink-0 text-accent-ink transition-opacity duration-quick', selected ? 'opacity-100' : 'opacity-0')}
         strokeWidth={2.5}
       />
     </>

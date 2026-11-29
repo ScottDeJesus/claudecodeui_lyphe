@@ -100,7 +100,7 @@ export default function FolderBrowserModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
       <div className="flex max-h-[80vh] w-full max-w-2xl flex-col rounded-lg border border-border bg-card shadow-xl">
         <div className="flex items-center gap-3 border-b border-border p-4">
           <Button variant="outline" size="icon" className={HEAD_PRESS} onClick={handleClose} aria-label={"Close"} title={"Close"}>

@@ -123,6 +123,7 @@ const CHECK_NEED: CerberusNeed = {
     stats: { runs: 4, ok: 4, lastRunAt: NOW - 2 * 86_400_000 },
   },
   run: null,
+  fixStanding: null,
   diagnosis: null,
 };
 

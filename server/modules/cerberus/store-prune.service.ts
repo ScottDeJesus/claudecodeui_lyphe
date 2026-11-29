@@ -1,14 +1,15 @@
-import { cerberusEnrollDb, cerberusResultsDb, cerberusRunsDb } from '@/modules/database/index.js';
+import { cerberusEnrollDb, cerberusFixActsDb, cerberusResultsDb, cerberusRunsDb } from '@/modules/database/index.js';
 
 /**
  * The store's one housekeeping job: once a day, forget what nothing reads any more.
  *
- * Only three things are ever deleted, and all are bookkeeping rather than history: KEEPALIVE rows
+ * Only four things are ever deleted, and all are bookkeeping rather than history: KEEPALIVE rows
  * older than 90 days (the copies ingest writes every five minutes to say "still the same" — a
  * `change` row, which is what a past moment is read from, is never touched), enrollment tokens
  * older than 30 days, spent or not (a token is good for 15 minutes; after a month it only clutters),
  * and the OUTPUT of runs asked for more than 90 days ago ("Runs forever · output 90 days": the
- * `runs` row, which says what ran and how it ended, stays; only its lines go).
+ * `runs` row, which says what ran and how it ended, stays; only its lines go), and the fix pipeline's acts
+ * (`fix_acts`) taken more than 90 days ago, the record of what it did about a trouble long over.
  * Each is one statement, so the write lock is held for the length of a `DELETE`, not of a sweep.
  *
  * It runs at 04:10 by the server's local clock — the next one after the duties arm, then every day —
@@ -28,6 +29,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const KEEPALIVE_RETENTION_MS = 90 * DAY_MS;
 const TOKEN_RETENTION_MS = 30 * DAY_MS;
 const RUN_OUTPUT_RETENTION_MS = 90 * DAY_MS;
+const FIX_ACT_RETENTION_MS = 90 * DAY_MS;
 
 /** The prune runs at this local time of day. */
 const PRUNE_HOUR = 4;
@@ -41,8 +43,9 @@ function pruneOnce(): void {
     const keepalives = cerberusResultsDb.pruneKeepalivesBefore(now - KEEPALIVE_RETENTION_MS);
     const tokens = cerberusEnrollDb.pruneOlderThan(now - TOKEN_RETENTION_MS);
     const runOutputLines = cerberusRunsDb.pruneOutputBefore(now - RUN_OUTPUT_RETENTION_MS);
+    const fixActs = cerberusFixActsDb.pruneBefore(now - FIX_ACT_RETENTION_MS);
     console.log(
-      `[Cerberus] pruned ${keepalives} keepalive row(s), ${tokens} enrollment token(s) and ${runOutputLines} run output line(s)`
+      `[Cerberus] pruned ${keepalives} keepalive row(s), ${tokens} enrollment token(s), ${runOutputLines} run output line(s) and ${fixActs} fix act(s)`
     );
   } catch (error) {
     console.error(`[Cerberus] the daily prune failed: ${error instanceof Error ? error.message : String(error)}`);

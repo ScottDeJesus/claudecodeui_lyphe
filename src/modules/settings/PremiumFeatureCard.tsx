@@ -20,7 +20,7 @@ export default function PremiumFeatureCard({
   return (
     <div className="border-b border-border px-4 py-4 last:border-b-0">
       <div className="flex items-start gap-3">
-        <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center text-muted-foreground">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center text-muted-foreground">
           {icon}
         </div>
         <div className="min-w-0 flex-1">

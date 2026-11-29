@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS kanban_boards (
     project_id TEXT NULL REFERENCES projects(project_id) ON DELETE SET NULL,
     autonomy INTEGER NOT NULL DEFAULT 0,
     repos TEXT NOT NULL DEFAULT '[]',
+    detector TEXT NULL,
     sort_order REAL NOT NULL DEFAULT 0,
     archived INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,

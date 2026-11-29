@@ -78,7 +78,7 @@ export function NodeOpening({ item, node, overview, onOpenCell, onMute }: NodeOp
   const waiting = node.link === 'never';
 
   return (
-    <div ref={rootRef} tabIndex={-1} className="cerberus-opening flex flex-col gap-4 outline-none" data-cerberus-node={node.id}>
+    <div ref={rootRef} tabIndex={-1} className="cerberus-opening flex flex-col gap-4 outline-hidden" data-cerberus-node={node.id}>
       <div className="flex flex-col gap-1">
         <p data-tone={inked} className={inked !== undefined ? 'text-[13px] text-tone-ink' : 'text-[13px] text-muted-foreground'}>
           {line}

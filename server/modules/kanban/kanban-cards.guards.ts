@@ -127,3 +127,19 @@ export function requireTag(tag: string): string {
   }
   return trimmed;
 }
+
+/**
+ * A detector's board takes only what its detector files, so a card on it is always a ticket the board can walk as
+ * a diagnosed one. The dispatcher's own change card, written from a walk of one of those tickets, belongs to it too.
+ * Any other writer (a person, a chat, another detector) is refused before an id is minted.
+ */
+const DISPATCHER_ACTOR = 'dispatcher';
+
+export function requireDetectorsCard(boardId: string, actor: string | undefined): void {
+  const detector = kanbanBoardsDb.getBoard(boardId)?.detector ?? null;
+  if (detector === null || actor === detector || actor === DISPATCHER_ACTOR) return;
+  throw new AppError("Cerberus's board takes only what Cerberus files.", {
+    code: 'KANBAN_BOARD_TAKES_TICKETS',
+    statusCode: 409,
+  });
+}

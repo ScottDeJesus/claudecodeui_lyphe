@@ -87,8 +87,9 @@ export async function ready(page, env) {
   const at = new URL(page.url());
   // The home's address follows the landing by a replace in an effect, so the page may still stand at the bare root.
   if ((at.pathname === '/' && at.search === '') || at.pathname === SESSIONS_HOME_PATH) await page.goto(new URL(WORKSPACE_ADDRESS, env.base).href);
-  // The Places menu's button is drawn over every layout (the rail is set aside while a chat holds the workspace).
-  const workspace = placesMenu(page).or(page.getByRole('button', { name: 'Open menu', exact: true })).filter({ visible: true }).first();
+  // The way to every place marks the workspace: at a desk the standing rail's own head press (PlacesRail.tsx, where
+  // PlacesMenu then draws nothing), else the Places menu's button in a head, or the phone's Open menu.
+  const workspace = railHead(page).or(placesMenu(page)).or(page.getByRole('button', { name: 'Open menu', exact: true })).filter({ visible: true }).first();
   await waitFor(workspace, 'visible', `the workspace did not show within ${READY_LIMIT_MS} ms at ${env.base}`);
 }
 
@@ -102,18 +103,23 @@ async function waitFor(locator, state, why) {
 }
 
 /**
- * Makes the navigation reachable: the Settings panel a previous screen left open is closed (it stands over the Places
- * menu), and on a phone the sidebar drawer is opened by its Open menu button. When the Places menu or the docked Views
- * rail is already on screen, nothing is pressed.
+ * Makes the places rail's buttons reachable, so a route's {mark: <place id>} finds its place in every layout. First the
+ * Settings panel a previous screen left open is closed (it stands over the rail). When a rail place is already on
+ * screen (the rail standing at a desk), nothing is pressed. Otherwise one door brings the rail out: the Places menu's
+ * button (on a phone, the drawer), else the rail's own head (a rail folded at a desk), else the phone's Open menu.
  */
 export async function unfold(page) {
   await closeSettings(page);
-  const views = page.getByRole('navigation', { name: 'Views', exact: true }).filter({ visible: true });
-  if (await views.count() || await placesMenu(page).filter({ visible: true }).count()) return;
-  const menu = page.getByRole('button', { name: 'Open menu', exact: true }).filter({ visible: true });
-  if (!(await menu.count())) return;
-  await menu.first().click();
-  await views.first().waitFor({ state: 'visible', timeout: UNFOLD_LIMIT_MS });
+  const railPlaces = page.locator('[data-places-rail-nav] [data-place]').filter({ visible: true });
+  if (await railPlaces.count()) return;
+  const doors = [placesMenu(page), railHead(page), page.getByRole('button', { name: 'Open menu', exact: true })];
+  for (const door of doors) {
+    const shown = door.filter({ visible: true });
+    if (!(await shown.count())) continue;
+    await shown.first().click();
+    await railPlaces.first().waitFor({ state: 'visible', timeout: UNFOLD_LIMIT_MS });
+    return;
+  }
 }
 
 async function kitOf(env) {
@@ -151,6 +157,11 @@ async function closeSettings(page) {
   if (!(await panel.count())) return;
   await page.getByRole('button', { name: "Close", exact: true }).filter({ visible: true }).first().click();
   await panel.first().waitFor({ state: 'hidden', timeout: UNFOLD_LIMIT_MS });
+}
+
+/** The standing rail's head press (PlacesRail.tsx, data-places-rail-head), which folds and unfolds the rail at a desk. */
+function railHead(page) {
+  return page.locator('[data-places-rail-head]');
 }
 
 /** The Places menu's button (PlacesMenu.tsx, places.menu), which brings up the wheel of places. */

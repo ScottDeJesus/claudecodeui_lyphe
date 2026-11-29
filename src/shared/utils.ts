@@ -25,15 +25,14 @@ export const IS_PLATFORM = import.meta.env?.VITE_IS_PLATFORM === 'true';
  * tailwind-merge 3 reads an unknown `text-<name>` as a text COLOUR, so an unextended merger
  * answers `cn('text-md-body', 'text-foreground')` with the colour alone: the class list still
  * builds, the element just quietly stops following the reader's chat text size, and no type
- * error ever says so. The five names are `tailwind.config.js`'s `fontSize` — `md-body`,
+ * error ever says so. The five names are the `--text-*` keys of `src/tailwind/names.css` — `md-body`,
  * `md-meta`, `md-code`, `md-stat` and `chat-tool`.
  *
- * The bare `outline` is the second place the two versions part. tailwind-merge 3 is written for
- * Tailwind 4, where `outline` is a WIDTH (1px); this app builds on Tailwind 3.4, where `outline` is
- * the STYLE (`outline-style: solid`) and `outline-2` only a width. Unextended, the merger reads
- * `cn('outline outline-2')` as two widths and keeps the last, so the ring is drawn with no style —
- * that is, not at all (measured on the dispatcher's StatusFlow: its selected node lost `outline`).
- * So bare `outline` is moved into the style group, beside `outline-none` and `outline-dashed`.
+ * The bare `outline` is the second place the merger needs telling. tailwind-merge 3 reads it as a WIDTH, and
+ * Tailwind 4 writes it as the solid style with a 1px width; a site written `outline outline-2` wants both kept. Unextended,
+ * the merger reads the pair as two widths and keeps the last, so the ring loses its style and is not drawn (measured on the
+ * dispatcher's StatusFlow: its selected node lost `outline`). So bare `outline` is moved into the style group, beside
+ * `outline-hidden` and `outline-dashed`; Tailwind 4 writes `.outline` before `.outline-2`, so the width still wins.
  */
 const twMerge = extendTailwindMerge({
   override: {

@@ -165,3 +165,79 @@ export async function setCodeModeState(kindInput: unknown, enabledInput: unknown
     });
   }
 }
+
+/**
+ * A diagnosis's Code Mode, answered by `code-mode config --diagnosis` (the house's `code_mode/diagnosis.py`) with the
+ * servers map on stdin. On, it is the house's `cm` stanza, its prompt and its env; off is today's launch, unchanged
+ * (INV-78). Any fault (the verb failing, an answer later than `VERB_TIMEOUT_MS`, a line that is not the contract) is off,
+ * with one log line, as is the house's own off with its reason (the switch off, Haiku, not ready).
+ *
+ * Consumer: Cerberus's `diagnosis-code-mode.ts`.
+ */
+export type DiagnosisCodeModeLaunch =
+  | { on: false }
+  | { on: true; server: unknown; prompt: string; env: Record<string, string> };
+
+/** The most a diagnosis's answer may print: one JSON line holding a prompt of a few kilobytes. */
+const DIAGNOSIS_OUTPUT_MAX_BYTES = 1024 * 1024;
+
+export async function diagnosisCodeModeLaunch(input: {
+  diagnosisId: string;
+  cwd: string;
+  model: string;
+  servers: Record<string, unknown>;
+}): Promise<DiagnosisCodeModeLaunch> {
+  // One argv word with =, so a model word can never be read as a flag of its own.
+  const argv = ['config', '--diagnosis', input.diagnosisId, '--cwd', input.cwd, `--model=${input.model}`];
+  let stdout: string;
+  try {
+    stdout = await runVerbWithStdin(argv, JSON.stringify(input.servers));
+  } catch (error) {
+    return launchesAsToday(input.diagnosisId, `the house did not answer: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const answer = readDiagnosisAnswer(stdout);
+  return answer.on ? answer : launchesAsToday(input.diagnosisId, answer.why);
+}
+
+function launchesAsToday(diagnosisId: string, why: string): { on: false } {
+  console.log(`[code-mode] diagnosis ${diagnosisId} launches without Code Mode: ${why.slice(0, 300)}`);
+  return { on: false };
+}
+
+/** The verb's last non-empty line read at the edge, every field checked. */
+function readDiagnosisAnswer(stdout: string): Extract<DiagnosisCodeModeLaunch, { on: true }> | { on: false; why: string } {
+  const line = stdout.split('\n').map((text) => text.trim()).filter(Boolean).at(-1) ?? '';
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(line);
+  } catch {
+    return { on: false, why: `the house's answer is not JSON: ${line.slice(0, 200)}` };
+  }
+  if (typeof parsed !== 'object' || parsed === null) return { on: false, why: "the house's answer is not an object" };
+  const { on, why, server, prompt, env } = parsed as Record<string, unknown>;
+  if (on === false) return { on: false, why: typeof why === 'string' && why ? why : 'the house answered off with no reason' };
+  if (on !== true || typeof server !== 'object' || server === null || typeof prompt !== 'string' || !isStringRecord(env)) {
+    return { on: false, why: "the house's on answer lacks its server, prompt or env" };
+  }
+  return { on: true, server, prompt, env };
+}
+
+function isStringRecord(value: unknown): value is Record<string, string> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    && Object.values(value).every((item) => typeof item === 'string');
+}
+
+/** The verb with `stdin` on its standard input, under the timeout and the whole user-facing environment. */
+function runVerbWithStdin(args: string[], stdin: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child = execFile(
+      CODE_MODE_VERB,
+      args,
+      { timeout: VERB_TIMEOUT_MS, maxBuffer: DIAGNOSIS_OUTPUT_MAX_BYTES, env: userFacingEnv(), cwd: os.homedir() },
+      (error, stdout) => (error ? reject(error) : resolve(stdout))
+    );
+    // A verb that exits before reading closes the pipe: that error is the answer's, and the exit follows it.
+    child.stdin?.on('error', reject);
+    child.stdin?.end(stdin);
+  });
+}

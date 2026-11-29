@@ -24,7 +24,8 @@ const STATUS_OK = 200;
 const STATUS_BAD_REQUEST = 400;
 const STATUS_BAD_GATEWAY = 502;
 
-type CardConfig = { width: number; threshold: number; ageDays: number | null };
+/** `diagnosedWidth` is the diagnosed lane's own width (Cerberus's board); null while the dispatcher prints none. */
+type CardConfig = { width: number; threshold: number; ageDays: number | null; diagnosedWidth: number | null };
 type CommandOutput = { exit: number | null; stdout: string; stderr: string };
 
 /** Only plain JSON objects can carry the named fields; arrays and null cannot. */
@@ -42,11 +43,12 @@ function configOf(printed: string): CardConfig | null {
   try {
     const parsed: unknown = JSON.parse(printed);
     if (!isRecord(parsed)) return null;
-    const { width, threshold, age_days: agePrinted } = parsed;
+    const { width, threshold, age_days: agePrinted, diagnosed_width: diagnosedPrinted } = parsed;
     if (typeof width !== 'number' || typeof threshold !== 'number') return null;
     if (!Number.isFinite(width) || !Number.isFinite(threshold)) return null;
     const ageDays = typeof agePrinted === 'number' && isAgeDays(agePrinted) ? agePrinted : null;
-    return { width, threshold, ageDays };
+    const diagnosedWidth = isWidth(diagnosedPrinted) ? diagnosedPrinted : null;
+    return { width, threshold, ageDays, diagnosedWidth };
   } catch (error) {
     console.error(`kanban-dispatch: card config reply was not JSON: ${String(error)}`);
     return null;
@@ -78,7 +80,7 @@ async function relay(dependencies: KanbanDispatchRouterDependencies, args: strin
 }
 
 /** The dispatcher refuses any width outside these bounds, so the router checks first and the refusal becomes this request's 400. */
-function isWidth(value: unknown): boolean {
+function isWidth(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= WIDTH_MIN && value <= WIDTH_MAX;
 }
 
@@ -89,9 +91,12 @@ function isThreshold(value: unknown): boolean {
 
 /** A field left out is not a fault, so one request may change just one number; a field sent with a bad value is. */
 function settingsProblem(body: Record<string, unknown>): string | null {
-  const { width, threshold, ageDays } = body;
-  if (width === undefined && threshold === undefined && ageDays === undefined) return 'name width, threshold or ageDays';
+  const { width, threshold, ageDays, diagnosedWidth } = body;
+  if (width === undefined && threshold === undefined && ageDays === undefined && diagnosedWidth === undefined) {
+    return 'name width, diagnosedWidth, threshold or ageDays';
+  }
   if (width !== undefined && !isWidth(width)) return 'width must be a whole number from 1 to 4';
+  if (diagnosedWidth !== undefined && !isWidth(diagnosedWidth)) return 'diagnosedWidth must be a whole number from 1 to 4';
   if (threshold !== undefined && !isThreshold(threshold)) return 'threshold must be a number from 0.50 to 0.99';
   if (ageDays !== undefined && !isAgeDays(ageDays)) return 'ageDays must be a whole number from 0 to 30';
   return null;
@@ -99,9 +104,10 @@ function settingsProblem(body: Record<string, unknown>): string | null {
 
 /** Only fields the caller sent become flags; the rest of the config stays as the dispatcher holds it. */
 function flagsFor(body: Record<string, unknown>): string[] {
-  const { width, threshold, ageDays } = body;
+  const { width, threshold, ageDays, diagnosedWidth } = body;
   const flags: string[] = [];
   if (typeof width === 'number') flags.push('--width', String(width));
+  if (typeof diagnosedWidth === 'number') flags.push('--diagnosed-width', String(diagnosedWidth));
   if (typeof threshold === 'number') flags.push('--threshold', String(threshold));
   if (typeof ageDays === 'number') flags.push('--age-days', String(ageDays));
   return flags;

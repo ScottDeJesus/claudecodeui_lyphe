@@ -100,7 +100,7 @@ export function ContextCard({ context, linked }: ContextCardProps) {
             ref={quoteRef}
             tabIndex={-1}
             className={cn(
-              'm-0 w-full whitespace-pre-wrap border-l-2 border-border pl-3 text-[13.5px] leading-relaxed text-foreground outline-none [overflow-wrap:anywhere] focus-visible:outline-none',
+              'm-0 w-full whitespace-pre-wrap border-l-2 border-border pl-3 text-[13.5px] leading-relaxed text-foreground outline-hidden [overflow-wrap:anywhere] focus-visible:outline-hidden',
               !whole && 'line-clamp-2',
             )}
           >

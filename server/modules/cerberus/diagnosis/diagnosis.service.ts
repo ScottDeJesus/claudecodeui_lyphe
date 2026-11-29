@@ -16,9 +16,11 @@ import { checkDetail } from '../read-model/check-detail.js';
 import { diagnosisViewById } from '../read-model/diagnosis-views.js';
 import { wardenLinks } from '../warden-links.js';
 
-import { DiagnosisAgentFailure, resolveDiagnosisModel, runDiagnosisAgent } from './diagnosis-agent.js';
+import { DiagnosisAgentFailure, runDiagnosisAgent } from './diagnosis-agent.js';
+import { tellEnded } from './diagnosis-ended.js';
 import { buildDiagnosisToolDeps } from './diagnosis-deps.js';
 import { RESTART_SENTENCE } from './diagnosis-endings.js';
+import { diagnosisLaunch, type DiagnosisLaunch } from './diagnosis-launch.js';
 import { unknownDiagnosis } from './diagnosis-proposal.js';
 import { CLOSED_SESSION_STEP, historyOnlyStep, openedSessionStep } from './diagnosis-step-words.js';
 import { createDiagnosisStepLog, type DiagnosisStepLog } from './diagnosis-steps.js';
@@ -103,6 +105,10 @@ type Outcome =
 
 const live = new Map<string, LiveDiagnosis>();
 
+// The end of a diagnosis, heard by the fix pipeline (`fix/fix-pipeline.service.ts`): `conclude` tells it once the outcome is stored.
+export { onDiagnosisEnded } from './diagnosis-ended.js';
+
+
 const CEILING_SENTENCE = 'The diagnosis ran past its 3-minute limit and was stopped before it submitted an answer.';
 
 const lostLinkSentence = (node: string): string => `The link to ${node} was lost during the diagnosis, so it was stopped.`;
@@ -141,6 +147,8 @@ function conclude(diag: LiveDiagnosis, outcome: Outcome): void {
     }
   }
   hintChanged({ nodes: [diag.node], checks: [`${diag.node}/${diag.check}`] });
+  // After the outcome is stored, never before: a listener reads it.
+  tellEnded(diag.node, diag.check);
 }
 
 /**
@@ -158,12 +166,14 @@ function storeOutcome(diagId: string, outcome: Outcome): 'done' | 'failed' | nul
       return cerberusDiagnosesDb.end(diagId, 'failed', { endedAt, error: outcome.error }) ? 'failed' : null;
     }
     // The agent's words are masked as they are stored (`diagnosis-text.ts`): a model can reassemble a credential it was never shown.
-    const { summary, evidence, proposal } = maskedConclusion(outcome.submission);
+    const { summary, evidence, proposal, sizing } = maskedConclusion(outcome.submission);
     const ended = cerberusDiagnosesDb.end(diagId, 'done', {
       endedAt,
       summary,
       evidence: JSON.stringify(evidence),
       proposal: proposal === null ? null : JSON.stringify(proposal),
+      // JSON `null` is the agent's no-cause ending; SQL NULL is left for a diagnosis never sized.
+      sizing: JSON.stringify(sizing),
     });
     return ended ? 'done' : null;
   } catch (error) {
@@ -240,7 +250,7 @@ function failureSentence(error: unknown): string {
   return `The diagnosis could not run: ${describe(error).replace(/[.\s]+$/, '')}.`;
 }
 
-async function runDiagnosis(diag: LiveDiagnosis, check: CerberusCheckView, siblings: CerberusCheckView[], model: string): Promise<void> {
+async function runDiagnosis(diag: LiveDiagnosis, check: CerberusCheckView, siblings: CerberusCheckView[], launch: DiagnosisLaunch): Promise<void> {
   try {
     const linked = await openSession(diag);
     if (diag.ended) return;
@@ -263,11 +273,14 @@ async function runDiagnosis(diag: LiveDiagnosis, check: CerberusCheckView, sibli
       check,
       siblings,
       node: diag.node,
-      model,
+      diagnosisId: diag.id,
+      model: launch.model,
+      effort: launch.effort,
       tools,
       signal: diag.controller.signal,
       onPrompt: (systemPrompt) => {
         told.prompt = systemPrompt;
+        console.log(`[Cerberus] diagnosis ${diag.id} prompt opens: ${systemPrompt.slice(0, systemPrompt.indexOf('\n'))}`);
       },
     });
     conclude(diag, { status: 'done', submission });
@@ -279,19 +292,20 @@ async function runDiagnosis(diag: LiveDiagnosis, check: CerberusCheckView, sibli
 
 /**
  * Starts a diagnosis of `check` on `node`, asked by `askedBy`, and answers its id; the loop runs on in
- * the background. `model` is the model asked for (`haiku`, a full id) — absent, `CERBERUS_DIAG_MODEL`,
- * else `sonnet` (`resolveDiagnosisModel`). `by` is who started it, stored on the row: `auto` when Cerberus
+ * the background. `model` is the model asked for (`haiku`, a full id) — absent, the launch
+ * table's `[diagnoser]` row with its effort (`diagnosisLaunch`); a table that does not answer refuses the start in words. `by` is who started it, stored on the row: `auto` when Cerberus
  * started it on its own, `you` — the default — for a press of Diagnose. The check is read as the sheet reads
  * it NOW, with `inputs` (the moment, the links, ingest's memory): it is what the agent's prompt names.
  */
-export function startDiagnosis(
+export async function startDiagnosis(
   input: { node: string; check: string; model?: string | null; askedBy: string; by?: CerberusDiagnosisBy },
   inputs: CerberusReadInputs
-): string {
+): Promise<string> {
   const { node, check: checkKey, askedBy, by = 'you' } = input;
   // One read: the check for the row and the prompt, its siblings for the prompt's leads.
   const { check, siblings } = checkDetail(node, checkKey, {}, inputs);
-  const model = resolveDiagnosisModel(input.model);
+  const launch = await diagnosisLaunch(input.model);
+  const { model } = launch;
   const id = crypto.randomBytes(8).toString('hex');
   const startedAt = Date.now();
 
@@ -318,7 +332,7 @@ export function startDiagnosis(
   live.set(id, diag);
   hintChanged({ nodes: [node], checks: [`${node}/${checkKey}`] });
 
-  void runDiagnosis(diag, check, siblings, model);
+  void runDiagnosis(diag, check, siblings, launch);
   return id;
 }
 

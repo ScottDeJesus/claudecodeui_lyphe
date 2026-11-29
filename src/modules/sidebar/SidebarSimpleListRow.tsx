@@ -140,7 +140,7 @@ export default function SidebarSimpleListRow({
         data-testid="simple-chat-icon"
         data-icon={row.icon ?? 'default'}
         className={cn(
-          'flex h-7 w-6 flex-shrink-0 items-center justify-center',
+          'flex h-7 w-6 shrink-0 items-center justify-center',
           // Faint only off the selected wash: on `bg-primary/10` faint ink reads 2.83:1 (graphic needs 3).
           isAsleep && !isSelected ? 'text-ink-faint' : 'text-muted-foreground',
         )}
@@ -160,7 +160,7 @@ export default function SidebarSimpleListRow({
             else if (event.key === 'Escape') setIsEditing(false);
           }}
           autoFocus
-          className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+          className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-1 text-sm focus:outline-hidden focus:ring-1 focus:ring-primary"
         />
       ) : (
         <a
@@ -187,7 +187,7 @@ export default function SidebarSimpleListRow({
                 name gives way first on a narrow row, because the hint is the part that tells this project
                 from the other of its name. */}
             {projectNameHint && (
-              <span data-testid="simple-chat-project-hint" className="max-w-[60%] flex-shrink-0 truncate">{`· ${projectNameHint}`}</span>
+              <span data-testid="simple-chat-project-hint" className="max-w-[60%] shrink-0 truncate">{`· ${projectNameHint}`}</span>
             )}
           </span>
           {isRemoveFailed && (
@@ -207,7 +207,7 @@ export default function SidebarSimpleListRow({
             data-no-drag
             role="status"
             aria-label={t('simpleList.awaitingInput')}
-            className="vv-pulse flex h-5 w-5 flex-shrink-0 items-center justify-center"
+            className="vv-pulse flex h-5 w-5 shrink-0 items-center justify-center"
           >
             {/* The same 8px disc as the unread dot beside it, in the warning ink. */}
             <span aria-hidden="true" className="h-2 w-2 rounded-full bg-warn-ink" />
@@ -220,7 +220,7 @@ export default function SidebarSimpleListRow({
           <span
             data-testid="simple-chat-running"
             data-no-drag
-            className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground"
+            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-muted-foreground"
           >
             <SignalLoop state="thinking" size={13} />
           </span>
@@ -234,7 +234,7 @@ export default function SidebarSimpleListRow({
             data-no-drag
             role="status"
             aria-label={t('simpleList.subagentsRunning')}
-            className="flex h-5 w-5 flex-shrink-0 items-center justify-center"
+            className="flex h-5 w-5 shrink-0 items-center justify-center"
           >
             {/* The pinned strip's own running mark, in its own ink. */}
             <SignalLoop state="working" signal="secondary" size={12} />
@@ -248,7 +248,7 @@ export default function SidebarSimpleListRow({
           role="img"
           aria-label={t('simpleList.unread')}
           title={t('simpleList.unread')}
-          className="mx-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-primary"
+          className="mx-1.5 h-2 w-2 shrink-0 rounded-full bg-primary"
         />
       )}
 
@@ -260,7 +260,7 @@ export default function SidebarSimpleListRow({
             data-no-drag
             role="img"
             aria-label={t('simpleList.pinned')}
-            className="flex h-5 w-4 flex-shrink-0 items-center justify-center text-muted-foreground"
+            className="flex h-5 w-4 shrink-0 items-center justify-center text-muted-foreground"
           >
             <Pin className="h-3 w-3" aria-hidden="true" />
           </span>
@@ -276,7 +276,7 @@ export default function SidebarSimpleListRow({
             iconOnly
             variant="ghost"
             size="icon"
-            triggerClassName="h-7 w-7 flex-shrink-0 text-muted-foreground opacity-70 hover:bg-muted hover:opacity-100"
+            triggerClassName="h-7 w-7 shrink-0 text-muted-foreground opacity-70 hover:bg-muted hover:opacity-100"
             items={[
               {
                 key: 'simple-chat-rename',

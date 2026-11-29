@@ -4,6 +4,7 @@ import type { CerberusCatalogEntryView, CerberusCheckView } from '@/shared/cerbe
 import { HUB_NODE_ID } from '../definition-document.js';
 
 import { durationText, localOffset, localStamp } from './diagnosis-moments.js';
+import { SIZE_IT_SECTION } from './diagnosis-sizing.js';
 import { oneMaskedLine } from './diagnosis-text.js';
 
 /**
@@ -229,9 +230,10 @@ export function buildDiagnosisSystemPrompt(input: {
       '  - general: the same command with every absolute time made a relative window, so it still works next week ("--since 17:50" → "--since 15m"; for journalctl, "--since \'15 min ago\'"). Identical to cmd when it names no absolute time.',
       'Nobody runs it unless the operator chooses to, which is also why it must be a command you would stand behind.',
     ].join('\n'),
+    SIZE_IT_SECTION,
     [
       'FINISHING',
-      'End by calling submit_diagnosis exactly once, with a summary (one or two sentences: what is wrong; state as found only what an evidence line copies, and say "suggests" for a cause you infer), the evidence list and the proposal (or null). Nothing after it is read.',
+      'End by calling submit_diagnosis exactly once, with a summary (one or two sentences: what is wrong; state as found only what an evidence line copies, and say "suggests" for a cause you infer), the evidence list, the proposal (or null) and the sizing (or null). Nothing after it is read.',
     ].join('\n'),
   ]
     .filter((section): section is string => section !== null)

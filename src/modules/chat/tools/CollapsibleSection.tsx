@@ -59,15 +59,15 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
     <>
       {icon}
       {toolName && <span className={TOOL_ROW_LABEL}>{toolName}</span>}
-      {meta && <span className="flex flex-shrink-0 items-center">{meta}</span>}
+      {meta && <span className="flex shrink-0 items-center">{meta}</span>}
       {toolName && <span className={TOOL_ROW_SEPARATOR}>/</span>}
     </>
   );
   // The badge (the outcome) is always the row's rightmost mark.
   const trailing = (
     <>
-      {action && <span className="ml-auto flex flex-shrink-0 items-center pl-2">{action}</span>}
-      {badge && <span className={cn('flex flex-shrink-0 items-center', action ? 'ml-2' : 'ml-auto pl-2')}>{badge}</span>}
+      {action && <span className="ml-auto flex shrink-0 items-center pl-2">{action}</span>}
+      {badge && <span className={cn('flex shrink-0 items-center', action ? 'ml-2' : 'ml-auto pl-2')}>{badge}</span>}
     </>
   );
 
@@ -85,7 +85,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
               toggle();
             }
           }}
-          className={cn(header, 'cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring')}
+          className={cn(header, 'cursor-pointer select-none outline-hidden focus-visible:ring-1 focus-visible:ring-ring')}
         >
           {lead}
           {/* The filename opens the file; the rest of the header toggles the section. */}

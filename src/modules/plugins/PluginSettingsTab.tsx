@@ -211,7 +211,7 @@ function PluginCard({
       }}
     >
       {/* Left accent bar */}
-      <div className={`w-[3px] flex-shrink-0 ${accentColor} transition-colors duration-300`} />
+      <div className={`w-[3px] shrink-0 ${accentColor} transition-colors duration-300`} />
 
       {/* The card's own chrome ends at the accent bar; the row inside is the kit's, so the actions
           sit beside the text only while a 10rem text column fits next to them and drop below it on
@@ -219,7 +219,7 @@ function PluginCard({
       <div className="min-w-0 flex-1">
         <SettingRow
           icon={(
-            <div className="h-5 w-5 flex-shrink-0 text-foreground/80">
+            <div className="h-5 w-5 shrink-0 text-foreground/80">
               <PluginIcon
                 pluginName={plugin.name}
                 iconFile={plugin.icon}
@@ -254,7 +254,7 @@ function PluginCard({
                       rel="noopener noreferrer"
                       className="inline-flex items-start gap-1 transition-colors hover:text-foreground"
                     >
-                      <GitBranch className="mt-0.5 h-3 w-3 flex-shrink-0" />
+                      <GitBranch className="mt-0.5 h-3 w-3 shrink-0" />
                       <span className="min-w-0 break-all">{repoSlug(plugin.repoUrl)}</span>
                     </a>
                   )}
@@ -330,7 +330,7 @@ function PluginCard({
 
             {updateError && (
               <div className="flex items-center gap-1.5 text-sm text-[var(--danger-ink)]">
-                <ServerCrash className="h-3.5 w-3.5 flex-shrink-0" />
+                <ServerCrash className="h-3.5 w-3.5 shrink-0" />
                 <span>{updateError}</span>
               </div>
             )}
@@ -388,11 +388,11 @@ function PluginRecommendationCard({
 
   return (
     <div className="relative flex overflow-hidden border-b border-border">
-      <div className={`w-[3px] flex-shrink-0 ${accentClass}`} />
+      <div className={`w-[3px] shrink-0 ${accentClass}`} />
       <SettingRow
         className="min-w-0 flex-1"
         icon={(
-          <div className={`h-5 w-5 flex-shrink-0 ${iconClass}`}>
+          <div className={`h-5 w-5 shrink-0 ${iconClass}`}>
             <Icon className="h-5 w-5" />
           </div>
         )}
@@ -417,7 +417,7 @@ function PluginRecommendationCard({
               rel="noopener noreferrer"
               className="inline-flex items-start gap-1 text-muted-foreground/60 transition-colors hover:text-foreground"
             >
-              <GitBranch className="mt-0.5 h-3 w-3 flex-shrink-0" />
+              <GitBranch className="mt-0.5 h-3 w-3 shrink-0" />
               <span className="min-w-0 break-all">{repoSlug(recommendation.repoUrl)}</span>
             </a>
           </div>
@@ -426,7 +426,7 @@ function PluginRecommendationCard({
         <Button
           variant="outline"
           size="sm"
-          className="flex-shrink-0 gap-1.5 finger:h-11 finger:w-11 finger:px-0"
+          className="shrink-0 gap-1.5 finger:h-11 finger:w-11 finger:px-0"
           onClick={onInstall}
           disabled={disabled}
           aria-label={installing ? t('pluginSettings.installing') : t(`pluginSettings.${recommendation.translationKey}.install`)}
@@ -581,7 +581,7 @@ export default function PluginSettingsTab() {
           }}
         />
         <Button
-          className="flex-shrink-0 finger:h-11 finger:w-11 finger:px-0"
+          className="shrink-0 finger:h-11 finger:w-11 finger:px-0"
           onClick={handleInstall}
           disabled={installing || !gitUrl.trim()}
           aria-label={t('pluginSettings.installButton')}
@@ -597,7 +597,7 @@ export default function PluginSettingsTab() {
       )}
 
       <p className="-mt-4 flex items-start gap-1.5 text-xs leading-snug text-muted-foreground/50">
-        <ShieldAlert className="mt-px h-3 w-3 flex-shrink-0" />
+        <ShieldAlert className="mt-px h-3 w-3 shrink-0" />
         <span>
           {t('pluginSettings.securityWarning')}
         </span>
@@ -651,7 +651,7 @@ export default function PluginSettingsTab() {
 
       {/* Starter plugin */}
       <div className="flex items-center justify-center gap-3 border-t border-border/50 pt-2">
-        <BookOpen className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground/40" />
+        <BookOpen className="h-3.5 w-3.5 shrink-0 text-muted-foreground/40" />
         <span className="text-xs text-muted-foreground/60">
           {t('pluginSettings.starterPluginLabel')}
         </span>

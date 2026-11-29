@@ -37,6 +37,9 @@ export type {
   CerberusDiagnosisStepRow,
 } from '@/modules/database/repositories/cerberus-diagnoses.db.js';
 export { cerberusEnrollDb } from '@/modules/database/repositories/cerberus-enroll.db.js';
+// The fix pipeline's record of what it did about a red check's trouble (`server/modules/cerberus/fix/`).
+export { cerberusFixActsDb } from '@/modules/database/repositories/cerberus-fix-acts.db.js';
+export type { CerberusFixActKind, CerberusFixActRow } from '@/modules/database/repositories/cerberus-fix-acts.db.js';
 export type { CerberusEnrollTokenRow } from '@/modules/database/repositories/cerberus-enroll.db.js';
 export { cerberusMutesDb } from '@/modules/database/repositories/cerberus-mutes.db.js';
 export type { CerberusMuteRow } from '@/modules/database/repositories/cerberus-mutes.db.js';

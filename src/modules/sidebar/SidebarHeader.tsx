@@ -35,7 +35,7 @@ function LogoBlock({ t }: { t: TFunction }) {
     <div className="flex min-w-0 items-center">
       {/* `text-accent-ink`, not `text-primary`: the accent FILL reads at 2.55:1 as text, and
           the house rule is that a green WORD takes the ink and a green SHAPE takes the fill
-          (tailwind.config.js). */}
+          (src/tailwind/names.css). */}
       <h1 className="truncate font-serif text-[26px] leading-[1.1] text-accent-ink">
         {t('app.title')}
       </h1>
@@ -115,7 +115,7 @@ export default function SidebarHeader({
         : t('projects.searchPlaceholder');
 
   return (
-    <div className="flex-shrink-0">
+    <div className="shrink-0">
       {/* Desktop header */}
       <div
         className="hidden px-3 pb-2 pt-3 md:block"
@@ -134,7 +134,7 @@ export default function SidebarHeader({
             <LogoBlock t={t} />
           )}
 
-          <div className="ml-auto flex flex-shrink-0 items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             <Button
               variant="tonal"
               size="sm"
@@ -236,7 +236,7 @@ export default function SidebarHeader({
             <LogoBlock t={t} />
           )}
 
-          <div className="ml-auto flex flex-shrink-0 gap-1.5">
+          <div className="ml-auto flex shrink-0 gap-1.5">
             <button
               className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-all active:scale-95"
               onClick={onCreateProject}

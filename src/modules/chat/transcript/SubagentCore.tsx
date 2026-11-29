@@ -37,7 +37,7 @@ export function SubagentCore({ model, doing }: SubagentCoreProps) {
       aria-hidden="true"
       data-subagent-core={drawn ? doing : 'still'}
       data-material={material}
-      className="grid flex-shrink-0 place-items-center"
+      className="grid shrink-0 place-items-center"
       style={{ width: CORE_PX, height: CORE_PX }}
     >
       {drawn

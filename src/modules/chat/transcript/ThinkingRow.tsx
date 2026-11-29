@@ -67,7 +67,7 @@ export function ThinkingRow({ content }: { content: string }) {
       className={cn(
         'group/think transition-all duration-200',
         TOOL_ROW_FRAME,
-        open ? 'bg-muted/50 shadow-sm' : 'hover:border-border hover:bg-muted/60',
+        open ? 'bg-muted/50 shadow-xs' : 'hover:border-border hover:bg-muted/60',
       )}
     >
       <div
@@ -81,9 +81,9 @@ export function ThinkingRow({ content }: { content: string }) {
           event.preventDefault();
           toggle();
         }}
-        className={cn(TOOL_ROW_HEADER, 'cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-ring')}
+        className={cn(TOOL_ROW_HEADER, 'cursor-pointer select-none outline-hidden focus-visible:ring-1 focus-visible:ring-ring')}
       >
-        <Brain aria-hidden className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+        <Brain aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         <span className={TOOL_ROW_LABEL}>{t('thinking.card', { defaultValue: 'Thinking' })}</span>
         {preview && (
           <>
@@ -98,7 +98,7 @@ export function ThinkingRow({ content }: { content: string }) {
             type="button"
             onClick={handleCopy}
             onKeyDown={(event) => event.stopPropagation()}
-            className="ml-auto flex-shrink-0 rounded p-0.5 text-muted-foreground/60 opacity-0 transition-all hover:bg-foreground/10 hover:text-foreground focus:opacity-100 group-hover/think:opacity-100 [@media(hover:none)]:opacity-100"
+            className="ml-auto shrink-0 rounded p-0.5 text-muted-foreground/60 opacity-0 transition-all hover:bg-foreground/10 hover:text-foreground focus:opacity-100 group-hover/think:opacity-100 [@media(hover:none)]:opacity-100"
             title={t('thinking.copy', { defaultValue: 'Copy thinking' })}
             aria-label={t('thinking.copy', { defaultValue: 'Copy thinking' })}
           >

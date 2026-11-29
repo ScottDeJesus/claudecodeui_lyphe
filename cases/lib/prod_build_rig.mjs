@@ -7,7 +7,8 @@
 //   rig.terminate(); await rig.waitFor(() => rig.exit(), 5000); rig.kill() in a finally
 //
 // The scratch repo holds copies of deploy/prod-client-watch/ and deploy/tree-watch/ from this checkout, and in
-// scripts/prod-client-build.sh a stand-in that answers --inputs with src, index.html and package.json and otherwise
+// scripts/prod-client-build.sh a stand-in that answers --inputs with src, index.html and package.json, --not-bundled with
+// nothing (every path under them is bundled), and otherwise
 // logs its start and end to .prod-client/builds.log (where the real build writes), sleeps buildSeconds and prints
 // "prod client built: stand-in-<n>". The watcher runs as a child process with the scratch repo as its working directory.
 
@@ -25,6 +26,7 @@ const STAND_IN = [
   "# A stand-in for scripts/prod-client-build.sh: it names three inputs, and a build is a logged sleep.",
   "cd \"$(dirname \"$0\")/..\" || exit 1",
   "if [ \"$1\" = \"--inputs\" ]; then echo src; echo index.html; echo package.json; exit 0; fi",
+  "if [ \"$1\" = \"--not-bundled\" ]; then exit 0; fi",
   "mkdir -p .prod-client",
   "echo \"start $(date +%s%3N)\" >> .prod-client/builds.log",
   "sleep \"$(cat build-seconds)\"",

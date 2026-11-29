@@ -172,7 +172,7 @@ export function LockAnswer({ ask, onAnswered }: { ask: LockAsk; onAnswered: () =
           role="group"
           aria-labelledby={censusId}
           tabIndex={-1}
-          className="flex min-w-0 flex-col gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-w-0 flex-col gap-2 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Button

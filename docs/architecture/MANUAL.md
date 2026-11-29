@@ -2413,8 +2413,8 @@ and a hidden tab fails it — except export, which is allowed to finish.**
 | `complete` frame for the viewed session | `requestLatestMessages` | In `useChatRealtimeHandlers`. |
 | `websocket_reconnected` | `requestLatestMessages`, awaited, then `chat.subscribe` | `ChatInterface.tsx` `handleWebSocketReconnect`. |
 | `externalMessageUpdate` bumped by the sidebar | `requestLatestMessages` | Skipped while the session is processing. |
-| Scroll within one screen (`clientHeight`) of the top | `fetchMore` | No lock: loads run one at a time behind `isLoadingMoreRef`, and the run ends once a screen of history sits above the view or a page brings nothing back. |
-| The transcript does not fill the viewport | `fetchMore` via `fillViewportWithHistory` | `ChatMessagesPane` asks after every commit. While `scrollHeight` is within `VIEWPORT_FILL_MARGIN_PX = 200` of the viewport, it widens the render window if the slot holds older rows, else fetches the next older page. One attempt per `session:length:window`, so a page that brings nothing back is not retried. Exists because a 20-row page with "Show work" (or thinking, or the compaction summary) off can leave one reply and nothing to scroll. |
+| The reader scrolls up from the foot to within one screen (`clientHeight`) of the top | `fetchMore` | No lock: loads run one at a time behind `isLoadingMoreRef`, and the run ends once a screen of history sits above the view or a page brings nothing back. |
+| The transcript does not fill the viewport | `fetchMore` via `fillViewportWithHistory` | `ChatMessagesPane` asks after every commit. While the transcript overflows its scroller by less than `NEAR_BOTTOM_THRESHOLD_PX` (50), so no scroll of the reader's could leave the foot and ask for a page, it widens the render window if the slot holds older rows, else fetches the next older page. One attempt per `session:length:window`, so a page that brings nothing back is not retried. Exists because a 20-row page with "Show work" (or thinking, or the compaction summary) off can leave one reply and nothing to scroll. |
 | "Load all" clicked | `fetchFromServer(limit: null)` | Also sets `visibleMessageCount = Infinity`. |
 | Search jump, unless the transcript is already fully loaded | `fetchFromServer(limit: null)` | Fetches everything; widens the window only as far as the hit needs. |
 | Export | `loadFullTranscript` → `fetchFromServer(limit: null)` | Does not touch the render window. |
@@ -2864,9 +2864,10 @@ section: 05-scrolling/002 Mental model
    writes are in `useFollowGlide.ts` and the landing pin's in `landAtMessageTop.ts`, both
    started from that hook, which supplies their conditions. If you are reading
    `ChatMessagesPane.tsx` looking for scroll logic, you are in the wrong file.
-3. **`isUserScrolledUp` is the only shared decision, and it has exactly three readers.**
-   The follow's `canFollow`, the tab-reactivation branch of the `useLayoutEffect`, and the
-   jump-to-bottom button in `ChatInterface.tsx`. Predict from it: if the flag is `true`,
+3. **`isUserScrolledUp` is the only shared decision, and it has exactly four readers.**
+   The follow's `canFollow`, the tab-reactivation branch of the `useLayoutEffect`, the
+   jump-to-bottom button in `ChatInterface.tsx`, and the older-page pager in `handleScroll`,
+   which asks for older history only for a reader scrolled up. Predict from it: if the flag is `true`,
    no automatic scroll happens, and the round arrow button is on screen.
 4. **The flag is only recomputed from an input event.** `handleScroll` runs on `scroll`,
    `wheel` and `touchmove`, and applies one test — `scrollHeight - scrollTop - clientHeight
@@ -3594,7 +3595,7 @@ section: 05-scrolling/021 If you change this, check that
 
 | If you touch | Also check |
 | --- | --- |
-| The 50 px threshold in `isNearBottom` | `canFollow`, the tab-reactivation branch and the jump-to-bottom button all read the same flag. |
+| The 50 px threshold in `isNearBottom` (`NEAR_BOTTOM_THRESHOLD_PX`) | `canFollow`, the tab-reactivation branch, the jump-to-bottom button and the older-page pager all read the same flag, and `fillViewportWithHistory` keeps loading until the overflow reaches the same threshold: change one and the pager and the fill stop agreeing, which strands older history. |
 | The one-screen (`clientHeight`) pager zone | Each prepend must still move the reader down by what it added (the anchor restore), or paging runs away. |
 | `chatMessages` shape or identity | The restore/reactivation `useLayoutEffect` and the deferred-landing effect are keyed on `chatMessages.length`; in-place row rewrites are invisible to both. The follow is keyed on the content box's size, not on this. |
 | Anything that adds a scroll write, deferred or not | It re-reads intent at fire time (`canFollow` for a follow, MAN-379), calls `stopGlide()` before it writes, and does not write at all while `landingHoldRef` is set (MAN-7575). |
@@ -5599,7 +5600,7 @@ section: 08-rendered-shapes/001 Mental model
    sixth tone but the ABSENCE of one — the structural wash a card of pure structure wears — and it is
    the only value that writes no `data-tone`; that attribute sits on the header row, never the root,
    so a `Badge` or a `Chip` in the body keeps its own tone instead of inheriting the frame's. Every
-   header and body size is `em`, off the named scale `tailwind.config.js`'s `fontSize` declares
+   header and body size is `em`, off the named scale `src/tailwind/names.css`'s `--text-*` declares
    (§"Header, type and motion"), so a frame follows the chat text size the reader set rather than a fixed px.
    Its title can also arrive from above: `LeadIn` hands a lead-in paragraph's own rendered words down
    through `LeadInTitleContext`, and the frame draws those instead of its `title` prop. Two
@@ -5654,7 +5655,7 @@ section: 08-rendered-shapes/002 The pieces/001 `shapes/leadInContext.ts`
 | --- | --- |
 | `shapes/leadInContext.ts` | `LeadInTitle` (`{ title, hasLink }`) and `LeadInTitleContext` — the line above a block, travelling from `LeadIn`, which provides the paragraph's own rendered children AND whether they hold a link, to `ShapeFrame`, which shows them in place of its `title` prop, folds from its chevron alone when `hasLink` is true, and re-provides `null` around its own body so no nested frame can inherit the title |
 | `shapes/LeadIn.tsx` | `LeadIn` — the `lead-in` wrapper: asks `tableRung`/`listRung` whether the block below frames itself, hands the words down through `LeadInTitleContext` when it does, frames the list itself when it does not, and leaves a table that draws no frame exactly as it was |
-| `shapes/ShapeFrame.tsx` | `ShapeFrame` — the header bar, fold and markers every framed shape wears. `kind` is a closed `ShapeKind` union; its default icon and tone come from the file-local `SHAPE_KINDS` registry, overridable by the `tone`/`icon` props for the three kinds whose meaning only the caller knows. `title` is a `ReactNode` (a lead-in title is the author's own rendered paragraph), `prose` keeps `not-prose` off a frame that holds plain prose, `flush` drops the body's inset for a frame whose own content reaches its own edge, and the title span carries `data-shape-title` inside `ChipsSuppressedContext` while the body carries `data-shape-body`. Every header and body size is `em`, off the named scale `tailwind.config.js`'s `fontSize` declares (§"Header, type and motion"). A title holding a link folds from the chevron alone, the same answer `ShapeSection` gives a heading with a link in it |
+| `shapes/ShapeFrame.tsx` | `ShapeFrame` — the header bar, fold and markers every framed shape wears. `kind` is a closed `ShapeKind` union; its default icon and tone come from the file-local `SHAPE_KINDS` registry, overridable by the `tone`/`icon` props for the three kinds whose meaning only the caller knows. `title` is a `ReactNode` (a lead-in title is the author's own rendered paragraph), `prose` keeps `not-prose` off a frame that holds plain prose, `flush` drops the body's inset for a frame whose own content reaches its own edge, and the title span carries `data-shape-title` inside `ChipsSuppressedContext` while the body carries `data-shape-body`. Every header and body size is `em`, off the named scale `src/tailwind/names.css`'s `--text-*` declares (§"Header, type and motion"). A title holding a link folds from the chevron alone, the same answer `ShapeSection` gives a heading with a link in it |
 | `shapes/elements/index.ts` | The barrel `Markdown.tsx` imports every element override through |
 | `shapes/elements/table.tsx` | `PlainTable`, `PlainTableHead`, `PlainTableRow`, `PlainTableHeaderCell`, `PlainTableCell`, and `ShapeTable` — the table branch, which draws the rung `tableRung` hands it rather than deciding again. `ShapeTableCell` is an alias of `PlainTableCell` |
 | `shapes/elements/list.tsx` | `PlainList`, `PlainListItem`, and `ShapeList` — the list branch, which switches on `listRung` and keeps the rungs themselves in `shapes/listItems.ts` where `LeadIn` can ask the same question. `ShapeListItem` is an alias of `PlainListItem` |
@@ -6055,7 +6056,7 @@ follow the chat text size the reader set, which is the one thing the prose aroun
 does.
 
 **Every size inside a rendered shape or a carded surface is `em`, off five names**
-`tailwind.config.js`'s `fontSize` declares: `md-body` (`1em` — every shape's body AND its own title;
+`src/tailwind/names.css`'s `--text-*` declares: `md-body` (`1em` — every shape's body AND its own title;
 a header is never smaller than what it heads), `md-meta` (`0.875em` — a shape's actions slot, a
 numbered badge, a footnote chip), `md-code` (`0.875em` — the line font of the kit's `DiffLines`, its first
 caller), `md-stat` (`1.75em` — a stat tile's figure, and nothing else), and `chat-tool`
@@ -6097,7 +6098,7 @@ merger through `extendTailwindMerge` rather than importing `twMerge` directly, r
 `text-md-body` really does replace an earlier one. See that file's own header comment for the failure
 this avoids.
 
-**The bare `outline` is the second name the merger misreads.** `tailwind-merge` 3 is written for Tailwind 4, where `outline` is a WIDTH; this app builds on Tailwind 3.4, where `outline` is the STYLE and `outline-2` only a width. Unextended, `cn('outline outline-2')` keeps the last width, the ring is drawn with no style, and nothing draws (measured 2026-09-26 on `StatusFlow`'s selected node). `src/shared/utils.ts` moves bare `outline` into the `outline-style` group and keeps `outline-<number>` in `outline-w`. Any other class the two versions name differently misreads the same way, silently.
+**The bare `outline` is the second name the merger misreads.** `tailwind-merge` 3 reads the bare `outline` as a WIDTH, while Tailwind 4 writes it as the solid style with a 1px width and `outline-2` as a width. Unextended, `cn('outline outline-2')` keeps the last width, the ring is drawn with no style, and nothing draws (measured 2026-09-26 on `StatusFlow`'s selected node). `src/shared/utils.ts` moves bare `outline` into the `outline-style` group and keeps `outline-<number>` in `outline-w`. Any other class the merger and Tailwind name differently misreads the same way, silently.
 
 **Motion is frames only, and an entrance is remembered by content the way a fold is.** The
 transcript's entrances are one stylesheet, `shapes/shapeMotion.css`, side-effect imported by
@@ -6187,7 +6188,7 @@ section: 08-rendered-shapes/009 If you change this, check that
 | `EmbedFrame`, or `WidgetFrame`'s `frame` prop | `phase-34.mjs`'s `E` gates: a settled widget and a DocSpace fence wear the card header, an export and a streaming fence draw their raw source and no frame, and the DocSpace action points at the studio ([live widgets](MANUAL.md) §"The DocSpace kind") |
 | `ShapeFrame`'s markers | Every probe finds shapes by `data-shape`, `data-collapsed` and `data-shape-toggle`; a title and a body are read by `data-shape-title` and `data-shape-body`, a header by `data-shape-header`, its icon by `data-shape-icon`, its actions by `data-shape-actions`, and the scale itself by `data-text-scale`. Rename one and gates that never read this source go quiet |
 | A new `ShapeKind`, or a kind's icon/tone in `SHAPE_KINDS` | Adding a kind with no `SHAPE_KINDS` entry is a type error at the call site, but the icon's existence in the installed `lucide-react` is not type-checked — confirm the import resolves before shipping |
-| A new named size in `tailwind.config.js`'s `fontSize`, or the `chat-tool` ratio | `src/shared/utils.ts`'s `extendTailwindMerge` list names every `text-<name>` this app spends as a font size; a size added there and not to that list is read as a text COLOUR by `cn()`'s merger and silently stops following the reader's setting (§"Header, type and motion") |
+| A new named size as a `--text-*` in `src/tailwind/names.css`, or the `chat-tool` ratio | `src/shared/utils.ts`'s `extendTailwindMerge` list names every `text-<name>` this app spends as a font size; a size added there and not to that list is read as a text COLOUR by `cn()`'s merger and silently stops following the reader's setting (§"Header, type and motion") |
 | A new `font-size` in `verve/controls.css` or `verve/feedback.css` | If a shape may compose that piece inside its frame, wrap the literal in `var(--vv-text-meta, <literal>)` or `var(--vv-text-body, <literal>)`, the way `Badge`, `Chip`, `Meter` and `Banner` already do; left a bare literal, it silently ignores `data-text-scale="flow"` and the reader's chat text size (§"Header, type and motion") |
 | `isLeadInText` or the lead-in pass's target test | `probe-shapes-detect.mjs` carries the grammar's six cases, and `phase-33.mjs`'s gallery declares the `list` kind the pass produces. A rule that accepts more titles a paragraph the author wrote as a sentence |
 | The `[data-shape="list"]` exclusion in `markdownCards.css` | `probe-markdown-cards.mjs`'s plain-card lists stay plain, and `phase-33.mjs` finds a card under every heading — the exclusion must name one kind and never `[data-shape]` bare |

@@ -692,7 +692,7 @@ export const api = {
     // routes relay `dispatcher card config` and both answer the numbers read back off the file (`ageDays` null from a
     // dispatcher that does not report it); the PUT takes any of the fields.
     bugBoard: () => get('/api/kanban-dispatch/settings'),
-    saveBugBoard: (state: { width?: number; threshold?: number; ageDays?: number }) => put('/api/kanban-dispatch/settings', state),
+    saveBugBoard: (state: { width?: number; diagnosedWidth?: number; threshold?: number; ageDays?: number }) => put('/api/kanban-dispatch/settings', state),
 
     // The bug hunters' settings, `~/.claude/charters/hunts.toml` — the nightly switch, its start, minutes and tickets a night,
     // the hunters' turn order, the projects' order, and how turns are taken; host-wide, not a per-user preference. The
@@ -1163,6 +1163,13 @@ export const api = {
     // route that does. A 409 says why not (`CERBERUS_DIAG_RUNNING`: the check has a diagnosis going, and for a run:
     // no proposal, or its one-off has expired).
     diagnose: (input: { node: string; check: string; model?: string }) => post('/api/cerberus/diagnoses', input),
+    // The Fixes page: the pipeline's view (`CerberusFixView`), and its two presses on a problem nobody is working. Restart answers
+    // `{ did }` or a 409 naming why there is nothing to restart; close answers 204.
+    fix: () => get('/api/cerberus/fix'),
+    restartFix: (node: string, service: string, check: string) =>
+      post(`/api/cerberus/fix/${encodeURIComponent(node)}/${encodeURIComponent(service)}/${encodeURIComponent(check)}/restart`, {}),
+    closeFix: (node: string, service: string, check: string) =>
+      post(`/api/cerberus/fix/${encodeURIComponent(node)}/${encodeURIComponent(service)}/${encodeURIComponent(check)}/close`, {}),
     diagnosis: (id: string, options: ApiRequestOptions = {}) => get(`/api/cerberus/diagnoses/${encodeURIComponent(id)}`, options),
     runProposal: (id: string) => post(`/api/cerberus/diagnoses/${encodeURIComponent(id)}/run`, {}),
     promote: (id: string, input: CerberusPromoteInput) => post(`/api/cerberus/diagnoses/${encodeURIComponent(id)}/promote`, input),

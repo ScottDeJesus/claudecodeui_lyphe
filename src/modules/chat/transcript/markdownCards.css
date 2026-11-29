@@ -1,3 +1,4 @@
+@reference "../../../index.css";
 /*
  * THE READING STYLE of a chat's markdown. Plain* renders every markdown surface and only the wrapper
  * knows which one, so a surface opts in by carrying chat-md-cards (the class keeps its name: it is

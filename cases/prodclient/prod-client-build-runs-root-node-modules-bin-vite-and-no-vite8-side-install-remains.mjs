@@ -2,8 +2,9 @@
 // writes: none
 //
 // scripts/prod-client-build.sh and the client chain's files as the repo holds them → the build line is read and the
-// repo searched for the side install → the one build line is CLOUDCLI_PRECOMPRESS=1 node_modules/.bin/vite build
-// --outDir "$OUT" --emptyOutDir --logLevel error, no .vite8 path exists in the repo or is tracked by git, and no file
+// repo searched for the side install → the one build command (its continuation line joined) is CLOUDCLI_PRECOMPRESS=1
+// CLOUDCLI_PRECOMPRESS_PREVIOUS="$PREVIOUS_DIR" node_modules/.bin/vite build --outDir "$OUT" --emptyOutDir --logLevel
+// error, no .vite8 path exists in the repo or is tracked by git, and no file
 // of scripts, deploy, vite-plugins, vite.config.js, package.json, package-lock.json, .gitignore, .verify/lib or the
 // cases' lib, prodclient and devclient folders names .vite8
 
@@ -17,7 +18,7 @@ import { broken, cannotRun, held, runCase } from "../lib/case.mjs";
 
 const REPO = path.resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const SELF = fileURLToPath(import.meta.url);
-const BUILD_LINE = 'CLOUDCLI_PRECOMPRESS=1 node_modules/.bin/vite build --outDir "$OUT" --emptyOutDir --logLevel error';
+const BUILD_LINE = 'CLOUDCLI_PRECOMPRESS=1 CLOUDCLI_PRECOMPRESS_PREVIOUS="$PREVIOUS_DIR" node_modules/.bin/vite build --outDir "$OUT" --emptyOutDir --logLevel error';
 const SIDE = ".vite8";
 const SEARCHED = ["scripts", "deploy", "vite-plugins", "vite.config.js", "package.json", "package-lock.json", ".gitignore", ".verify/lib", "cases/lib", "cases/prodclient", "cases/devclient"];
 
@@ -35,7 +36,7 @@ const filesUnder = (start) => {
 };
 
 runCase(async () => {
-  const source = fs.readFileSync(path.join(REPO, "scripts/prod-client-build.sh"), "utf8");
+  const source = fs.readFileSync(path.join(REPO, "scripts/prod-client-build.sh"), "utf8").replace(/\\\n\s*/g, "");
   const lines = source.split("\n").filter((line) => !/^\s*#/.test(line) && /\bbuild --outDir\b/.test(line));
   if (lines.length !== 1 || lines[0].trim() !== BUILD_LINE) return broken("scripts/prod-client-build.sh builds with " + JSON.stringify(lines).slice(0, 200) + ", not " + BUILD_LINE);
   const side = path.join(REPO, SIDE);

@@ -10,6 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cors from 'cors';
 
+import { apiCompression } from '@/shared/api-compression.js';
 import { transcriptEngineStatus } from '@/modules/transcript-engine/index.js';
 import { AppError, findApplicationRoot, getModuleDirectory, IS_PLATFORM, terminalTextStyles } from '@/shared/utils.js';
 import { createAppsModule } from '@/modules/apps/index.js';
@@ -80,7 +81,7 @@ import { createSessionPanelModule } from './modules/session-panel/index.js';
 import { createNotesModule } from './modules/notes/index.js';
 import { createGeminiMeterModule } from './modules/gemini-meter/index.js';
 import { createGeminiUsageModule } from './modules/gemini-usage/index.js';
-import { createCerberusModule } from './modules/cerberus/index.js';
+import { createCerberusModule, createDiagnosisMcpRouter } from './modules/cerberus/index.js';
 import { createCompanionModule } from './modules/companion/index.js';
 import { createChatNamer } from './modules/chat-names/index.js';
 import { createDispatchSoulsModule } from './modules/dispatch-souls/index.js';
@@ -178,6 +179,7 @@ createWebSocketServer(server, {
 // Armed before `listen`, so every request this process ever accepts is one the shutdown drain knows.
 const drainHttpServer = armHttpDrain(server);
 
+app.use('/api', apiCompression);
 app.use(cors({ exposedHeaders: ['X-Refreshed-Token', 'X-Auth-Error'] }));
 // Where a page that did not draw says why (the inline boot reporter in index.html). PUBLIC, and above the body parsers and the
 // API-key check on purpose: that page holds no session and no key to show, and its own 16 kB parser stands in for the 50 MB one below.
@@ -345,6 +347,10 @@ app.use('/api/session-panel-cmd', sessionPanel.commandRouter);
 // to stop all three.
 const cerberus = createCerberusModule({ supervised });
 app.use('/api/cerberus', authenticateToken, cerberus.router);
+// Cerberus's diagnoser in Code Mode reaches its six read-only tools here, through the house's `cm` server. Deliberately NO
+// `authenticateToken`: the caller is a CLI child holding no user token. The router's own checks are the gate: loopback only,
+// open only while that diagnosis runs, and only to the bearer secret minted for it (`diagnosis/diagnosis-mcp.ts`).
+app.use('/internal/cerberus/diagnoses', createDiagnosisMcpRouter());
 
 // The Kanban intake door, for eis_backend and nothing else: Restorly's "Something not working?" reports, filed from
 // the owner's account, land as Backlog cards. Deliberately NO `authenticateToken` — the caller is a machine with no

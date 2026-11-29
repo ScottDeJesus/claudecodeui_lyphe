@@ -217,7 +217,7 @@ export function ShapeFrame({ kind, title, collapseKey, actions, children, classN
       data-shape-fullscreen={fullscreen ? '' : undefined}
       {...(fullscreen ? OWNS_ESCAPE : null)}
       className={cn(
-        'my-3 overflow-hidden rounded-xl border border-border bg-card/50 shadow-sm',
+        'my-3 overflow-hidden rounded-xl border border-border bg-card/50 shadow-xs',
         !prose && 'not-prose',
         // `tailwind-merge` is what makes this a REPLACEMENT rather than a pile-up: `m-0` beats the
         // `my-3` above it, `rounded-none` the `rounded-xl`, and the opaque `bg-card` the `bg-card/50`
@@ -252,7 +252,7 @@ export function ShapeFrame({ kind, title, collapseKey, actions, children, classN
             'flex items-center gap-2 px-3 py-2 text-md-body text-muted-foreground',
             accent ? 'bg-primary/[0.06]' : 'bg-[color:var(--tone-soft)]',
             // The one row that keeps its own height while the body takes the rest of the screen.
-            fullscreen && 'flex-shrink-0'
+            fullscreen && 'shrink-0'
           )}
         >
           {interactive && !titleHasLink ? (
@@ -276,7 +276,7 @@ export function ShapeFrame({ kind, title, collapseKey, actions, children, classN
                   data-shape-toggle
                   aria-label={toggleLabel}
                   title={toggleLabel}
-                  className={cn(triggerClass, 'flex flex-shrink-0 items-center')}
+                  className={cn(triggerClass, 'flex shrink-0 items-center')}
                 >
                   {chevron}
                 </CollapsibleTrigger>
@@ -286,7 +286,7 @@ export function ShapeFrame({ kind, title, collapseKey, actions, children, classN
             </>
           )}
           {actions ? (
-            <span data-shape-actions className="flex flex-shrink-0 items-center gap-1 text-md-meta">{actions}</span>
+            <span data-shape-actions className="flex shrink-0 items-center gap-1 text-md-meta">{actions}</span>
           ) : null}
         </div>
         {/* `[&>div]:h-full` reaches the one box this file cannot name: `CollapsibleContent` wraps its

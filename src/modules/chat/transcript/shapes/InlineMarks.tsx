@@ -80,7 +80,7 @@ export function FileChip({ path, line, children, plain, alt }: FileChipProps) {
       title={label}
       aria-label={label}
       onClick={preview ? toggle : open}
-      className="inline max-w-full cursor-pointer rounded-md border border-border/70 bg-card px-1.5 py-0.5 text-left align-baseline font-mono text-[0.875em] text-accent-ink [overflow-wrap:anywhere] hover:border-accent-ink/50 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="inline max-w-full cursor-pointer rounded-md border border-border/70 bg-card px-1.5 py-0.5 text-left align-baseline font-mono text-[0.875em] text-accent-ink [overflow-wrap:anywhere] hover:border-accent-ink/50 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
     >
       <FileTextIcon aria-hidden="true" className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />
       {children}
@@ -108,7 +108,7 @@ export function FileChip({ path, line, children, plain, alt }: FileChipProps) {
         title={openLabel}
         aria-label={openLabel}
         onClick={open}
-        className="ml-0.5 inline-flex h-[1.6em] w-[1.6em] items-center justify-center rounded-md align-middle text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="ml-0.5 inline-flex h-[1.6em] w-[1.6em] items-center justify-center rounded-md align-middle text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ExternalLinkIcon aria-hidden="true" className="h-[0.9em] w-[0.9em]" />
       </button>

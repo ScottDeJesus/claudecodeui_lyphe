@@ -415,6 +415,8 @@ An error thrown outside these branches goes to the app's error handler.
 
 The client mirror is `src/shared/agent-launch-types.ts`: the census key for key in the CLI's snake_case (`choices.dactyl_models`, `choices.summarizer_models`, `defaults.dactyl_model`, `defaults.dactyl_effort`, `defaults.summarizer_model`, `defaults.summarizer_effort`, `choices.sorter_models`, `choices.tweak_models`, `choices.hunt_souls` included; row `kind` is `soul`, `sorter`, `tweak` or `hunt` (a hunt row carries `soul`), lane `agent`, `dispatcher`, `chain`, `sorter` or `hunt`), plus `AgentLaunchRowChange` and `AgentLaunchDefaultsChange`.
 
+`resolve(name, 'claude')` reads `launch-table resolve <name> --side claude` at the edge into `{ model, effort }`: a model word always, an effort word or null (absent or empty reads null); a row without a model word is `unreadable`. The barrel lends it as `resolveLaunchRow(name)` to the R&D spike (`rnd.spike`) and to Cerberus's `diagnosis-launch.ts` (`diagnoser`).
+
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/agent-launch/agent-launch.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/agent-launch/agent-launch.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/agent-launch/agent-launch.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/agent-launch/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/agent-launch-types.ts
 
 ## MAN-7425 — SettingRow — the one settings row, its wrap rule and its probe
@@ -1403,7 +1405,7 @@ Rules of the picker's view: the panel's mechanics and the trigger and row it dra
 
 ## Trigger and row rules
 
-1. Trigger `h-9` (36px) inside the 40px header, with a transparent `before:` catch to 40px; name 13px, project 10px muted, both `truncate`; chevron `flex-shrink-0`. Hover title: `<name> — chatHost.pickerTitle`.
+1. Trigger `h-9` (36px) inside the 40px header, with a transparent `before:` catch to 40px; name 13px, project 10px muted, both `truncate`; chevron `shrink-0`. Hover title: `<name> — chatHost.pickerTitle`.
 2. Row heights: 32px under a heading, 38px standalone, 44px under `(pointer: coarse)`; New chat 36px, 44px coarse.
 3. The row is `<a href="/session/<id>">`: an unmodified primary press calls `preventDefault()` then `onPick`; a modified press opens a tab. Space also activates. `draggable={false}`.
 4. Ink is pinned `hover:text-foreground focus-visible:text-foreground`. why: the global `a:hover` turns a link the accent green, the app's word for healthy.
@@ -2138,7 +2140,7 @@ Nodes
 - A dot is not a tab stop; the keyboard reaches a feature through its epic's panel (MAN-7841).
 - A dot is a group: an invisible hit circle (r 4, `[pointer-events:all]`) then the visible circle (r 2.8), which is the topmost element at its centre. A press on a dot names the feature, never its epic.
 - A missing goal draws `roadmap.goal.missing` in italic muted.
-- No node wears an outline: `outline-none focus-visible:outline-none`. why: `outline-none` alone loses to tokens.css's `[tabindex]:focus-visible` rule; the halo is the focus ring.
+- No node wears an outline: `outline-hidden focus-visible:outline-hidden`. why: `outline-hidden` alone loses to tokens.css's `[tabindex]:focus-visible` rule; the halo is the focus ring.
 
 Words (`useTreeWords(roadmap, layout) → (item: RoadmapTreeSelection) => { head, line }`)
 | item | head | line |
@@ -2279,7 +2281,7 @@ Frame (`TreePanel`)
 - The heading id is `useId()` in `TreePanel`, passed to the body as the required `headingId`; the body's `PanelHead` sets it on the `h2`.
 
 Shared pieces (`PanelRows`)
-- `PanelHead({ id, title, sub, action })`: `h2` `font-serif text-xl/tight font-normal`, `tabIndex={-1}`, `outline-none focus-visible:outline-none`; the sub line `text-xs text-muted-foreground text-pretty`.
+- `PanelHead({ id, title, sub, action })`: `h2` `font-serif text-xl/tight font-normal`, `tabIndex={-1}`, `outline-hidden focus-visible:outline-hidden`; the sub line `text-xs text-muted-foreground text-pretty`.
 - `PanelDot({ state })`: `ROADMAP_DOT_PAINT[state]` (`src/shared/constants.ts`) as fill and border, `aria-hidden`. Exported by the roadmap barrel: the station's left rail (`RoadmapRows`, MAN-9290) draws each feature's dot with it.
 - `RowList({ rows, sortable, empty, onSelect })`: `sortable` null draws rows as they come; else in `sortable.order`, with `attachList` on the `ul` and `itemProps(name)` on each `li`. An empty list is a muted line on the same hairline.
 - Row: a free surface whose click selects (so `useSortable` lifts it from a free press, never from a control); its title is the real `<button>`, `aria-describedby` its meta.
@@ -2289,7 +2291,7 @@ Shared pieces (`PanelRows`)
 Rules
 - Keep `text-xl/tight` as ONE class: `cn` drops a `leading-*` spelled before a later size.
 - No `tabular-nums` on the head's sub line: a title's comma takes a figure's width ("requested ,"). Keep `text-pretty` there: a lone "1" wraps onto its own line otherwise. Row meta keeps `tabular-nums`.
-- The heading is a focus target and never a tab stop; `outline-none` alone loses to tokens.css's `[tabindex]:focus-visible` rule, so `focus-visible:outline-none` stays.
+- The heading is a focus target and never a tab stop; `outline-hidden` alone loses to tokens.css's `[tabindex]:focus-visible` rule, so `focus-visible:outline-hidden` stays.
 - A row's press hands the keyboard to the new panel's heading (`selectFromRow` names the panel, the effect on `shownKey` focuses it once drawn): the pressed row goes with the panel it stood in. A press on the tree leaves focus on the tree's node.
 - 2026-10-06: `h-[clamp(9rem,26vh,16rem)]`, `text-xl/tight` and `grid-cols-[auto_minmax(0,1fr)]` were in the served stylesheet; `src/index.css` needed no touch.
 
@@ -2920,7 +2922,7 @@ Hint rule, per group of one name:
 | session picker row | `useSessionPicker` → `groupsFromSimpleList(rows, marks, projectHints)` → `SessionPickerRow.projectNameHint` | `· <hint>` after the project line, `data-testid="session-picker-project-hint"` (MAN-7473) |
 | Settings default-project picker | `AppearanceSettingsTab` `simpleChatProjectOptions` | `Select` option `hint` |
 
-- A row's project line truncates the NAME before the hint; the hint is the part that tells the project apart (`max-w-[60%] flex-shrink-0 truncate`).
+- A row's project line truncates the NAME before the hint; the hint is the part that tells the project apart (`max-w-[60%] shrink-0 truncate`).
 - Not covered (a bare name): the tree-mode Recent conversations list, sidebar search results. A new surface that names a project calls `projectNameHints` over the whole list.
 
 ## `isFolderMissing`
@@ -4556,7 +4558,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/Wo
 | `useRailBadges()` | `src/modules/project-workspace/hooks/useRailBadges.ts` | `Partial<Record<AppTab, RailBadge>>`: Cerberus = `useCerberusNeeds()` (`rail.badge.cerberus`, plural), Inbox = `useInboxWaiting().total` (read through the inbox barrel; `rail.badge.inbox`), Chat = the figure 1 while `useChatHost().unread` (`rail.badge.chat`). A zero has no entry. The views list carries no count, so a reader of it does not re-render when one moves |
 | `SidebarListState` | `src/shared/types.ts` | `{ collapsed: boolean, expand: () => void }`: the sidebar owns the collapse, the rail only reads it |
 | `Tooltip` prop `showOnFocus` | `src/shared/ui/Tooltip.tsx` | default `false`: MAN-9015 |
-| `accent-soft`, `accent-soft-hover` | `tailwind.config.js` | colour names over `--accent-soft`, `--accent-soft-hover` (MAN-739 rule 3) |
+| `accent-soft`, `accent-soft-hover` | `src/tailwind/names.css` | colour names over `--accent-soft`, `--accent-soft-hover` (MAN-739 rule 3) |
 | `rail.label`, `rail.showList`, `rail.badge.*` | `src/modules/i18n/locales/en/common.json` | "Views"; "Show the chat list" (the collapse phase's press override); the badge sentences. `rail.settings` belongs to MAN-8999 |
 
 ## Layout
@@ -4610,7 +4612,6 @@ section: The views rail, composed — `WorkspaceRail`, `RailButton`, the focus t
 3. The reveal is an effect on `activeTab` and on the lit button first appearing (a persisted plugin view lands with the plugin list), run in a `requestAnimationFrame`: `scrollIntoView({ block: 'nearest' })` on the region's `[aria-current="page"]` button, whatever moved the view (the rail, the palette); `scroll-py-1.5` keeps its ring 6px clear of the edge. why a frame later: a dialog closing on the same commit (the palette's "Go to") returns focus to the rail button that held it, and focusing it scrolls the region back to it; the reveal must come after that.
 4. The foot stays above both edges. why: a phone's focus ring sits on the button's edge, and the bottom line would cross it.
 5. An edge line says runs are hidden, not that one needs you: a badge on a hidden run shows no sign. The Chat badge is the exception, because while the disc is seated it is the only sign of a waiting reply: while a reply waits, the rail watches the Chat button (`data-view-id="chat"`) with an IntersectionObserver rooted at the region, and when it is not whole in the region (under 90%) the rail tells the dock (`unreadBadgeHidden`) and the seated disc draws its dot (MAN-486).
-6. A file created under `src/` draws unstyled on `:5183` until `touch src/index.css` (INV-6586).
 
 ## Readings
 
@@ -11398,7 +11399,6 @@ section: src/modules/station — the component inventory: one row per component 
 - Other modules are reached through their barrels only: companion, dispatcher, roadmap, widgets, chat-host. Shared things sit in `@/shared`.
 - Every word is `t('station.*', { defaultValue })` in `en/common.json`.
 - Every file is under 300 lines.
-- A file new under `src/modules/station/` shows unstyled on the dev client until `touch src/index.css` (INV-6586): the dev client builds its Tailwind class list from the files that exist when the stylesheet builds.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/station/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/station/lazyStationRoute.ts
 
@@ -13856,7 +13856,7 @@ STATION_SHOTS_SIZES=phone-390x844,phone-844x390,phone-360x780,phone-390x664 node
 - 240 px is reasoned, not measured: the failed form's glyph, "Couldn't read" and Try again come to about 210–225 px.
 
 ## Touch at 844×390
-- Every press is held to 44 px at every size. The window on its side is 844 px across but a touch screen, and the law's trigger is a finger (`finger:` in `tailwind.config.js`, the kit's own query: `pointer: coarse` or under 768 px; INV-10275), so the regions' and the stage's presses are 44 px there as upright. A press that stays under 44 px at any size FAILS.
+- Every press is held to 44 px at every size. The window on its side is 844 px across but a touch screen, and the law's trigger is a finger (`finger:` in `src/tailwind/names.css`, the kit's own query: `pointer: coarse` or under 768 px; INV-10275), so the regions' and the stage's presses are 44 px there as upright. A press that stays under 44 px at any size FAILS.
 - The arrangement's own presses (bar, round control, count, menu trigger, pending line) and the strip's count form pass at all four sizes.
 - The presses another module draws on the right rail's stages (the kit's option row and empty-state button, the followups module's rows and Done fold, Cerberus's card presses and Diagnose) are 44 px under `finger:` at every size, on its side too; `lib/station-finger.mjs` (MAN-9387) draws each stage on its own fixture and measures them. Presses inside another module's drawing elsewhere on the stage are REPORTED, never failed (MAN-9229).
 - A press an open menu's panel cuts under 44 px (her menu hangs over her box's Send on its side) is named and judged in the legs where the menu is shut.
@@ -16814,6 +16814,9 @@ One `TELLS` table, first match wins; `write.actor === 'dispatcher'` (`DISPATCHER
 
 `/api/kanban-dispatch/hunts` (`createHuntsRouter`: the hunters' settings, `night`, `stop`, `reopen`) and `/api/kanban-dispatch/proposals` (`createProposalsRouter`: the proposed features' listing and its promote, send-back, dismiss and priority) are mounted with `router.use`; their contract is MAN-10066.
 
+## Settings: diagnosedWidth
+`GET` and `PUT /api/kanban-dispatch/settings` carry `diagnosedWidth` beside `width`: how many diagnosed cards (Cerberus's board) are walked at once, a whole number from 1 to 4, relayed as `dispatcher card config --diagnosed-width N` and read back from the printed `diagnosed_width` (null while the dispatcher prints none). A value out of range is a 400 `diagnosedWidth must be a whole number from 1 to 4` and never reaches the dispatcher. `width` bounds every lane but the diagnosed one.
+
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.apply.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.cards.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.fields.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.notes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.tell.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.todo.ts
 
 ## MAN-10023 — Board roster read, addAttachmentFromPath's display name and DispatcherPicture.cards — the board-dispatch module's reads
@@ -16826,7 +16829,7 @@ The optional `filename` is the display name the attachment carries (the `shot` n
 
 ## `DispatcherPicture.cards` — `dispatcher-card.reader.ts` (`cardsOf`, `cardOf`)
 Reads the `cards` key of `dispatcher status --json` (`hooks/dispatcher/report_cards.py`) into `DispatcherCard[]` (`src/shared/types.ts` and `server/shared/types.ts`, one text in both): `{ board, card, title, state, flow, part, sorted_by, confidence, hold, waits_on, waited_days, rides_as, chain_id, cases[], stages[] }; the client's `DispatcherLanePicture` (`DispatcherFeed.tsx`) carries `cards` through`.
-- `state` ∈ `told queued walking asking done handed-back stopped withdrawn`; `flow` ∈ `bug change tweak cure` or `null` (`cure` is the night's cure walk of a regression); `part` ∈ `whole fix change`.
+- `state` ∈ `told queued walking asking done handed-back stopped withdrawn`; `flow` ∈ `bug change tweak cure diagnosed` or `null` (`cure` is the night's cure walk of a regression; `diagnosed` is a Cerberus ticket diagnosed before it was filed; `CARD_FLOWS` holds the five); `part` ∈ `whole fix change`.
 - `waited_days` (whole days a queued card has waited) and `rides_as` (`high medium low`, the rank it is taken at once ageing moved it) are null on any other card; both are read as optional (`countOrNullSince`, `ridesAsOf`), so a dispatcher build older than them reads null.
 - `cases[]` `{ suite, name, word }`; `stages[]` `{ name, soul, launch_id, status, verdict, cost_usd, tokens_in, tokens_out }`; `tokens_*` are the stage's own entry in the chain record (`report_cards.py` `_stages`), the sitting's spend on the Claude subscription where `cost_usd` is 0; `stageOf` reads both through `countSince`, so a build older than the keys reads 0.
 - A key that is there and does not read is refused by name (a different dispatcher build); `cards` absent reads `[]`. Nothing is derived or cut here (INV-172); the dispatcher already drops an ending older than a day.
@@ -17383,3 +17386,45 @@ Modules `server/shared/settled-call.service.ts` and `server/shared/spool-watch.s
 - `close()` stops the watch, cancels the settled call and clears the retry.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/settled-call.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/spool-watch.service.ts
+
+## MAN-10339 — Agent Chains — the Cerberus section: AgentLaunchCerberus, the diagnoser row and its Code Mode switch
+
+The Cerberus section of Agent Chains: `src/modules/agent-launch/AgentLaunchCerberus.tsx`, live. Props `{ census, row, held, refused, onSave }` from `AgentLaunchPanel`: `row` the census's row of kind `diagnoser`, `held` = `saving === row.name`, `refused` = the panel's error on that row, `onSave` = `onSaveDiagnoser` (model and effort as words only, through `saveRow` → `PUT /api/agent-launch/rows/diagnoser`). The Code Mode switch is the Settings card's own door, `useCodeMode()` (`GET`/`PUT /api/settings/code-mode`), kind `diagnoser`. Panel layout: MAN-7417; data path: MAN-7420.
+
+## Draw
+| part | detail |
+|---|---|
+| section | `AgentLaunchSection id="agent-cerberus"`, title `agentLaunch.cerberus.title` ("Cerberus"), after Bug hunters in `AgentLaunchPanel.tsx`; drawn only when the census holds the row of kind `diagnoser` |
+| diagnoser row | `AgentLaunchRowItem` with `required` and `models` (`census.choices.diagnoser_models`); words always stand, so no Default and no pin; lane `diagnosis` |
+| Code Mode | one `Switch` under the row, the kind's `says` sentence as its helper; held while its read is out, held with the reason in the warn ink when the read failed |
+
+## Types — `src/shared/agent-launch-types.ts`
+- `AgentLaunchRow.kind` gains `'diagnoser'` (row named `diagnoser`, no shim); `AgentLaunchLane.lane` gains `'diagnosis'`; `choices.diagnoser_models?: string[]` (absent on a table older than the row).
+- The Python census (`hooks/launch_table/census.py`, `_DIAGNOSER_LANE`) names the diagnoser's lane `Cerberus diagnosis`, not `diagnosis`; no code branches on the union member.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchCerberus.tsx
+
+## MAN-10342 — server/shared/api-compression.ts — gzip and br on /api, SSE and NDJSON exempt
+
+## server/shared/api-compression.ts — gzip/br on `/api`
+
+`apiCompression` is the `compression` npm package (`^1.8.2`, `@types/compression`) mounted in `server/index.ts` as `app.use('/api', apiCompression)`.
+It is the first `app.use` after `armHttpDrain`, above `cors`, the boot-report door, the body parsers and every `/api` route.
+
+| Fact | Value |
+| --- | --- |
+| Scope | `/api` only. `/internal/*`, `/ws` and static files are not wrapped |
+| Negotiation | the package's default: `Accept-Encoding` gzip/deflate/br, `Vary: Accept-Encoding` set |
+| Exempt | `Content-Type` `text/event-stream` and `application/x-ndjson` (`STREAMED_CONTENT_TYPE`) — never held in zlib's buffer |
+| Other filtering | `compression.filter(req, res)`: the package's compressible-type test, `Cache-Control: no-transform` honoured |
+| Reason | a chat's page one of history is 1.7–2.0 MB of JSON, ~99.8% tool_use content (measured 2026-11-28); gzip takes 1.7 MB to ~1.0 MB |
+| Measured 2026-11-28 | 36 MB chat open: 5.2 MB → 1.42 MB on the wire (offset 0: 600,517 B for 1,706,210 B; offset 20: 814,588 B for 1,814,655 B) |
+
+Rules:
+1. A new streaming `/api` route (SSE, NDJSON, chunked progress) sends one of the two exempt content types, or its events sit in zlib's buffer until it fills.
+   when a new streamed type is needed: add it to `STREAMED_CONTENT_TYPE`; never mount the middleware per route.
+2. The mount stays above the routes. Moved below one, that route answers uncompressed.
+3. Vite's proxy (`:5183` dev client, `:5184` production client) passes the body through with its `Content-Encoding` intact, so the dev client's `vite-plugins/compressResponses.js` skips it: no double framing. Do not add compression to the proxy.
+4. Check a route: `curl -s -H 'Accept-Encoding: gzip' -D - -o /dev/null <url>` shows `Content-Encoding: gzip`; an SSE route shows none.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/api-compression.ts

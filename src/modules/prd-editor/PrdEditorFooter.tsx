@@ -23,7 +23,7 @@ export default function PrdEditorFooter({ content }: PrdEditorFooterProps) {
   const stats = useMemo(() => getContentStats(content), [content]);
 
   return (
-    <div className="flex flex-shrink-0 items-center justify-between border-t border-border bg-muted p-3">
+    <div className="flex shrink-0 items-center justify-between border-t border-border bg-muted p-3">
       <div className="flex items-center gap-4 text-sm text-muted-foreground">
         <span>Lines: {stats.lines}</span>
         <span>Characters: {stats.characters}</span>

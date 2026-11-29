@@ -260,7 +260,7 @@ const MessageComponent = memo(({ message, prevMessage, previewAnchor = '', isRun
         /* Compact task notification on the left */
         <div className="w-full">
           <div className="flex items-center gap-2 py-0.5">
-            <span className={`inline-block h-1.5 w-1.5 flex-shrink-0 rounded-full ${message.taskStatus === 'completed' ? 'bg-primary' : 'bg-warn-ink'}`} />
+            <span className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${message.taskStatus === 'completed' ? 'bg-primary' : 'bg-warn-ink'}`} />
             <span className="text-xs text-muted-foreground">{message.content}</span>
           </div>
         </div>

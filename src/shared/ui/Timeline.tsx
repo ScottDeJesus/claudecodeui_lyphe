@@ -33,7 +33,7 @@ type TimelineProps = {
  * Verve's one hard rule is kept: an open row is never empty. A row with no `meta` opens to a quiet
  * "No further detail on file." rather than to nothing, because an empty reveal reads as a broken row.
  *
- * The dot is `data-tone` + `bg-tone-dot` (the tone's own swap, named in tailwind.config.js) so it can
+ * The dot is `data-tone` + `bg-tone-dot` (the tone's own swap, named in src/tailwind/names.css) so it can
  * never disagree with a status mark drawn the same way elsewhere. Tone is never the whole signal
  * here: the title and the source carry the event in words.
  *

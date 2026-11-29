@@ -158,14 +158,14 @@ export const SubagentPanel = memo(({
       className={cn(
         'subagent-row group/agent transition-all duration-200',
         TOOL_ROW_FRAME,
-        isOpen ? 'bg-muted/50 shadow-sm' : 'hover:border-border hover:bg-muted/60',
+        isOpen ? 'bg-muted/50 shadow-xs' : 'hover:border-border hover:bg-muted/60',
       )}
     >
       <button
         type="button"
         aria-expanded={showTimeline}
         onClick={() => setIsOpen((previous) => !previous)}
-        className={cn(TOOL_ROW_HEADER, 'w-full flex-wrap gap-y-1 select-none text-left outline-none focus-visible:ring-1 focus-visible:ring-ring')}
+        className={cn(TOOL_ROW_HEADER, 'w-full flex-wrap gap-y-1 select-none text-left outline-hidden focus-visible:ring-1 focus-visible:ring-ring')}
       >
         {/* Defensive: a normalized message always carries its provider. The robot stands in only when
           * none is known, because `LLMProviderLogo` would otherwise dress it in Claude's mark. */}
@@ -173,18 +173,18 @@ export const SubagentPanel = memo(({
           /* An agent working in this conversation, so it wears the coding tool's own figure for
            * Claude (`claudeMark="mascot"`) as the transcript's assistant turns do; the row is
            * `h-3.5`, and the mark's own floor widens it to the 16 device pixels its cells need. */
-          <LLMProviderLogo provider={markProvider} claudeMark="mascot" className="h-3.5 w-3.5 flex-shrink-0" />
+          <LLMProviderLogo provider={markProvider} claudeMark="mascot" className="h-3.5 w-3.5 shrink-0" />
         ) : (
           /* The mascot's floor claims 16px of width for this column (`min-w-4`), so the robot takes
            * the same 16px — its square viewBox letterboxing the glyph at its own 14px inside them —
            * and a transcript holding both kinds of row keeps one text column. */
-          <Bot aria-hidden className="h-3.5 w-4 flex-shrink-0 text-muted-foreground" />
+          <Bot aria-hidden className="h-3.5 w-4 shrink-0 text-muted-foreground" />
         )}
         <span className={TOOL_ROW_LABEL}>{label || 'Agent'}</span>
         {modelLabel && (
           <>
             <span className={TOOL_ROW_SEPARATOR}>·</span>
-            <span className="flex-shrink-0 text-xs text-muted-foreground" data-testid="subagent-row-model">{modelLabel}</span>
+            <span className="shrink-0 text-xs text-muted-foreground" data-testid="subagent-row-model">{modelLabel}</span>
           </>
         )}
         {description && (
@@ -194,15 +194,15 @@ export const SubagentPanel = memo(({
           </span>
         )}
         {nickname && (
-          <span className="flex-shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground/70">{nickname}</span>
+          <span className="shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground/70">{nickname}</span>
         )}
-        <span className="ml-auto flex flex-shrink-0 items-center gap-2 pl-2">
+        <span className="ml-auto flex shrink-0 items-center gap-2 pl-2">
           {/* The spinner names the state for a screen reader, because the word beside it gives way on a narrow row. */}
           {status === 'running' && (
             <span
               role="img"
               aria-label="running"
-              className="h-2.5 w-2.5 flex-shrink-0 animate-spin rounded-full border-[1.5px] border-muted-foreground/30 border-t-[var(--pos-dot)]"
+              className="h-2.5 w-2.5 shrink-0 animate-spin rounded-full border-[1.5px] border-muted-foreground/30 border-t-[var(--pos-dot)]"
             />
           )}
           {status === 'running' && <span aria-hidden className="subagent-row__running-word text-[10px] text-muted-foreground/70">running</span>}

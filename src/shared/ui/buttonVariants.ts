@@ -6,7 +6,7 @@ import { cva } from 'class-variance-authority';
  * A variant now names a paint rule in verve/controls.css instead of carrying colour
  * utilities of its own — one appearance, one place to read it. The focus ring is gone from
  * here too: tokens.css already draws it on every `button:focus-visible`, and the utilities
- * that used to sit here (`focus-visible:outline-none`) were suppressing it.
+ * that used to sit here (`focus-visible:outline-hidden`) were suppressing it.
  *
  * `size` keeps the app's own scale. Verve's padding would resize every button in the app,
  * which is a layout change, not a restyle.

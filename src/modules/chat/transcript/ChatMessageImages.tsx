@@ -150,7 +150,7 @@ function ChatMessageImage({ image, projectId, size }: { image: ChatImage; projec
           type="button"
           onClick={() => setExpanded(true)}
           aria-label={`Expand ${alt}`}
-          className="relative block shrink-0 cursor-zoom-in rounded-sm before:absolute before:inset-0 before:content-[''] focus:outline-none focus:ring-2 focus:ring-primary/60 finger:before:-inset-2"
+          className="relative block shrink-0 cursor-zoom-in rounded-sm before:absolute before:inset-0 before:content-[''] focus:outline-hidden focus:ring-2 focus:ring-primary/60 finger:before:-inset-2"
         >
           <img src={src} alt={alt} className="block size-7 rounded-sm border border-border/50 object-cover" />
         </button>
@@ -159,7 +159,7 @@ function ChatMessageImage({ image, projectId, size }: { image: ChatImage; projec
           type="button"
           onClick={() => setExpanded(true)}
           aria-label={`Expand ${alt}`}
-          className="block overflow-hidden rounded-xl border border-border/50 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/60"
+          className="block overflow-hidden rounded-xl border border-border/50 shadow-xs focus:outline-hidden focus:ring-2 focus:ring-primary/60"
         >
           <img
             src={src}

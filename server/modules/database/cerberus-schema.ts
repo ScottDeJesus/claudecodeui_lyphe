@@ -362,4 +362,27 @@ INSERT INTO auto_diagnosis (node, check_key, enabled, set_at, set_by)
                  'shadow-connector/iicrc_sync', 'shadow-connector/drybook_readings_sweep',
                  'shadow-connector/pricing_probe', 'shadow-connector/monday');
 `,
+
+  // Step 8 (user_version 8 → 9) — the size Asclepius gave a diagnosis's cure (`CerberusSizing`, JSON; JSON `null` when it
+  // found no cause). SQL NULL for a diagnosis never sized; the repository's `end` writes it with the outcome.
+  // Additive: no existing row is rewritten.
+  `
+ALTER TABLE diagnoses ADD COLUMN sizing TEXT;
+`,
+
+  // Step 9 (user_version 9 → 10) — the fix pipeline's record (`cerberus/fix/`): one row per act it took on a red
+  // check's trouble (a check and the moment its red began, `since`) and the answer it got, read back by the next plan
+  // of the same trouble and by the Fixes page. Pruned after 90 days. Additive: a new table.
+  `
+CREATE TABLE fix_acts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    node TEXT NOT NULL,
+    check_key TEXT NOT NULL,
+    since INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    act TEXT NOT NULL CHECK(act IN ('diagnose','run','file','propose','clear','close','requeue')),
+    said TEXT NOT NULL
+);
+CREATE INDEX fix_acts_trouble ON fix_acts (node, check_key, since);
+`,
 ];

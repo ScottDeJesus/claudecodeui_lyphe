@@ -23,7 +23,7 @@ export default function GenerateTasksModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
       <div className="w-full max-w-md rounded-lg border border-border bg-card shadow-xl">
         <div className="flex items-center gap-3 border-b border-border p-6">
           <Button variant="outline" size="icon" className={HEAD_PRESS} onClick={onClose} aria-label={"Close"} title={"Close"}>

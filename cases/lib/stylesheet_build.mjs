@@ -1,10 +1,10 @@
 // stylesheet_build.mjs — the repo's real stylesheet through Vite 8's CSS pipeline, nothing else.
 //
-// buildStylesheet(t, file) builds one stylesheet the way the production client builds src/index.css: the repo's
-// postcss.config.js (Tailwind, Autoprefixer) with the repo as the working folder, so Tailwind reads the repo's
-// tailwind.config.js and scans the repo's own sources, then Lightning CSS as the CSS minifier. The entry is a
-// scratch page in a scratch root that imports the file, the config is a scratch file with no imports, and the
-// output lands in the case's scratch folder. The Vite used is the root node_modules/vite, when it is major 8
+// buildStylesheet(t, file) builds one stylesheet the way the production client builds src/index.css: the chain comes
+// from vite-plugins/styleChain.js, the same file vite.config.js reads (its plugins and its `css` block), with the repo
+// as the working folder so the chain reads the repo's own config and scans the repo's own sources, then Lightning CSS
+// as the CSS minifier. The entry is a scratch page in a scratch root that imports the file, the config is a scratch
+// file whose one import is styleChain.js by its absolute path, and the output lands in the case's scratch folder. The Vite used is the root node_modules/vite, when it is major 8
 // or later.
 
 import { spawnSync } from "node:child_process";
@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { scratchDir } from "./scratch.mjs";
 
 export const REPO = path.resolve(fileURLToPath(new URL("../..", import.meta.url)));
+const STYLE_CHAIN = path.join(REPO, "vite-plugins", "styleChain.js");
 const BUILD_TIMEOUT_MS = 100000;
 
 /** The repo's own Vite (node_modules/vite) when it is major 8 or later: {bin, version, dir}, or null. */
@@ -41,8 +42,11 @@ export async function buildStylesheet(t, file) {
   if (!rel.startsWith(".")) rel = "./" + rel;
   fs.writeFileSync(path.join(root, "index.html"), '<!doctype html><html><head></head><body><script type="module" src="./entry.js"></script></body></html>\n');
   fs.writeFileSync(path.join(root, "entry.js"), "import " + JSON.stringify(rel) + ";\n");
-  const config = { root, publicDir: false, css: { postcss: REPO }, build: { outDir: out, emptyOutDir: true, cssMinify: "lightningcss" } };
-  fs.writeFileSync(path.join(root, "vite.config.mjs"), "export default " + JSON.stringify(config) + ";\n");
+  const config = { root, publicDir: false, build: { outDir: out, emptyOutDir: true, cssMinify: "lightningcss" } };
+  const configSource = "import { styleChain } from " + JSON.stringify(STYLE_CHAIN) + ";\n"
+    + "const chain = styleChain();\n"
+    + "export default { ..." + JSON.stringify(config) + ", plugins: [...chain.plugins], css: chain.css };\n";
+  fs.writeFileSync(path.join(root, "vite.config.mjs"), configSource);
   const run = spawnSync(process.execPath, [vite.bin, "build", "--config", path.join(root, "vite.config.mjs"), "--logLevel", "warn"], {
     cwd: REPO, encoding: "utf8", timeout: BUILD_TIMEOUT_MS, env: { ...process.env, NODE_ENV: "production" },
   });

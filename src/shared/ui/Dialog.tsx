@@ -237,7 +237,7 @@ export const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps
             // would overwrite the two translate utilities above and drop the dialog into the
             // top-left corner for the length of the animation. `dialog-content-show` carries the
             // same rise and the same 96% scale-in with the centring folded in, and Phase 3
-            // retuned its easing and duration to match (tailwind.config.js).
+            // retuned its easing and duration to match (src/tailwind/motion.css).
             animationClassName ?? 'animate-dialog-content-show',
             className
           )}

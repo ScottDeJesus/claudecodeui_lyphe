@@ -74,7 +74,7 @@ export default function SidebarSessionPickerRow({ row, standalone, isCurrent, on
       }}
     >
       {standalone && (
-        <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center text-muted-foreground">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center text-muted-foreground">
           <SimpleChatIconGlyph icon={row.icon} className="h-4 w-4" />
         </span>
       )}
@@ -88,7 +88,7 @@ export default function SidebarSessionPickerRow({ row, standalone, isCurrent, on
             <span className="truncate">{row.projectName}</span>
             {/* The same line as the sidebar's row: the name gives way before the hint that tells it apart. */}
             {row.projectNameHint && (
-              <span data-testid="session-picker-project-hint" className="max-w-[60%] flex-shrink-0 truncate">{`· ${row.projectNameHint}`}</span>
+              <span data-testid="session-picker-project-hint" className="max-w-[60%] shrink-0 truncate">{`· ${row.projectNameHint}`}</span>
             )}
           </span>
         )}
@@ -99,7 +99,7 @@ export default function SidebarSessionPickerRow({ row, standalone, isCurrent, on
           role="img"
           aria-label={t('simpleList.awaitingInput')}
           title={t('simpleList.awaitingInput')}
-          className="vv-pulse flex h-5 w-5 flex-shrink-0 items-center justify-center"
+          className="vv-pulse flex h-5 w-5 shrink-0 items-center justify-center"
         >
           <span aria-hidden="true" className="h-2 w-2 rounded-full bg-warn-ink" />
         </span>
@@ -110,7 +110,7 @@ export default function SidebarSessionPickerRow({ row, standalone, isCurrent, on
           role="img"
           aria-label={t('simpleList.running')}
           title={t('simpleList.running')}
-          className="flex h-5 w-5 flex-shrink-0 items-center justify-center text-muted-foreground"
+          className="flex h-5 w-5 shrink-0 items-center justify-center text-muted-foreground"
         >
           <SignalLoop state="thinking" size={13} />
         </span>
@@ -121,7 +121,7 @@ export default function SidebarSessionPickerRow({ row, standalone, isCurrent, on
           role="img"
           aria-label={t('simpleList.subagentsRunning')}
           title={t('simpleList.subagentsRunning')}
-          className="flex h-5 w-5 flex-shrink-0 items-center justify-center"
+          className="flex h-5 w-5 shrink-0 items-center justify-center"
         >
           <SignalLoop state="working" signal="secondary" size={12} />
         </span>
@@ -132,11 +132,11 @@ export default function SidebarSessionPickerRow({ row, standalone, isCurrent, on
           role="img"
           aria-label={t('simpleList.unread')}
           title={t('simpleList.unread')}
-          className="mx-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-primary"
+          className="mx-1.5 h-2 w-2 shrink-0 rounded-full bg-primary"
         />
       )}
 
-      {isCurrent && <Check aria-hidden="true" className="h-3.5 w-3.5 flex-shrink-0 text-primary" />}
+      {isCurrent && <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-primary" />}
     </a>
   );
 }

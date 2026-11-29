@@ -16,8 +16,8 @@ import { countOrNullSince, countSince, each, field, isCount, isCountOrNull, isRe
 /** The eight states of a card (`store_cards.STATES`), read against a list so the board's tone and word switch on a closed set. */
 const CARD_STATES: readonly DispatcherCardState[] = ['told', 'queued', 'walking', 'asking', 'done', 'handed-back', 'stopped', 'withdrawn'];
 
-/** The four flows a card may run (`store_cards.FLOWS`), `cure` being the night's cure walk of a regression; a card with no flow carries `null`, not a fifth word. */
-const CARD_FLOWS: readonly ('bug' | 'change' | 'tweak' | 'cure')[] = ['bug', 'change', 'tweak', 'cure'];
+/** The five flows a card may run (`store_cards.FLOWS`): `cure` the night's cure walk of a regression, `diagnosed` a Cerberus ticket Asclepius diagnosed before it was filed (tagged `bug`, so the board draws it as a bug); a card with no flow carries `null`, not a sixth word. */
+const CARD_FLOWS: readonly ('bug' | 'change' | 'tweak' | 'cure' | 'diagnosed')[] = ['bug', 'change', 'tweak', 'cure', 'diagnosed'];
 
 /** The three parts a card may be cut into (`store_cards.PARTS`). */
 const CARD_PARTS: readonly DispatcherCard['part'][] = ['whole', 'fix', 'change'];

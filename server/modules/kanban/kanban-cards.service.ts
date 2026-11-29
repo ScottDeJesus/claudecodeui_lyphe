@@ -30,8 +30,7 @@ import {
   requireLaneNeighbour,
   requireSummary,
   requireTag,
-  requireTitle,
-} from './kanban-cards.guards.js';
+  requireTitle, requireDetectorsCard } from './kanban-cards.guards.js';
 import { writeKanban } from './kanban-write.service.js';
 
 /** The actor named for a card whose creating event the log does not hold. */
@@ -206,6 +205,7 @@ export const kanbanCardsService = {
   ): KanbanCardSummary {
     const title = requireTitle(input.title);
     requireBoard(boardId);
+    requireDetectorsCard(boardId, context?.actor);
     const cardId = kanbanIdsDb.mintId('c');
 
     return writeKanban({ kind: 'card.created', boardId, cardId, actor: context?.actor }, () => {

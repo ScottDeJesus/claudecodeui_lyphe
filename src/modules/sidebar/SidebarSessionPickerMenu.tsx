@@ -80,7 +80,7 @@ export default function SidebarSessionPickerMenu({
           onClick={onNewChat}
           className="flex h-9 w-full min-w-0 items-center gap-2 rounded-lg border border-dashed border-border/70 px-2 text-left text-[13px] text-muted-foreground transition-colors hover:border-border hover:bg-accent/60 hover:text-foreground [@media(pointer:coarse)]:min-h-11"
         >
-          <Plus aria-hidden="true" className="h-4 w-4 flex-shrink-0" />
+          <Plus aria-hidden="true" className="h-4 w-4 shrink-0" />
           <span className="truncate">{t('simpleList.newChat')}</span>
         </button>
       )}
@@ -122,7 +122,7 @@ export default function SidebarSessionPickerMenu({
                 id={headingId}
                 className="sticky top-0 z-[1] flex items-center gap-1.5 bg-card px-2 pb-1 pt-2.5 text-[11px] font-medium text-muted-foreground"
               >
-                <FolderOpen aria-hidden="true" className="h-3 w-3 flex-shrink-0" />
+                <FolderOpen aria-hidden="true" className="h-3 w-3 shrink-0" />
                 <span className="truncate">{group.heading}</span>
               </div>
             )}

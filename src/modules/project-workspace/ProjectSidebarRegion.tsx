@@ -70,11 +70,11 @@ function ProjectSidebarRegion({
           ? `pwa-status-clear fixed inset-0 z-50 flex transition-all duration-150 ease-out ${
             sidebarOpen ? 'visible opacity-100' : 'invisible opacity-0'
           }`
-          : 'h-full flex-shrink-0 border-r border-border/50'}
+          : 'h-full shrink-0 border-r border-border/50'}
     >
       {isMobile && (
         <button
-          className="fixed inset-0 bg-background/60 backdrop-blur-sm transition-opacity duration-150 ease-out"
+          className="fixed inset-0 bg-background/60 backdrop-blur-xs transition-opacity duration-150 ease-out"
           onClick={handleBackdropClick}
           onTouchStart={handleBackdropTouch}
           aria-label={t('versionUpdate.ariaLabels.closeSidebar')}

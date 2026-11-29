@@ -1,6 +1,7 @@
 // The placing stamp (`bug placed ID --result -`) is the one act that turns a filed ticket into a card row: CloudCLI made
 // the card, and the stamp writes the ticket `placed` and its row in `cards` together, by the seam's cases. A Cerberus
-// ticket on a board that runs itself is a bug by construction (no model asked); a ticket naming the night's walk is
+// ticket on a board that runs itself was diagnosed before it was filed, so it is queued down the `diagnosed` flow with
+// its first step done (no model asked); a ticket naming the night's walk is
 // already walking as a `cure`; a board switched off gets a `withdrawn` row; `{"unplaced": …}` leaves no row and the
 // ticket waits for a board, so a later stamp with one places it. A second stamp of a placed ticket changes nothing.
 //
@@ -15,7 +16,7 @@ import { broken, cannotRun, held, runCase } from "../lib/case.mjs";
 import { bug, bugHouse, rows, said } from "../lib/bug_house.mjs";
 
 const FILED = /^FILED ticket (\d+) — /m;
-const SORT_NOTE = "bug — filed by Cerberus's red watch";
+const DIAGNOSED_STEPS = ["Diagnosed before it was filed", "Write the scenario, failing before the fix", "Fix", "Confirm: scenario passes, affected area passes"];
 const CURE_STEPS = ["Found by the night's run", "Cure the cause", "Confirm: each case holds"];
 const WALK = "chain-case-placing-walk-1";
 
@@ -69,12 +70,17 @@ runCase(async (t) => {
   }
   if (!c.card) wrong.push("the Cerberus ticket names no card row");
   else {
-    const want = { board: "b-on", card: "c-1", state: "queued", flow: "bug", sorted_by: "detector", actor: "cerberus", title: "Disk check is red", priority: "high" };
+    const want = { board: "b-on", card: "c-1", state: "queued", flow: "diagnosed", sorted_by: "detector", actor: "cerberus", title: "Disk check is red", priority: "high" };
     const got = Object.fromEntries(Object.keys(want).map((k) => [k, c.card[k]]));
     if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(`the Cerberus card row reads ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
-    if (!c.notes.some((n) => n.kind === "step" && n.payload.text === "Sort" && n.payload.state === "done" && n.payload.note === SORT_NOTE)) {
-      wrong.push(`the Cerberus row has no Sort step done with the note "${SORT_NOTE}" (notes: ${JSON.stringify(c.notes).slice(0, 300)})`);
+    const steps = c.notes.find((x) => x.kind === "steps");
+    if (!steps || JSON.stringify(steps.payload.steps) !== JSON.stringify(DIAGNOSED_STEPS)) {
+      wrong.push(`the Cerberus row's steps note reads ${JSON.stringify(steps?.payload ?? null)}, not the diagnosed flow's four steps`);
     }
+    if (!c.notes.some((n) => n.kind === "step" && n.payload.text === DIAGNOSED_STEPS[0] && n.payload.state === "done" && n.payload.note === "red for 61 minutes")) {
+      wrong.push(`the Cerberus row has no "${DIAGNOSED_STEPS[0]}" step done carrying the words' first line (notes: ${JSON.stringify(c.notes).slice(0, 300)})`);
+    }
+    if (c.notes.some((n) => n.kind === "step" && n.payload.text === "Sort")) wrong.push("the Cerberus row carries a Sort step");
   }
 
   // 2. A night's ticket naming its walk: walking as a cure, whatever the board's switch says.
@@ -127,5 +133,5 @@ runCase(async (t) => {
   if (again.code === 1 || /Traceback/.test(again.err) || !`${again.out}${again.err}`.trim()) wrong.push(`a second stamp of a placed ticket did not say so in a line — ${said(again)}`);
 
   if (wrong.length > 0) return broken(wrong.join("; "));
-  return held("Cerberus's ticket queued as a detector-sorted bug with its Sort note; the night's walking as a cure on its walk; the off board's withdrawn board off; the unplaced one placed by a later stamp; the repeat stamp changed nothing");
+  return held("Cerberus's ticket queued down the diagnosed flow with its first step done; the night's walking as a cure on its walk; the off board's withdrawn board off; the unplaced one placed by a later stamp; the repeat stamp changed nothing");
 });

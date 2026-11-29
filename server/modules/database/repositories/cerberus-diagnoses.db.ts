@@ -83,6 +83,8 @@ export type CerberusDiagnosisRow = {
   proposal: string | null;
   /** Why it failed; NULL unless `failed`. */
   error: string | null;
+  /** JSON `CerberusSizing`; JSON `null` when the diagnosis found no cause; SQL NULL when it was never sized (failed, or ended before sizes). */
+  sizing: string | null;
 };
 
 /** The columns `insert` writes; `end` fills the rest. */
@@ -95,6 +97,7 @@ export type CerberusDiagnosisEndFields = {
   evidence?: string | null;
   proposal?: string | null;
   error?: string | null;
+  sizing?: string | null;
 };
 
 /** One `diag_steps` row: the step's number in the diagnosis, its offset in seconds, and what it did. */
@@ -107,7 +110,7 @@ export type CerberusDiagnosisStepRow = {
 // `by` is a keyword; SQLite tolerates it as a column name, and quoting keeps every statement that
 // names it unambiguous.
 const DIAGNOSIS_COLUMNS =
-  'id, node, check_key, asked_by, "by", model, started_at, ended_at, status, summary, evidence, proposal, error';
+  'id, node, check_key, asked_by, "by", model, started_at, ended_at, status, summary, evidence, proposal, error, sizing';
 
 /** A time column takes epoch milliseconds only: SQLite's INTEGER affinity would keep text as text, which sorts above every number. */
 function assertEpochMs(what: string, value: number): void {
@@ -131,12 +134,18 @@ function parseJsonOrUndefined(text: string): unknown {
 function endFault(status: 'done' | 'failed', fields: CerberusDiagnosisEndFields): string | null {
   if (status === 'failed') {
     if (!isNonEmptyString(fields.error)) return 'a failed end needs an error';
+    if (fields.sizing != null) return 'a failed end cannot carry a size';
     return fields.proposal == null ? null : 'a failed end cannot carry a proposal';
   }
   if (!isNonEmptyString(fields.summary)) return 'a done end needs a summary';
   const evidence = fields.evidence == null ? undefined : parseJsonOrUndefined(fields.evidence);
   if (!Array.isArray(evidence) || !evidence.every((item) => typeof item === 'string')) {
     return 'a done end needs evidence as a JSON array of strings (an empty array when nothing was found)';
+  }
+  if (fields.sizing != null) {
+    const sizing = parseJsonOrUndefined(fields.sizing) as Record<string, unknown> | null | undefined;
+    const sized = sizing === null || (typeof sizing === 'object' && (sizing.size === 'fixable' || sizing.size === 'feature'));
+    if (!sized) return 'a size must be JSON null (no cause found) or an object whose size is fixable or feature';
   }
   if (fields.proposal == null) return null;
   const proposal = parseJsonOrUndefined(fields.proposal) as Record<string, unknown> | null | undefined;
@@ -210,7 +219,7 @@ export const cerberusDiagnosesDb = {
       .prepare(
         `UPDATE diagnoses
             SET status = @status, ended_at = @endedAt, summary = @summary,
-                evidence = @evidence, proposal = @proposal, error = @error
+                evidence = @evidence, proposal = @proposal, error = @error, sizing = @sizing
           WHERE id = @id AND status = 'running'`
       )
       .run({
@@ -221,6 +230,7 @@ export const cerberusDiagnosesDb = {
         evidence: fields.evidence ?? null,
         proposal: fields.proposal ?? null,
         error: fields.error ?? null,
+        sizing: fields.sizing ?? null,
       });
     return outcome.changes > 0;
   },
