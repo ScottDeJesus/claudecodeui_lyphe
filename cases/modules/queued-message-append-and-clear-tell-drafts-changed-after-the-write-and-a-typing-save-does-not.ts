@@ -43,6 +43,8 @@ runCase(async (t: unknown) => {
       deleteDraft: () => { calls.push("delete"); },
     },
     tellDraftsChanged: () => { calls.push("tell"); },
+    // The queued pass on save (user.module.ts wires the dispatcher's): a dependency of the append, not a tell, so not counted.
+    requestQueuedPass: () => {},
     readSystemGitConfig: async () => ({ git_name: null, git_email: null }),
     applyGlobalGitConfig: async () => {},
     logInfo() {},

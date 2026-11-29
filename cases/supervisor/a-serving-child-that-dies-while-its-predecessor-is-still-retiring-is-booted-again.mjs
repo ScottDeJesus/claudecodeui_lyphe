@@ -1,4 +1,4 @@
-// protects: deploy/dev-supervisor/supervisor.mjs, deploy/dev-supervisor/heal.mjs, deploy/dev-supervisor/child.mjs
+// protects: deploy/dev-supervisor/supervisor.mjs, deploy/dev-supervisor/heal.mjs, deploy/dev-supervisor/child.mjs, deploy/dev-supervisor/watch.mjs, deploy/tree-watch/tree-watch.mjs
 // writes: none
 // A serving child that dies while its predecessor is still retiring is booted again: no boot is on its way then, the retirement only
 // waits for the old process to exit. The whole supervisor runs over the "lingering" stand-in (lib/dev_supervisor_rig.mjs): its first boot

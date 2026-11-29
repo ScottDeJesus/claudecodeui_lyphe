@@ -1,4 +1,4 @@
-// protects: deploy/dev-supervisor/supervisor.mjs, deploy/dev-supervisor/heal.mjs, deploy/dev-supervisor/child.mjs
+// protects: deploy/dev-supervisor/supervisor.mjs, deploy/dev-supervisor/heal.mjs, deploy/dev-supervisor/child.mjs, deploy/dev-supervisor/watch.mjs, deploy/tree-watch/tree-watch.mjs
 // writes: none
 // The dev supervisor heals its own serving child: one killed outright is booted again at once (heal 1 of 3), and one that beat and
 // then went silent (SIGSTOP) is killed through its own handle and booted again (heal 2 of 3). The whole supervisor runs as a child
