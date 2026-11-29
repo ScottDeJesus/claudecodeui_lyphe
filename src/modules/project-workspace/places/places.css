@@ -289,6 +289,10 @@ html[data-places-rail] body .pwa-status-clear { left: calc(var(--safe-area-inset
 .places-rail[data-drawer] .places-rail-run, .places-rail[data-drawer] .places-rail-foot { align-items: stretch; }
 .places-rail[data-drawer] .places-rail-place { display: flex; align-items: center; justify-content: flex-start; gap: 14px; padding-left: 22px; text-align: left; }
 .places-rail[data-drawer] .places-rail-core { margin-left: 8px; }
+/* The drawer's foot (the acts, Accounts, Settings) is pinned under a hairline; only the places over it scroll, fading at the foot's edge. */
+.places-rail[data-drawer] .places-rail-run { -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); padding-bottom: 12px; }
+.places-rail[data-drawer] .places-rail-foot { border-top: 1px solid var(--hairline); padding-top: 6px; background: var(--canvas); }
+.places-rail[data-drawer] .places-rail-foot .places-rail-gap { height: 4px; }
 .places-rail-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 20px; }
 .places-rail-place[data-here] .places-rail-word { color: var(--ink); }
 @keyframes places-rail-out { from { transform: translateX(-100%); } to { transform: none; } }

@@ -1,4 +1,4 @@
-import { FolderPlus, House, MessageSquare, PanelLeft, Settings, UserRound } from 'lucide-react';
+import { FolderPlus, House, MessageSquare, Settings, UserRound } from 'lucide-react';
 import { Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -18,7 +18,6 @@ import { useProjectEffectsState, useProjectMainState } from '@/modules/project-w
 import { useWorkspaceViews } from '@/modules/project-workspace/hooks/useWorkspaceViews';
 import { PlaceTrail } from '@/modules/project-workspace/places/PlaceTrail';
 import { PlacesRail } from '@/modules/project-workspace/places/PlacesRail';
-import { PlacesWheel } from '@/modules/project-workspace/places/PlacesWheel';
 import { StationGlyph } from '@/modules/project-workspace/places/StationGlyph';
 import { useRndMark } from '@/modules/rnd';
 import { openHome, openStation } from '@/shared/cloudcliDoors';
@@ -71,32 +70,6 @@ function walkedTo(trail: PlaceTrailStep[], step: PlaceTrailStep): PlaceTrailStep
   return [...trail.filter((each) => each.key !== step.key), step].slice(-TRAIL_LENGTH);
 }
 
-type WheelState = {
-  /** The middle and the width of the press it came out of (the menu, a core), or null when a key summoned it. */
-  from: { x: number; y: number; size: number } | null;
-  /** The press it came out of, which hides its face while the wheel is unfolded from it (`data-unfolded`); null for a key. */
-  opener: HTMLElement | null;
-  /** The pointer still down from the press that opened it, or null: while it is down, letting go over a place goes there. */
-  held: number | null;
-  /** Where the focus stood as it came up, for it to go back to when the wheel is put away with nothing chosen. */
-  returnTo: HTMLElement | null;
-  /** Put away with nothing chosen: drawn a moment longer, settling, and pressing nothing. */
-  leaving: boolean;
-};
-
-/** The wheel as a press, or a key, brings it up: out of `opener`'s middle when there is one, with the focus to give back. */
-function wheelFrom(opener: HTMLElement | null, held: number | null): WheelState {
-  const box = opener?.getBoundingClientRect() ?? null;
-  const focused = document.activeElement;
-  return {
-    from: box === null ? null : { x: box.left + box.width / 2, y: box.top + box.height / 2, size: box.width },
-    opener,
-    held,
-    returnTo: opener ?? (focused instanceof HTMLElement && focused !== document.body ? focused : null),
-    leaving: false,
-  };
-}
-
 type PlacesValue = {
   /** Every place the navigation leads to, in the wheel's order: the inner ring's five, then the outer's eight. */
   places: Place[];
@@ -110,8 +83,6 @@ type PlacesValue = {
    * while one has finished work unseen, its words naming each such place; null while nothing waits.
    */
   menuMark: PlaceMark | null;
-  /** Brings the wheel up out of `opener`; with `heldPointer`, the pointer still down from that press, which a release over a place spends. */
-  openWheel: (opener: HTMLElement | null, heldPointer: number | null) => void;
   /** Opens the new-project wizard, which makes a folder a project: the door the old sidebar's plus was. */
   newProject: () => void;
   /**
@@ -396,62 +367,30 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
       ...switcherActs.filter((act) => act.key !== 'chat' && !act.disabled),
       { key: 'new-project', label: t('places.newProject', { defaultValue: 'New project' }), icon: FolderPlus, run: newProject },
     ]),
-    { key: 'rail', label: t('places.rail.unfold', { defaultValue: 'Show as a rail' }), icon: PanelLeft, run: () => setPreference('placesRail', true) },
-  ], [stationShowing, switcherActs, t, newProject, setPreference]);
+  ], [stationShowing, switcherActs, t, newProject]);
 
-  // The same acts at the rail's foot, but the one that only the wheel needs (unfolding into the rail).
-  const railActs = useMemo(() => acts.filter((act) => act.key !== 'rail'), [acts]);
-
-  // THE WHEEL: up, folding away, or not drawn.
-  const [wheel, setWheel] = useState<WheelState | null>(null);
-  const openWheel = useCallback((opener: HTMLElement | null, heldPointer: number | null) => {
-    const opening = wheelFrom(opener, heldPointer);
-    setWheel((now) => (now !== null && !now.leaving ? now : opening));
-  }, []);
-  const closeWheel = useCallback((restoreFocus: boolean) => {
-    if (wheel === null || wheel.leaving) return;
-    // Gone somewhere: the place it went to is what comes next, at once; the wheel does not linger over it.
-    if (!restoreFocus) {
-      setWheel(null);
-      return;
-    }
-    // Put away as it was: it settles off, and the focus goes back where it stood.
-    if (wheel.returnTo?.isConnected) wheel.returnTo.focus({ preventScroll: true });
-    setWheel({ ...wheel, leaving: true });
-  }, [wheel]);
-  const wheelLeaving = wheel?.leaving ?? false;
+  // The navigation, shown or hidden by one act, for the key and the held core: the rail at a desk, the drawer on a phone.
+  const toggleRail = useCallback(() => {
+    if (isMobile) setDrawerOut((out) => !out);
+    else setPreference('placesRail', !placesRail);
+  }, [isMobile, setPreference, placesRail]);
+  // The newest of it, for the listeners that are bound once.
+  const toggleRailRef = useRef(toggleRail);
+  const showRailRef = useRef(showRail);
   useEffect(() => {
-    if (!wheelLeaving) return undefined;
-    // As long as its settling runs (places.css), then it is gone.
-    const timer = window.setTimeout(() => setWheel((now) => (now?.leaving ? null : now)), 240);
-    return () => window.clearTimeout(timer);
-  }, [wheelLeaving]);
+    toggleRailRef.current = toggleRail;
+    showRailRef.current = showRail;
+  }, [toggleRail, showRail]);
 
-  // Whether the wheel is up, for the backtick's listener, which leaves the key to the wheel's own while it is.
-  const wheelUpRef = useRef(false);
-  useEffect(() => {
-    wheelUpRef.current = wheel !== null && !wheel.leaving;
-  }, [wheel]);
-
-  // THE PRESS IT UNFOLDED FROM shows no face while the wheel is up, so the wheel reads as that press grown (`places.css`); its face
-  // comes back as the wheel folds back into it, or at once when a place is chosen.
-  const unfoldedFrom = wheel !== null && !wheel.leaving ? wheel.opener : null;
-  useEffect(() => {
-    if (unfoldedFrom === null) return undefined;
-    unfoldedFrom.setAttribute('data-unfolded', '');
-    return () => unfoldedFrom.removeAttribute('data-unfolded');
-  }, [unfoldedFrom]);
-
-  // THE BACKTICK summons it on any page (the wheel's own keys put it away), unless a key is being typed into a field or a dialog is up.
+  // THE BACKTICK shows and hides the navigation on any page, unless a key is being typed into a field or a dialog is up.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (wheelUpRef.current || event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.code !== 'Backquote' && event.key !== '`') return;
       if ((event.target as Element | null)?.closest?.(TYPING_SELECTOR)) return;
       if (document.querySelector('[role="dialog"][aria-modal="true"], .modal-backdrop') !== null) return;
       event.preventDefault();
-      const opening = wheelFrom(null, null);
-      setWheel((now) => (now === null || now.leaving ? opening : now));
+      toggleRailRef.current();
     };
     // The window's capture, ahead of the station's own listener there, which sends a printable key to Kaylee's line.
     window.addEventListener('keydown', onKeyDown, true);
@@ -467,7 +406,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   }, [trail]);
 
   // THE HOLDS: a press resting on a back arrow that holds the trail opens the trail; one resting on a core that holds the places
-  // opens the wheel, held. The click that would follow the release is the hold's, not the press's.
+  // shows the navigation. The click that would follow the release is the hold's, not the press's.
   useEffect(() => {
     let hold: { pointerId: number; x: number; y: number; target: HTMLElement; timer: number } | null = null;
     let swallow: { target: HTMLElement; timer: number } | null = null;
@@ -486,7 +425,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     };
     const fire = () => {
       if (hold === null) return;
-      const { target, pointerId } = hold;
+      const { target } = hold;
       letGo();
       if (swallow !== null) window.clearTimeout(swallow.timer);
       swallow = { target, timer: window.setTimeout(() => { swallow = null; }, 1200) };
@@ -494,7 +433,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
         const box = target.getBoundingClientRect();
         setTrailFrom({ x: box.left + box.width / 2, y: box.top + box.height / 2, arrow: target });
       } else {
-        openWheel(target, pointerId);
+        showRailRef.current();
       }
     };
     const onDown = (event: PointerEvent) => {
@@ -534,7 +473,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('contextmenu', onContextMenu, true);
     };
-  }, [openWheel]);
+  }, []);
 
   const goBackTo = useCallback((key: string) => {
     setTrailFrom(null);
@@ -550,20 +489,18 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   }, [trailFrom]);
 
   const value = useMemo<PlacesValue>(
-    () => ({ places, waiting, menuMark, openWheel, newProject, rail, drawer, showRail }),
-    [places, waiting, menuMark, openWheel, newProject, rail, drawer, showRail],
+    () => ({ places, waiting, menuMark, newProject, rail, drawer, showRail }),
+    [places, waiting, menuMark, newProject, rail, drawer, showRail],
   );
 
   return (
     <PlacesContext.Provider value={value}>
       {children}
-      {rail && <PlacesRail folded={railFolded} places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={railActs} onFold={foldRail} />}
+      {rail && <PlacesRail folded={railFolded} places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={acts} onFold={foldRail} />}
       {drawer && drawerOut && (
-        <PlacesRail drawer places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={railActs} onFold={foldRail} onHide={hideDrawer} />
+        <PlacesRail drawer places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={acts} onFold={foldRail} onHide={hideDrawer} />
       )}
-      {wheel !== null && (
-        <PlacesWheel places={places} acts={acts} from={wheel.from} held={wheel.held} leaving={wheel.leaving} onClose={closeWheel} />
-      )}
+
       {trailFrom !== null && (
         <PlaceTrail steps={trail} hereKey={standing?.key ?? null} anchor={trailFrom} onGo={goBackTo} onClose={closeTrail} />
       )}

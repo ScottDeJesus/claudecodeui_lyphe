@@ -185,6 +185,8 @@ export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer =
         })}
         {acts.length > 0 && <span className="places-rail-gap" aria-hidden="true" />}
         {foot.map(mark)}
+        {/* The drawer keeps no empty place for a core that is not drawn: a phone's height is for the places. */}
+        {(!drawer || (corePlaced && station !== undefined)) && (
         <div className="places-rail-core" style={{ width: RAIL_CORE_SIZE, height: RAIL_CORE_SIZE }}>
           {corePlaced && station !== undefined && (
             <CompanionCore
@@ -196,6 +198,7 @@ export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer =
             />
           )}
         </div>
+        )}
       </div>
       </>
       )}
