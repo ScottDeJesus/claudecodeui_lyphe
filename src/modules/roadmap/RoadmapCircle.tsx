@@ -72,6 +72,13 @@ export function RoadmapCircle({ rest, returns }: RoadmapCircleProps) {
     return () => hostWindow.removeEventListener('keydown', onKeyDown, true);
   }, [standing, hostWindow, isPageHeld, layDown]);
 
+  // While it stands, the document says so, for what lies outside this page's own box to dim with it (the navigation's rail).
+  useEffect(() => {
+    if (!standing) return undefined;
+    document.documentElement.setAttribute('data-roadmap-popout', '');
+    return () => document.documentElement.removeAttribute('data-roadmap-popout');
+  }, [standing]);
+
   if (!drawable) return null;
   return (
     <>

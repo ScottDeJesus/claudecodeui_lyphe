@@ -1,7 +1,7 @@
 import '@/modules/project-workspace/places/places.css';
 
 import { ChevronsLeft, ChevronsRight } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -12,6 +12,9 @@ import { Tooltip } from '@/shared/ui';
 
 /** The side of the square Kaylee's core is drawn in at the rail's foot, in px: the rail's width less the air it keeps at each side. */
 const RAIL_CORE_SIZE = 56;
+
+/** How long the rail takes to leave, in ms: the drawer sliding away, the marks fading as the column folds. Matches `places.css`. */
+const RAIL_LEAVE_MS = 200;
 
 type PlacesRailProps = {
   /** Every place the navigation leads to, in the wheel's order. */
@@ -72,6 +75,25 @@ type PlacesRailProps = {
 export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer = false, onHide, folded = false, names = false, onNames }: PlacesRailProps) {
   // Whether each mark's name is written beside it: always in a phone's drawer, by choice at a desk.
   const worded = drawer || names;
+
+  // THE DRAWER LEAVES AS IT CAME: asked to hide, it slides away and the dimmed page clears, and only then is it gone (`places.css`).
+  const [leaving, setLeaving] = useState(false);
+  const hide = useCallback(() => {
+    if (!drawer) return;
+    setLeaving(true);
+    window.setTimeout(() => onHide?.(), RAIL_LEAVE_MS);
+  }, [drawer, onHide]);
+  // AT A DESK the marks stay drawn while the rail folds, fading as its column narrows, and are let go once it has.
+  const [held, setHeld] = useState(folded);
+  useEffect(() => {
+    if (!folded) {
+      setHeld(false);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setHeld(true), RAIL_LEAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [folded]);
+  const bare = folded && held;
   const { t } = useTranslation();
   const { picture } = useCompanion();
   const companionName = picture?.settings.name ?? t('companion.defaultName');
@@ -94,14 +116,14 @@ export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer =
       if (event.key !== 'Escape') return;
       event.preventDefault();
       event.stopPropagation();
-      onHide?.();
+      hide();
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [drawer, onHide]);
+  }, [drawer, hide]);
   const go = (place: Place) => () => {
     place.go();
-    onHide?.();
+    hide();
   };
 
   const station = places.find((place) => place.id === 'station');
@@ -139,29 +161,30 @@ export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer =
   };
 
 
-  const hide = t('places.rail.hide', { defaultValue: 'Hide the navigation' });
+  const hideWords = t('places.rail.hide', { defaultValue: 'Hide the navigation' });
   const namesWords = names ? t('places.rail.hideNames', { defaultValue: 'Hide names' }) : t('places.rail.showNames', { defaultValue: 'Show names' });
-  const headWords = folded ? t('places.rail.show', { defaultValue: 'Show the navigation' }) : hide;
+  const headWords = folded ? t('places.rail.show', { defaultValue: 'Show the navigation' }) : hideWords;
 
   return (
     <>
-    {drawer && <div className="places-rail-scrim" data-places-rail-scrim="" aria-hidden="true" onClick={onHide} />}
+    {drawer && <div className="places-rail-scrim" data-places-rail-scrim="" data-leaving={leaving ? 'true' : undefined} aria-hidden="true" onClick={hide} />}
     <nav
       className="places-rail"
       data-places-rail-nav=""
       data-drawer={drawer ? 'true' : undefined}
       data-folded={folded ? 'true' : undefined}
+      data-leaving={leaving || (folded && !held) ? 'true' : undefined}
       data-worded={worded ? 'true' : undefined}
       data-core={corePlaced ? 'true' : undefined}
       role={drawer ? 'menu' : undefined}
       aria-label={t('places.wheel', { defaultValue: 'Places' })}
     >
       <Tooltip position="right" showOnFocus content={headWords}>
-        <button ref={headRef} type="button" className="places-menu places-rail-fold" data-places-rail-head="" aria-expanded={!folded} aria-label={headWords} onClick={drawer ? onHide : onFold}>
+        <button ref={headRef} type="button" className="places-menu places-rail-fold" data-places-rail-head="" aria-expanded={!folded} aria-label={headWords} onClick={drawer ? hide : onFold}>
           <PlacesDial places={places} waiting={waiting} />
         </button>
       </Tooltip>
-      {!folded && (
+      {!bare && (
       <>
       <div className="places-rail-run">
         {most.map(mark)}
@@ -181,7 +204,7 @@ export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer =
                 aria-label={act.label}
                 onClick={() => {
                   act.run();
-                  onHide?.();
+                  hide();
                 }}
               >
                 <span className="places-rail-glyph">

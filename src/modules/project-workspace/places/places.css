@@ -301,7 +301,37 @@ html[data-places-rail='names'] { --places-rail-width: 208px; }
 .places-rail-place[data-here] .places-rail-word { color: var(--ink); }
 @keyframes places-rail-out { from { transform: translateX(-100%); } to { transform: none; } }
 
+/* THE RAIL'S MOTION. Its column and the page beside it glide between widths (shown, folded, with names) on one curve; the marks
+   come in one after another from the dial down, and fade together as it folds; the dial turns a quarter as it folds and back as it
+   opens. A phone's drawer slides out with its marks following, and slides away the way it came while the dimmed page clears. */
+html[data-places-rail] body .pwa-status-clear { transition: left 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.places-rail { transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1); overflow-x: clip; }
+.places-rail-fold .places-dial { transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+.places-rail[data-folded] .places-rail-fold .places-dial { transform: rotate(-90deg); }
+.places-rail-run > *, .places-rail-foot > * { animation: places-rail-mark 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.places-rail-run > *:nth-child(1) { animation-delay: 20ms; } .places-rail-run > *:nth-child(2) { animation-delay: 40ms; }
+.places-rail-run > *:nth-child(3) { animation-delay: 60ms; } .places-rail-run > *:nth-child(4) { animation-delay: 80ms; }
+.places-rail-run > *:nth-child(5) { animation-delay: 100ms; } .places-rail-run > *:nth-child(6) { animation-delay: 120ms; }
+.places-rail-run > *:nth-child(7) { animation-delay: 140ms; } .places-rail-run > *:nth-child(8) { animation-delay: 160ms; }
+.places-rail-run > *:nth-child(9) { animation-delay: 180ms; } .places-rail-run > *:nth-child(10) { animation-delay: 200ms; }
+.places-rail-run > *:nth-child(n + 11) { animation-delay: 220ms; }
+.places-rail-foot > * { animation-delay: 240ms; }
+.places-rail[data-leaving] .places-rail-run > *, .places-rail[data-leaving] .places-rail-foot > * { animation: places-rail-mark-away 160ms ease-in both; animation-delay: 0ms; }
+.places-rail-word { animation: places-fade 260ms ease both; }
+@keyframes places-rail-mark { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+@keyframes places-rail-mark-away { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-8px); } }
+.places-rail[data-drawer] { animation: places-rail-out 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.places-rail[data-drawer][data-leaving] { animation: places-rail-away 200ms cubic-bezier(0.4, 0, 1, 1) both; }
+.places-rail-scrim[data-leaving] { animation: places-fade-away 200ms ease both; }
+@keyframes places-rail-away { from { transform: none; } to { transform: translateX(-100%); } }
+@keyframes places-fade-away { from { opacity: 1; } to { opacity: 0; } }
+
+/* Behind the roadmap's pop-out the rail dims with the page (`RoadmapCircle` says when it stands). */
+html[data-roadmap-popout] .places-rail::after { content: ''; position: absolute; inset: 0; z-index: 6; background: rgb(0 0 0 / 0.5); backdrop-filter: blur(2px); animation: places-fade var(--duration-fade) ease both; }
+
 @media (prefers-reduced-motion: reduce) {
+  html[data-places-rail] body .pwa-status-clear, .places-rail, .places-rail-fold .places-dial { transition: none !important; }
+  .places-rail-run > *, .places-rail-foot > *, .places-rail-word { animation: none !important; }
   .places-rail, .places-rail-bead, .places-rail-scrim { animation: none !important; }
   .places-rail-place, .places-rail-glyph, .places-rail-glyph::before, .places-rail-glyph::after { transition: none !important; }
 }

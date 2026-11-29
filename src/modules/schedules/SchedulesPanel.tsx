@@ -1,14 +1,17 @@
 import { Clock, RefreshCw } from 'lucide-react';
+import { useState } from 'react';
 
+import { ScheduleDetail } from '@/modules/schedules/ScheduleDetail';
 import { LAST_RUN_CELL, SCHEDULE_CELL, ScheduleRow, WHERE_CELL } from '@/modules/schedules/ScheduleRow';
 import { useMinuteTick } from '@/modules/schedules/hooks/useMinuteTick';
 import { useSchedules } from '@/modules/schedules/hooks/useSchedules';
-import { needsLook, syncFreshness } from '@/modules/schedules/scheduleReadings';
+import { DRIFT_BADGE, STATE_BADGE, needsLook, syncFreshness } from '@/modules/schedules/scheduleReadings';
 import { HEAD_WORD_PRESS, SCREEN_FRAME } from '@/shared/constants';
 import { HeadTools } from '@/shared/context/HeadToolsContext';
+import { useDeskRoom } from '@/shared/hooks/useDeskRoom';
 import type { CronJob } from '@/shared/types';
 import { Badge, Banner, Button, EmptyState, ScrollArea, Spinner } from '@/shared/ui';
-import { cn } from '@/shared/utils';
+import { cn, formatRelativeTime } from '@/shared/utils';
 
 /** The one group's heading. The OS's own cron is not read, so every row here is one this house made. */
 const GROUP_TITLE = 'Your jobs';
@@ -43,6 +46,11 @@ export function SchedulesPanel() {
   const freshness = snapshot ? syncFreshness(lastSync, now) : null;
   const sorted = [...jobs].sort(byAttention);
   const attention = sorted.filter(needsLook).length;
+  // A desk's room: the jobs as a list with the chosen one read whole beside it.
+  const desk = useDeskRoom();
+  // The job he chose; none until he does, when the pane holds the first (the one that most needs a look).
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const chosen = sorted.find((job) => job.id === chosenId) ?? sorted[0];
 
   return (
     <section aria-label="Schedules" className="flex h-full min-h-0 flex-col">
@@ -106,7 +114,54 @@ export function SchedulesPanel() {
         </div>
       )}
 
-      {jobs.length > 0 && (
+      {/* AT A DESK, TWO PANES in the page's frame: every job as a short row in a column at the frame's start, and beside it the chosen
+          job read whole (`ScheduleDetail`). One is always chosen: the first, which is the one that most needs a look. */}
+      {jobs.length > 0 && desk && chosen !== undefined && (
+        <div className={cn(SCREEN_FRAME, 'flex min-h-0 flex-1 pt-4')} data-schedules-desk="">
+          <div className="flex w-[30rem] flex-none flex-col border-r border-border pr-6" data-schedules-list="">
+            <p className="flex flex-none items-baseline gap-2 pb-2 text-xs text-muted-foreground">
+              <span className="font-medium">{GROUP_TITLE}</span>
+              <span className="tabular-nums text-ink-faint">{sorted.length}</span>
+              {attention > 0 && <span className="text-warn-ink">▲ {attention} {attention === 1 ? 'needs' : 'need'} a look</span>}
+            </p>
+            <ScrollArea className="-ml-3 min-h-0 flex-1">
+              <ul className="pb-8" aria-label={GROUP_TITLE}>
+                {sorted.map((job) => {
+                  const state = STATE_BADGE[job.state];
+                  const drift = job.drift === 'none' ? null : DRIFT_BADGE[job.drift];
+                  return (
+                    <li key={job.id} className="border-b border-border last:border-b-0">
+                      <Button
+                        variant="ghost"
+                        className={cn('flex h-auto min-h-14 w-full items-center justify-start gap-3 rounded-md px-3 py-2.5 text-left font-normal', job.id === chosen.id && 'bg-muted')}
+                        aria-current={job.id === chosen.id ? 'true' : undefined}
+                        data-schedule-row={job.id}
+                        onClick={() => setChosenId(job.id)}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-foreground">{job.name}</span>
+                          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                            {job.scheduleText} · {job.lastRunAt ? formatRelativeTime(job.lastRunAt) : 'never run'}
+                          </span>
+                        </span>
+                        {drift?.tone === 'warn' && <Badge as="span" tone={drift.tone} className="vv-badge--compact flex-none">{drift.label}</Badge>}
+                        {state.tone !== 'positive' && <Badge as="span" tone={state.tone} className="vv-badge--compact flex-none">{state.label}</Badge>}
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </ScrollArea>
+          </div>
+          <ScrollArea className="min-h-0 min-w-0 flex-1">
+            <div className="pl-10 pt-1">
+              <ScheduleDetail job={chosen} />
+            </div>
+          </ScrollArea>
+        </div>
+      )}
+
+      {jobs.length > 0 && !desk && (
         <ScrollArea className="min-h-0 flex-1">
           {/* The table in the page's frame, standing a cell's inset out into the gutter, so its words start under the sync's. */}
           <div className={SCREEN_FRAME}>
