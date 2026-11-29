@@ -14,6 +14,8 @@ type CandidateRowProps = {
   onOpen: () => void;
   /** The row's node, for its Opening to hang from. */
   rowRef: (node: HTMLButtonElement | null) => void;
+  /** The word every row of the list it stands in shares (the view's own: Waiting, Spiking, Rejected). A row saying only that word says nothing, and leaves it off; one that stands differently (a placing, a refused spike) still says so. */
+  shared?: string;
 };
 
 /**
@@ -26,7 +28,7 @@ type CandidateRowProps = {
  *
  * Rendered by RndPanel, one for each candidate of the view it shows.
  */
-export function CandidateRow({ candidate, open, onOpen, rowRef }: CandidateRowProps) {
+export function CandidateRow({ candidate, open, onOpen, rowRef, shared }: CandidateRowProps) {
   const { t } = useTranslation();
   const status = statusOf(candidate);
   return (
@@ -47,9 +49,11 @@ export function CandidateRow({ candidate, open, onOpen, rowRef }: CandidateRowPr
             {metaOf(candidate, t)}
           </span>
         </span>
-        <Badge as="span" tone={status.tone} className="flex-none">
-          {t('rnd.word.' + status.word)}
-        </Badge>
+        {status.word !== shared && (
+          <Badge as="span" tone={status.tone} className="flex-none">
+            {t('rnd.word.' + status.word)}
+          </Badge>
+        )}
       </button>
     </li>
   );

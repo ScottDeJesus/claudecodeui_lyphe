@@ -159,7 +159,7 @@ export function RndPanel({ projectPath }: { projectPath: string | null }) {
     return box === undefined ? null : { left: box.left, right: box.right };
   };
   const row = (candidate: RndCandidate) => (
-    <CandidateRow key={candidate.name} candidate={candidate} open={opened?.name === candidate.name} onOpen={() => pressRow(candidate.name)} rowRef={keepRow(candidate.name)} />
+    <CandidateRow key={candidate.name} candidate={candidate} open={opened?.name === candidate.name} onOpen={() => pressRow(candidate.name)} rowRef={keepRow(candidate.name)} shared={view === 'verdicts' ? undefined : view} />
   );
 
   const empty = noSources && picture.candidates.length === 0 ? (
