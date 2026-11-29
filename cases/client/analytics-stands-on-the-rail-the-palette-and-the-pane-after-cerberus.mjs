@@ -68,7 +68,7 @@ runCase(async () => {
   if (!/\{\s*id:\s*'analytics',\s*tab:\s*'analytics',\s*ring:\s*'outer'\s*\}/.test(screens)) wrong.push("SCREEN_PLACES has no { id: 'analytics', tab: 'analytics', ring: 'outer' }");
   if (!/\.\.\.pick\('analytics'\)/.test(places)) wrong.push("the places list does not pick('analytics')");
   if (!literals(body(palette, /const PLACE_VIEWS[^=]*=\s*new Set(?:<[^>]*>)?\(\[([^\]]*)\]/) ?? "").includes("analytics")) wrong.push("PLACE_VIEWS has no 'analytics'");
-  if (!/\{\s*activeTab === 'analytics' && \(\s*<div className="h-full overflow-hidden">\s*<AnalyticsPanel\s*\/>\s*<\/div>\s*\)\s*\}/.test(main)) wrong.push("WorkspaceMain does not draw activeTab === 'analytics' as an ungated <div className=\"h-full overflow-hidden\"><AnalyticsPanel /></div>");
+  if (!/\{\s*activeTab === 'analytics' && !today && \(\s*<div className="h-full overflow-hidden">\s*<AnalyticsPanel\s*\/>\s*<\/div>\s*\)\s*\}/.test(main)) wrong.push("WorkspaceMain does not draw activeTab === 'analytics' (off the day's summary, which shares the view) as an ungated <div className=\"h-full overflow-hidden\"><AnalyticsPanel /></div>");
   if (!/import\s*\{[^}]*\bAnalyticsPanel\b[^}]*\}\s*from\s*'@\/modules\/analytics'/.test(main)) wrong.push("WorkspaceMain does not take AnalyticsPanel from '@/modules/analytics'");
 
   if (wrong.length > 0) return broken(wrong.join("; "));

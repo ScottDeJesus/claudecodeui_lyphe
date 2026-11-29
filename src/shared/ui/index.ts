@@ -88,6 +88,7 @@ import '@/shared/ui/verve/astrolabe.css';
 
 export { ActionMenu } from '@/shared/ui/ActionMenu';
 export type { ActionMenuItem } from '@/shared/ui/ActionMenu';
+export { AsleepMark } from '@/shared/ui/AsleepMark';
 export { Avatar } from '@/shared/ui/Avatar';
 export { Badge } from '@/shared/ui/Badge';
 export { badgeVariants } from '@/shared/ui/badgeVariants';

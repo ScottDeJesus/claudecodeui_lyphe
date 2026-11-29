@@ -19,6 +19,8 @@ type PlaceStripValue = {
   rndFace: 'rnd' | 'arete' | 'heal';
   /** Which of the Inbox view's sections is turned to: the memories proposed, or the roadmap's asks. */
   inboxSection: 'memory' | 'roadmap';
+  /** Which of the Analytics view's faces is turned to: the day's summary, or the analytics' own sections. */
+  insightsFace: 'today' | 'analytics';
 };
 
 const PlaceStripContext = createStableContext<PlaceStripValue | null>(import.meta.hot, 'PlaceStripContext', null);

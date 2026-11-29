@@ -990,12 +990,12 @@ export const CANVAS_REST_FRAME_MS = 100;
 /**
  * THE PLACES THAT ARE ONE PLACE WITH SEVERAL FACES: each is one mark on the navigation and one strip under the head (`PlaceStrip`),
  * turning between screens that each stay what they were. A face is a view (`tab`), and where that view has faces of its own, one of
- * them (`sub`: the R&D view's scout, Arete or Heal; the Inbox view's Memory or Roadmap asks). `label` is the face's word when the
+ * them (`sub`: the R&D view's scout, Arete or Heal; the Inbox view's Memory or Roadmap asks; the Analytics view's Today or its own sections). `label` is the face's word when the
  * locale has none under `places.faces.<id>`.
  * - autopilot: the work that runs itself, and the memories its sessions propose.
  * - roadmap: the roadmap, what it is waiting on him for, and the sky of the house.
  * - cerberus: the fleet's health and the jobs that run on it.
- * - insights: what the services cost and how the work went.
+ * - insights: what the house did today, what the services cost and how the work went.
  * Read by project-workspace's `PlacesProvider` (the marks, the face on screen) and the shared `PlaceStrip` and `rememberedGroupFace`.
  */
 export const PLACE_GROUPS = {
@@ -1027,8 +1027,9 @@ export const PLACE_GROUPS = {
   insights: {
     label: 'Insights',
     faces: [
+      { id: 'today', tab: 'analytics', sub: 'today', label: 'Today' },
       { id: 'spend', tab: 'api', sub: null, label: 'Spend' },
-      { id: 'analytics', tab: 'analytics', sub: null, label: 'Analytics' },
+      { id: 'analytics', tab: 'analytics', sub: 'analytics', label: 'Analytics' },
     ],
   },
 } as const;

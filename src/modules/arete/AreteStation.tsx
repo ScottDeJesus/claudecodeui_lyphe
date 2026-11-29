@@ -1,4 +1,4 @@
-import { CloudOff, Play, Settings, Square } from 'lucide-react';
+import { Play, Settings, Square } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -17,7 +17,7 @@ import { useProjectEffectsState } from '@/modules/project-workspace';
 import type { AreteSuggestion } from '@/shared/arete-types';
 import { HEAD_PRESS, SCREEN_FRAME } from '@/shared/constants';
 import { HeadTools } from '@/shared/context/HeadToolsContext';
-import { Banner, Button, EmptyState, Readout, Rule, ScrollArea, SignalLoop, Spinner } from '@/shared/ui';
+import { AsleepMark, Banner, Button, EmptyState, Readout, Rule, ScrollArea, SignalLoop, Spinner } from '@/shared/ui';
 import { cn, formatRelativeTime } from '@/shared/utils';
 
 /**
@@ -108,7 +108,7 @@ export function AreteStation({ live }: { live: AreteLiveRead }) {
   if (read.status === 'unreachable') {
     return (
       <div className="flex h-full items-center justify-center p-4" data-arete-station="unreachable">
-        <EmptyState icon={CloudOff} title={t('arete.unreachable.title')} message={read.sentence} actionLabel={t('arete.retry')} onAction={onRetry} />
+        <EmptyState icon={AsleepMark} title={t('arete.unreachable.title')} message={read.sentence} actionLabel={t('arete.retry')} onAction={onRetry} />
       </div>
     );
   }

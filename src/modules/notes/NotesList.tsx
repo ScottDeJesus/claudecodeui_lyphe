@@ -1,4 +1,4 @@
-import { PlugZapIcon, StickyNoteIcon } from 'lucide-react';
+import { StickyNoteIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -6,7 +6,7 @@ import { COMPOSER_TARGET, useNoteDrafts, useNotes } from '@/modules/notes/contex
 import { NoteCard } from '@/modules/notes/NoteCard';
 import { NoteForm } from '@/modules/notes/NoteForm';
 import type { Note } from '@/shared/types';
-import { Card, ConfirmDialog, EmptyState, Spinner } from '@/shared/ui';
+import { AsleepMark, Card, ConfirmDialog, EmptyState, Spinner } from '@/shared/ui';
 
 /**
  * The notes wall's grid, and this file's own constant: each column is at least 18rem wide and the
@@ -95,7 +95,7 @@ export function NotesList() {
       <div className="flex items-center justify-center px-4 py-10">
         {unreachable ? (
           <EmptyState
-            icon={PlugZapIcon}
+            icon={AsleepMark}
             title={t('notes.unreachable')}
             actionLabel={t('notes.retry')}
             onAction={onRetry}

@@ -16,6 +16,7 @@ import { KanbanPanel } from '@/modules/kanban';
 import { RoadmapTab } from '@/modules/roadmap';
 import { ApiPanel } from '@/modules/api-tab';
 import { CerberusPanel } from '@/modules/cerberus';
+import { DebriefPanel } from '@/modules/debrief';
 import { AnalyticsPanel } from '@/modules/analytics';
 import { TaskMasterPanel, useTaskMasterProjectSync } from '@/modules/task-master';
 import { UniversePanel } from '@/modules/universe';
@@ -38,6 +39,7 @@ import { CoreDrawingProvider } from '@/shared/context/CoreDrawingContext';
 import type { CoreDrawingInput } from '@/shared/context/CoreDrawingContext';
 import { ChatDesk } from '@/modules/project-workspace/ChatDesk';
 import ChatHead from '@/modules/project-workspace/ChatHead';
+import { usePlaces } from '@/modules/project-workspace/context/PlacesContext';
 import { PlacesMenu } from '@/modules/project-workspace/PlacesMenu';
 import { ScreenHead } from '@/modules/project-workspace/ScreenHead';
 import WorkspaceHeader from '@/modules/project-workspace/WorkspaceHeader';
@@ -179,6 +181,9 @@ function WorkspaceMain({
 
   // The grouped places (`PLACE_GROUPS`): which face is on screen, for the head's name, the strip under it and the two views with faces of their own.
   const strip = usePlaceStrip();
+  const { waiting } = usePlaces();
+  // Whether the Analytics view is turned to the day's summary (inside the workspace's navigation only; a fixture draws the analytics).
+  const today = strip?.insightsFace === 'today';
   useTaskMasterProjectSync(selectedProject);
 
   // While the chat floats it is live outside this tab: it counts as the active chat whichever tab is open,
@@ -532,9 +537,16 @@ function WorkspaceMain({
           )}
 
           {/* No gate: the house's numbers are the house's whichever project is open. */}
-          {activeTab === 'analytics' && (
+          {activeTab === 'analytics' && !today && (
             <div className="h-full overflow-hidden">
               <AnalyticsPanel />
+            </div>
+          )}
+
+          {/* The day's summary shares the Analytics view: the first face of Insights (`PLACE_GROUPS`), and no gate either. */}
+          {activeTab === 'analytics' && today && (
+            <div className="h-full overflow-hidden">
+              <DebriefPanel waiting={waiting} />
             </div>
           )}
 

@@ -1,4 +1,3 @@
-import { CloudOff } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -9,7 +8,7 @@ import { readDispatcherAnswer } from '@/modules/kanban/utils/dispatcherAnswer';
 import { api } from '@/shared/api';
 import type { KanbanPriority } from '@/shared/kanban-types';
 import type { AstrolabePoint, BugProposal, ProposalPromoteTarget, ProposalsReading, ProposalsView } from '@/shared/types';
-import { Banner, ConfirmDialog, EmptyState, Opening, SegmentedControl, Spinner } from '@/shared/ui';
+import { AsleepMark, Banner, ConfirmDialog, EmptyState, Opening, SegmentedControl, Spinner } from '@/shared/ui';
 
 /**
  * THE BUGS VIEW'S PROPOSED FEATURES FACE: the work that is too big for a ticket, or that says the design itself is wrong, each
@@ -133,7 +132,7 @@ export function ProposedFeatures({ view, onView, reading, onRetry, onOpenCard, h
     if (reading.status === 'unreachable') {
       return (
         <EmptyState
-          icon={CloudOff}
+          icon={AsleepMark}
           title={t('kanban.proposed.unreachable.title')}
           message={t('kanban.proposed.unreachable.message')}
           actionLabel={t('kanban.proposed.unreachable.retry')}

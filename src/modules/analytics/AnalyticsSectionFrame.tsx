@@ -1,9 +1,9 @@
-import { CloudOff, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { AnalyticsReading } from '@/modules/analytics/types';
-import { Button, EmptyState, Spinner } from '@/shared/ui';
+import { AsleepMark, Button, EmptyState, Spinner } from '@/shared/ui';
 
 type AnalyticsSectionFrameProps<T> = {
   /** The section's one read, as `useAnalyticsSection` answers it. */
@@ -58,7 +58,7 @@ export function AnalyticsSectionFrame<T>({ reading, refresh, takenAt, children }
       // An alert: the reading ring's status goes with the ring, and a region that arrives with its words in it is only said as one.
       <div role="alert" data-analytics-frame="unreachable">
         <EmptyState
-          icon={CloudOff}
+          icon={AsleepMark}
           title={t('analytics.frame.unreachable')}
           actionLabel={t('analytics.frame.tryAgain')}
           onAction={refresh}

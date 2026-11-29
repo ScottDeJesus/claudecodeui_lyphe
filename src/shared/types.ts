@@ -4494,14 +4494,22 @@ export type StationNeedKind = Exclude<StationNeed['kind'], 'ask'> | StationAskKi
 
 //----------------- PLACES: the wheel of places, the trail and the palette's Places group ------------
 
+/** One thing that landed today, as the Today page lists it (the debrief module): a bug's card done (`detail` its board), a heal ended (`title` its kind, `detail` the rows it closed), an R&D candidate filed (`detail` its source). `at` is when, in ms. */
+export type DebriefLanding = { kind: 'bug' | 'heal' | 'candidate'; key: string; title: string; detail: string; at: number };
+/** A run worth a line on the Today page: days in a row with a bug fixed, heals landed in a row since one was blocked, R&D candidates adopted. */
+export type DebriefStreak = { kind: 'bugDays' | 'healsClean' | 'adopted'; count: number };
+/** What of the work that runs itself last landed while the page was open: a bug's card fixed, a heal ended, a scout come back. */
+export type AutopilotLanded = 'bug' | 'heal' | 'scout';
+/** Autopilot as the dial says it (project-workspace's `useAutopilotPulse`): whether any of it is running now, and what last landed (for a few seconds, then null). */
+export type AutopilotPulse = { working: boolean; landed: AutopilotLanded | null };
+/** A place of the navigation that is several screens behind one mark and one strip (the shared `PLACE_GROUPS`). */
+export type PlaceGroupId = 'autopilot' | 'roadmap' | 'cerberus' | 'insights';
+
 /**
  * A place the app's navigation leads to, by the name the reader knows it by: the two pages over the workspace (`home`, `station`), the
  * last chat (`chat`), the workspace's screens (`roadmap` is the `runner` view, `bugs` the `kanban` view, the others by their own ids)
  * and Settings, a door. The wheel draws each at a fixed bearing, so a place keeps its angle whatever else is there.
  */
-/** A place of the navigation that is several screens behind one mark and one strip (the shared `PLACE_GROUPS`). */
-export type PlaceGroupId = 'autopilot' | 'roadmap' | 'cerberus' | 'insights';
-
 export type PlaceId = 'home' | 'station' | 'roadmap' | 'bugs' | 'autopilot' | 'insights' | 'chat' | 'rnd' | 'cerberus' | 'analytics' | 'inbox' | 'api' | 'universe' | 'schedules' | 'accounts' | 'settings';
 
 /**
@@ -4566,4 +4574,4 @@ export type HeadBackClaim = {
  * stopped on an ask (`planAsks`), a turn ended (`finished`), and Kaylee's ears opening and closing a recording (`listenOpen`,
  * `listenClose`). Played by `shared/sounds`; named by `shared/utils.ts`'s notification sounds and the companion module's earcons.
  */
-export type SoundName = 'asking' | 'planAsks' | 'finished' | 'listenOpen' | 'listenClose';
+export type SoundName = 'asking' | 'planAsks' | 'finished' | 'listenOpen' | 'listenClose' | 'bugFixed' | 'healLanded';
