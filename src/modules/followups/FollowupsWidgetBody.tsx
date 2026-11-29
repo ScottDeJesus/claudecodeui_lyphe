@@ -1,11 +1,10 @@
-import { PlugZapIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useFollowupsContext } from '@/modules/followups/context/FollowupsContext';
 import { FollowupRow } from '@/modules/followups/FollowupRow';
 import type { Followup } from '@/shared/types';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger, EmptyState, FoldChevron, Spinner } from '@/shared/ui';
+import { AsleepMark, Collapsible, CollapsibleContent, CollapsibleTrigger, EmptyState, FoldChevron, Spinner } from '@/shared/ui';
 
 /** The two groups, in the order they are drawn, each with the locale key of its heading. */
 const GROUPS = [
@@ -39,7 +38,7 @@ export function FollowupsWidgetBody() {
     return (
       <div className="flex items-center justify-center px-2 py-6">
         {unreachable ? (
-          <EmptyState icon={PlugZapIcon} title={t('followups.unreachable')} actionLabel={t('followups.retry')} onAction={() => void refresh()} />
+          <EmptyState icon={AsleepMark} title={t('followups.unreachable')} actionLabel={t('followups.retry')} onAction={() => void refresh()} />
         ) : (
           <Spinner label={t('followups.reading')} />
         )}

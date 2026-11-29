@@ -1,4 +1,4 @@
-import { HeartPulseIcon, PlugZapIcon, SettingsIcon } from 'lucide-react';
+import { HeartPulseIcon, SettingsIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -14,7 +14,7 @@ import { useHeal } from '@/modules/heal/context/HealContext';
 import type { HealPillKey } from '@/modules/heal/healTypes';
 import { SCREEN_FRAME } from '@/shared/constants';
 import type { ProjectChoice } from '@/shared/types';
-import { Badge, Button, EmptyState, ScrollArea, Spinner, Tooltip } from '@/shared/ui';
+import { AsleepMark, Badge, Button, EmptyState, ScrollArea, Spinner, Tooltip } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 
 /**
@@ -126,7 +126,7 @@ export function HealPanel({ projectChoices }: { projectChoices: readonly Project
       ) : state.phase === 'error' ? (
         <div className="flex flex-1 items-center justify-center px-4 py-10">
           <EmptyState
-            icon={PlugZapIcon}
+            icon={AsleepMark}
             title={t('heal.unreachable.title', { defaultValue: 'The friction ledger could not be read' })}
             message={state.reason}
             actionLabel={t('heal.unreachable.retry', { defaultValue: 'Try again' })}

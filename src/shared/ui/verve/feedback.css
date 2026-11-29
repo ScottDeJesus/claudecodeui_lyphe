@@ -270,6 +270,21 @@
 .vv-empty.vv-empty--sm .vv-empty__message { font-size: 12.5px; }
 .vv-empty.vv-empty--sm .vv-empty__icon { width: 28px; height: 28px; margin-bottom: 0; }
 
+/* The mark of a place that is not answering (`AsleepMark`): it keeps its own size in the glyph tile, whatever size the tile's
+ * caller asks of a glyph. The ring breathes; the two strokes of its breath come and go, the small one after the large. */
+.vv-empty__icon .vv-asleep, .vv-asleep { width: 28px; height: 28px; overflow: visible; }
+.vv-empty.vv-empty--sm .vv-empty__icon .vv-asleep { width: 20px; height: 20px; }
+.vv-asleep path, .vv-asleep circle { stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.vv-asleep__ring { stroke-width: 1.5; animation: vv-asleep-ring 4.2s ease-in-out infinite; }
+.vv-asleep__eye { stroke-width: 1.6; }
+.vv-asleep__breath { stroke-width: 1.3; animation: vv-asleep-breath 4.2s ease-in-out infinite; }
+.vv-asleep__breath + .vv-asleep__breath { animation-delay: 1.1s; }
+@keyframes vv-asleep-ring { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@keyframes vv-asleep-breath { 0%, 100% { opacity: 0.15; translate: 0 1px; } 50% { opacity: 0.9; translate: 0 -1px; } }
+@media (prefers-reduced-motion: reduce) {
+  .vv-asleep__ring, .vv-asleep__breath { animation: none; opacity: 0.8; }
+}
+
 /* ---------------------------------------------------------------- Menu */
 .vv-menu { position: relative; }
 /* The trigger is whatever the caller handed in, so the button around it paints nothing. */

@@ -1,4 +1,3 @@
-import { PlugZapIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -13,7 +12,7 @@ import { GeminiTotal } from '@/modules/gemini-spend/GeminiTotal';
 import type { GeminiDoor, GeminiRange } from '@/modules/gemini-spend/types';
 import { useGeminiUsage } from '@/modules/gemini-spend/useGeminiUsage';
 import { SCREEN_FRAME } from '@/shared/constants';
-import { Banner, Button, EmptyState, Rule, ScrollArea, SegmentedControl, Spinner } from '@/shared/ui';
+import { AsleepMark, Banner, Button, EmptyState, Rule, ScrollArea, SegmentedControl, Spinner } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 
 const WINDOWS: GeminiRange[] = ['today', '7d', '30d'];
@@ -95,7 +94,7 @@ export function GeminiUsagePanel() {
           ) : bothDown ? (
             <div className="flex items-center justify-center px-4 py-10" data-gemini-both-down>
               <EmptyState
-                icon={PlugZapIcon}
+                icon={AsleepMark}
                 title={t('api.gemini.doorDown.both')}
                 message={connectorSentence + ' ' + meterSentence}
                 actionLabel={t('api.gemini.doorDown.retry')}

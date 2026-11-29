@@ -1,6 +1,6 @@
 import '@/modules/kanban/bugScreen.css';
 
-import { Bug, ChevronsDown, CloudOff } from 'lucide-react';
+import { Bug, ChevronsDown } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -29,7 +29,7 @@ import { stageRunning } from '@/modules/kanban/utils/walkModel';
 import { PlaceStrip } from '@/shared/context/PlaceStripContext';
 import { useHoopView } from '@/shared/hooks/useHoopView';
 import type { AstrolabePoint, BugDashboardView, HoopHandle, HoopSlot, HoopView, InstrumentMeasure, ProposalsView } from '@/shared/types';
-import { Button, EmptyState, HoopViewSwitch, IconWord, Opening, Spinner } from '@/shared/ui';
+import { AsleepMark, Button, EmptyState, HoopViewSwitch, IconWord, Opening, Spinner } from '@/shared/ui';
 
 /**
  * THE BUGS VIEW, drawn to the design system: a Scene. Its head is the way back, BUGS and the board's name, which is its picker
@@ -337,7 +337,7 @@ export function KanbanPanel({ projectId, menu }: KanbanPanelProps) {
       return (
         <div className="flex h-full items-center justify-center p-6">
           <EmptyState
-            icon={CloudOff}
+            icon={AsleepMark}
             title={t('kanban.unreachable.title')}
             message={t('kanban.unreachable.message')}
             actionLabel={t('kanban.unreachable.retry')}

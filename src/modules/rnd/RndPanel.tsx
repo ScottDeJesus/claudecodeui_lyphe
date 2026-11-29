@@ -1,4 +1,4 @@
-import { CloudOff, Rss, Settings, Telescope } from 'lucide-react';
+import { Rss, Settings, Telescope } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -20,7 +20,7 @@ import { HeadTools } from '@/shared/context/HeadToolsContext';
 import { useStationDoors } from '@/shared/context/StationLayerContext';
 import { useWebSocket } from '@/shared/context/WebSocketContext';
 import type { RndCandidate } from '@/shared/rnd-types';
-import { Badge, Banner, Button, EmptyState, ScrollArea, SegmentedControl, SignalLoop, Spinner } from '@/shared/ui';
+import { AsleepMark, Badge, Banner, Button, EmptyState, ScrollArea, SegmentedControl, SignalLoop, Spinner } from '@/shared/ui';
 import { cn, formatRelativeTime } from '@/shared/utils';
 
 /** The question open over the open candidate. */
@@ -99,7 +99,7 @@ export function RndPanel({ projectPath }: { projectPath: string | null }) {
         {failure === null ? (
           <Spinner label={t('rnd.loading')} />
         ) : (
-          <EmptyState icon={CloudOff} title={t('rnd.unreachable.title')} message={failure} actionLabel={t('rnd.unreachable.retry')} onAction={onRetry} />
+          <EmptyState icon={AsleepMark} title={t('rnd.unreachable.title')} message={failure} actionLabel={t('rnd.unreachable.retry')} onAction={onRetry} />
         )}
       </div>
     );
