@@ -1,4 +1,4 @@
-import { FolderPlus, House, MessageSquare, Settings, UserRound } from 'lucide-react';
+import { Bot, FolderPlus, House, MessageSquare, Settings, UserRound } from 'lucide-react';
 import { Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -28,7 +28,7 @@ import { useSetUiPreference, useUiPreferences } from '@/shared/context/UiPrefere
 import { useDeviceSettings } from '@/shared/hooks/useDeviceSettings';
 import { useVersionCheck } from '@/shared/hooks/useVersionCheck';
 import type { AppTab, ChatDoor, Place, PlaceId, PlaceMark, PlaceTrailStep, SettingsMainTab } from '@/shared/types';
-import { getSessionTitle } from '@/shared/utils';
+import { getSessionTitle, rememberedAutopilotFace } from '@/shared/utils';
 
 /** The workspace's screens the wheel stands on its rings, by the names the wheel gives them, in its order. */
 const SCREEN_PLACES: ReadonlyArray<{ id: PlaceId; tab: AppTab; ring: Place['ring'] }> = [
@@ -371,6 +371,31 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     ]),
   ], [stationShowing, switcherActs, t, newProject]);
 
+  // ON THE RAIL the work that runs itself is one mark, Autopilot, in the place Bugs had: Bugs and R&D (with Arete and Heal, its other
+  // faces) are faces of one place there, turned between by the strip under its head. The mark opens the face he last stood on. The
+  // palette still lists Bugs and R&D each by its own name.
+  const railPlaces = useMemo<Place[]>(() => {
+    const bugs = places.find((place) => place.id === 'bugs');
+    const rnd = places.find((place) => place.id === 'rnd');
+    if (bugs === undefined && rnd === undefined) return places;
+    const merged: Place = {
+      id: 'autopilot',
+      label: t('autopilot.label', { defaultValue: 'Autopilot' }),
+      icon: Bot,
+      ring: 'inner',
+      here: (bugs?.here ?? false) || (rnd?.here ?? false),
+      keywords: 'autopilot bugs board heal r&d rnd scout arete runs itself autonomous',
+      mark: rnd?.mark ?? bugs?.mark ?? null,
+      go: () => {
+        const face = rememberedAutopilotFace();
+        if (face === 'bugs' || rnd === undefined) (bugs ?? rnd)?.go();
+        else rnd.go();
+      },
+    };
+    const at = places.findIndex((place) => place.id === 'bugs' || place.id === 'rnd');
+    return places.flatMap((place, index) => (index === at ? [merged] : place.id === 'bugs' || place.id === 'rnd' ? [] : [place]));
+  }, [places, t]);
+
   // The navigation, shown or hidden by one act, for the key and the held core: the rail at a desk, the drawer on a phone.
   const toggleRail = useCallback(() => {
     if (isMobile) setDrawerOut((out) => !out);
@@ -498,9 +523,9 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   return (
     <PlacesContext.Provider value={value}>
       {children}
-      {rail && <PlacesRail folded={railFolded} names={railNames} onNames={toggleRailNames} places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={acts} onFold={foldRail} />}
+      {rail && <PlacesRail folded={railFolded} names={railNames} onNames={toggleRailNames} places={railPlaces} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={acts} onFold={foldRail} />}
       {drawer && drawerOut && (
-        <PlacesRail drawer places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={acts} onFold={foldRail} onHide={hideDrawer} />
+        <PlacesRail drawer places={railPlaces} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={acts} onFold={foldRail} onHide={hideDrawer} />
       )}
 
       {trailFrom !== null && (

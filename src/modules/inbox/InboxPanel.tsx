@@ -2,7 +2,6 @@ import { Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { WaitingAsks } from '@/modules/dispatcher';
-import { HealPanel } from '@/modules/heal';
 import { useInboxWaiting } from '@/modules/inbox/hooks/useInboxWaiting';
 import { MemoryIntakePanel } from '@/modules/memory-intake';
 import { SCREEN_FRAME } from '@/shared/constants';
@@ -11,10 +10,9 @@ import type { ProjectChoice } from '@/shared/types';
 import { Spinner, Tabs } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 
-/** The Inbox's three sections in the operator's order — the strip draws them so, and the entry rule walks them so — each with the key of its word. */
+/** The Inbox's two sections (Heal stood between them until it became a face of the Autopilot place, 2026-11-29) in the operator's order — the strip draws them so, and the entry rule walks them so — each with the key of its word. */
 const SECTIONS = [
   { id: 'memory', wordKey: 'inbox.sections.memory' },
-  { id: 'heal', wordKey: 'inbox.sections.heal' },
   { id: 'roadmap', wordKey: 'inbox.sections.roadmap' },
 ] as const;
 
@@ -97,7 +95,7 @@ const spinner = <div className="grid h-full place-items-center"><Spinner /></div
  * handed the projects the workspace holds and passes them to the Heal section, which names a rule's project with them:
  * a module that cannot import the workspace (the workspace mounts it) is given what it needs, as Cerberus is.
  */
-export default function InboxPanel({ projectChoices }: { projectChoices: readonly ProjectChoice[] }) {
+export default function InboxPanel(_props: { projectChoices: readonly ProjectChoice[] }) {
   const { t } = useTranslation();
   const { isMobile } = useDeviceSettings({ trackPWA: false });
   const counts = useInboxWaiting();
@@ -151,7 +149,6 @@ export default function InboxPanel({ projectChoices }: { projectChoices: readonl
         <Suspense fallback={spinner}>
           {section === null && spinner}
           {section === 'memory' && <MemoryIntakePanel />}
-          {section === 'heal' && <HealPanel projectChoices={projectChoices} />}
           {section === 'roadmap' && <WaitingAsks />}
         </Suspense>
       </div>

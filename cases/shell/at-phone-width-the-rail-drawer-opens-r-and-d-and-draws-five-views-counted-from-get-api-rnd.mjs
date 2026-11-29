@@ -49,11 +49,15 @@ runCase(async (t) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e.message).split("\n")[0]));
   const scout = page.getByRole("button", { name: /Scout now/i }).first();
-  if (!(await pickPlace(page, "rnd", () => shown(scout)))) {
+  // R&D is a face of the rail's Autopilot place (since 2026-11-29): the place is picked, then its strip is turned to R&D.
+  const strip = page.locator("[data-autopilot-strip]").first();
+  if (!(await pickPlace(page, "autopilot", () => shown(strip)))) {
     const places = await page.evaluate(() => [...new Set([...document.querySelectorAll("[data-place-name]")].map((e) => e.getAttribute("data-place-name")))]);
-    if (places.indexOf("rnd") === -1) return broken("at 390 wide the rail drawer the Menu press brings out offers no rnd place; it offers " + JSON.stringify(places));
-    return broken("the rail's R&D place was picked and no Scout now button was drawn");
+    if (places.indexOf("autopilot") === -1) return broken("at 390 wide the rail drawer the Menu press brings out offers no autopilot place; it offers " + JSON.stringify(places));
+    return broken("the rail's Autopilot place was picked and its strip was not drawn");
   }
+  await strip.getByRole("tab", { name: "R&D", exact: true }).click();
+  if (!(await until(() => shown(scout), 10000))) return broken("the Autopilot strip was turned to R&D and no Scout now button was drawn");
   const miss = [];
   const drawn = await until(async () => {
     const all = await choices(page);

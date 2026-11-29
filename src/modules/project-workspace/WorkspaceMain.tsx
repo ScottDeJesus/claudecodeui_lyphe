@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ChatInterface } from '@/modules/chat';
@@ -10,6 +10,7 @@ import { GitRepositoriesPanel } from '@/modules/git-panel';
 import { PluginTabContent } from '@/modules/plugins';
 import { BrowserUsePanel } from '@/modules/browser-use';
 import { usePaletteOpsRegister } from '@/modules/command-palette';
+import { HealPanel } from '@/modules/heal';
 import { InboxPanel } from '@/modules/inbox';
 import { KanbanPanel } from '@/modules/kanban';
 import { RoadmapTab } from '@/modules/roadmap';
@@ -21,16 +22,18 @@ import { UniversePanel } from '@/modules/universe';
 import { SchedulesPanel } from '@/modules/schedules';
 import { RndTab } from '@/modules/rnd';
 import { NotesPanel } from '@/modules/notes';
-import type { AppTab, CompanionPresence, FileOpenRequest, FilesRoot, GitRepository, Project, ProjectChoice, ProjectSession, SessionEstablishedContext, SessionNavigationOptions, SettingsMainTab } from '@/shared/types';
+import type { AppTab, AutopilotFace, CompanionPresence, FileOpenRequest, FilesRoot, GitRepository, Project, ProjectChoice, ProjectSession, SessionEstablishedContext, SessionNavigationOptions, SettingsMainTab } from '@/shared/types';
 import { api } from '@/shared/api';
 import { useUiPreferences } from '@/shared/context/UiPreferencesContext';
-import { absolutePathIn } from '@/shared/utils';
+import { absolutePathIn, rememberedAutopilotFace } from '@/shared/utils';
 import { useChatDeskSide } from '@/modules/project-workspace/hooks/useChatDeskSide';
 import { useFileOpenResolver } from '@/modules/project-workspace/hooks/useFileOpenResolver';
 import { useHiddenNavFallback } from '@/modules/project-workspace/hooks/useHiddenNavFallback';
 import { useRunnerLanding } from '@/modules/project-workspace/hooks/useRunnerLanding';
 import { useWorkspaceViews } from '@/modules/project-workspace/hooks/useWorkspaceViews';
 import { CompanionAvatar } from '@/modules/companion';
+import { AUTOPILOT_FACE_KEY } from '@/shared/constants';
+import { AutopilotProvider } from '@/shared/context/AutopilotContext';
 import { CoreDrawingProvider } from '@/shared/context/CoreDrawingContext';
 import type { CoreDrawingInput } from '@/shared/context/CoreDrawingContext';
 import { ChatDesk } from '@/modules/project-workspace/ChatDesk';
@@ -173,6 +176,28 @@ function WorkspaceMain({
   // The two landings onto the Roadmap tab: `?runner=<plan>` brings it forward on its In flight face with that plan's card in view,
   // and `?roadmap=<name>` on its Roadmap face with that roadmap selected.
   const { revealPlan, clearReveal, openRoadmap, clearOpenRoadmap } = useRunnerLanding({ activeTab, setActiveTab });
+
+  // THE AUTOPILOT PLACE: Bugs (the kanban view) and the R&D view's three faces (the scout, Arete, Heal) are one place with one strip.
+  // Which of the R&D view's faces is turned to, kept on the device with the place's last face.
+  const [rndFace, setRndFace] = useState<Exclude<AutopilotFace, 'bugs'>>(() => {
+    const kept = rememberedAutopilotFace();
+    return kept === 'bugs' ? 'rnd' : kept;
+  });
+  const autopilotFace: AutopilotFace = activeTab === 'kanban' ? 'bugs' : rndFace;
+  const pickAutopilot = useCallback((face: AutopilotFace) => {
+    if (face !== 'bugs') setRndFace(face);
+    setActiveTab(face === 'bugs' ? 'kanban' : 'rnd');
+  }, [setActiveTab]);
+  const autopilot = useMemo(() => ({ face: autopilotFace, pick: pickAutopilot }), [autopilotFace, pickAutopilot]);
+  // The place opens where he left it: the face on screen is kept whenever one of its two views is.
+  useEffect(() => {
+    if (activeTab !== 'kanban' && activeTab !== 'rnd') return;
+    try {
+      window.localStorage.setItem(AUTOPILOT_FACE_KEY, autopilotFace);
+    } catch {
+      // Not kept: the place opens on Bugs next time.
+    }
+  }, [activeTab, autopilotFace]);
 
   useTaskMasterProjectSync(selectedProject);
 
@@ -361,11 +386,13 @@ function WorkspaceMain({
   // Chat names the open chat in the phone header; every other view names itself. An id the list does not
   // hold (a plugin's, while the plugin list loads or after the plugin is gone) has no name to give, so there
   // the header names the chat.
-  const viewLabel = activeTab === 'chat' ? null : (views.find((view) => view.id === activeTab)?.label ?? null);
+  const rndFaceName = rndFace === 'heal' ? t('autopilot.faces.heal', { defaultValue: 'Heal' }) : rndFace === 'arete' ? t('autopilot.faces.arete', { defaultValue: 'Arete' }) : null;
+  const viewLabel = activeTab === 'chat' ? null : activeTab === 'rnd' && rndFaceName !== null ? rndFaceName : (views.find((view) => view.id === activeTab)?.label ?? null);
 
   return (
     // The chat's panel is read once here, for the switch in the chat's head, the panel in the talk's place and the follow-ups in
     // the chat's side column. Only for a chat on screen in this pane: a floating chat, another view and a chat not yet begun have none.
+    <AutopilotProvider value={autopilot}>
     <SessionPanelProvider sessionId={activeTab === 'chat' && !floating ? (selectedSession?.id ?? null) : null} followupsApart={chatSide > 0}>
     <div className="flex h-full flex-col">
       {/* EVERY VIEW STANDS ALONE, at every width: a head with the way back, the view's name and the menu to every other place, and no
@@ -565,7 +592,7 @@ function WorkspaceMain({
           {activeTab === 'rnd' && (
             <div className="h-full overflow-hidden">
               <Suspense fallback={null}>
-                <RndTab projectPath={selectedProject?.fullPath || selectedProject?.path || null} />
+                <RndTab projectPath={selectedProject?.fullPath || selectedProject?.path || null} heal={<HealPanel projectChoices={projectChoices} />} />
               </Suspense>
             </div>
           )}
@@ -603,6 +630,7 @@ function WorkspaceMain({
       </div>
     </div>
     </SessionPanelProvider>
+    </AutopilotProvider>
   );
 }
 
