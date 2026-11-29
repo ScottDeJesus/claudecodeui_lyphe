@@ -56,7 +56,13 @@ runCase(async (t) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e.message).split("\n")[0]));
   const seen = watch(page);
-  const picked = await pickPlace(page, "analytics", () => seen.find((s) => s.days === 30));
+  // Analytics is a face of the rail's Insights place (since 2026-11-29): the place is picked, then its strip is turned to Analytics.
+  const strip = page.locator("[data-place-strip=\"insights\"]").first();
+  let picked = await pickPlace(page, "insights", () => shown(strip));
+  if (picked) {
+    await strip.getByRole("tab", { name: "Analytics", exact: true }).click();
+    picked = Boolean(await until(() => seen.find((s) => s.days === 30), 10000));
+  }
   if (!picked) {
     const places = await page.evaluate(() => [...new Set([...document.querySelectorAll("[data-place]")].map((e) => e.getAttribute("data-place")))]);
     if (!places.includes("analytics")) return broken("at 390 wide the rail drawer the Menu press brings out offers no Analytics place; it offers " + JSON.stringify(places));

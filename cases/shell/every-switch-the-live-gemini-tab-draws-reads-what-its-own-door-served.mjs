@@ -30,7 +30,7 @@ async function openGeminiTab(t) {
   });
   await page.evaluate(() => { try { localStorage.setItem("apiSubTab", "gemini"); } catch {} });
   // The rail's own API mark where the navigation stands as a rail (the default at a desk), else the one the Menu press brings out as a drawer.
-  const railApi = page.locator('[data-places-rail-nav] button[data-place="api"]');
+  const railApi = page.locator('[data-places-rail-nav] :is(button[data-place="insights"], button[data-place="api"])');
   const menu = page.getByRole("button", { name: "Menu" });
   // Under load the shell can draw late: which door to press is judged only once one of them shows.
   await railApi.or(menu).first().waitFor({ state: "visible", timeout: 30000 }).catch(() => undefined);

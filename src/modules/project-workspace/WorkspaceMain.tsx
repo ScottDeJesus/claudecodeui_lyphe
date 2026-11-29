@@ -22,18 +22,18 @@ import { UniversePanel } from '@/modules/universe';
 import { SchedulesPanel } from '@/modules/schedules';
 import { RndTab } from '@/modules/rnd';
 import { NotesPanel } from '@/modules/notes';
-import type { AppTab, AutopilotFace, CompanionPresence, FileOpenRequest, FilesRoot, GitRepository, Project, ProjectChoice, ProjectSession, SessionEstablishedContext, SessionNavigationOptions, SettingsMainTab } from '@/shared/types';
+import type { AppTab, CompanionPresence, FileOpenRequest, FilesRoot, GitRepository, Project, ProjectChoice, ProjectSession, SessionEstablishedContext, SessionNavigationOptions, SettingsMainTab } from '@/shared/types';
 import { api } from '@/shared/api';
 import { useUiPreferences } from '@/shared/context/UiPreferencesContext';
-import { absolutePathIn, rememberedAutopilotFace } from '@/shared/utils';
+import { absolutePathIn } from '@/shared/utils';
 import { useChatDeskSide } from '@/modules/project-workspace/hooks/useChatDeskSide';
 import { useFileOpenResolver } from '@/modules/project-workspace/hooks/useFileOpenResolver';
 import { useHiddenNavFallback } from '@/modules/project-workspace/hooks/useHiddenNavFallback';
 import { useRunnerLanding } from '@/modules/project-workspace/hooks/useRunnerLanding';
 import { useWorkspaceViews } from '@/modules/project-workspace/hooks/useWorkspaceViews';
 import { CompanionAvatar } from '@/modules/companion';
-import { AUTOPILOT_FACE_KEY } from '@/shared/constants';
-import { AutopilotProvider } from '@/shared/context/AutopilotContext';
+import { PLACE_GROUPS } from '@/shared/constants';
+import { PlaceStrip, usePlaceStrip } from '@/shared/context/PlaceStripContext';
 import { CoreDrawingProvider } from '@/shared/context/CoreDrawingContext';
 import type { CoreDrawingInput } from '@/shared/context/CoreDrawingContext';
 import { ChatDesk } from '@/modules/project-workspace/ChatDesk';
@@ -177,28 +177,8 @@ function WorkspaceMain({
   // and `?roadmap=<name>` on its Roadmap face with that roadmap selected.
   const { revealPlan, clearReveal, openRoadmap, clearOpenRoadmap } = useRunnerLanding({ activeTab, setActiveTab });
 
-  // THE AUTOPILOT PLACE: Bugs (the kanban view) and the R&D view's three faces (the scout, Arete, Heal) are one place with one strip.
-  // Which of the R&D view's faces is turned to, kept on the device with the place's last face.
-  const [rndFace, setRndFace] = useState<Exclude<AutopilotFace, 'bugs'>>(() => {
-    const kept = rememberedAutopilotFace();
-    return kept === 'bugs' ? 'rnd' : kept;
-  });
-  const autopilotFace: AutopilotFace = activeTab === 'kanban' ? 'bugs' : rndFace;
-  const pickAutopilot = useCallback((face: AutopilotFace) => {
-    if (face !== 'bugs') setRndFace(face);
-    setActiveTab(face === 'bugs' ? 'kanban' : 'rnd');
-  }, [setActiveTab]);
-  const autopilot = useMemo(() => ({ face: autopilotFace, pick: pickAutopilot }), [autopilotFace, pickAutopilot]);
-  // The place opens where he left it: the face on screen is kept whenever one of its two views is.
-  useEffect(() => {
-    if (activeTab !== 'kanban' && activeTab !== 'rnd') return;
-    try {
-      window.localStorage.setItem(AUTOPILOT_FACE_KEY, autopilotFace);
-    } catch {
-      // Not kept: the place opens on Bugs next time.
-    }
-  }, [activeTab, autopilotFace]);
-
+  // The grouped places (`PLACE_GROUPS`): which face is on screen, for the head's name, the strip under it and the two views with faces of their own.
+  const strip = usePlaceStrip();
   useTaskMasterProjectSync(selectedProject);
 
   // While the chat floats it is live outside this tab: it counts as the active chat whichever tab is open,
@@ -386,13 +366,15 @@ function WorkspaceMain({
   // Chat names the open chat in the phone header; every other view names itself. An id the list does not
   // hold (a plugin's, while the plugin list loads or after the plugin is gone) has no name to give, so there
   // the header names the chat.
-  const rndFaceName = rndFace === 'heal' ? t('autopilot.faces.heal', { defaultValue: 'Heal' }) : rndFace === 'arete' ? t('autopilot.faces.arete', { defaultValue: 'Arete' }) : null;
-  const viewLabel = activeTab === 'chat' ? null : activeTab === 'rnd' && rndFaceName !== null ? rndFaceName : (views.find((view) => view.id === activeTab)?.label ?? null);
+  const faceLabel = strip === null || strip.group === null ? null : (() => {
+    const face = PLACE_GROUPS[strip.group].faces.find((each) => each.id === strip.face);
+    return face === undefined ? null : t('places.faces.' + face.id, { defaultValue: face.label });
+  })();
+  const viewLabel = activeTab === 'chat' ? null : faceLabel ?? (views.find((view) => view.id === activeTab)?.label ?? null);
 
   return (
     // The chat's panel is read once here, for the switch in the chat's head, the panel in the talk's place and the follow-ups in
     // the chat's side column. Only for a chat on screen in this pane: a floating chat, another view and a chat not yet begun have none.
-    <AutopilotProvider value={autopilot}>
     <SessionPanelProvider sessionId={activeTab === 'chat' && !floating ? (selectedSession?.id ?? null) : null} followupsApart={chatSide > 0}>
     <div className="flex h-full flex-col">
       {/* EVERY VIEW STANDS ALONE, at every width: a head with the way back, the view's name and the menu to every other place, and no
@@ -416,6 +398,8 @@ function WorkspaceMain({
         // A plugin's view while the plugin list loads has no name in the list yet: its own id stands in.
         <ScreenHead name={viewLabel ?? activeTab.replace('plugin:', '')} framed={FRAMED_VIEWS.has(activeTab)} />
       )}
+      {/* A grouped place's strip, under the head. The Bugs view and the R&D view draw it themselves (under their own head; with Arete's count). */}
+      {activeTab !== 'chat' && activeTab !== 'kanban' && activeTab !== 'rnd' && <PlaceStrip />}
 
       <div className="flex min-h-0 min-w-[200px] flex-1 flex-col overflow-hidden">
         <div className={`h-full flex-col ${activeTab === 'chat' ? 'flex' : 'hidden'}`}>
@@ -610,7 +594,7 @@ function WorkspaceMain({
               It is handed the projects only to name them: the Heal section's rules carry a transcript folder's slug. */}
           {activeTab === 'inbox' && (
             <div className="h-full overflow-hidden">
-              <InboxPanel projectChoices={projectChoices} />
+              <InboxPanel projectChoices={projectChoices} only={strip?.inboxSection} />
             </div>
           )}
 
@@ -630,7 +614,6 @@ function WorkspaceMain({
       </div>
     </div>
     </SessionPanelProvider>
-    </AutopilotProvider>
   );
 }
 

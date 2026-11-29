@@ -1,4 +1,4 @@
-import { Bot, FolderPlus, House, MessageSquare, Settings, UserRound } from 'lucide-react';
+import { Bot, House, MessageSquare, Settings, UserRound } from 'lucide-react';
 import { Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -21,16 +21,23 @@ import { PlacesRail } from '@/modules/project-workspace/places/PlacesRail';
 import { StationGlyph } from '@/modules/project-workspace/places/StationGlyph';
 import { useRndMark } from '@/modules/rnd';
 import { openHome, openStation } from '@/shared/cloudcliDoors';
+import { NEW_PROJECT_EVENT, PLACE_GROUPS, PLACE_GROUP_KEY } from '@/shared/constants';
+import { PlaceStripProvider } from '@/shared/context/PlaceStripContext';
 import { useAwaitingInputSessionIdSet } from '@/shared/context/SessionProtectionContext';
 import { createStableContext } from '@/shared/context/stableContext';
 import { useHomeShowing, useStationDoors, useStationShowing } from '@/shared/context/StationLayerContext';
 import { useSetUiPreference, useUiPreferences } from '@/shared/context/UiPreferencesContext';
 import { useDeviceSettings } from '@/shared/hooks/useDeviceSettings';
 import { useVersionCheck } from '@/shared/hooks/useVersionCheck';
-import type { AppTab, ChatDoor, Place, PlaceId, PlaceMark, PlaceTrailStep, SettingsMainTab } from '@/shared/types';
-import { getSessionTitle, rememberedAutopilotFace } from '@/shared/utils';
+import type { AppTab, ChatDoor, Place, PlaceGroupId, PlaceId, PlaceMark, PlaceTrailStep, SettingsMainTab } from '@/shared/types';
+import { getSessionTitle, rememberedGroupFace } from '@/shared/utils';
 
 /** The workspace's screens the wheel stands on its rings, by the names the wheel gives them, in its order. */
+/** The grouped places, in the navigation's order. */
+const GROUP_IDS: readonly PlaceGroupId[] = ['roadmap', 'autopilot', 'cerberus', 'insights'];
+/** The screen whose glyph a group's mark wears (Autopilot wears its own). */
+const GROUP_LEAD: Record<PlaceGroupId, PlaceId> = { roadmap: 'roadmap', autopilot: 'bugs', cerberus: 'cerberus', insights: 'analytics' };
+
 const SCREEN_PLACES: ReadonlyArray<{ id: PlaceId; tab: AppTab; ring: Place['ring'] }> = [
   { id: 'roadmap', tab: 'runner', ring: 'inner' },
   { id: 'bugs', tab: 'kanban', ring: 'inner' },
@@ -360,6 +367,11 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const paletteOps = usePaletteOps();
   const [creatingProject, setCreatingProject] = useState(false);
   const newProject = useCallback(() => setCreatingProject(true), []);
+  // New project is asked for from the Apps panel, which cannot reach this provider: it says so on the window.
+  useEffect(() => {
+    window.addEventListener(NEW_PROJECT_EVENT, newProject);
+    return () => window.removeEventListener(NEW_PROJECT_EVENT, newProject);
+  }, [newProject]);
 
   // The acts under the wheel: the applications' (the list of applications always, and what can be done to the one in front while one
   // is up), then New project. None at the station, which covers the workspace an application stands over.
@@ -367,34 +379,78 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const acts = useMemo(() => [
     ...(stationShowing ? [] : [
       ...switcherActs.filter((act) => act.key !== 'chat' && !act.disabled),
-      { key: 'new-project', label: t('places.newProject', { defaultValue: 'New project' }), icon: FolderPlus, run: newProject },
     ]),
-  ], [stationShowing, switcherActs, t, newProject]);
+  ], [stationShowing, switcherActs]);
 
-  // ON THE RAIL the work that runs itself is one mark, Autopilot, in the place Bugs had: Bugs and R&D (with Arete and Heal, its other
-  // faces) are faces of one place there, turned between by the strip under its head. The mark opens the face he last stood on. The
-  // palette still lists Bugs and R&D each by its own name.
+  // THE GROUPED PLACES (`PLACE_GROUPS`): several screens behind one mark and one strip. Which face of the R&D view and which section of
+  // the Inbox view is turned to is kept here, because a face is a view and, for those two, one of its own faces.
+  const [rndFace, setRndFace] = useState<'rnd' | 'arete' | 'heal'>(() => {
+    const kept = rememberedGroupFace('autopilot');
+    return kept === 'arete' || kept === 'heal' ? kept : 'rnd';
+  });
+  const [inboxSection, setInboxSection] = useState<'memory' | 'roadmap'>('memory');
+  // The group and the face on screen: the face whose view is showing and, where it names one, whose own face is turned to.
+  const standingFace = useMemo(() => {
+    if (stationShowing || homeShowing) return null;
+    for (const group of GROUP_IDS) {
+      const face = PLACE_GROUPS[group].faces.find((each) => each.tab === activeTab
+        && (each.sub === null || (each.tab === 'rnd' ? each.sub === rndFace : each.sub === inboxSection)));
+      if (face !== undefined) return { group, face: face.id };
+    }
+    return null;
+  }, [stationShowing, homeShowing, activeTab, rndFace, inboxSection]);
+  const standingGroup = standingFace?.group ?? null;
+  const standingFaceId = standingFace?.face ?? null;
+  // Turns to a face of a group: its own face first (the R&D view's, the Inbox view's), then its view, and the face is kept for the mark.
+  const turnTo = useCallback((group: PlaceGroupId, faceId: string) => {
+    const face = PLACE_GROUPS[group].faces.find((each) => each.id === faceId) ?? PLACE_GROUPS[group].faces[0];
+    if (face.tab === 'rnd') setRndFace(face.sub);
+    if (face.tab === 'inbox') setInboxSection(face.sub);
+    try {
+      window.localStorage.setItem(PLACE_GROUP_KEY + group, face.id);
+    } catch {
+      // Not kept: the mark opens on the group's first face next time.
+    }
+    goScreen(face.tab);
+  }, [goScreen]);
+  const strip = useMemo(() => ({
+    group: standingGroup,
+    face: standingFaceId,
+    pick: (faceId: string) => {
+      if (standingGroup !== null) turnTo(standingGroup, faceId);
+    },
+    rndFace,
+    inboxSection,
+  }), [standingGroup, standingFaceId, turnTo, rndFace, inboxSection]);
+
+  // ON THE RAIL each group is one mark, where the first of its screens stood: lit on any of its faces, wearing the first mark any of
+  // them wears, and opening the face he last stood on. The palette still lists every screen by its own name.
   const railPlaces = useMemo<Place[]>(() => {
-    const bugs = places.find((place) => place.id === 'bugs');
-    const rnd = places.find((place) => place.id === 'rnd');
-    if (bugs === undefined && rnd === undefined) return places;
-    const merged: Place = {
-      id: 'autopilot',
-      label: t('autopilot.label', { defaultValue: 'Autopilot' }),
-      icon: Bot,
-      ring: 'inner',
-      here: (bugs?.here ?? false) || (rnd?.here ?? false),
-      keywords: 'autopilot bugs board heal r&d rnd scout arete runs itself autonomous',
-      mark: rnd?.mark ?? bugs?.mark ?? null,
-      go: () => {
-        const face = rememberedAutopilotFace();
-        if (face === 'bugs' || rnd === undefined) (bugs ?? rnd)?.go();
-        else rnd.go();
-      },
+    const groupOf = (place: Place): PlaceGroupId | null => {
+      const tab = SCREEN_PLACES.find((screen) => screen.id === place.id)?.tab;
+      return tab === undefined ? null : GROUP_IDS.find((group) => PLACE_GROUPS[group].faces.some((face) => face.tab === tab && (face.tab !== 'inbox' || group === 'autopilot'))) ?? null;
     };
-    const at = places.findIndex((place) => place.id === 'bugs' || place.id === 'rnd');
-    return places.flatMap((place, index) => (index === at ? [merged] : place.id === 'bugs' || place.id === 'rnd' ? [] : [place]));
-  }, [places, t]);
+    const drawn = new Set<PlaceGroupId>();
+    return places.flatMap((place) => {
+      const group = groupOf(place);
+      if (group === null) return [place];
+      if (drawn.has(group)) return [];
+      drawn.add(group);
+      const members = places.filter((each) => groupOf(each) === group);
+      const lead = members.find((each) => each.id === GROUP_LEAD[group]) ?? place;
+      const merged: Place = {
+        id: group === 'autopilot' || group === 'insights' ? group : lead.id,
+        label: t('places.groups.' + group, { defaultValue: PLACE_GROUPS[group].label }),
+        icon: group === 'autopilot' ? Bot : lead.icon,
+        ring: 'inner',
+        here: standingGroup === group,
+        keywords: members.map((each) => `${each.label} ${each.keywords}`).join(' '),
+        mark: members.find((each) => each.mark !== null)?.mark ?? null,
+        go: () => turnTo(group, rememberedGroupFace(group)),
+      };
+      return [merged];
+    });
+  }, [places, t, standingGroup, turnTo]);
 
   // The navigation, shown or hidden by one act, for the key and the held core: the rail at a desk, the drawer on a phone.
   const toggleRail = useCallback(() => {
@@ -522,7 +578,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
 
   return (
     <PlacesContext.Provider value={value}>
-      {children}
+      <PlaceStripProvider value={strip}>{children}</PlaceStripProvider>
       {rail && <PlacesRail folded={railFolded} names={railNames} onNames={toggleRailNames} places={railPlaces} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={acts} onFold={foldRail} />}
       {drawer && drawerOut && (
         <PlacesRail drawer places={railPlaces} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={acts} onFold={foldRail} onHide={hideDrawer} />
