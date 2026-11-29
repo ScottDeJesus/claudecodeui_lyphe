@@ -85,11 +85,9 @@ export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer =
   }, [drawer, onHide]);
   // AT A DESK the marks stay drawn while the rail folds, fading as its column narrows, and are let go once it has.
   const [held, setHeld] = useState(folded);
+  if (!folded && held) setHeld(false);
   useEffect(() => {
-    if (!folded) {
-      setHeld(false);
-      return undefined;
-    }
+    if (!folded) return undefined;
     const timer = window.setTimeout(() => setHeld(true), RAIL_LEAVE_MS);
     return () => window.clearTimeout(timer);
   }, [folded]);
