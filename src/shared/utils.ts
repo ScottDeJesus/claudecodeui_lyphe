@@ -1,10 +1,10 @@
 import { clsx, type ClassValue } from 'clsx';
 import { extendTailwindMerge, validators } from 'tailwind-merge';
 
-import { CANVAS_REST_FRAME_MS, CORE_GAUGE_GAPS, SCREEN_FRAME_PX } from '@/shared/constants';
+import { AUTOPILOT_FACES, AUTOPILOT_FACE_KEY, CANVAS_REST_FRAME_MS, CORE_GAUGE_GAPS, SCREEN_FRAME_PX } from '@/shared/constants';
 import type { RoadmapFeatureWord, RoadmapPicture } from '@/shared/roadmap-types';
 import { playSound } from '@/shared/sounds';
-import type { AffectedAreasTrouble, ChatAttachment, DispatcherModelWord, Project, ProjectSession, SlashCommand, SoundName } from '@/shared/types';
+import type { AffectedAreasTrouble, AutopilotFace, ChatAttachment, DispatcherModelWord, Project, ProjectSession, SlashCommand, SoundName } from '@/shared/types';
 
 //----------------- DEPLOYMENT MODE ------------
 
@@ -969,4 +969,20 @@ export function paceCanvasPainter<P extends { frame: (now: number) => unknown }>
       timer = null;
     },
   };
+}
+
+//----------------- THE AUTOPILOT PLACE ------------
+
+/**
+ * The Autopilot face kept on this device, Bugs where none is. Read by project-workspace's `WorkspaceMain` (the face on screen) and its
+ * `PlacesProvider` (where the navigation's mark goes).
+ */
+export function rememberedAutopilotFace(): AutopilotFace {
+  try {
+    const kept = window.localStorage.getItem(AUTOPILOT_FACE_KEY);
+    return AUTOPILOT_FACES.find((face) => face === kept) ?? 'bugs';
+  } catch {
+    // A window with no storage opens on Bugs.
+    return 'bugs';
+  }
 }

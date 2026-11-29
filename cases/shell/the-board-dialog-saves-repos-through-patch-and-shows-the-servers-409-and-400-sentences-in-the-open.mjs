@@ -21,7 +21,7 @@ import { BOARD, CARDS, faceOf, openBoard, openBoardItself } from "../lib/kanban_
 
 const WAIT_MS = 15000;
 // The view is named Bugs since a4e2af52 (2026-11-19); both names are found.
-const RAIL_KANBAN = ':is(nav[aria-label="Views"] :is(button[aria-label="Bugs"], button[aria-label="Kanban"]), [data-places-rail-nav] button[data-place="bugs"])';
+const RAIL_KANBAN = ':is(nav[aria-label="Views"] :is(button[aria-label="Bugs"], button[aria-label="Kanban"]), [data-places-rail-nav] :is(button[data-place="autopilot"], button[data-place="bugs"]))';
 const HOME_MENU = 'button[aria-label="Menu"]';
 const MENU_ENTRY = ':is([role="menu"], [role="dialog"]) :is(button, [role="menuitem"])';
 const NEEDS = "A board runs itself only once it names at least one repository.";

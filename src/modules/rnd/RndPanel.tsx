@@ -243,7 +243,7 @@ export function RndPanel({ projectPath }: { projectPath: string | null }) {
       {desk ? (
         <div className={cn(SCREEN_FRAME, 'flex min-h-0 flex-1 pt-5')} data-rnd-desk="">
           {/* The list's column: the views over their rows, a hairline at its end running the page's height. */}
-          <div className="flex w-[32rem] flex-none flex-col border-r border-border pr-6" data-rnd-list-column="">
+          <div className="flex w-[38rem] flex-none flex-col border-r border-border pr-6" data-rnd-list-column="">
             <div className="flex-none" data-rnd-views="wide">{viewsWide}</div>
             <ScrollArea className="-ml-3 mt-3 min-h-0 flex-1">
               <div className="flex flex-col pb-8">{rows.length > 0 && lists}</div>

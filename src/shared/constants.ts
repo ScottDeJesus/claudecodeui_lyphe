@@ -984,3 +984,16 @@ export const FLOATING_CHAT_REGION = 'floating-chat';
  * body at rest.
  */
 export const CANVAS_REST_FRAME_MS = 100;
+
+//----------------- THE AUTOPILOT PLACE ------------
+
+/**
+ * Every face of the Autopilot place, in its strip's order. Read by the shared `AutopilotStrip` and `rememberedAutopilotFace`.
+ */
+export const AUTOPILOT_FACES = ['bugs', 'rnd', 'arete', 'heal'] as const;
+
+/**
+ * Where the face he last stood on is kept, on this device: the navigation's Autopilot mark opens there. Written by project-workspace's
+ * `WorkspaceMain`, read by the shared `rememberedAutopilotFace`.
+ */
+export const AUTOPILOT_FACE_KEY = 'autopilot.face';

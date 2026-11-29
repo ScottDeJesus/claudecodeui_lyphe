@@ -26,6 +26,7 @@ import { bugHoop, bugStatusOf, groupOfMore, moreId } from '@/modules/kanban/util
 import { DONE_LANE_ID, kanbanGroups, kanbanLanes, laneOfStatus, newCardLane } from '@/modules/kanban/utils/lanePolicy';
 import { proposalHoop, proposalIdOf, proposalItemId, proposalMoreId } from '@/modules/kanban/utils/proposalHoop';
 import { stageRunning } from '@/modules/kanban/utils/walkModel';
+import { AutopilotStrip } from '@/shared/context/AutopilotContext';
 import { useHoopView } from '@/shared/hooks/useHoopView';
 import type { AstrolabePoint, BugDashboardView, HoopHandle, HoopSlot, HoopView, InstrumentMeasure, ProposalsView } from '@/shared/types';
 import { Button, EmptyState, HoopViewSwitch, IconWord, Opening, Spinner } from '@/shared/ui';
@@ -427,6 +428,8 @@ export function KanbanPanel({ projectId, menu }: KanbanPanelProps) {
         view={face !== 'dashboard' && currentBoardId !== null ? <HoopViewSwitch view={hoopView} onChange={chooseView} /> : null}
         menu={menu}
       />
+      {/* The Autopilot place's strip, under the head: Bugs is one of its faces. Nothing outside the workspace. */}
+      <AutopilotStrip />
 
       {/* THE SCENE: the instrument at home, or the face chosen as the work. Every Opening is drawn inside it and measures its room here. */}
       <div ref={sceneRef} className="relative min-h-0 flex-1">
