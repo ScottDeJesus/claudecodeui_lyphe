@@ -2,7 +2,7 @@
  * The proposed features' routes, mounted at `/api/kanban-dispatch/proposals` behind `authenticateToken`.
  * Each route runs one dispatcher command through the shared relay in `kanban-dispatch.verb.ts`:
  *   GET  /              `dispatcher bug proposals [--all] --json`, scoped to one board (or `all`)
- *   POST /:id/promote   `dispatcher bug proposal promote <id> --arc=… --by=…`
+ *   POST /:id/promote   `dispatcher bug proposal promote <id> --arc=…|--milestone=… --by=…` (an epic proposal takes a milestone)
  *   POST /:id/send-back `dispatcher bug proposal send-back <id>`
  *   POST /:id/dismiss   `dispatcher bug proposal dismiss <id> --reason=…`
  *   POST /:id/priority  `dispatcher bug proposal priority <id> <low|medium|high>`
@@ -117,12 +117,16 @@ export function createProposalsRouter(commands: CommandDependencies): express.Ro
       if (id === null) return;
       const body = bodyObjectOf(request.body, response);
       if (body === null) return;
+      // One of the two: an idea lands under an epic (arc), an epic proposal under a milestone. Which one the
+      // proposal's kind takes is the dispatcher's to refuse, in its own sentence (a 409).
       const arc = textOf(body.arc);
-      if (arc === null) {
-        sendBadRequest(response, 'name the epic the idea lands under, as arc');
+      const milestone = textOf(body.milestone);
+      const landing = arc !== null ? `--arc=${arc}` : milestone !== null ? `--milestone=${milestone}` : null;
+      if (landing === null || (arc !== null && milestone !== null)) {
+        sendBadRequest(response, 'name where it lands, one of the two: an epic as arc, or a milestone as milestone');
         return;
       }
-      await relayLine(commands, ['bug', 'proposal', 'promote', id, `--arc=${arc}`, `--by=${PROMOTE_BY}`], response);
+      await relayLine(commands, ['bug', 'proposal', 'promote', id, landing, `--by=${PROMOTE_BY}`], response);
     } catch (error) {
       next(error);
     }

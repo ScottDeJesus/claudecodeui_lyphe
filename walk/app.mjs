@@ -164,7 +164,7 @@ function railHead(page) {
   return page.locator('[data-places-rail-head]');
 }
 
-/** The Places menu's button (PlacesMenu.tsx, places.menu), which brings up the wheel of places. */
+/** The Places menu's button (PlacesMenu.tsx, places.menu), which brings the rail out where it is hidden: on a phone, as a drawer. */
 function placesMenu(page) {
   return page.getByRole('button', { name: 'Menu', exact: true });
 }

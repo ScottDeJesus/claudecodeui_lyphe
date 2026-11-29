@@ -24,7 +24,16 @@ export type CerberusSizing =
  * about a problem not being worked — start it again, or close a ticket whose check is no longer red.
  */
 export type CerberusFixStanding = {
-  kind: 'watching' | 'diagnosing' | 'queued' | 'fixing' | 'asking' | 'offered' | 'suggested' | 'not_worked' | 'fixed';
+  kind:
+    | 'watching'
+    | 'diagnosing'
+    | 'queued'
+    | 'fixing'
+    | 'asking'
+    | 'offered'
+    | 'suggested'
+    | 'not_worked'
+    | 'fixed';
   words: string;
   why: string | null;
   can: 'restart' | 'close' | null;
@@ -56,5 +65,23 @@ export type CerberusFixView = {
   board: { id: string; name: string; autonomy: boolean };
   fixers: number;
   problems: CerberusFixProblem[];
+  /** How many problems a press of Sweep would take up now. */
+  sweepable: number;
   fixedLately: CerberusFixProblem[];
+};
+
+/** Why the sweep left a problem alone (`server/modules/cerberus/fix/fix-sweep-plan.ts`). */
+export type CerberusFixSweepSkip =
+  'muted' | 'diagnosing' | 'waiting' | 'ticket' | 'offered' | 'nothing';
+
+/**
+ * What `POST /api/cerberus/fix/sweep` answers; every key is `<node>/<service>/<check>`. `takenUp`: taken up by this
+ * press. `waiting`: held behind a diagnosis running on the same node, taken up when it ends. `failed`: a take-up that
+ * was refused, with its sentence. `skipped`: left alone, by reason.
+ */
+export type CerberusFixSweep = {
+  takenUp: string[];
+  waiting: string[];
+  failed: { key: string; why: string }[];
+  skipped: Record<CerberusFixSweepSkip, string[]>;
 };

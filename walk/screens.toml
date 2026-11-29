@@ -26,6 +26,9 @@ landmark = { role = "slider", name = "In flight" }
 says = "One chat, by its session id."
 path = "/session/{session}"
 needs = ["session"]
+# The workspace comes back on the place it last stood on (localStorage activeTab, useProjectsState), so a context that last
+# stood on another place would draw that place at a chat's address: the chat is seeded as the place before the address is opened.
+seed = { local = { activeTab = "chat" } }
 landmark = { role = "button", name = "Attach a file" }
 
 [screen.roadmap]
@@ -39,9 +42,16 @@ steps = [{ click = { mark = "bugs" } }]
 landmark = { role = "tab", name = "Board" }
 
 [screen.rnd]
-says = "Research and development: the ideas in flight."
-steps = [{ click = { mark = "rnd" } }]
+says = "Research and development, the Scout face: the ideas in flight."
+# The foot's tabs are drawn by the lazy pane, after the shell's heading: the press waits for its tab.
+steps = [{ click = { mark = "rnd" } }, { wait = { role = "tab", name = "Scout", exact = false } }, { click = { role = "tab", name = "Scout", exact = false } }]
 landmark = { role = "heading", name = "R&D" }
+
+[screen.rnd-arete]
+says = "Research and development, Arete's face: her station, her tickets and what Athena decided."
+from = "rnd"
+steps = [{ click = { role = "tab", name = "Arete", exact = false } }]
+landmark = { role = "heading", name = "Her tickets", exact = false }
 
 [screen.cerberus]
 says = "Cerberus: the fleet's health."

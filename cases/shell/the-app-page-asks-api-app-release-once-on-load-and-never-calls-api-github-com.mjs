@@ -1,7 +1,7 @@
 // protects: src/shared/hooks/useVersionCheck.ts, src/shared/api.ts, server/modules/app-release/app-release.module.ts
 // writes: none
 // The browser no longer asks GitHub for the newest release: every tab reads the server's one reading, GET
-// /api/app-release, once when the page loads (the sidebar, the About tab and the wheel's mark share it), and every
+// /api/app-release, once when the page loads (the sidebar, the About tab and the rail's Settings mark share it), and every
 // later reading arrives as app_release_state. A page reloaded in the dev app is watched for twenty seconds: a request
 // to api.github.com, or more or fewer than one read of the route, reads BROKEN.
 

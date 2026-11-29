@@ -43,7 +43,7 @@ import { dispatcherHome } from './dispatcher-command.js';
  * therefore taken on `change` alone — and the daemon lock too, whose only write is its claim.
  */
 
-export type StoreWatchLane = 'status' | 'roadmap' | 'rnd' | 'accounts';
+export type StoreWatchLane = 'status' | 'roadmap' | 'rnd' | 'arete' | 'accounts';
 
 /** A poke for these lanes, once a burst has gathered for this long. */
 type Poke = { kind: 'poke'; lanes: readonly StoreWatchLane[]; settleMs: number };
@@ -82,12 +82,13 @@ const KEPT_LANES: readonly StoreWatchLane[] = ['status', 'roadmap'];
 /** The roadmap lane alone: the daemon's lock and socket, which its stall words read. */
 const ROADMAP_LANE: readonly StoreWatchLane[] = ['roadmap'];
 /**
- * Every lane whose document a command reads from the store: the roadmap and the R&D lane (`rnd show --json`). The R&D picture
- * reads no daemon lock, so only a store write the board gate lets through and a re-armed watch poke it.
+ * Every lane whose document a command reads from the store: the roadmap, the R&D lane (`rnd show --json`) and Arete's
+ * (`arete show --json`). The R&D and Arete pictures read no daemon lock, so only a store write the board gate lets through
+ * and a re-armed watch poke them.
  */
-const STORE_LANES: readonly StoreWatchLane[] = ['roadmap', 'rnd'];
+const STORE_LANES: readonly StoreWatchLane[] = ['roadmap', 'rnd', 'arete'];
 /** Every lane a blind watch may have missed a write for. */
-const REARM_LANES: readonly StoreWatchLane[] = ['status', 'roadmap', 'rnd'];
+const REARM_LANES: readonly StoreWatchLane[] = ['status', 'roadmap', 'rnd', 'arete'];
 /** The door's account files: the accounts module tells every tab. */
 const ACCOUNT_LANES: readonly StoreWatchLane[] = ['accounts'];
 
@@ -122,7 +123,7 @@ export function createDispatcherStoreWatch(dependencies: DispatcherStoreWatchDep
   const pokes: Record<StoreWatchLane, Set<() => void>> = {
     status: new Set(),
     roadmap: new Set(),
-    rnd: new Set(),
+    rnd: new Set(), arete: new Set(),
     accounts: new Set(),
   };
 

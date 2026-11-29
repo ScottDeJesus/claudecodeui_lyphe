@@ -61,6 +61,9 @@ type ProjectChatState = {
   projectChoices: ProjectChoice[];
   /** The one door into a project's conversation, with one identity for the provider's life. */
   openProjectChat: ReturnType<typeof useOpenProjectChat>;
+  /** The floating chat's picker's picks: the chat pointed at a project, then a conversation, and the screen behind it left where it is. */
+  pointChatAtProject: ProjectsState['pointChatAtProject'];
+  pointChatAtSession: ProjectsState['pointChatAtSession'];
 };
 
 type ProjectsStateProviderProps = {
@@ -261,8 +264,8 @@ export function ProjectsStateProvider({
   // `state.projects` never reaches the value below.
   const openProjectChat = useOpenProjectChat(state);
   const projectChatState = useMemo<ProjectChatState>(
-    () => ({ projectChoices, openProjectChat }),
-    [projectChoices, openProjectChat],
+    () => ({ projectChoices, openProjectChat, pointChatAtProject: state.pointChatAtProject, pointChatAtSession: state.pointChatAtSession }),
+    [projectChoices, openProjectChat, state.pointChatAtProject, state.pointChatAtSession],
   );
 
   return (
@@ -313,7 +316,7 @@ export function useProjectActiveSessionState(): ProjectActiveSessionState {
 }
 
 /**
- * The project choices and the door into a project's conversation, and nothing else. It exists for
+ * The project choices, the door into a project's conversation and the floating chat's picks, and nothing else. It exists for
  * WorkspaceFrame, the shell and the floating chat's header, which need both: `ProjectMainState`
  * would wake them on every selection, and `state.projects` would wake them on every session upsert
  * (what the comment above `gitRepositoriesKey` warns against). Its value moves only when the

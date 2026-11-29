@@ -695,7 +695,7 @@ Both files are siblings of the over-ceiling `types.ts`, the `kanban-types.ts` pa
 - `CerberusFrameType` carries `diag.*` and `update.*`; `CerberusActivity` has `diagnosis` and `warden` members; both widen as plans land. A reader switches on `type` / `kind` and ignores one it does not know.
 - Format with prettier `--single-quote --print-width 100`, as `claude-update-types.ts`: `npx prettier --single-quote --print-width 100 --check <file>`. why: prettier is not a devDependency, so `node_modules/.bin/prettier` does not exist; `npx` runs it from its cache.
 
-- The fix pipeline's shapes live in `server/shared/cerberus-fix-types.ts`, mirrored at `src/shared/cerberus-fix-types.ts`; both `cerberus-types.ts` files re-export them (`export type { CerberusSizing } from './cerberus-fix-types…'`), so the contract keeps one address and nothing is defined twice. `CerberusSizing` is Asclepius's size of a cure: fixable `by` `automation` (`entry`, a live catalog entry id of the check), `command` (the diagnosis's `proposal` is it), `change` (`rootCause`, `fix`) or `you` (`what`), or `feature` (`kind` `too-big` | `design`, `title`, `words`); every variant carries `why`. `CerberusDiagnosisSubmission` and `CerberusDiagnosisView` carry `sizing: CerberusSizing | null`; the view also carries `sized: boolean`, false only for a diagnosis never sized, so a null `sizing` reads "No cause found" only when `sized`.
+- The fix pipeline's shapes live in `server/shared/cerberus-fix-types.ts`, mirrored at `src/shared/cerberus-fix-types.ts`; both `cerberus-types.ts` files re-export them (`export type { CerberusSizing } from './cerberus-fix-types…'`), so the contract keeps one address and nothing is defined twice. `CerberusSizing` is Asclepius's size of a cure: fixable `by` `automation` (`entry`, a live catalog entry id of the check), `command` (the diagnosis's `proposal` is it), `change` (`rootCause`, `fix`) or `you` (`what`), or `feature` (`kind` `too-big` | `design`, `title`, `words`); every variant carries `why`. `CerberusDiagnosisSubmission` and `CerberusDiagnosisView` carry `sizing: CerberusSizing | null`; the view also carries `sized: boolean`, false only for a diagnosis never sized, so a null `sizing` reads "No cause found" only when `sized`. The fix sweep's shapes sit beside them: `CerberusFixSweep` (`takenUp`, `waiting`, `failed`, `skipped`), `CerberusFixSweepSkip`, and `sweepable` on `CerberusFixView` (MAN-10521).
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/cerberus-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/cerberus-types.ts
 
@@ -2169,8 +2169,9 @@ The fix pipeline is what Cerberus does about a check red past its hour (cerberus
 | `fix/fix-plan.ts` | `planFix(facts, now) → { act, standing }`, pure; `FixFacts`, `FixAct`, `isAtWork`, `newestSized` |
 | `fix/fix-facts.ts` | gathers `FixFacts`: the trouble's diagnoses (`troubleDiagnoses`), runs, catalog entries, the last `fix_acts` row; the house's side read once per plan: `bug list --source cerberus --all --json`, `bug proposals --json` (the door's `detectorTickets`, `detectorProposals`) and `dispatcher status` (`readDispatcherState`, the dispatcher barrel) — never copied into the store |
 | `fix/fix-words.ts` | the ticket's words, the proposal's words, every standing sentence (`STANDING`), `cardWhy` |
-| `fix/fix-pipeline.service.ts` | `takeTick(applied)`, `TicketedTick`, `startFixPipeline(readInputs)` / `stopFixPipeline()` (armed with the sole duties, before the red watch), `replan`, `recordFixAct` |
-| `fix/fix-view.ts` | `fixView(inputs) → CerberusFixView` |
+| `fix/fix-pipeline.service.ts` | `takeTick(applied)`, `TicketedTick`, `startFixPipeline(readInputs)` / `stopFixPipeline()` (armed with the sole duties, before the red watch), `replan`, `pipelineSettled` (resolves once every link on the module chain has run), `recordFixAct` |
+| `fix/fix-view.ts` | `fixView(inputs) → CerberusFixView` (`sweepable` = `sweepableCount(problems)`) |
+| `fix/fix-sweep.ts`, `fix/fix-sweep-plan.ts` | the sweep's take-ups and its verdict on each problem: MAN-10521 |
 | `fix/fix-restart.ts` | `restartProblem`, `closeProblem` |
 | `fix/fix.routes.ts` | `createFixRouter(readInputs)`, mounted at the end of `createCerberusRouter` |
 | `fix/fix-standings.ts` | the last standing per check, in memory: `CerberusNeed.fixStanding`, `CerberusCheckDetail.fix` |
@@ -2195,12 +2196,60 @@ At each red-watch tick that applied something (`tickRedWatch` calls `takeTick` w
 Migration step 9 creates `fix_acts(id, node, check_key, since, at, act CHECK IN ('diagnose','run','file','propose','clear','close','requeue'), said)` and `fix_acts_trouble (node, check_key, since)`. `store-prune.service.ts` forgets rows older than 90 days.
 
 ## The routes
-`GET /api/cerberus/fix` → `CerberusFixView` (`board` is `detectorBoard('cerberus')`, `fixers` the diagnosed lane's width from `dispatcher card config --json`, 0 with a log line when it does not answer; `problems`: every open red-watch incident planned without acting, every open Cerberus ticket whose check is no longer red — not worked, can close — and every open Cerberus proposal; `fixedLately`: the `clear` acts of the last day). A house that cannot be read is 502 `CERBERUS_FIX_HOUSE_UNREAD`.
+`GET /api/cerberus/fix` → `CerberusFixView` (`board` is `detectorBoard('cerberus')`, `fixers` the diagnosed lane's width from `dispatcher card config --json`, 0 with a log line when it does not answer; `problems`: every open red-watch incident planned without acting, every open Cerberus ticket whose check is no longer red — not worked, can close — and every open Cerberus proposal; `fixedLately`: the `clear` acts of the last day; `sweepable`: how many problems a sweep would take up). A house that cannot be read is 502 `CERBERUS_FIX_HOUSE_UNREAD`.
 `POST /api/cerberus/fix/:node/:service/:check/restart` → `{ did }`: a card on Cerberus's board not at work → `kanbanCardsService.moveCard(card, { status: 'todo' })`, `queued` (409 `CERBERUS_FIX_BOARD_OFF` while the board is off); a ticket whose card sits on another board → `closeTicket(id, "taken up again by Cerberus's fix pipeline")`, then `replan`, `taken up`; a not-worked trouble whose standing can restart → `startDiagnosis` by `you`, `diagnosing`; else 409 `CERBERUS_FIX_NOTHING_TO_RESTART`.
 `POST /api/cerberus/fix/:node/:service/:check/close` → 204: `closeTicket` for the open ticket of a check the watch no longer holds red (409 `CERBERUS_FIX_STILL_RED`, 409 `CERBERUS_FIX_NOTHING_TO_CLOSE`).
+`POST /api/cerberus/fix/sweep` → `CerberusFixSweep`: every problem nobody is working, taken up one diagnosis per node (MAN-10521).
 
 ## The contract
 `CerberusFixProblem.sized` = `newestSized(facts) !== null`: true when the trouble holds a sized diagnosis (the one `sizing` comes from); false when every diagnosis predates sizes, failed or still runs — a null `sizing` means "No cause found" only when `sized` is true.
-`CerberusFixStanding`, `CerberusFixProblem`, `CerberusFixView` live in `server/shared/cerberus-fix-types.ts` (mirrored at `src/shared/cerberus-fix-types.ts`), re-exported by both `cerberus-types.ts`. `CerberusCheckDetail.fix` and `CerberusNeed.fixStanding` (`fix` was already the need's catalog entry) carry the last standing a plan found in this process (`fix-standings.ts`), null when none.
+`CerberusFixStanding`, `CerberusFixProblem`, `CerberusFixView` live in `server/shared/cerberus-fix-types.ts` (mirrored at `src/shared/cerberus-fix-types.ts`), re-exported by both `cerberus-types.ts`. `CerberusCheckDetail.fix` and `CerberusNeed.fixStanding` (`fix` was already the need's catalog entry) carry the last standing a plan found in this process (`fix-standings.ts`), null when none. `CerberusFixSweep`, `CerberusFixSweepSkip` and `CerberusFixView.sweepable` are in the same file (MAN-10521).
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/auto-run.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/diagnosis/diagnosis-ended.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix-facts.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix-pipeline.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix-plan.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix-restart.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix-standings.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix-view.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix-words.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/repositories/cerberus-fix-acts.db.ts
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/auto-run.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/diagnosis/diagnosis-ended.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix-facts.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix-pipeline.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix-plan.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix-restart.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix-standings.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix-sweep-plan.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix-sweep.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix-view.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix-words.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/repositories/cerberus-fix-acts.db.ts
+
+## MAN-10521 — Cerberus fix sweep — sweepFixes, sweepVerdict, pipelineSettled and POST /api/cerberus/fix/sweep
+
+One press on the Fixes page takes up every problem nobody is working. It loops the acts that exist (`restartProblem`, `replan`) and has no engine of its own. Pipeline: MAN-10340. Rules: INV-12012. Client: MAN-10338.
+
+## Files — `server/modules/cerberus/fix/`
+| file | owns |
+|---|---|
+| `fix-sweep-plan.ts` | `sweepVerdict(problem, underWay) → { take: 'restart' \| 'replan' } \| { skip: CerberusFixSweepSkip }`, pure; reads the standing `planFix` computed, adds no rule; the switch over standing kinds ends in `assertNever` |
+| `fix-sweep.ts` | `sweepFixes(problems, askedBy, read) → CerberusFixSweep`; `sweepableCount(problems)` (the view's `sweepable`) |
+| `fix-pipeline.service.ts` | `pipelineSettled()`: resolves once every link on the pipeline's module chain has run |
+
+## The verdict (`sweepVerdict`), the first that holds
+| problem | verdict |
+|---|---|
+| `status` is `muted` | skip `muted` |
+| already under way: a diagnosis of the check runs (`diagnosing`), or an earlier sweep holds its take-up (`waiting`) | skip by that reason |
+| standing `not_worked`, `can: 'restart'` | take `restart` |
+| standing `not_worked`, no restart | skip `nothing` |
+| standing `diagnosing`, `since !== null`, none running | take `replan` |
+| standing `queued`, `fixing`, `asking` | skip `ticket` |
+| standing `offered` | skip `offered` |
+| standing `watching`, `suggested`, `fixed` | skip `nothing` |
+
+## The take-up
+- `restart` → `restartProblem` (the act behind "Start again", `fix-restart.ts`). `replan` → `replan(node, key)`, the pipeline's diagnose act.
+- One sweep or advance at a time (`sweepChain`): two presses and a diagnosis's end never take up one problem twice.
+- One diagnosis per node. why: a warden holds one diagnosis session and nothing else bounds how many run.
+- A problem whose node runs a diagnosis (one running, or one this sweep just started) is held in memory (`held`, by node, in press order); `onDiagnosisEnded` takes up the next held one of that node.
+- After each take-up the sweep awaits `pipelineSettled()`, so a diagnosis the plan starts after a closed ticket is seen before the next take-up on that node.
+- Held take-ups are forgotten at a server restart; those problems read not worked for the next press.
+- One failing take-up never stops the rest: counted under `failed` with its sentence; a held one's failure is a `[fix] sweep:` line. Every take-up is a `[fix] sweep:` line.
+
+## The route
+`POST /api/cerberus/fix/sweep` (no body, in `fix.routes.ts`) → `CerberusFixSweep`, asked by the signed-in username:
+| field | holds |
+|---|---|
+| `takenUp` | keys taken up by this press |
+| `waiting` | keys held behind a diagnosis running on their node |
+| `failed` | `{ key, why }[]`: a take-up refused, with its sentence |
+| `skipped` | `Record<CerberusFixSweepSkip, string[]>`: `muted`, `diagnosing`, `waiting`, `ticket`, `offered`, `nothing` |
+Every key is `<node>/<service>/<check>`. `CerberusFixView.sweepable` = `sweepableCount(problems)`: how many problems a press would take up now.
+
+## The contract
+`CerberusFixSweep`, `CerberusFixSweepSkip` and `CerberusFixView.sweepable` live in `server/shared/cerberus-fix-types.ts` (mirrored at `src/shared/cerberus-fix-types.ts`), re-exported by both `cerberus-types.ts`. The client door is `api.cerberus.sweepFix` (MAN-7871).
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix-sweep-plan.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/fix/fix-sweep.ts

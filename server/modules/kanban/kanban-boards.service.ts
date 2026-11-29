@@ -64,15 +64,16 @@ function requireBoardName(name: string): string {
 }
 
 /** The name a detector's board is made with. */
-const DETECTOR_BOARD_NAMES: Record<KanbanBoardDetector, string> = { cerberus: 'Cerberus' };
+const DETECTOR_BOARD_NAMES: Record<KanbanBoardDetector, string> = { cerberus: 'Cerberus', arete: 'Arete' };
 
 /**
  * A detector's board is the one place its tickets land: archived, every ticket it files would have nowhere to go.
  * It is switched off instead, which keeps its cards and stops its walks.
  */
 function requireNotDetectors(boardId: string): void {
-  if ((kanbanBoardsDb.getBoard(boardId)?.detector ?? null) === null) return;
-  throw new AppError("Cerberus's board cannot be archived. Switch it off instead.", {
+  const board = kanbanBoardsDb.getBoard(boardId);
+  if (board === null || board.detector === null) return;
+  throw new AppError(`${board.name}'s board cannot be archived. Switch it off instead.`, {
     code: 'KANBAN_BOARD_IS_DETECTORS',
     statusCode: 409,
   });

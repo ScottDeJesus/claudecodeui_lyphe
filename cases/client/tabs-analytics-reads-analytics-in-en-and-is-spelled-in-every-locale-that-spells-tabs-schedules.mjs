@@ -2,7 +2,7 @@
 // writes: none
 //
 // The place's label is tabs.analytics (analytics-code-mode, interfaces H and J): "Analytics" in en, and spelled in every
-// locale that spells tabs.schedules, so the rail, the wheel and the palette never draw a key path, nor fall to English
+// locale that spells tabs.schedules, so the rail and the palette never draw a key path, nor fall to English
 // where the views beside it speak the reader's language. Every JSON file of every locale is read; a file that spells
 // tabs.schedules must spell tabs.analytics as words.
 

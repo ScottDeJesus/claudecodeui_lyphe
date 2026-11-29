@@ -4,7 +4,7 @@
 // R&D is a place (rnd-area phase 6, interface G's registration): 'rnd' joins AppTab and PlaceId; VALID_TABS holds it, so a
 // stored tab restores; PLACE_VIEWS lists it in the palette; SCREEN_PLACES stands it on the outer ring and the places list picks
 // it before cerberus; the views list carries it with the lucide FlaskConical and the label key tabs.rnd, which reads R&D in en;
-// WorkspaceMain draws the lazy RndTab from the module's barrel; App.tsx mounts RndFeed, so the wheel's mark is lit from any page.
+// WorkspaceMain draws the lazy RndTab from the module's barrel; App.tsx mounts RndFeed, so the rail's R&D mark is lit from any page.
 //
 // Read as source, each piece by the shape it is written in today; a reshaped declaration is a change to how this case finds
 // it, never to what it checks.
@@ -43,7 +43,7 @@ runCase(async () => {
   if (!/\{\s*id:\s*'rnd',\s*tab:\s*'rnd',\s*ring:\s*'outer'\s*\}/.test(screens)) wrong.push("SCREEN_PLACES has no { id: 'rnd', tab: 'rnd', ring: 'outer' }");
   const rndPick = places.indexOf("...pick('rnd')");
   const cerberusPick = places.indexOf("...pick('cerberus')");
-  if (rndPick === -1) wrong.push("the wheel's places list does not pick('rnd')");
+  if (rndPick === -1) wrong.push("the places list does not pick('rnd')");
   else if (cerberusPick === -1 || rndPick > cerberusPick) wrong.push("pick('rnd') does not come before pick('cerberus')");
   const at = views.search(/\bid:\s*'rnd'/);
   if (at === -1) wrong.push("the views list has no rnd entry");

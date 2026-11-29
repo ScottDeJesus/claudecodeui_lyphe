@@ -1051,25 +1051,44 @@ export function useProjectsState({
     })();
   }, [navigate, sessionId, projects, selectedProject, selectedSession?.id, selectedSession?.__provider]);
 
+  // THE CHAT'S OWN PICKS: the workspace's one chat pointed at a project, a conversation or a new chat, and the screen left where it
+  // is. The chat's host picks this way (its floating header's picker, and `openProjectChat` for its door and its New chat): the chat
+  // floats over a screen the reader is still looking at, so a pick must not bring the chat tab forward or close the phone's drawer.
+  // The sidebar's handlers below are these plus those two moves.
+  const pointChatAtProject = useCallback((project: Project, options: { replaceHistory?: boolean } = {}) => {
+    setSelectedProject(project);
+    setSelectedSession(null);
+    navigate('/', { replace: Boolean(options.replaceHistory) });
+  }, [navigate]);
+
+  const pointChatAtSession = useCallback((session: ProjectSession) => {
+    clearSessionAttention(session.id);
+    setSelectedSession(session);
+    navigate(`/session/${session.id}`);
+  }, [clearSessionAttention, navigate]);
+
+  const pointChatAtNewSession = useCallback((project: Project) => {
+    setSelectedProject(project);
+    setSelectedSession(null);
+    setNewSessionTrigger((previous) => previous + 1);
+    navigate('/');
+  }, [navigate]);
+
   const handleProjectSelect = useCallback(
     // `replaceHistory` for a pick made where the reader already is at `/` (the new-chat screen's
     // project picker): a pushed entry per pick would leave Back doing nothing.
     (project: Project, options: { replaceHistory?: boolean } = {}) => {
-      setSelectedProject(project);
-      setSelectedSession(null);
-      navigate('/', { replace: Boolean(options.replaceHistory) });
+      pointChatAtProject(project, options);
 
       if (isMobile) {
         setSidebarOpen(false);
       }
     },
-    [isMobile, navigate],
+    [isMobile, pointChatAtProject],
   );
 
   const handleSessionSelect = useCallback(
     (session: ProjectSession) => {
-      clearSessionAttention(session.id);
-      setSelectedSession(session);
       setActiveTab('chat');
 
       if (isMobile) {
@@ -1085,24 +1104,21 @@ export function useProjectsState({
         }
       }
 
-      navigate(`/session/${session.id}`);
+      pointChatAtSession(session);
     },
-    [clearSessionAttention, isMobile, navigate, selectedProject?.projectId],
+    [isMobile, pointChatAtSession, selectedProject?.projectId],
   );
 
   const handleNewSession = useCallback(
     (project: Project) => {
-      setSelectedProject(project);
-      setSelectedSession(null);
       setActiveTab('chat');
-      setNewSessionTrigger((previous) => previous + 1);
-      navigate('/');
+      pointChatAtNewSession(project);
 
       if (isMobile) {
         setSidebarOpen(false);
       }
     },
-    [isMobile, navigate],
+    [isMobile, pointChatAtNewSession],
   );
 
   const handleSessionDelete = useCallback(
@@ -1294,6 +1310,9 @@ export function useProjectsState({
     handleProjectSelect,
     handleSessionSelect,
     handleNewSession,
+    pointChatAtProject,
+    pointChatAtSession,
+    pointChatAtNewSession,
     handleSessionDelete,
     loadMoreProjectSessions,
     handleProjectDelete,

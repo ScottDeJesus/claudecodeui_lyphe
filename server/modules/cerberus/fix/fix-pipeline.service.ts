@@ -85,6 +85,11 @@ export function replan(node: string, key: string): void {
   enqueue(() => planAndAct(node, key));
 }
 
+/** Resolves once every link already on the chain has run: the sweep waits on it before it reads whether a take-up started a diagnosis. */
+export function pipelineSettled(): Promise<void> {
+  return chain;
+}
+
 /** Records one act and its answer: a `fix_acts` row, the log line, the hint. Answers when it was recorded. */
 export function recordFixAct(node: string, key: string, since: number, act: CerberusFixActKind, said: string): number {
   const at = Date.now();

@@ -6,7 +6,7 @@
 
 import { each, field, isRecord, isText, isTextOrNull, isWholeFrom, need, oneOf } from '@/shared/document-fields.js';
 import { KANBAN_PRIORITIES } from '@/shared/kanban-types.js';
-import { BUG_PROPOSAL_KINDS, BUG_PROPOSAL_STATES } from '@/shared/hunt-types.js';
+import { BUG_PROPOSAL_FEATURE_KINDS, BUG_PROPOSAL_KINDS, BUG_PROPOSAL_STATES } from '@/shared/hunt-types.js';
 import type { BugProposalFinding, BugProposalRecord, BugProposalStopgap } from '@/shared/hunt-types.js';
 
 const isId = isWholeFrom(1);
@@ -64,6 +64,7 @@ function readFeature(raw: unknown, at: string, document: string): NonNullable<Bu
   const row = need(raw, isRecord, at, document);
   return {
     name: need(field(row, 'name'), isText, `${at}.name`, document),
+    kind: oneOf(field(row, 'kind'), BUG_PROPOSAL_FEATURE_KINDS, `${at}.kind`, document),
     title: need(field(row, 'title') ?? null, isTextOrNull, `${at}.title`, document),
     state: need(field(row, 'state') ?? null, isTextOrNull, `${at}.state`, document),
   };

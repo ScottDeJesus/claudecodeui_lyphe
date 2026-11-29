@@ -1,12 +1,14 @@
-// protects: src/modules/rnd/RndPanel.tsx, src/modules/rnd/RndFeed.tsx, src/modules/rnd/hooks/useRnd.ts, src/modules/rnd/index.ts, src/modules/project-workspace/places/PlacesWheel.tsx, src/modules/project-workspace/context/PlacesContext.tsx, src/modules/project-workspace/WorkspaceMain.tsx, server/modules/rnd/rnd.routes.ts
+// protects: src/modules/rnd/RndPanel.tsx, src/modules/rnd/RndFeed.tsx, src/modules/rnd/hooks/useRnd.ts, src/modules/rnd/index.ts, src/modules/project-workspace/places/PlacesRail.tsx, src/modules/project-workspace/PlacesMenu.tsx, src/modules/project-workspace/context/PlacesContext.tsx, src/modules/project-workspace/WorkspaceMain.tsx, server/modules/rnd/rnd.routes.ts
 // writes: none
-// The place joined to the relay, at phone width: Menu opens the wheel, R&D is turned to and picked, and the panel draws
-// Scout now and its four views counted from the standing GET /api/rnd answers (Verdicts counts the proved alone, the yeses
-// waiting for Adopt; the adopted it lists are counted under their own rule — countOf, src/modules/rnd/rndWords.ts).
+// The place joined to the relay, at phone width: the Menu press brings the rail out as a drawer, R&D is picked, and the panel draws
+// Scout now and its five views — Waiting, Spiking, Verdicts, Adopted, Rejected — each counted from the standing GET /api/rnd
+// answers of its own word (Verdicts counts the standing's proved alone, the yeses waiting for Adopt; Adopted counts the
+// standing's adopted — countOf, src/modules/rnd/rndWords.ts).
 import { api, withPage } from "../lib/app.mjs";
 import { broken, held, runCase } from "../lib/case.mjs";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const SHELL_LIMIT_MS = 30000;
 const shown = (locator) => locator.isVisible().catch(() => false);
 
 async function until(check, ms) {
@@ -19,11 +21,13 @@ async function until(check, ms) {
   }
 }
 
-/** Pick one place of the wheel the Menu button opens: a press turns the wheel to it, a second picks it if the first did not. */
+/** Pick one place of the rail: the Menu press brings the rail out where it is hidden (on a phone, as a drawer), a press picks the place, a second if the first did not arrive. */
 async function pickPlace(page, id, arrived) {
   const menu = page.getByRole("button", { name: "Menu", exact: true }).first();
-  if (await shown(menu)) await menu.click();
   const place = page.locator("[data-place-name=\"" + id + "\"]").first();
+  // Under load the shell can draw late: which door to press is judged only once one of them shows.
+  await menu.or(place).first().waitFor({ state: "visible", timeout: SHELL_LIMIT_MS }).catch(() => undefined);
+  if (!(await shown(place)) && (await shown(menu))) await menu.click();
   await place.waitFor({ state: "visible", timeout: 8000 }).catch(() => undefined);
   if (!(await shown(place))) return false;
   await place.click();
@@ -40,15 +44,15 @@ runCase(async (t) => {
   const pic = await api("/api/rnd");
   if (pic.status !== 200 || !pic.json || !pic.json.standing) return broken("GET /api/rnd answered " + pic.status + ": " + String(pic.text || "").slice(0, 160));
   const s = pic.json.standing;
-  const want = [["Waiting", s.waiting], ["Spiking", s.spiking], ["Verdicts", s.proved], ["Rejected", s.rejected]];
+  const want = [["Waiting", s.waiting], ["Spiking", s.spiking], ["Verdicts", s.proved], ["Adopted", s.adopted], ["Rejected", s.rejected]];
   const page = await withPage(t, { viewport: { width: 390, height: 844 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e.message).split("\n")[0]));
   const scout = page.getByRole("button", { name: /Scout now/i }).first();
   if (!(await pickPlace(page, "rnd", () => shown(scout)))) {
     const places = await page.evaluate(() => [...new Set([...document.querySelectorAll("[data-place-name]")].map((e) => e.getAttribute("data-place-name")))]);
-    if (places.indexOf("rnd") === -1) return broken("at 390 wide the wheel Menu opens offers no rnd place; it offers " + JSON.stringify(places));
-    return broken("the wheel's R&D place was picked and no Scout now button was drawn");
+    if (places.indexOf("rnd") === -1) return broken("at 390 wide the rail drawer the Menu press brings out offers no rnd place; it offers " + JSON.stringify(places));
+    return broken("the rail's R&D place was picked and no Scout now button was drawn");
   }
   const miss = [];
   const drawn = await until(async () => {
@@ -65,5 +69,5 @@ runCase(async (t) => {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);
   if (wide > 391) return broken("the page is " + wide + " px wide on a 390 px screen");
   if (errors.length) return broken("the page threw: " + errors[0]);
-  return held("at 390 wide the wheel's R&D place drew Scout now and the views " + want.map((p) => p[0] + " " + p[1]).join(", ") + "; page " + wide + " px wide");
+  return held("at 390 wide the rail drawer's R&D place drew Scout now and the views " + want.map((p) => p[0] + " " + p[1]).join(", ") + "; page " + wide + " px wide");
 });

@@ -4,7 +4,7 @@
 // Analytics is a place, laid out as MAN-7866 lays out a rail view (analytics-code-mode, interface H): AppTab gains
 // 'analytics' directly after 'cerberus' and PlaceId gains it; VALID_TABS holds it, so a stored tab restores; HOUSE_VIEWS
 // carries it directly after Cerberus with a lucide chart glyph no other view or place wears and the keywords the plan
-// wrote; the wheel's SCREEN_PLACES stands it on the outer ring and its places list picks it; the palette lists it with
+// wrote; SCREEN_PLACES stands it on the outer ring and the places list the rail draws picks it; the palette lists it with
 // the places; and WorkspaceMain draws AnalyticsPanel, from the module's barrel, ungated, in an h-full overflow-hidden box.
 //
 // Read as source, each piece by the shape it is written in today; a reshaped declaration is a change to how this case
@@ -66,11 +66,11 @@ runCase(async () => {
 
   const screens = body(places, /const SCREEN_PLACES[^=]*=\s*\[([\s\S]*?)\n\];/) ?? "";
   if (!/\{\s*id:\s*'analytics',\s*tab:\s*'analytics',\s*ring:\s*'outer'\s*\}/.test(screens)) wrong.push("SCREEN_PLACES has no { id: 'analytics', tab: 'analytics', ring: 'outer' }");
-  if (!/\.\.\.pick\('analytics'\)/.test(places)) wrong.push("the wheel's places list does not pick('analytics')");
+  if (!/\.\.\.pick\('analytics'\)/.test(places)) wrong.push("the places list does not pick('analytics')");
   if (!literals(body(palette, /const PLACE_VIEWS[^=]*=\s*new Set(?:<[^>]*>)?\(\[([^\]]*)\]/) ?? "").includes("analytics")) wrong.push("PLACE_VIEWS has no 'analytics'");
   if (!/\{\s*activeTab === 'analytics' && \(\s*<div className="h-full overflow-hidden">\s*<AnalyticsPanel\s*\/>\s*<\/div>\s*\)\s*\}/.test(main)) wrong.push("WorkspaceMain does not draw activeTab === 'analytics' as an ungated <div className=\"h-full overflow-hidden\"><AnalyticsPanel /></div>");
   if (!/import\s*\{[^}]*\bAnalyticsPanel\b[^}]*\}\s*from\s*'@\/modules\/analytics'/.test(main)) wrong.push("WorkspaceMain does not take AnalyticsPanel from '@/modules/analytics'");
 
   if (wrong.length > 0) return broken(wrong.join("; "));
-  return held("analytics follows cerberus in AppTab and HOUSE_VIEWS (" + icon + ", worn once), is a PlaceId and a valid tab, an outer screen place picked into the wheel, a palette place, and an ungated pane");
+  return held("analytics follows cerberus in AppTab and HOUSE_VIEWS (" + icon + ", worn once), is a PlaceId and a valid tab, an outer screen place picked into the places list, a palette place, and an ungated pane");
 });

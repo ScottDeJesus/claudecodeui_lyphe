@@ -1,4 +1,4 @@
-import { followupsService, TEXT_MAX, type FollowupsService } from './followups.service.js';
+import { followupsService, type FollowupsService } from './followups.service.js';
 
 // createFollowupsModule: used by the server entrypoint to mount the followups lane's two doors — the widget's at
 // `/api/followups` behind `authenticateToken`, and the `followups` command's at `/api/followups-cmd` behind the
@@ -43,7 +43,7 @@ export const fileFollowupGapsForChat: FollowupsService['fileGapsForChat'] = (app
 
 // FOLLOWUP_TEXT_MAX: used by the dispatcher module's build-gaps filer, which cuts each line it files to this many characters —
 // the ceiling `fileFollowupGapsForChat` refuses a longer line at.
-export const FOLLOWUP_TEXT_MAX = TEXT_MAX;
+export { TEXT_MAX as FOLLOWUP_TEXT_MAX } from './followups.service.js';
 
 // closeFollowupForAccount: used by the companion module's hands (`close_followup`, done the moment he asks, with no ceremony):
 // his own tick of one follow-up of his, exactly as the Next steps widget's checkbox does it. `closed_by` is `user`, the chat's

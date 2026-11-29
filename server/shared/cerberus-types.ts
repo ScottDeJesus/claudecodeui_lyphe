@@ -24,7 +24,14 @@
 import type { CerberusFixStanding, CerberusSizing } from './cerberus-fix-types.js';
 import type { IdleCheck } from './types.js';
 
-export type { CerberusFixProblem, CerberusFixStanding, CerberusFixView, CerberusSizing } from './cerberus-fix-types.js';
+export type {
+  CerberusFixProblem,
+  CerberusFixStanding,
+  CerberusFixSweep,
+  CerberusFixSweepSkip,
+  CerberusFixView,
+  CerberusSizing,
+} from './cerberus-fix-types.js';
 
 // ---------------------------
 

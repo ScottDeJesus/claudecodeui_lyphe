@@ -115,7 +115,7 @@ export type AgentLaunchShim = {
  */
 export type AgentLaunchRow = {
   name: string;
-  kind: 'soul' | 'sorter' | 'tweak' | 'hunt' | 'rnd' | 'diagnoser';
+  kind: 'soul' | 'sorter' | 'tweak' | 'hunt' | 'rnd' | 'arete' | 'diagnoser';
   /** A hunt row's wearer. Only a hunt row carries it. */
   soul?: string;
   description: string;

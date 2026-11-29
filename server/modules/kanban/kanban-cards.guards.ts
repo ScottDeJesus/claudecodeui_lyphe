@@ -136,9 +136,10 @@ export function requireTag(tag: string): string {
 const DISPATCHER_ACTOR = 'dispatcher';
 
 export function requireDetectorsCard(boardId: string, actor: string | undefined): void {
-  const detector = kanbanBoardsDb.getBoard(boardId)?.detector ?? null;
-  if (detector === null || actor === detector || actor === DISPATCHER_ACTOR) return;
-  throw new AppError("Cerberus's board takes only what Cerberus files.", {
+  const board = kanbanBoardsDb.getBoard(boardId);
+  const detector = board?.detector ?? null;
+  if (board === null || board === undefined || detector === null || actor === detector || actor === DISPATCHER_ACTOR) return;
+  throw new AppError(`${board.name}'s board takes only what ${board.name} files.`, {
     code: 'KANBAN_BOARD_TAKES_TICKETS',
     statusCode: 409,
   });

@@ -2,7 +2,7 @@
 // writes: none
 //
 // The feature card's "Decided for you" list draws nothing for a plan nothing was decided on (walks-decide-themselves,
-// phase 5, "no rows: nothing drawn"). Every plan today reaches the card with no decided and no open_gaps keys, and a
+// phase 5, "no rows: nothing drawn"). Every plan today reaches the card with no decided key, and a
 // plan after the fill may carry both as empty lists; either way PlanDecided draws no frame, no heading and no gaps line,
 // so the card a plan with no decisions shows is the card it showed before the list existed.
 //
@@ -52,7 +52,7 @@ runCase(async () => {
   const Piece = mod.PlanDecided ?? mod.default;
   if (Piece == null) return broken("PlanDecided.tsx exports no PlanDecided");
   const wrong: string[] = [];
-  for (const [what, plan] of [["with no decided or open_gaps keys", BASE], ["with both as empty lists", { ...BASE, decided: [], open_gaps: [] }]] as const) {
+  for (const [what, plan] of [["with no decided key", BASE], ["with decided as an empty list", { ...BASE, decided: [] }]] as const) {
     let html: string;
     try {
       html = renderToStaticMarkup(createElement(Piece, { plan } as never));
@@ -63,5 +63,5 @@ runCase(async () => {
     if (html.trim() !== "") wrong.push("a plan " + what + ' still draws "' + (textOf(html) || html).slice(0, 80) + '"');
   }
   if (wrong.length > 0) return broken(wrong.join("; "));
-  return held("a plan with no decided or open_gaps keys, and one with both empty, each drew nothing");
+  return held("a plan with no decided key, and one with decided empty, each drew nothing");
 });

@@ -6,8 +6,8 @@ import { KANBAN_PRIORITIES, type KanbanPriority, type KanbanStatus } from '@/sha
 
 import { fail, isList, isRecord, isRequiredText, isText, ok, oneOf, requiredText, texts, textField, type Payload, type Read } from './kanban-dispatch.fields.js';
 
-/** The five doors a ticket is filed through; the actor of a card a ticket placed is one of them. */
-export const TICKET_SOURCES: ReadonlySet<string> = new Set(['chat', 'soul', 'nightly', 'cerberus', 'hunter']);
+/** The six doors a ticket is filed through; the actor of a card a ticket placed is one of them. */
+export const TICKET_SOURCES: ReadonlySet<string> = new Set(['chat', 'soul', 'nightly', 'cerberus', 'hunter', 'arete']);
 
 const TICKET_ID_MIN = 1;
 const ABSOLUTE_PATH_START = '/';
@@ -16,9 +16,10 @@ const NO_LIST_PREFIX = 'dispatcher bug pending --json printed no list: ';
 /** The lanes a filed ticket opens in. */
 type TicketLane = Extract<KanbanStatus, 'todo' | 'active'>;
 
-/** The lanes `bug pending` lists a ticket in: the two a card opens in, and `questions`, a card made in To Do that asks first. */
-type PendingLane = TicketLane | 'questions';
-const PENDING_LANES: readonly PendingLane[] = ['todo', 'active', 'questions'];
+/** The lanes `bug pending` lists a ticket in: the two a card opens in, `questions`, a card made in To Do that asks first,
+ *  and `not_ready`, Arete's card made in Backlog that waits for Athena's judgment. */
+type PendingLane = TicketLane | 'questions' | 'not_ready';
+const PENDING_LANES: readonly PendingLane[] = ['todo', 'active', 'questions', 'not_ready'];
 
 export type TicketQuestion = { text: string; options: string[] };
 

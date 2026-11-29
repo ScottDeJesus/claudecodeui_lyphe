@@ -1,7 +1,7 @@
 // `hunt_rule.sweep(conn, pace_ctx)` (hooks/dispatcher/hunt_rule.py) is the daemon's hunt half, called after the cards'
 // sweep, and seam 6 fixes its order: it takes the FIRST of these that applies —
 //   no open night: nothing · a sitting out whose launch is gone: settle it · a sitting out and alive: nothing ·
-//   minutes left under min_left: close `time spent` · two sittings of the night ended failed: close
+//   minutes left under the floor (min_left, or the night's own minutes when fewer): close `time spent` · two sittings of the night ended failed: close
 //   `the hunters keep failing: <the last cause>` · then the turns, the hold, the start.
 // This case walks the first five on one scratch store, each step a fresh sweep in a child Python. `hunt_sitting.start`
 // is replaced with a recorder BEFORE hunt_rule is imported, so a step that wrongly fell through to a turn is seen as a
@@ -14,10 +14,13 @@
 // protects: /home/lyphe/.claude/hooks/dispatcher/hunt_rule.py, /home/lyphe/.claude/hooks/dispatcher/hunt_sitting.py, /home/lyphe/.claude/hooks/dispatcher/daemon_hunts.py
 // writes: none
 
+import fs from "node:fs";
+import path from "node:path";
+
 import { exec, rows } from "../lib/bug_house.mjs";
 import { broken, held, runCase } from "../lib/case.mjs";
 import { lastLine } from "../lib/hunt_map_house.mjs";
-import { addPass, addSitting, FILES } from "../lib/hunt_marks_house.mjs";
+import { addPass, addSitting, FILES, logPathOf } from "../lib/hunt_marks_house.mjs";
 import { alive, endStandIn, sittingHouse, sittingPy, standIn, until, writePids, writeResult } from "../lib/hunt_sitting_house.mjs";
 
 const SWEEP = `
@@ -53,13 +56,23 @@ async function sweep(house) {
 
 const nightOf = async (house, night) => (await rows(house, "SELECT state, why FROM hunt_nights WHERE night = ?", [night]))[0];
 
-async function twoFailed(house, night, minutes) {
+// A launch's soul began `msAgo` before now: `record.child_began_at` is its child.pid's mtime, and `minutes_left` charges a
+// sitting from there to its ended_at. The file holds no pid: nothing here may signal it.
+async function beganAgo(house, launchId, msAgo) {
+  const file = path.join(path.dirname(await logPathOf(house, launchId)), "child.pid");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  if (!fs.existsSync(file)) fs.writeFileSync(file, "case\n");
+  const at = new Date(Date.now() - msAgo);
+  fs.utimesSync(file, at, at);
+}
+
+async function twoFailed(house, night, minutes, launchId = null) {
   await exec(house, "INSERT INTO hunt_nights (night, opened_at, minutes, state) VALUES (?, ?, ?, 'open')", [night, iso(-900000), minutes]);
   for (const [n, cause] of [[2, "first cause"], [1, "second cause"]]) {
     await exec(house,
-      "INSERT INTO hunt_sittings (night, hunt, project, soul, model, state, outcome, cause, started_at, ended_at) " +
-      "VALUES (?, 'code', '/nowhere', 'hephaestus', 'sonnet', 'ended', 'failed', ?, ?, ?)",
-      [night, cause, iso(-(n * 120000 + 60000)), iso(-n * 120000)]);
+      "INSERT INTO hunt_sittings (night, launch_id, hunt, project, soul, model, state, outcome, cause, started_at, ended_at) " +
+      "VALUES (?, ?, 'code', '/nowhere', 'hephaestus', 'sonnet', 'ended', 'failed', ?, ?, ?)",
+      [night, n === 2 ? launchId : null, cause, iso(-(n * 120000 + 60000)), iso(-n * 120000)]);
   }
 }
 
@@ -110,11 +123,13 @@ runCase(async (t) => {
       if (!got.lines.length) wrong.push("a sitting out whose launch is gone: the sweep settled it without a line for the daemon's log");
     });
 
-    // 4. Minutes left under min_left (15 of the seam's 20): closed `time spent`.
+    // 4. Minutes left under the floor: the gone sitting worked 10 of a 15-minute night (floor min(20, 15) = 15, 5 left):
+    //    closed `time spent`.
+    await beganAgo(house, launch, 600000);
     await exec(house, "UPDATE hunt_nights SET minutes = 15 WHERE night = ?", [house.night]);
-    await step("minutes under min_left", async () => {
+    await step("minutes under the floor", async () => {
       const n = await nightOf(house, house.night);
-      if (n.state !== "closed" || n.why !== "time spent") wrong.push(`a night of 15 minutes under min_left 20 reads ${JSON.stringify(n)}, not closed "time spent"`);
+      if (n.state !== "closed" || n.why !== "time spent") wrong.push(`a night of 15 minutes with 5 left, under its floor of 15, reads ${JSON.stringify(n)}, not closed "time spent"`);
     });
 
     // 5. Two sittings of the night ended failed (120 minutes, an open pass still waiting): closed with the newer cause.
@@ -125,15 +140,16 @@ runCase(async (t) => {
       if (n.state !== "closed" || n.why !== want) wrong.push(`a night with two failed sittings reads ${JSON.stringify(n)}, not closed "${want}"`);
     });
 
-    // 6. Short AND failing: the earlier rule, `time spent`, is the one taken.
-    await twoFailed(house, "2026-12-02", 15);
+    // 6. Short AND failing: one failed sitting worked 10 of the night's 15 minutes; the earlier rule, `time spent`, is taken.
+    await beganAgo(house, "dispatch-hunter-case-sweep-6", 840000);
+    await twoFailed(house, "2026-12-02", 15, "dispatch-hunter-case-sweep-6");
     await step("short and failing", async () => {
       const n = await nightOf(house, "2026-12-02");
-      if (n.state !== "closed" || n.why !== "time spent") wrong.push(`a night both under min_left and twice failed reads ${JSON.stringify(n)}, not closed "time spent" (the earlier rule)`);
+      if (n.state !== "closed" || n.why !== "time spent") wrong.push(`a night both under its floor and twice failed reads ${JSON.stringify(n)}, not closed "time spent" (the earlier rule)`);
     });
 
     if (wrong.length) return broken(wrong.join("; "));
-    return held("no night: nothing; live sitting: nothing; gone sitting: settled, no start; 15 of min_left 20: closed time spent; two failed: closed with the newer cause; short and failing: time spent first");
+    return held("no night: nothing; live sitting: nothing; gone sitting: settled, no start; 5 of 15 left, under the floor: closed time spent; two failed: closed with the newer cause; short and failing: time spent first");
   } finally {
     await endStandIn(proc);
   }

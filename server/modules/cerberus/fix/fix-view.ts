@@ -11,6 +11,7 @@ import { buildOverview } from '../read-model/overview.js';
 import { boardOf, checkOfTicketKey, factsOf, readWorld, redChecks, type FixRed, type FixWorld } from './fix-facts.js';
 import { newestSized, planFix } from './fix-plan.js';
 import { keepStanding } from './fix-standings.js';
+import { sweepableCount } from './fix-sweep.js';
 import { STANDING } from './fix-words.js';
 
 /**
@@ -39,10 +40,12 @@ export async function fixView(inputs: CerberusReadInputs): Promise<CerberusFixVi
   const redIds = new Set(red.map((problem) => `${problem.node}/${problem.key}`));
   const stale = staleTicketProblems(world, redIds, looks);
   const shown = new Set([...redIds, ...stale.map((problem) => `${problem.node}/${problem.key}`)]);
+  const problems = [...red, ...stale, ...proposalProblems(world, shown, looks)];
   return {
     board: { id: board.id, name: board.name, autonomy: board.autonomy },
     fixers: await fixersOf(),
-    problems: [...red, ...stale, ...proposalProblems(world, shown, looks)],
+    problems,
+    sweepable: sweepableCount(problems),
     fixedLately: fixedLately(redIds, looks, inputs.now),
   };
 }

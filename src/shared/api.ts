@@ -3,8 +3,9 @@ import {
   getStoredAuthToken,
   storeAuthToken,
 } from '@/shared/authToken';
-import type { AuthTraceEvent, CerberusEnrollInput, CerberusLabelInput, CerberusMuteInput, CerberusPromoteInput, ClaudeApiKeySave, DeepseekRange, DispatcherAsk, DispatcherEpicsWord, DispatcherModelChoice, DispatcherQueueMove, FileLinePatch, JevRange, NoteInput, NtfySettingsInput, SaveOrder, SimpleListItemRef, SimpleListPosition, SubagentTranscriptResult, VocabularyEntry, VoiceProvider, VoiceSettingsPatch, WriteAttempt } from '@/shared/types';
+import type { AuthTraceEvent, CerberusEnrollInput, CerberusLabelInput, CerberusMuteInput, CerberusPromoteInput, ClaudeApiKeySave, DeepseekRange, DispatcherAsk, DispatcherEpicsWord, DispatcherModelChoice, DispatcherQueueMove, FileLinePatch, JevRange, NoteInput, NtfySettingsInput, ProposalPromoteTarget, SaveOrder, SimpleListItemRef, SimpleListPosition, SubagentTranscriptResult, VocabularyEntry, VoiceProvider, VoiceSettingsPatch, WriteAttempt } from '@/shared/types';
 import type { RndScheduleChange, RndScoutsRun } from '@/shared/rnd-types';
+import type { AreteSettingsChange } from '@/shared/arete-types';
 import type { AgentLaunchDefaultsChange, AgentLaunchRowChange } from '@/shared/agent-launch-types';
 import type { MarkRequest, MissedRequest, Queue, ReadRequest, ThresholdRequest, UnderstandingMarkRequest } from '@/shared/affected-areas-types';
 import type { CerberusCatalogEntryInput } from '@/shared/cerberus-types';
@@ -1170,6 +1171,8 @@ export const api = {
       post(`/api/cerberus/fix/${encodeURIComponent(node)}/${encodeURIComponent(service)}/${encodeURIComponent(check)}/restart`, {}),
     closeFix: (node: string, service: string, check: string) =>
       post(`/api/cerberus/fix/${encodeURIComponent(node)}/${encodeURIComponent(service)}/${encodeURIComponent(check)}/close`, {}),
+    // The sweep: every problem nobody is working, taken up at one press; answers `CerberusFixSweep`.
+    sweepFix: () => post('/api/cerberus/fix/sweep', {}),
     diagnosis: (id: string, options: ApiRequestOptions = {}) => get(`/api/cerberus/diagnoses/${encodeURIComponent(id)}`, options),
     runProposal: (id: string) => post(`/api/cerberus/diagnoses/${encodeURIComponent(id)}/run`, {}),
     promote: (id: string, input: CerberusPromoteInput) => post(`/api/cerberus/diagnoses/${encodeURIComponent(id)}/promote`, input),
@@ -1493,6 +1496,16 @@ export const api = {
     spike: (name: string, body: { projectPath: string }) => post('/api/rnd/candidates/' + encodeURIComponent(name) + '/spike', body),
   },
 
+  // Arete's station (src/modules/arete): the picture, and one dispatcher arete verb per write. A refusal is the dispatcher's own
+  // sentence in the body; the picture redraws from the arete_state frame a landed write pokes.
+  arete: {
+    picture: () => get('/api/arete'),
+    settings: (body: AreteSettingsChange) => put('/api/arete/settings', body),
+    go: () => post('/api/arete/go', {}),
+    stop: (body: { now?: boolean } = {}) => post('/api/arete/stop', body),
+    judge: (ticketId: number) => post('/api/arete/tickets/' + ticketId + '/judge', {}),
+  },
+
   // The API tab's Jev view: one reader answer per window, and the one thing the view can CHANGE —
   // the replay cache. Both go through the server's door, which runs `scripts/jev`; nothing in the
   // browser reads the ledger, the account file or the cache for itself. The window and the feed
@@ -1551,7 +1564,8 @@ export const api = {
     // The Proposed features face's one read: `board` a board id or `all`, `state` open or all. Answers `{ proposals: BugProposal[] }`.
     proposals: (board: string, state: 'open' | 'all') => get(`/api/kanban-dispatch/proposals?board=${encodeURIComponent(board)}&state=${state}`),
     // The four answers to a proposal. Each answers `{ line }`, or a 409 `{ error }` carrying the dispatcher's refusal.
-    promoteProposal: (id: number, arc: string) => post(`/api/kanban-dispatch/proposals/${id}/promote`, { arc }),
+    // An idea lands under an epic `{ arc }`, an epic proposal under a milestone `{ milestone }`.
+    promoteProposal: (id: number, target: ProposalPromoteTarget) => post(`/api/kanban-dispatch/proposals/${id}/promote`, target),
     sendBackProposal: (id: number) => post(`/api/kanban-dispatch/proposals/${id}/send-back`, {}),
     dismissProposal: (id: number, reason: string) => post(`/api/kanban-dispatch/proposals/${id}/dismiss`, { reason }),
     setProposalPriority: (id: number, priority: KanbanPriority) => post(`/api/kanban-dispatch/proposals/${id}/priority`, { priority }),

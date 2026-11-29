@@ -1,5 +1,6 @@
 // The live dispatcher store reads schema version 13 when the bug hunters' store lands (measured 2026-11-20). Its next
-// connect must give it the four hunt tables (seam 4) and the two proposal tables (seam 8) in the seams' columns, add
+// connect must give it the four hunt tables (seam 4) and the two proposal tables (seam 8) opening with the seams' columns
+// in order (a later version may append its own: version 17 appends hunt_nights.line and opened_by), add
 // `hunt`, `sitting_id`, `needs_you` and `proposal_id` to `tickets` by ALTER, stamp it 14 or later and keep every row it
 // held; a SECOND connect must find it whole and change nothing (every statement of `_SCHEMA` is `IF NOT EXISTS`). The
 // six tables carry the board counter's triggers, so CloudCLI's store watch wakes on their writes. A fresh store comes
@@ -22,7 +23,7 @@ import { bugHouse, dispatcher, exec, rows, said } from "../lib/bug_house.mjs";
 const HOUSE = path.join(os.homedir(), ".claude");
 const V13 = "b5022d3";
 const TABLES = {
-  hunt_nights: ["night", "opened_at", "minutes", "state", "closed_at", "why"],
+  hunt_nights: ["night", "opened_at", "minutes", "state", "closed_at", "why", "line", "opened_by"],
   hunt_passes: ["id", "hunt", "project", "number", "state", "mapped_at", "done_at"],
   hunt_sittings: ["id", "night", "hunt", "project", "pass_id", "soul", "model", "launch_id", "state", "outcome", "cause", "deadline", "started_at", "ended_at"],
   hunt_units: ["id", "pass_id", "unit", "folder", "position", "fingerprint", "state", "note", "sitting_id", "handed_at", "handed", "marked_at"],
@@ -35,7 +36,7 @@ async function shape(house) {
   const wrong = [];
   for (const [table, want] of Object.entries(TABLES)) {
     const cols = (await rows(house, `SELECT name FROM pragma_table_info('${table}')`)).map((r) => r.name);
-    if (JSON.stringify(cols) !== JSON.stringify(want)) wrong.push(`${table} has ${JSON.stringify(cols)}, not the seam's ${want.length} columns`);
+    if (JSON.stringify(cols.slice(0, want.length)) !== JSON.stringify(want)) wrong.push(`${table} has ${JSON.stringify(cols)}, which does not open with the seam's ${want.length} columns`);
     const triggers = (await rows(house, `SELECT name FROM sqlite_master WHERE type = 'trigger' AND name IN ('board_${table}_insert', 'board_${table}_update', 'board_${table}_delete')`)).length;
     if (triggers !== 3) wrong.push(`${table} carries ${triggers} board-counter triggers, not 3`);
   }

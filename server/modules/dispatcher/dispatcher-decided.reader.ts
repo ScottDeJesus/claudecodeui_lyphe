@@ -1,16 +1,16 @@
-import type { DispatcherDecided, DispatcherDecidedBy, DispatcherGap, DispatcherPhaseRuling } from '@/shared/types.js';
+import type { DispatcherDecided, DispatcherDecidedBy, DispatcherPhaseRuling, DispatcherPhaseWaiting } from '@/shared/types.js';
 
 import { each, field, isCount, isRecord, isText, isTextOrNull, need, oneOf } from './dispatcher-state.transport.js';
 
 /**
- * What a plan's walks decided FOR the operator and the gaps they finished with (`report.plan_dict`'s
- * `decided` and `open_gaps`), and whether a phase waits on its designer's ruling
- * (`report.phase_dict.ruling`).
+ * What a plan's walks decided FOR the operator (`report.plan_dict`'s `decided`), whether a phase waits
+ * on its designer's ruling (`report.phase_dict.ruling`) and whether its walk holds for an instant
+ * (`report.phase_dict.waiting`).
  *
  * EITHER SIDE MAY LAND FIRST. A dispatcher build older than these keys writes none of them, and an
- * absent key reads as what that build means — nothing decided, no gap open, no ruling asked — so the
- * card draws what it always drew. A key that IS there and does not match is refused by name, as every
- * other field of the document is (`dispatcher-plan.reader.ts` says why).
+ * absent key reads as what that build means — nothing decided, no ruling asked, no wait — so the card
+ * draws what it always drew. A key that IS there and does not match is refused by name, as every other
+ * field of the document is (`dispatcher-plan.reader.ts` says why).
  */
 
 const DECIDED_BY: readonly DispatcherDecidedBy[] = ['builder', 'rule', 'designer'];
@@ -21,14 +21,16 @@ export function decidedSince(value: unknown, where: string): DispatcherDecided[]
   return value === undefined ? [] : each(value, where, (entry) => decidedOf(entry, where));
 }
 
-/** A plan's `open_gaps`; `[]` when the key is absent. */
-export function gapsSince(value: unknown, where: string): DispatcherGap[] {
-  return value === undefined ? [] : each(value, where, (entry) => gapOf(entry, where));
-}
-
 /** A phase's `ruling`: `asked`, or `null` when it is `null` or absent. */
 export function rulingSince(value: unknown, where: string): DispatcherPhaseRuling | null {
   return value === undefined || value === null ? null : oneOf(value, RULING_WORDS, where);
+}
+
+/** A phase's `waiting`: `{until, why}` while its walk holds for an instant, or `null` when it is `null` or absent; refused by name when the key is there and is neither. */
+export function waitingSince(value: unknown, where: string): DispatcherPhaseWaiting | null {
+  if (value === undefined || value === null) return null;
+  const waiting = need(value, isRecord, where);
+  return { until: need(field(waiting, 'until'), isText, `${where}.until`), why: need(field(waiting, 'why'), isText, `${where}.why`) };
 }
 
 function decidedOf(raw: unknown, where: string): DispatcherDecided {
@@ -43,20 +45,4 @@ function decidedOf(raw: unknown, where: string): DispatcherDecided {
     why: need(field(row, 'why'), isText, `${where}.why`),
     undo: need(field(row, 'undo'), isText, `${where}.undo`),
   };
-}
-
-function gapOf(raw: unknown, where: string): DispatcherGap {
-  const gap = need(raw, isRecord, where);
-  return {
-    task: need(field(gap, 'task'), isText, `${where}.task`),
-    title: need(field(gap, 'title'), isText, `${where}.title`),
-    ticket: need(field(gap, 'ticket'), isCount, `${where}.ticket`),
-    priority: need(field(gap, 'priority'), isText, `${where}.priority`),
-    needs_you: needsYouOf(field(gap, 'needs_you'), `${where}.needs_you`),
-  };
-}
-
-/** A gap's `needs_you`: absent (a dispatcher build older than the fix rounds) or null reads null. */
-function needsYouOf(value: unknown, where: string): string | null {
-  return value === undefined ? null : need(value, isTextOrNull, where);
 }
