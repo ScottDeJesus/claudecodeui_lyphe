@@ -53,12 +53,11 @@ async function pickPlace(page, id, arrived) {
 
 /** The rail's Analytics button where the rail stands (at a desk, by default); where it is hidden, the Menu press brings it out first. */
 async function openFromRail(page) {
-  const rail = page.locator("[data-view-id=\"analytics\"], [data-places-rail-nav] button[data-place=\"analytics\"]").first();
-  if (await shown(rail)) {
-    await rail.click();
-    return true;
-  }
-  return pickPlace(page, "analytics", () => shown(option(page, "30 days")));
+  // Analytics is a face of the rail's Insights place (since 2026-11-29): the place is picked, then its strip is turned to Analytics.
+  const strip = page.locator("[data-place-strip=\"insights\"]").first();
+  if (!(await pickPlace(page, "insights", () => shown(strip)))) return false;
+  await strip.getByRole("tab", { name: "Analytics", exact: true }).click();
+  return Boolean(await until(() => shown(option(page, "30 days")), 10000));
 }
 
 function dataOf(json) {

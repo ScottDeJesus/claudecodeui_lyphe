@@ -4499,10 +4499,10 @@ export type StationNeedKind = Exclude<StationNeed['kind'], 'ask'> | StationAskKi
  * last chat (`chat`), the workspace's screens (`roadmap` is the `runner` view, `bugs` the `kanban` view, the others by their own ids)
  * and Settings, a door. The wheel draws each at a fixed bearing, so a place keeps its angle whatever else is there.
  */
-/** The faces of the Autopilot place: the work that runs itself. Bugs is the board, R&D the scout, Arete her station, Heal the friction. */
-export type AutopilotFace = 'bugs' | 'rnd' | 'arete' | 'heal';
+/** A place of the navigation that is several screens behind one mark and one strip (the shared `PLACE_GROUPS`). */
+export type PlaceGroupId = 'autopilot' | 'roadmap' | 'cerberus' | 'insights';
 
-export type PlaceId = 'home' | 'station' | 'roadmap' | 'bugs' | 'autopilot' | 'chat' | 'rnd' | 'cerberus' | 'analytics' | 'inbox' | 'api' | 'universe' | 'schedules' | 'accounts' | 'settings';
+export type PlaceId = 'home' | 'station' | 'roadmap' | 'bugs' | 'autopilot' | 'insights' | 'chat' | 'rnd' | 'cerberus' | 'analytics' | 'inbox' | 'api' | 'universe' | 'schedules' | 'accounts' | 'settings';
 
 /**
  * One place as the navigation lists it, resolved for the page on screen: its name (the chat's own title for `chat`), its glyph (which

@@ -985,15 +985,62 @@ export const FLOATING_CHAT_REGION = 'floating-chat';
  */
 export const CANVAS_REST_FRAME_MS = 100;
 
-//----------------- THE AUTOPILOT PLACE ------------
+//----------------- THE GROUPED PLACES ------------
 
 /**
- * Every face of the Autopilot place, in its strip's order. Read by the shared `AutopilotStrip` and `rememberedAutopilotFace`.
+ * THE PLACES THAT ARE ONE PLACE WITH SEVERAL FACES: each is one mark on the navigation and one strip under the head (`PlaceStrip`),
+ * turning between screens that each stay what they were. A face is a view (`tab`), and where that view has faces of its own, one of
+ * them (`sub`: the R&D view's scout, Arete or Heal; the Inbox view's Memory or Roadmap asks). `label` is the face's word when the
+ * locale has none under `places.faces.<id>`.
+ * - autopilot: the work that runs itself, and the memories its sessions propose.
+ * - roadmap: the roadmap, what it is waiting on him for, and the sky of the house.
+ * - cerberus: the fleet's health and the jobs that run on it.
+ * - insights: what the services cost and how the work went.
+ * Read by project-workspace's `PlacesProvider` (the marks, the face on screen) and the shared `PlaceStrip` and `rememberedGroupFace`.
  */
-export const AUTOPILOT_FACES = ['bugs', 'rnd', 'arete', 'heal'] as const;
+export const PLACE_GROUPS = {
+  autopilot: {
+    label: 'Autopilot',
+    faces: [
+      { id: 'bugs', tab: 'kanban', sub: null, label: 'Bugs' },
+      { id: 'rnd', tab: 'rnd', sub: 'rnd', label: 'R&D' },
+      { id: 'arete', tab: 'rnd', sub: 'arete', label: 'Arete' },
+      { id: 'heal', tab: 'rnd', sub: 'heal', label: 'Heal' },
+      { id: 'memory', tab: 'inbox', sub: 'memory', label: 'Memory' },
+    ],
+  },
+  roadmap: {
+    label: 'Roadmap',
+    faces: [
+      { id: 'roadmap', tab: 'runner', sub: null, label: 'Roadmap' },
+      { id: 'asks', tab: 'inbox', sub: 'roadmap', label: 'Asks' },
+      { id: 'universe', tab: 'universe', sub: null, label: 'Universe' },
+    ],
+  },
+  cerberus: {
+    label: 'Cerberus',
+    faces: [
+      { id: 'cerberus', tab: 'cerberus', sub: null, label: 'Cerberus' },
+      { id: 'jobs', tab: 'schedules', sub: null, label: 'Jobs' },
+    ],
+  },
+  insights: {
+    label: 'Insights',
+    faces: [
+      { id: 'spend', tab: 'api', sub: null, label: 'Spend' },
+      { id: 'analytics', tab: 'analytics', sub: null, label: 'Analytics' },
+    ],
+  },
+} as const;
 
 /**
- * Where the face he last stood on is kept, on this device: the navigation's Autopilot mark opens there. Written by project-workspace's
- * `WorkspaceMain`, read by the shared `rememberedAutopilotFace`.
+ * The prefix of the key a grouped place's last face is kept under, on this device (`place-group.<group>`): its mark on the navigation
+ * opens there. Written by project-workspace's `PlacesProvider`, read by the shared `rememberedGroupFace`.
  */
-export const AUTOPILOT_FACE_KEY = 'autopilot.face';
+export const PLACE_GROUP_KEY = 'place-group.';
+
+/**
+ * The window event that asks for the new-project wizard, from a part that cannot reach the navigation that holds it: sent by the
+ * app-switcher module's `AppDrawerHeader` (New project, in the Apps panel), heard by project-workspace's `PlacesProvider`.
+ */
+export const NEW_PROJECT_EVENT = 'places:new-project';
