@@ -42,7 +42,7 @@ export default function GithubAuthenticationCard({
   return (
     <div className="rounded-lg border border-border bg-muted p-4">
       <div className="mb-4 flex items-start gap-3">
-        <Key className="mt-0.5 h-5 w-5 flex-shrink-0 text-muted-foreground" />
+        <Key className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
         <div className="flex-1">
           <h5 className="mb-1 font-medium text-foreground">
             {t('projectWizard.step2.githubAuth')}

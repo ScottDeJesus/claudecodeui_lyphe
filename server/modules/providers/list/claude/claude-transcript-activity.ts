@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { sessionsDb } from '@/modules/database/index.js';
 import { CLAUDE_PROJECTS_ROOT } from '@/modules/providers/list/claude/claude-session-synchronizer.provider.js';
-import { readClaudeSubagentTranscript } from '@/modules/providers/list/claude/claude-sessions.provider.js';
+import { readClaudeSubagentTranscripts } from '@/modules/providers/list/claude/claude-sessions.provider.js';
 import { truncateSubagentActivity } from '@/shared/utils.js';
 import type { SubagentActivity, SubagentTranscriptResult } from '@/shared/types.js';
 
@@ -63,11 +63,14 @@ export async function readTranscriptActivity(filePath: string): Promise<Subagent
   }
 
   try {
-    const transcript = await readClaudeSubagentTranscript(filePath);
+    const transcript = (await readClaudeSubagentTranscripts([filePath], { from: 'end', count: SUBAGENT_TRANSCRIPT_LIMIT })).at(0);
+    if (!transcript) {
+      return NOT_FOUND_TRANSCRIPT;
+    }
     return {
       found: true,
-      activity: transcript.activity.slice(-SUBAGENT_TRANSCRIPT_LIMIT).map(truncateSubagentActivity),
-      total: transcript.activity.length,
+      activity: transcript.activity.map(truncateSubagentActivity),
+      total: transcript.total,
       inFlight: transcript.inFlight,
       finishedAt: transcript.finishedAt ?? null,
     };

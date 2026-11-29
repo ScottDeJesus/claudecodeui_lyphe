@@ -787,6 +787,13 @@ export const SESSIONS_HOME_PATH = '/home';
 export const ROADMAP_CIRCLE_AT_DESK = { cx: 66, cy: 78, radius: 33 } as const;
 export const ROADMAP_CIRCLE_ON_PHONE = { cx: 42, cy: 51, radius: 27 } as const;
 
+/**
+ * The room, in px, the menu's press takes at the start of a head (`PlacesMenu`: the press and the gap after it): what the roadmap's
+ * circle moves over by on a page whose head draws the menu at its start, so the two never share a spot. Read by project-workspace's
+ * `WorkspaceHome` and the station module's `StationShell`.
+ */
+export const HEAD_MENU_ROOM = 44;
+
 // ---------------------------
 
 
@@ -927,6 +934,13 @@ export const SCREEN_FRAME_PX = 1280;
  */
 export const INBOX_MEASURE = 'w-full max-w-2xl';
 
+/**
+ * THE INBOX AT A DESK: two columns across the page's frame (`SCREEN_FRAME`) from 1,280 px, so a section fills the frame instead of
+ * standing as one narrow stack beside empty room; one column below that. Used by the memory-intake module's `MemoryIntakePanel` (the
+ * queue beside the lessons) and the dispatcher module's `WaitingAsks` (its asks two abreast).
+ */
+export const INBOX_SPREAD = 'grid grid-cols-1 items-start gap-x-12 xl:grid-cols-2';
+
 // ---------------------------
 
 //----------------- A HELPER'S DOT ------------
@@ -946,9 +960,9 @@ export const SUBAGENT_DOT_FILL: Record<CompanionMaterial, string> = {
 // ---------------------------
 
 //----------------- BOARD CARDS WORKED AT ONCE ------------
-/** The fewest board cards the dispatcher works at once, house-wide. The source is WIDTH_MIN in ~/.claude/hooks/dispatcher/card_config.py; the server's relay (server/modules/kanban-dispatch/kanban-dispatch.routes.ts) checks a write by the same two bounds. */
+/** The fewest board cards the dispatcher works at once on every lane but the diagnosed one (Cerberus's fixes walk in a lane of their own). The source is WIDTH_MIN in ~/.claude/hooks/dispatcher/card_config.py; the server's relay (server/modules/kanban-dispatch/kanban-dispatch.routes.ts) checks a write by the same two bounds. */
 export const CARD_WIDTH_MIN = 1;
-/** The most board cards the dispatcher works at once, house-wide: WIDTH_MAX in the same file. Settings and the bug board both draw their choices from these two. */
+/** The most board cards the dispatcher works at once on every lane but the diagnosed one: WIDTH_MAX in the same file. Settings and the bug board both draw their choices from these two. */
 export const CARD_WIDTH_MAX = 4;
 
 // ---------------------------

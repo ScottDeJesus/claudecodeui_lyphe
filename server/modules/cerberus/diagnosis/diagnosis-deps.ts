@@ -1,5 +1,7 @@
-import { cerberusDefinitionsDb } from '@/modules/database/index.js';
+import { cerberusDefinitionsDb, cerberusDiagnosesDb } from '@/modules/database/index.js';
 import type { CerberusDiagnosisToolDeps } from '@/shared/cerberus-types.js';
+
+import { fixesOfCheck } from '../read-model/catalog-views.js';
 
 import { unquotedLines, unquotedSentence } from './diagnosis-absence.js';
 import { unsupportedClauses, unsupportedSentence } from './diagnosis-audit.js';
@@ -8,7 +10,8 @@ import type { DiagnosisStepLog } from './diagnosis-steps.js';
 import { readDiagnosisHistory } from './diagnosis-history.js';
 import { givenFactsOf } from './diagnosis-prompt.js';
 import { unreadQuotations, unreadQuotationsSentence } from './diagnosis-quotes.js';
-import { carriesCredential, oneMaskedLine } from './diagnosis-text.js';
+import { isSizing, sizingRefusal } from './diagnosis-sizing.js';
+import { carriesCredential, maskedConclusion, oneMaskedLine } from './diagnosis-text.js';
 import { callNode } from './diagnosis-wire.js';
 
 /**
@@ -75,6 +78,12 @@ function historySubject(node: string | undefined, check: string | undefined): st
   return known?.label ?? check;
 }
 
+/** The ids of the live catalog entries of the check diagnosis `diagId` is for: the automations a size may name. */
+function liveEntryIdsOf(diagId: string): string[] {
+  const row = cerberusDiagnosesDb.get(diagId);
+  return row === null ? [] : fixesOfCheck(row.node, row.check_key).map((entry) => entry.id);
+}
+
 /**
  * Builds the tools' deps for the diagnosis `diagId` of a check on `node`. `linked` is whether the node's session opened.
  * `told` holds the system prompt once the agent has built it (`runDiagnosisAgent`'s `onPrompt`): the agent may quote the
@@ -134,6 +143,11 @@ export function buildDiagnosisToolDeps(input: {
       }
       if (submission.proposal !== null && [submission.proposal.cmd, submission.proposal.general].some(carriesCredential)) {
         throw new Error('A proposed command may not carry a credential');
+      }
+      const sizingFault = sizingRefusal(submission, liveEntryIdsOf(diagId));
+      if (sizingFault !== null) throw new Error(sizingFault);
+      if (submission.sizing !== null && !isSizing(maskedConclusion(submission).sizing)) {
+        throw new Error('Once the credentials in it are masked, a field of sizing runs past its length. Leave the secret out of sizing and submit again');
       }
       const unquoted = unquotedLines(submission.evidence, found);
       if (unquoted.length > 0) throw new Error(unquotedSentence(unquoted));

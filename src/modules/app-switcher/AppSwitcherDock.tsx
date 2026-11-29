@@ -145,7 +145,7 @@ export function AppSwitcherDock({
     // Its own grid, so the button below can stand in the box's cell without the rail's cell being any particular
     // layout. The wrapper fills the cell the rail gives it, and the box is centred in it as it always was.
     <div className="grid size-full place-items-center">
-      <div ref={dockRef} aria-hidden="true" className="col-start-1 row-start-1 h-7 w-7 flex-shrink-0" />
+      <div ref={dockRef} aria-hidden="true" className="col-start-1 row-start-1 h-7 w-7 shrink-0" />
       {pressOverride !== null && !seated && (
         // The disc is out of its dock and the list is collapsed, so nothing seated answers the override: the dock draws
         // the act itself, in the rail's own button. The wrapper is the cell's size, the button's own.

@@ -15,6 +15,7 @@ import { buildOverview } from './read-model/overview.js';
 import { startRedWatch, stopRedWatch } from './red-watch.service.js';
 import { registerRunsService } from './runs.service.js';
 import { startSelfChecks, stopSelfChecks } from './self-checks.service.js';
+import { startFixPipeline, stopFixPipeline } from './fix/fix-pipeline.service.js';
 import { startDailyPrune, stopDailyPrune } from './store-prune.service.js';
 import { registerUpdatesService } from './updates.service.js';
 import { registerWardenFileRoutes } from './warden-files.js';
@@ -120,6 +121,8 @@ export function createCerberusModule(dependencies: { supervised: boolean }): {
   function armSoleDuties(): void {
     if (!startFinished || !dutiesAsked || stopped) return;
     startSelfChecks(() => gatewayState);
+    // Before the red watch: its ticks are handed to the fix pipeline, which needs the read inputs to start a diagnosis.
+    startFixPipeline(readInputs);
     // Its first plan is a minute away (`startRedWatch`), after the server has finished starting.
     startRedWatch(overview);
     // Hears the module's own hints; its first plan is one settle minute away (`auto-diagnosis.service.ts`).
@@ -172,6 +175,7 @@ export function createCerberusModule(dependencies: { supervised: boolean }): {
       stopAutoRun();
       // Before the diagnoses end: the ends a shutdown stores and hints start nothing.
       stopAutoDiagnosis();
+      stopFixPipeline();
       stopDiagnoses();
       stopSelfChecks();
       stopRedWatch();

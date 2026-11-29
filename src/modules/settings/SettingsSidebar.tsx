@@ -49,7 +49,7 @@ export default function SettingsSidebar({ activeTab, onChange }: SettingsSidebar
       {/* Desktop rail. Stays a real <button> per row: it is the settings dialog's only
           keyboard-reachable navigation, and the verification harness drives Settings by
           clicking these rows' English labels. */}
-      <aside className="hidden w-48 flex-shrink-0 border-r border-border md:flex md:flex-col">
+      <aside className="hidden w-48 shrink-0 border-r border-border md:flex md:flex-col">
         <nav className="flex flex-col gap-0.5 p-3">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -69,7 +69,7 @@ export default function SettingsSidebar({ activeTab, onChange }: SettingsSidebar
                     : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}
               >
-                <Icon className="h-4 w-4 flex-shrink-0" />
+                <Icon className="h-4 w-4 shrink-0" />
                 {t(item.labelKey)}
               </button>
             );
@@ -78,12 +78,12 @@ export default function SettingsSidebar({ activeTab, onChange }: SettingsSidebar
       </aside>
 
       {/* Mobile rail — the same list as a scrolling row of Verve chips. */}
-      <div className="scrollbar-hide flex flex-shrink-0 gap-1.5 overflow-x-auto border-b border-border px-3 py-2.5 md:hidden">
+      <div className="scrollbar-hide flex shrink-0 gap-1.5 overflow-x-auto border-b border-border px-3 py-2.5 md:hidden">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
 
           return (
-            <span key={item.id} className="flex-shrink-0">
+            <span key={item.id} className="shrink-0">
               <Chip selected={activeTab === item.id} onClick={() => onChange(item.id)} size="sm">
                 <Icon className="h-3.5 w-3.5" />
                 {t(item.labelKey)}

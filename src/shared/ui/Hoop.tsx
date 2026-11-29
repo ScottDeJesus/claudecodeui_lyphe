@@ -220,7 +220,7 @@ export const Hoop = forwardRef<HoopHandle, HoopProps>(function Hoop(
             'data-ring-items': slots.map((slot) => slot.id).join(' '),
             'data-ring-groups': slots.map((slot) => slot.group ?? '-').join(' '),
           })}
-          className={cn('absolute inset-0 block touch-none outline-none', decorative && 'pointer-events-none', shown.hover !== -1 && 'cursor-pointer')}
+          className={cn('absolute inset-0 block !touch-none outline-hidden', decorative && 'pointer-events-none', shown.hover !== -1 && 'cursor-pointer')}
           style={{ width, height }}
           onPointerDown={decorative ? undefined : (event) => {
             if (painterRef.current?.pointerDown(...at(event))) event.currentTarget.setPointerCapture(event.pointerId);

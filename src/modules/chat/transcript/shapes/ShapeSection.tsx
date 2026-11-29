@@ -147,7 +147,7 @@ export function ShapeSection({ node, children }: ShapeSectionProps) {
     />
   );
   const triggerClass =
-    'group/section cursor-pointer rounded-sm text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60';
+    'group/section cursor-pointer rounded-sm text-start focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/60';
 
   const toggleHeading = cloneElement(headingElement, {
     // Folded, the heading's bottom margin would stack on the next heading's top across the empty

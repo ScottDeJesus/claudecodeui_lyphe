@@ -17,7 +17,7 @@
 const WAIT_MS = 30000;
 // Read off src/ and the live page 2026-11-18: the rail's Kanban view, the home's Menu and its Kanban entry. The view is
 // named Bugs since a4e2af52 (2026-11-19, `nav.kanban` in en/common.json); both names are found.
-const RAIL_KANBAN = 'nav[aria-label="Views"] :is(button[aria-label="Bugs"], button[aria-label="Kanban"])';
+const RAIL_KANBAN = ':is(nav[aria-label="Views"] :is(button[aria-label="Bugs"], button[aria-label="Kanban"]), [data-places-rail-nav] button[data-place="bugs"])';
 const VIEW_NAME = /^\s*(Bugs|Kanban)\s*$/;
 const HOME_MENU = 'button[aria-label="Menu"]';
 const MENU_ENTRY = ':is([role="menu"], [role="dialog"]) :is(button, [role="menuitem"])';

@@ -838,21 +838,6 @@ probe-key: 02b657ca63eddcbb14315366ce1870e4fce1fe39
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/celebrationContext.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/hooks/useRoadmap.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/hooks/useRoadmapWrites.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/RoadmapFeed.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/roadmap-types.ts
 
-## INV-6586 — A file created under src/ after the dev client starts gets no Tailwind classes until src/index.css is touched
-
-Symptom: a new component's classes are absent on the shared dev client (`:5183`): its title renders at about 16px and nothing animates. Creating or editing the file does not cure it.
-
-Cause: Vite 7.1.8 turns Tailwind 3's content glob (a postcss `dir-dependency` message) into the list of files that EXIST when `src/index.css` is built (`globSync` in `node_modules/vite/dist/node/chunks/dep-CuuNgwUk.js`, near line 32184). A file created later is not on the list, so no change to it rebuilds the stylesheet.
-
-| when | do |
-|---|---|
-| a new file under `src/` shows unstyled on the dev client | `touch src/index.css` once, no content change: the stylesheet rebuilds and hot-swaps |
-| the fix has to be lasting | a dev-server plugin that rebuilds `index.css` on a file created under `src/`; editing `vite.config.js` restarts the shared client and reloads every open tab |
-
-measured 2026-10-03: `src/modules/roadmap/CelebrationLayer.tsx`, every class absent until the `index.css` mtime bump; the plugin is unwritten.
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/index.css, /home/lyphe/.claude/claudecodeui_lyphe/vite.config.js
-
 ## INV-6587 — The reduced-motion reset in src/index.css turns every fade into a pop unless the fade restates its own duration
 
 `@media (prefers-reduced-motion: reduce)` in `src/index.css` sets `animation-duration`, `transition-duration` to `0.01ms !important` and `animation-iteration-count: 1` on `*`, `::before`, `::after`.
@@ -3172,14 +3157,14 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/warden-daemon.sh, /home/
 
 ## INV-7053 — `animate-shape-rise` — a stagger's delay goes inline, never an `[animation-delay:…]` class
 
-`shape-rise` (`tailwind.config.js` `animation`) is the house's one spelling of Verve's `vv-rise` for any screen's arriving block; the transcript was its first wearer, not its owner. A screen never adds a second `vv-rise` utility.
+`shape-rise` (`--animate-shape-rise` in `src/tailwind/motion.css`) is the house's one spelling of Verve's `vv-rise` for any screen's arriving block; the transcript was its first wearer, not its owner. A screen never adds a second `vv-rise` utility.
 
 | trap | do |
 |---|---|
-| `motion-safe:animate-shape-rise [animation-delay:60ms]` rises with no delay. Measured 2026-10-06 (Tailwind CLI on `tailwind.config.js`): the `[animation-delay:60ms]` rule is emitted before the `@media (prefers-reduced-motion: no-preference)` block, whose `animation:` shorthand then resets the delay to 0 | set the delay inline, `style={{ animationDelay: '60ms' }}`; the check sheet's stagger does (MAN-7878) |
+| `motion-safe:animate-shape-rise [animation-delay:60ms]` rises with no delay. Measured 2026-11-28 (Tailwind 4.3.5 compile of `src/tailwind/motion.css`): the `[animation-delay:60ms]` rule is emitted before the `@media (prefers-reduced-motion: no-preference)` block, whose `animation:` shorthand then resets the delay to 0 | set the delay inline, `style={{ animationDelay: '60ms' }}`; the check sheet's stagger does (MAN-7878) |
 | a stagger item must hold invisible before its turn | `shape-item` wears `backwards`; `shape-rise` wears `both` |
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/tailwind.config.js
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/tailwind/motion.css
 
 ## INV-7056 — probe — `export type BootVouch` has no importer
 
@@ -3633,7 +3618,7 @@ Symptom: the roadmap tree cannot be swiped sideways on a phone, while the same s
 
 Cause: `src/index.css` at `max-width: 768px` sets `touch-action: pan-y` on `.overflow-y-auto`. The tree's pane (`[data-roadmap-tree]`, `RoadmapTree.tsx`) is `overflow-x-auto` always and gains `overflow-y-auto` once the drawing is floored at 0.6 scale, which a phone's height does. `pan-y` then forbids the sideways pan. Measured 2026-10-06 at 390×660: a CDP touch swipe moved `scrollLeft` 179 → 179 of 386 before the cure and 179 → 386 after.
 
-Cure: the rule reads `.overflow-y-auto:not(.overflow-x-auto)`, so a container that scrolls sideways as well keeps both axes; the second copy of the same rule lower in the block was removed.
+Cure: the rule reads `.overflow-y-auto:not(.overflow-x-auto)`, so a container that scrolls sideways as well keeps both axes; the second copy of the same rule lower in the block was removed. The block stands as plain CSS: the stylesheet has no cascade layers (MAN-10334).
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && grep -c 'overflow-y-auto:not(.overflow-x-auto)' src/index.css && grep -cE '^\s*\.overflow-y-auto\s*\{' src/index.css || true
@@ -6260,7 +6245,7 @@ const rows = [
 fs.writeFileSync(file, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
 (sessionCompactionsDb as any).listCompactions = () => [{ oldProviderSessionId: 'OLD', oldJsonlPath: '/nowhere.jsonl', sessionId: 'CHAT', createdAt: '2026-10-09T10:00:00.000Z', postTokens: 36057 }];
 const read = async (p: string, sid: string) => fs.readFileSync(p, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.sessionId === sid);
-const stitched = await stitchCompactedHistory({ sessionId: 'CHAT', liveTranscriptPath: file, liveProviderSessionId: 'P', readTranscriptRows: async (p, sid) => (p === file ? read(p, sid) : []) });
+const stitched = await stitchCompactedHistory({ sessionId: 'CHAT', liveTranscriptPath: file, liveProviderSessionId: 'P', readHistoryRows: async (p, sid) => (p === file ? read(p, sid) : []) });
 const history = withOpeningContext(summarizeClaudeTokenUsage(stitched.liveRows), stitched.openingContextTokens);
 const route = await createProviderTokenUsageService({ getSessionById: () => ({ session_id: 'CHAT', provider: 'claude', provider_session_id: 'P', jsonl_path: file }) as any, isProviderSessionSuperseded: () => false }).getSessionTokenUsage('CHAT');
 console.log(`history used=${history.used} route used=${route.used} ${history.used === route.used ? 'AGREE' : 'DISAGREE'}`);
@@ -16579,7 +16564,7 @@ Every component of Kaylee Station keeps one law for a finger and one for a point
 
 | when | do |
 |---|---|
-| a station component draws a press (a button, a link, a tab, a field) | 44 px tall under a finger: `finger:h-11`, and `finger:w-11` on an icon-only press. `finger:` (`tailwind.config.js`) is the kit's own query (`verve/data.css`): a touch screen (`pointer: coarse`) or a window under 768 px. On a desk with a mouse it keeps its own size (the stage's Back and ✕ are 32 px). `max-md:` stays for what a NARROW window lays out differently (a line that wraps, a cell that hides), and never for a press's size |
+| a station component draws a press (a button, a link, a tab, a field) | 44 px tall under a finger: `finger:h-11`, and `finger:w-11` on an icon-only press. `finger:` (`@custom-variant finger` in `src/tailwind/names.css`) is the kit's own query (`verve/data.css`): a touch screen (`pointer: coarse`) or a window under 768 px. On a desk with a mouse it keeps its own size (the stage's Back and ✕ are 32 px). `max-md:` stays for what a NARROW window lays out differently (a line that wraps, a cell that hides), and never for a press's size |
 | a press has a tooltip | the tooltip only repeats the name the press already carries (`aria-label` or its visible words). The press is the thing itself, so a finger loses nothing. A tap's compatibility mouse events do open the kit `Tooltip`'s bubble (measured 2026-10-30: it stayed over the stage head after a strip landing's tap), so a press that stages a thing hides its bubble where there is no hover: `[@media(hover:none)]:hidden` on the `Tooltip` (`LandedEntry`, MAN-9287; the left rail's session, epic and feature rows, MAN-9288) |
 | a row of the left rail (a chat, an epic, a feature) cuts its line to one line | the line stands whole on the stage the row's press opens, which is how a finger reads it; the row's `Tooltip` only repeats it for a pointer and, with `showOnFocus`, a keyboard. Every row and fold head is a real `<button>`, `finger:min-h-11` (MAN-9288) |
 | a region draws at `density: 'compact'` (a row on one line, her controls behind one press) | every press in the compact drawing is the same 44 px catch under a finger: a row (MAN-9289, MAN-9290), a need's act and its words (MAN-9281), the talk button 44 px with its words kept (MAN-9324), "Her controls" `finger:h-11` and, open, every press of her controls' line (MAN-9314). A row's words are cut to one line and stand whole on the stage |
@@ -18330,28 +18315,6 @@ measured 2026-10-30 by chain chain-kaylee-station--center--whole-20261030-111002
 probe-key: c0920679bf0f9b1879c3809bb328d817d314572b
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-center-whole.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/station-voice-kit.mjs
-
-## INV-10383 — Arbitrary `min-[…]`/`max-[…]` breakpoints are px only: one in another unit makes Tailwind drop every arbitrary breakpoint after it
-
-Tailwind 3.4.17's `min-[…]` and `max-[…]` variants with arbitrary values must speak the unit of `theme.screens`, and this project's screens are px (`sm` 640 to `2xl` 1400px, `tailwind.config.js`). Its `screenVariants` keeps one unit cache per build context: the first arbitrary `min-[…]`/`max-[…]` in another unit is refused with `warn - The min-* and max-* variants are not supported with a screens configuration containing mixed units`, and from then on every arbitrary `min-[…]`/`max-[…]` not yet generated is refused too, in the order candidates are sorted. Nothing fails loudly: the classes are simply not in the stylesheet.
-
-Measured 2026-10-30. One rem breakpoint on compact's column edge (`StationCompact.tsx`, since replaced) dropped the Kanban strip's `min-[900px]:flex` and `min-[900px]:hidden` from the production client, so every board header on a desktop lost its six counts. The column's own edges never drew. The long-lived dev client (:5183), whose context took the rem value, went on refusing every new arbitrary breakpoint any soul wrote, `min-[480px]:flex` among them.
-
-| when | do |
-|---|---|
-| a breakpoint in px | `min-[480px]:`, `max-[479.98px]:` |
-| a breakpoint in rem, em, vw, vh, ch or % | an arbitrary media variant, `[@media(min-width:50rem)]:`: it never meets the unit cache |
-| a breakpoint on a box's own size | a container query, `[@container_<name>_(…)]:` (compact's folds read `station-column`) |
-| a long-lived dev client already took a value in another unit | cure the source first, then restart the dev client once; restarted before the cure, it drops the same rules again |
-| a stylesheet built from a tree that held one | rebuild it after the cure: a build keeps what it refused |
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-grep -rnE "(min|max)-\[[0-9.]+(rem|em|vw|vh|ch|%)\]" src index.html
-# the two places tailwind.config.js `content` reads. expect: prints nothing; a line printed is an arbitrary breakpoint in a unit the screens are not, and refuses every one after it
-```
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/tailwind.config.js
 
 ## INV-10385 — probe — MEDIUM — MAN-9178 (the Proof row of `kaylee-eyes-hands.mjs` / `kaylee-eyes-whole.mjs`) was not rewritten, and describes the two drivers as they were before this build
 
@@ -25015,11 +24978,12 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.cl
 A file `vite.config.js` imports is a config dependency: Vite restarts the whole dev server, every open page with it, on each save of one. `server/shared/gemini-budget-relay.ts`, which builders edit, was one.
 
 - symptom: a save of the relay prints `… changed, restarting server…` in `journalctl -u cloudcli-client-dev`; every open page reloads onto a cold module graph, and the HTTPS front's dial to :5183 is refused while Vite comes back (2026-11-13: two restarts inside one second at 08:19:40, the front refused at 08:19:44).
-- fix: `vite.config.js` imports only `vite-plugins/budgetRelay.js`, which loads the relay at RUN time with a computed specifier that esbuild does not follow. The dev server swaps a saved relay in (`budget relay reloaded, no restart`); `vite preview` reads it once, at start. Another server file the proxy needs is read the same way, never imported.
+- fix: `vite.config.js` imports only `vite-plugins/budgetRelay.js`, which loads the relay at RUN time with a computed specifier that Vite's config bundler (Rolldown, in Vite 8.4.0) does not follow. The dev server swaps a saved relay in (`budget relay reloaded, no restart`); `vite preview` reads it once, at start. Another server file the proxy needs is read the same way, never imported.
 - the relay stays loadable by Node's own type stripping: erasable TypeScript only (no `enum`, no `namespace`) and `node:` built-ins only, because no build step stands between a save and the running rule. A file that will not load leaves the proxy naming no budget, so the connector refuses a call that reaches Gemini; a save that does not parse keeps the previous rule.
 - measured 2026-11-13: Vite's `loadConfigFromFile` listed the relay as a config dependency before and does not after; a whitespace-only save of the relay left 0 `restarting server` lines and one `budget relay reloaded, no restart`, and the proxy's three header cases (box with a header, box with none, the HTTPS front with a forged header) answered the same before the save, after it and after its restore. Mechanism and rows: MAN-9523.
+- measured 2026-11-28 on Vite 8.4.0: `loadConfigFromFile` lists `shared/networkHosts.js`, the five `vite-plugins/` files, `package.json` and the config itself, nothing under `server/`.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/gemini-budget-relay.ts, /home/lyphe/.claude/claudecodeui_lyphe/vite.config.js, /home/lyphe/.claude/claudecodeui_lyphe/vite-plugins/budgetRelay.js
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/gemini-budget-relay.ts, /home/lyphe/.claude/claudecodeui_lyphe/vite.config.js, /home/lyphe/.claude/claudecodeui_lyphe/vite-plugins/budgetRelay.js, /home/lyphe/.claude/claudecodeui_lyphe/vite-plugins/styleChain.js
 
 ## INV-11858 — Chat app regression cases — `cases/<area>/<name>.mjs|.ts` on `cases/lib/`: the checks-token doors, the header, the verdict line, `writes: none` or scratch the case made, no test framework
 
@@ -25196,3 +25160,35 @@ measured 2026-11-27 by chain chain-pollers-hooks--file-watches--spools-heads-202
 probe-key: 69680be9d0f05e8f8b6b0191ca0e18fe5e5636d2
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban/kanban-spill.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/memory-intake/memory-spill.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/universe/universe-heads.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/universe/universe-heads.watch.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/universe/universe.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/spool-watch.service.ts
+
+## INV-12009 — probe — the 4.x lint plugin buries the client lint in class-order warnings (round 1's L2, unchanged)
+
+the 4.x lint plugin buries the client lint in class-order warnings (round 1's L2, unchanged)
+
+```probe
+D=$(mktemp -d); cat > "$D/p.sh" <<'EOF'
+cd /home/lyphe/.claude/claudecodeui_lyphe && timeout 280 npm run lint:client 2>&1 | grep -c 'tailwind(classnames-order)' || echo 0
+EOF
+bash "$D/p.sh"
+# expect: a count near the 1 before the switch, not 2947
+```
+
+measured 2026-11-28 by chain chain-tailwind-4--switch-20261128-172601-bb05, finding L1, LOW
+probe-key: d067f956d23f5756657892adb8e73200c0639806
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/cases/prodclient/built-stylesheet-keeps-the-phone-pan-y-rule-off-containers-that-also-scroll-sideways.mjs, /home/lyphe/.claude/claudecodeui_lyphe/cases/prodclient/built-stylesheet-writes-shrink-grow-text-ellipsis-rules-and-no-flex-shrink-or-flex-grow-selector.mjs, /home/lyphe/.claude/claudecodeui_lyphe/cases/prodclient/index-css-built-by-vite-8-passes-lightning-css-minify-with-no-message.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.npmignore, /home/lyphe/.claude/claudecodeui_lyphe/.oxlintrc.json, /home/lyphe/.claude/claudecodeui_lyphe/scripts/prod-client-build.sh, /home/lyphe/.claude/claudecodeui_lyphe/src/index.css, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPopover.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountWeekRing.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/affected-areas/ContextCard.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppPane.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/browser-use/BrowserUsePanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/CerberusFoot.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/fleet/NodeOpening.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/CheckSheet.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/MinuteCells.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/ChatInterface.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/composer/ChatCore.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/composer/CommandMenu.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/composer/ComposerAttachment.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/composer/ComposerMenuPrimitives.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/composer/QueuedMessageCard.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/composer/TokenUsageSummary.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/modals/CommandResultModal.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/modals/ModelLibraryPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/tools/BashCommandDisplay.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/tools/CollapsibleSection.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/tools/InteractiveRenderers/AskUserQuestionPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/tools/OneLineDisplay.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/tools/SubagentPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/tools/ToolErrorDisplay.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/ChatMessageFiles.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/ChatMessageImages.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/markdownCards.css, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/shapes/code/CodeFence.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/shapes/FilePreview.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/shapes/InlineMarks.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/shapes/ShapeFrame.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/shapes/shapeMotion.css, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/shapes/ShapeSection.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/ThinkingRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/TurnRail.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/WorkFold.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionCore.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionWork.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/LockAnswer.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/OverrideFold.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/SnapStrip.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/document-preview/PdfPreview.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/file-tree/FileContextMenu.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/BugFoot.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/markdown-preview/MermaidDiagram.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/onboarding/GitConfigurationStep.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/prd-editor/modals/GenerateTasksModal.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/prd-editor/PrdEditorHeader.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-creation-wizard/FolderBrowserModal.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-creation-wizard/ProjectCreationWizard.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectSidebarRegion.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceErrorBoundary.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceHeader.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceStateView.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/provider-auth/ProviderLoginModal.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/CelebrationLayer.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/panel/PanelRows.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/stack/RoadmapStack.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/stack/StackCard.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/tree/TreeEpicNode.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/tree/TreeGoal.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/tree/TreeMilestoneNode.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/RunnerPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/AboutTab.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/shell/ShellConnectionOverlay.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/shell/ShellMinimalView.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/shell/Shell.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/shell/TerminalShortcutsPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/board/BoardChatRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/board/BoardFolder.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/SidebarContent.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/SidebarHeader.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/SidebarModals.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/SidebarProjectItem.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/SidebarSessionItem.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/SidebarSimpleFolderRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/SidebarSimpleListRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/station/FollowupsStage.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/station/NoteStage.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/station/StationDraftAlert.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/station/WalkStage.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/version-upgrade/VersionUpgradeModal.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/ActionMenu.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/buttonVariants.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/CardFold.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Command.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Dialog.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/HoopList.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Hoop.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Lightbox.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/PillBar.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/PromptInput.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Timeline.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/verve/panels.css, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/verve/tokens.css, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/utils.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/tailwind/motion.css, /home/lyphe/.claude/claudecodeui_lyphe/src/tailwind/names.css, /home/lyphe/.claude/claudecodeui_lyphe/src/tailwind/stock.css, /home/lyphe/.claude/claudecodeui_lyphe/vite-plugins/styleChain.js
+
+## INV-12014 — frontend lint refuses a relative import and a cross-module deep import: use @/ and the module barrel
+
+Two frontend lint errors a save's pre-commit hook hits that `npx oxlint src/` on a clean file would not show until the file exists.
+
+| error | rule in `.oxlintrc.json` | cure |
+|---|---|---|
+| `Use the @/ source-root alias for frontend application imports.` | `no-restricted-imports`, regex `^\.{1,2}/` | import with `@/shared/<file>`, never `./<file>`, also from a sibling inside `src/shared/` |
+| `Cross-module imports must go through that module's barrel file (src/modules/<module>/index.ts).` | `boundaries/dependencies`, `internalPath: "**"` | export the symbol from `src/modules/<module>/index.ts`, import it from there; no lint exception |
+
+- a new `src/shared/*.ts` file also needs its list entry: INV-5890.
+- measured 2026-11-28: `src/shared/cerberus-types.ts` importing `./cerberus-fix-types` and `src/modules/cerberus/fixes/useFixActions.ts` importing `project-workspace/context/ProjectsStateContext` both errored; `@/shared/cerberus-fix-types` and `useProjectEffectsState` exported from `src/modules/project-workspace/index.ts` cured them.
+- `.oxlintrc.json` lists `server/shared/cerberus-fix-types.ts` (backend-shared-utils, INV-6548) and `src/shared/cerberus-fix-types.ts` (frontend-shared-file).
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/.oxlintrc.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/index.ts

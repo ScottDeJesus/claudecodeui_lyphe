@@ -37,7 +37,7 @@ export function FoldChevron({ collapsed, className }: { collapsed: boolean; clas
     <ChevronDownIcon
       aria-hidden="true"
       className={cn(
-        'h-[1em] w-[1em] flex-shrink-0 transition-transform duration-200',
+        'h-[1em] w-[1em] shrink-0 transition-transform duration-200',
         collapsed && '-rotate-90',
         className
       )}
@@ -67,8 +67,8 @@ export function CardFoldToggle({ className, labels }: { className?: string; labe
       aria-label={label}
       title={label}
       className={cn(
-        'grid h-7 w-7 flex-shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors finger:h-11 finger:w-11',
-        'hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors finger:h-11 finger:w-11',
+        'hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
         'forced-colors:text-[CanvasText]',
         className
       )}

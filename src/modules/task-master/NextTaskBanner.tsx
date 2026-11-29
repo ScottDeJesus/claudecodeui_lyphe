@@ -93,7 +93,7 @@ export default function NextTaskBanner({ onShowAllTasks = null, onStartTask = nu
               <p className="line-clamp-1 text-sm font-medium text-foreground">{nextTask.title}</p>
             </div>
 
-            <div className="flex flex-shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <Button size="sm" onClick={() => onStartTask?.()}>
                 {t('nextTask.start')}
               </Button>

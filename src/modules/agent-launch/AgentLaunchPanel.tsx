@@ -2,6 +2,7 @@ import { BotIcon, RefreshCwIcon, XIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { AgentLaunchCerberus } from '@/modules/agent-launch/AgentLaunchCerberus';
 import { AgentLaunchDefaults } from '@/modules/agent-launch/AgentLaunchDefaults';
 import { AgentLaunchNotices } from '@/modules/agent-launch/AgentLaunchNotices';
 import { AgentLaunchRowItem } from '@/modules/agent-launch/AgentLaunchRowItem';
@@ -111,6 +112,16 @@ export function AgentLaunchPanel({ onClose, titleId }: AgentLaunchPanelProps) {
     if (typeof change.soul === 'string') clean.soul = change.soul;
     if (change.model !== undefined) clean.model = change.model;
     if (clean.soul === undefined && clean.model === undefined) return Promise.resolve();
+    return onSaveRow(name, clean);
+  };
+
+  // Cerberus's diagnoser: its row in the census, and its two words, which always stand (a cleared pin is never sent).
+  const diagnoserRow = census?.rows.find((row) => row.kind === 'diagnoser');
+  const onSaveDiagnoser = (name: string, change: AgentLaunchRowChange): Promise<void> => {
+    const clean: AgentLaunchRowChange = {};
+    if (typeof change.model === 'string') clean.model = change.model;
+    if (typeof change.effort === 'string') clean.effort = change.effort;
+    if (clean.model === undefined && clean.effort === undefined) return Promise.resolve();
     return onSaveRow(name, clean);
   };
 
@@ -241,6 +252,19 @@ export function AgentLaunchPanel({ onClose, titleId }: AgentLaunchPanelProps) {
                       onSave={onSaveHuntRow}
                     />
                   ))}
+                </AgentLaunchSection>
+              )}
+
+              {/* Cerberus's diagnoser and its Code Mode switch. Drawn when the census holds the row of kind diagnoser. */}
+              {diagnoserRow !== undefined && (
+                <AgentLaunchSection id="agent-cerberus" title={t('agentLaunch.cerberus.title')}>
+                  <AgentLaunchCerberus
+                    census={census}
+                    row={diagnoserRow}
+                    held={saving === diagnoserRow.name}
+                    refused={error !== null && last === diagnoserRow.name}
+                    onSave={onSaveDiagnoser}
+                  />
                 </AgentLaunchSection>
               )}
             </div>

@@ -97,7 +97,7 @@ export function WalkStageView({ walk, readFailed = null, sessionName, onBack, on
   }
   if (walk === null) {
     return (
-      <div ref={endedRef} tabIndex={-1} data-station-walk="ended" className="outline-none">
+      <div ref={endedRef} tabIndex={-1} data-station-walk="ended" className="outline-hidden">
         <StageGone focus={{ kind: 'walk', label: sessionName }} />
       </div>
     );

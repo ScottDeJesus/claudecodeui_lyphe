@@ -205,7 +205,7 @@ function SidebarSessionItem({
   const selectionIcon = isSelecting ? (
     <SelectionIcon
       className={cn(
-        'h-4 w-4 flex-shrink-0',
+        'h-4 w-4 shrink-0',
         isChecked ? 'text-primary' : 'text-muted-foreground',
         !isSelectable && 'opacity-40',
       )}
@@ -362,7 +362,7 @@ function SidebarSessionItem({
             {selectionIcon}
             <div
               className={cn(
-                'w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0',
+                'w-5 h-5 rounded-md flex items-center justify-center shrink-0',
                 isSelected ? 'bg-primary/10' : 'bg-muted/50',
               )}
             >
@@ -382,11 +382,11 @@ function SidebarSessionItem({
                     data-testid="session-pinned"
                     role="img"
                     aria-label={t('simpleList.pinned')}
-                    className="h-3 w-3 flex-shrink-0 text-muted-foreground"
+                    className="h-3 w-3 shrink-0 text-muted-foreground"
                   />
                 ) : null}
                 {isProcessing || isAwaitingInput || isSubagentRunning ? (
-                  <span className="ml-auto flex flex-shrink-0 items-center gap-1">
+                  <span className="ml-auto flex shrink-0 items-center gap-1">
                     <SessionRunIndicator
                       isProcessing={isProcessing}
                       awaitingInput={isAwaitingInput}
@@ -410,7 +410,7 @@ function SidebarSessionItem({
                 aria-label={`Session options for ${sessionView.sessionName}`}
                 aria-haspopup="dialog"
                 aria-expanded={isMobileOptionsOpen}
-                className="ml-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted active:scale-95"
+                className="ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted active:scale-95"
                 onClick={(event) => {
                   event.stopPropagation();
                   setMobileOptionsOpen(true);
@@ -432,7 +432,7 @@ function SidebarSessionItem({
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-muted-foreground/30" aria-hidden="true" />
 
             <div className="mb-4 flex items-center gap-3 px-1">
-              <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-muted">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted">
                 <LLMProviderLogo provider={session.__provider} className="h-5 w-5" />
               </div>
               <div className="min-w-0">
@@ -461,7 +461,7 @@ function SidebarSessionItem({
                       saveMobileRename();
                     }
                   }}
-                  className="w-full rounded-xl border-2 border-primary/40 bg-background px-3 py-3 text-foreground shadow-sm focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border-2 border-primary/40 bg-background px-3 py-3 text-foreground shadow-xs focus:border-primary focus:outline-hidden"
                   autoFocus
                   autoComplete="off"
                   // 16px keeps iOS Safari from zooming the viewport on focus.
@@ -473,7 +473,7 @@ function SidebarSessionItem({
                     onClick={saveMobileRename}
                     className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground transition-transform active:scale-95"
                   >
-                    <Check className="h-5 w-5 flex-shrink-0" />
+                    <Check className="h-5 w-5 shrink-0" />
                     Save
                   </button>
                   <button
@@ -481,7 +481,7 @@ function SidebarSessionItem({
                     onClick={onCancelEditingSession}
                     className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-muted/35 px-4 py-3 text-sm font-medium text-foreground transition-colors active:bg-muted"
                   >
-                    <X className="h-5 w-5 flex-shrink-0" />
+                    <X className="h-5 w-5 shrink-0" />
                     Cancel
                   </button>
                 </div>
@@ -493,7 +493,7 @@ function SidebarSessionItem({
                   onClick={startMobileRename}
                   className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-border bg-muted/35 px-4 py-3 text-left text-foreground transition-colors active:bg-muted"
                 >
-                  <Edit2 className="h-5 w-5 flex-shrink-0" />
+                  <Edit2 className="h-5 w-5 shrink-0" />
                   <span className="text-sm font-medium">Rename session</span>
                 </button>
 
@@ -511,9 +511,9 @@ function SidebarSessionItem({
                   )}
                 >
                   {isCopyPending ? (
-                    <Loader2 className="h-5 w-5 flex-shrink-0 animate-spin" />
+                    <Loader2 className="h-5 w-5 shrink-0 animate-spin" />
                   ) : (
-                    <CopyStateIcon className="h-5 w-5 flex-shrink-0" />
+                    <CopyStateIcon className="h-5 w-5 shrink-0" />
                   )}
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium">{copyLabel}</span>
@@ -532,7 +532,7 @@ function SidebarSessionItem({
                     }}
                     className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-border bg-muted/35 px-4 py-3 text-left text-foreground transition-colors active:bg-muted"
                   >
-                    <GitBranch className="h-5 w-5 flex-shrink-0" />
+                    <GitBranch className="h-5 w-5 shrink-0" />
                     <span>
                       <span className="block text-sm font-medium">Fork session</span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">
@@ -550,7 +550,7 @@ function SidebarSessionItem({
                   }}
                   className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-foreground transition-colors active:bg-muted"
                 >
-                  {isPinned ? <PinOff className="h-5 w-5 flex-shrink-0" /> : <Pin className="h-5 w-5 flex-shrink-0" />}
+                  {isPinned ? <PinOff className="h-5 w-5 shrink-0" /> : <Pin className="h-5 w-5 shrink-0" />}
                   <span className="text-sm font-medium">{isPinned ? t('simpleList.unpin') : t('simpleList.pin')}</span>
                 </button>
 
@@ -563,7 +563,7 @@ function SidebarSessionItem({
                     }}
                     className="flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-destructive transition-colors active:bg-destructive/10"
                   >
-                    <Trash2 className="h-5 w-5 flex-shrink-0" />
+                    <Trash2 className="h-5 w-5 shrink-0" />
                     <span className="text-sm font-medium">Close or delete session</span>
                   </button>
                 )}
@@ -624,7 +624,7 @@ function SidebarSessionItem({
             {selectionIcon}
             <div
               className={cn(
-                'flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md',
+                'flex h-5 w-5 shrink-0 items-center justify-center rounded-md',
                 isSelected ? 'bg-primary/10' : 'bg-muted/50',
               )}
             >
@@ -643,13 +643,13 @@ function SidebarSessionItem({
                     data-testid="session-pinned"
                     role="img"
                     aria-label={t('simpleList.pinned')}
-                    className="h-3 w-3 flex-shrink-0 text-muted-foreground"
+                    className="h-3 w-3 shrink-0 text-muted-foreground"
                   />
                 ) : null}
                 {isProcessing || isAwaitingInput || isSubagentRunning ? (
                   <span
                     className={cn(
-                      'ml-auto flex flex-shrink-0 items-center gap-1 transition-opacity duration-200',
+                      'ml-auto flex shrink-0 items-center gap-1 transition-opacity duration-200',
                       isEditing ? 'opacity-0' : !isSelecting && 'group-hover:opacity-0',
                     )}
                   >
@@ -699,7 +699,7 @@ function SidebarSessionItem({
                     }
                   }}
                   onClick={(event) => event.stopPropagation()}
-                  className="w-32 rounded border border-border bg-background px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-32 rounded border border-border bg-background px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus:ring-primary"
                   autoFocus
                 />
                 <button

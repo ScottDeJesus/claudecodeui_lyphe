@@ -6,6 +6,7 @@ import {
   type KanbanEventRow,
   type KanbanLaneCount,
   type KanbanWriteContext,
+  type KanbanBoardDetector,
 } from '@/shared/kanban-types.js';
 import { AppError } from '@/shared/utils.js';
 
@@ -60,6 +61,21 @@ function requireBoardName(name: string): string {
     });
   }
   return trimmed;
+}
+
+/** The name a detector's board is made with. */
+const DETECTOR_BOARD_NAMES: Record<KanbanBoardDetector, string> = { cerberus: 'Cerberus' };
+
+/**
+ * A detector's board is the one place its tickets land: archived, every ticket it files would have nowhere to go.
+ * It is switched off instead, which keeps its cards and stops its walks.
+ */
+function requireNotDetectors(boardId: string): void {
+  if ((kanbanBoardsDb.getBoard(boardId)?.detector ?? null) === null) return;
+  throw new AppError("Cerberus's board cannot be archived. Switch it off instead.", {
+    code: 'KANBAN_BOARD_IS_DETECTORS',
+    statusCode: 409,
+  });
 }
 
 /** An autonomous board always names a repository; see `updateBoard` for why. */
@@ -122,6 +138,35 @@ function setFieldsOf(patch: { name?: string; autonomy?: boolean; projectId?: str
  * in-process MCP adapter calls the same verbs.
  */
 export const kanbanBoardsService = {
+  /**
+   * The live board a detector's tickets land on, made the first time it is asked for: named for the detector, running
+   * itself from the start, naming no folder (each ticket's stamp names the folder it was filed for) and no project.
+   * The unique index on `kanban_boards.detector` keeps a second server process from making a second one: a create
+   * that loses that race reads the winner's board.
+   */
+  detectorBoard(detector: KanbanBoardDetector): KanbanBoard {
+    const standing = kanbanBoardsDb.getBoardByDetector(detector);
+    if (standing !== null) return standing;
+    try {
+      return writeKanban(
+        { kind: 'board.created', boardId: (board: KanbanBoard) => board.id, actor: detector },
+        () =>
+          kanbanBoardsDb.insertBoard({
+            id: kanbanIdsDb.mintId('b'),
+            name: DETECTOR_BOARD_NAMES[detector],
+            projectId: null,
+            autonomy: true,
+            repos: [],
+            detector,
+          })
+      );
+    } catch (error) {
+      const raced = kanbanBoardsDb.getBoardByDetector(detector);
+      if (raced !== null) return raced;
+      throw error;
+    }
+  },
+
   /** Creates one board and returns it. Its id is minted inside the write, so a create cannot collide. */
   createBoard(
     input: { name: string; projectId?: string | null; repos?: string[] },
@@ -224,6 +269,7 @@ export const kanbanBoardsService = {
         payload,
       },
       () => {
+        if (patch.archived === true) requireNotDetectors(boardId);
         if (patch.projectId !== undefined && patch.projectId !== null) requireProject(patch.projectId);
 
         if (autonomy === true || repos !== undefined) {
@@ -235,7 +281,8 @@ export const kanbanBoardsService = {
               statusCode: 409,
             });
           }
-          requireReposForAutonomy(autonomy ?? current.autonomy, repos ?? current.repos);
+          // A detector's board names no folder of its own: each ticket's stamp names the folder it was filed for.
+          if (current.detector === null) requireReposForAutonomy(autonomy ?? current.autonomy, repos ?? current.repos);
         }
 
         const board = kanbanBoardsDb.updateBoard({
@@ -302,6 +349,8 @@ export const kanbanBoardsService = {
 
     const candidates: { board: KanbanBoard; matchedPathLength: number }[] = [];
     for (const board of kanbanBoardsDb.listBoards(false)) {
+      // A detector's board takes its detector's tickets alone, whatever folder they name.
+      if (board.detector !== null) continue;
       const matchedPathLength = longestContainingRepo(board, target);
       if (matchedPathLength !== NO_REPO_MATCH) candidates.push({ board, matchedPathLength });
     }

@@ -179,7 +179,7 @@ export function StationDraftAlert({ ringRadius, still = false }: { ringRadius: n
             if (!open) setPlace(null);
             setOpen(!open);
           }}
-          className="station-draft-bead outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="station-draft-bead outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
           style={{ '--orbit-r': `${ringRadius + (still ? STILL_GAP : BEAD_GAP)}px` } as CSSProperties}
         />
       </span>
@@ -193,7 +193,7 @@ export function StationDraftAlert({ ringRadius, still = false }: { ringRadius: n
           {...OWNS_ESCAPE}
           data-station-draft-pop={sheet ? 'sheet' : 'beside'}
           onPointerDownCapture={(event) => { pressInside.current = event.nativeEvent; }}
-          className="station-draft-pop fixed z-[60] flex flex-col outline-none"
+          className="station-draft-pop fixed z-[60] flex flex-col outline-hidden"
           style={popStyle}
         >
           <StationDock

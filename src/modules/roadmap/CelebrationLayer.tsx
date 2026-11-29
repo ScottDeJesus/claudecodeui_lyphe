@@ -94,7 +94,7 @@ const PHASE_REACH: Record<LayerPhase, HTMLAttributes<HTMLDivElement>> = {
 };
 
 /** What each phase does to the banner: it dissolves as the layer leaves, quicker than the scrim. */
-const PHASE_BANNER: Record<LayerPhase, string> = { arriving: '', holding: '', leaving: 'opacity-0 blur-sm' };
+const PHASE_BANNER: Record<LayerPhase, string> = { arriving: '', holding: '', leaving: 'opacity-0 blur-xs' };
 
 /** The three inks a particle may take: the accent fill, the warm gold and the deep green of the accent's word. */
 const PARTICLE_TONES = ['bg-primary', 'bg-warn-ink', 'bg-accent-ink'] as const;

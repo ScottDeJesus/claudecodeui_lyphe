@@ -66,9 +66,12 @@ export type AgentLaunchService = {
   setRow(name: string, change: AgentLaunchRowChange): Promise<AgentLaunchResult<AgentLaunchCensus>>;
   /** Change the table's defaults. Answers the census the CLI printed AFTER the write. */
   setDefaults(change: AgentLaunchDefaultsChange): Promise<AgentLaunchResult<AgentLaunchCensus>>;
-  /** One row as a launch reads it now (`launch-table resolve <name> --side <side>`): `{name, side, model, effort}`. */
-  resolve(name: string, side: 'claude'): Promise<AgentLaunchResult<Record<string, unknown>>>;
+  /** One row as a launch reads it now (`launch-table resolve <name> --side <side>`): its model word and its effort word or null. */
+  resolve(name: string, side: 'claude'): Promise<AgentLaunchResult<LaunchRowWords>>;
 };
+
+/** One row's two words as `resolve` reads them: the model always, the effort when the row carries one. */
+export type LaunchRowWords = { model: string; effort: string | null };
 
 export type AgentLaunchServiceDependencies = {
   /** The CLI's entry point, absolute — `~/.claude/scripts/launch-table` unless the env moved it. */
@@ -181,6 +184,16 @@ function setDefaultsArgv(change: AgentLaunchDefaultsChange): string[] {
   return argv;
 }
 
+/** `resolve`'s object read at the edge: a model word, and an effort word or null (absent and empty read null). */
+function rowWordsOf(answer: AgentLaunchResult<Record<string, unknown>>): AgentLaunchResult<LaunchRowWords> {
+  if (!answer.ok) return answer;
+  const { model, effort } = answer.value;
+  if (typeof model !== 'string' || model === '' || (effort !== undefined && effort !== null && typeof effort !== 'string')) {
+    return { ok: false, reason: 'unreadable', message: 'the launch table answered a row without a model word' };
+  }
+  return { ok: true, value: { model, effort: effort || null } };
+}
+
 export function createAgentLaunchService({ bin }: AgentLaunchServiceDependencies): AgentLaunchService {
   return {
     census: () => ask(bin, ['show'], READ_TIMEOUT_MS),
@@ -189,6 +202,6 @@ export function createAgentLaunchService({ bin }: AgentLaunchServiceDependencies
 
     setDefaults: (change) => ask(bin, setDefaultsArgv(change), WRITE_TIMEOUT_MS),
 
-    resolve: (name, side) => ask(bin, ['resolve', name, '--side', side], READ_TIMEOUT_MS),
+    resolve: async (name, side) => rowWordsOf(await ask(bin, ['resolve', name, '--side', side], READ_TIMEOUT_MS)),
   };
 }

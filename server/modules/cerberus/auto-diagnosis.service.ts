@@ -35,7 +35,7 @@ import { wardenLinks } from './warden-links.js';
  * THE TRIGGER, `startAutoDiagnosis`, is `planAutoDiagnosis` (`auto-diagnosis-plan.ts`: which switched-on reds
  * are diagnosed now, and the next moment the clock alone changes that) applied to the store as it stands. It
  * gathers the plan's inputs when the plan runs, starts each check the plan names through `startDiagnosis`
- * (`askedBy: 'cerberus'`, `by: 'auto'`, no model, so `resolveDiagnosisModel` picks it) and logs four lines:
+ * (`askedBy: 'cerberus'`, `by: 'auto'`, no model, so the `[diagnoser]` launch row picks it) and logs four lines:
  * `armed`, `diagnosing … on its own`, `… was not diagnosed on its own` (a start `startDiagnosis` refused: the
  * 409 of a press that won the race, the 404 of a check retired since the overview was read; the plan goes on
  * to its next start) and `… its diagnosis failed 3 times this trouble` (once per trouble: remembered here by
@@ -96,6 +96,13 @@ let pendingPlan: NodeJS.Immediate | null = null;
 let deadlineRequest: (() => void) | null = null;
 /** The live deadline (center's clock): `armedAt()` is when it fires, null once it has fired and when none is armed. */
 const deadline = createDeadlineTimer(() => deadlineRequest?.());
+/**
+ * True while a plan runs. Its starts await the launch table before their rows exist, so a plan asked for meanwhile
+ * waits for this one to settle (`planAgain`) instead of planning the same starts beside it.
+ */
+let planRunning = false;
+/** A plan was asked for while one ran: run once more when it settles. */
+let planAgain = false;
 /** Plans that threw one after another. */
 let throwsInARow = 0;
 let settled = false;
@@ -157,8 +164,9 @@ function retryAfterThrow(requestPlan: () => void): void {
 }
 
 /** One plan over the store as it stands now, applied: arm the deadline, say what is exhausted, start what is ready. */
-function runPlan(deps: { overview: () => CerberusOverview; readInputs: () => CerberusReadInputs }, requestPlan: () => void): void {
+async function runPlan(deps: { overview: () => CerberusOverview; readInputs: () => CerberusReadInputs }, requestPlan: () => void): Promise<void> {
   pendingPlan = null;
+  planRunning = true;
   try {
     const overview = deps.overview();
     const plan = planAutoDiagnosis({
@@ -178,7 +186,7 @@ function runPlan(deps: { overview: () => CerberusOverview; readInputs: () => Cer
     for (const start of plan.starts) {
       const slot = slotOf(start.node, start.key);
       try {
-        startDiagnosis({ node: start.node, check: start.key, askedBy: 'cerberus', by: 'auto' }, deps.readInputs());
+        await startDiagnosis({ node: start.node, check: start.key, askedBy: 'cerberus', by: 'auto' }, deps.readInputs());
       } catch (error) {
         // A refusal (the 409 of a press that won the race, the 404 of a check retired since the overview was read)
         // is that start's alone; anything else is not ours to swallow and ends the plan in the catch below.
@@ -194,6 +202,12 @@ function runPlan(deps: { overview: () => CerberusOverview; readInputs: () => Cer
   } catch (error) {
     console.error(`[auto-diagnosis] a plan did nothing: ${describe(error)}`);
     retryAfterThrow(requestPlan);
+  } finally {
+    planRunning = false;
+    if (planAgain) {
+      planAgain = false;
+      requestPlan();
+    }
   }
 }
 
@@ -207,9 +221,13 @@ export function startAutoDiagnosis(deps: { overview: () => CerberusOverview; rea
 
   const requestPlan = (): void => {
     if (!settled || pendingPlan) return;
+    if (planRunning) {
+      planAgain = true;
+      return;
+    }
     // Not unref'd: an unref'd immediate waits for the loop's next wake instead of its next turn. It lives one turn
     // and is only ever scheduled once settled, so it holds no process up that a minute has not already kept.
-    pendingPlan = setImmediate(() => runPlan(deps, requestPlan));
+    pendingPlan = setImmediate(() => void runPlan(deps, requestPlan));
   };
 
   unsubscribe = onHintSent(requestPlan);
@@ -238,6 +256,7 @@ export function stopAutoDiagnosis(): void {
   deadline.clear();
   deadlineRequest = null;
   throwsInARow = 0;
+  planAgain = false;
   settled = false;
   saidExhausted.clear();
 }

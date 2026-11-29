@@ -168,7 +168,7 @@ function Settings({ isOpen, onClose, projects = [], initialTab = 'agents' }: Set
       <div className="pwa-notch-safe vv-dialog__panel flex h-full w-full flex-col overflow-hidden max-md:rounded-none md:h-[90vh] md:max-w-4xl">
         {/* Header */}
         {/* The way out first, as on every page's head: the back arrow at the start, never a cross at the end. */}
-        <div className="flex flex-shrink-0 items-center gap-3 border-b border-border px-4 py-3.5 md:px-5">
+        <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3.5 md:px-5">
           <Button
             variant="outline"
             size="icon"

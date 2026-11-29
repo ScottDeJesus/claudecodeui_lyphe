@@ -140,10 +140,10 @@ function ToolGroupContainer({
         >
           <ToolRowIcon icon={config.icon} className={iconClass} />
           <span className={TOOL_ROW_LABEL}>{label}</span>
-          <span className="flex-shrink-0 rounded bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground">
+          <span className="shrink-0 rounded bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground">
             x{group.messages.length}
           </span>
-          {groupDiffStats && <DiffStatsBadge stats={groupDiffStats} className="flex-shrink-0" />}
+          {groupDiffStats && <DiffStatsBadge stats={groupDiffStats} className="shrink-0" />}
           {preview && (
             <>
               <span className={TOOL_ROW_SEPARATOR}>/</span>
@@ -153,7 +153,7 @@ function ToolGroupContainer({
           {outcome && (
             // `whitespace-nowrap` because the preview beside it is greedy: without it the
             // words of "Waiting for you" break onto separate lines and the row grows a second line.
-            <span className="ml-auto inline-flex flex-shrink-0 items-center whitespace-nowrap pl-2">
+            <span className="ml-auto inline-flex shrink-0 items-center whitespace-nowrap pl-2">
               <ToolOutcomeBadge outcome={outcome} />
             </span>
           )}

@@ -100,7 +100,7 @@ export default function ProviderLoginModal({
 
   // Drawn on `document.body`, not where the caller mounts it. `fixed` is laid out against the
   // nearest ancestor with a `backdrop-filter` (or `transform`, `filter`, `contain`…), and the sidebar's
-  // root carries `backdrop-blur-sm` — so mounted in place inside the account button, this window filled
+  // root carries `backdrop-blur-xs` — so mounted in place inside the account button, this window filled
   // the side panel instead of the screen. Settings and onboarding mounted it the same way and were
   // only spared by having no such ancestor. The portal is the same cure `SidebarModals` gives the
   // app's other dialogs; React events still bubble to the caller through it, so nothing that listened
@@ -114,7 +114,7 @@ export default function ProviderLoginModal({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black bg-opacity-50 max-md:items-stretch max-md:justify-stretch"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 max-md:items-stretch max-md:justify-stretch"
     >
       {/* On mobile this panel is the whole screen, so it takes the PWA safe-area inset as padding
           (`pwa-notch-safe`, src/index.css) — its title and close button are the chrome that must

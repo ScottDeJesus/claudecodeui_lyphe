@@ -1,4 +1,4 @@
-import { BookOpen, CalendarClock, CloudUpload, History, Map as MapIcon, Newspaper, Plus, Radar } from 'lucide-react';
+import { BookOpen, CalendarClock, CloudUpload, History, Map as MapIcon, Newspaper, Plus, Radar, Wrench } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,6 +11,7 @@ import { cn } from '@/shared/utils';
 const FACES = [
   { id: 'fleet', labelKey: 'cerberus.fleet.tabs.fleet', hintKey: 'cerberus.fleet.tabs.fleetHint', icon: Radar },
   { id: 'catalog', labelKey: 'cerberus.catalog.tab', hintKey: 'cerberus.catalog.tabHint', icon: BookOpen },
+  { id: 'fixes', labelKey: 'cerberus.fixes.tab', hintKey: 'cerberus.fixes.tabHint', icon: Wrench },
   { id: 'history', labelKey: 'cerberus.fleet.tabs.history', hintKey: 'cerberus.fleet.tabs.historyHint', icon: History },
   { id: 'tours', labelKey: 'cerberus.tours.tab', hintKey: 'cerberus.tours.tabHint', icon: MapIcon },
   { id: 'bulletins', labelKey: 'cerberus.bulletins.tab', hintKey: 'cerberus.bulletins.tabHint', icon: Newspaper },
@@ -31,10 +32,12 @@ type CerberusFootProps = {
 
 /**
  * THE FOOT OF CERBERUS: the docked instrument at the start while another face is the work above (still live: a machine that comes to
- * need you still turns the accent there, and a press on it brings the fleet back), and in the middle the seven faces (the old strip's
+ * need you still turns the accent there, and a press on it brings the fleet back), and in the middle the eight faces (the old strip's
  * names, in its order) with, on the fleet, the plus that enrolls a node (its mark alone: the word is its title and its name).
+ * Under 420 px the plus steps aside: eight 44 px faces and it do not fit one line, and enrolling stays one press away in the fleet's
+ * own Opening, where it stands with its word.
  *
- * Each face is its mark and its word at a desk and its mark alone below the large breakpoint, where seven words do not fit; the word
+ * Each face is its mark and its word at a desk and its mark alone below the large breakpoint, where eight words do not fit; the word
  * stays its name, so a face is still found by it, and its hover title says what it holds. The Fleet face counts the checks that need a person, in the warn tone, while
  * another face is shown. The docked instrument steps aside on a phone, where the Fleet face is the way back. Drawn by the panel
  * (`CerberusPanel`).
@@ -50,7 +53,7 @@ export function CerberusFoot({ face, onFace, needs, onEnroll, docked }: Cerberus
       data-cerberus-foot=""
       className={cn(
         SCREEN_FRAME,
-        'grid h-[72px] flex-none grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-0 px-3 pb-safe-area-inset-bottom max-sm:px-2 md:h-[100px] md:gap-3 md:px-7 lg:px-6',
+        'grid h-[72px] flex-none grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-0 px-3 pb-safe-area-inset-bottom max-sm:px-1 md:h-[100px] md:gap-3 md:px-7 lg:px-6',
       )}
     >
       <div className="flex min-w-0 items-center">
@@ -61,7 +64,7 @@ export function CerberusFoot({ face, onFace, needs, onEnroll, docked }: Cerberus
             aria-label={t('cerberus.fleet.tabs.fleet')}
             title={t('cerberus.fleet.tabs.fleet')}
             onClick={() => onFace('fleet')}
-            className="hidden size-[84px] flex-none rounded-full outline-none transition-transform duration-150 hover:scale-[1.04] focus-visible:ring-1 focus-visible:ring-ring md:block"
+            className="hidden size-[84px] flex-none rounded-full outline-hidden transition-transform duration-150 hover:scale-[1.04] focus-visible:ring-1 focus-visible:ring-ring md:block"
           >
             {/* The instrument takes no press of its own here: the button round it is the press. */}
             <span className="pointer-events-none block size-full">{docked}</span>
@@ -69,9 +72,10 @@ export function CerberusFoot({ face, onFace, needs, onEnroll, docked }: Cerberus
         )}
       </div>
       <div className="flex min-w-0 items-center gap-2">
-        {/* Under a finger each face is a 44 px press, its mark alone, and the faces stand flush so seven fit beside the plus on a
-            phone. On the narrowest the strip scrolls rather than run under the plus or off the screen. */}
-        <div className="min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden finger:[&_[role=tab]]:min-h-11 finger:[&_[role=tab]]:min-w-11 finger:[&_[role=tab]]:px-2 max-lg:[&_[role=tab]]:px-3 finger:[&_[role=tablist]]:gap-0 finger:[&_[role=tablist]]:p-0.5">
+        {/* Under a finger each face is a 44 px press, its mark alone, and the faces stand flush, so all eight fit a 390 px phone: on
+            the Fleet face with the plus stepped aside, on the others beside the Fleet face's count. Narrower than that, the strip
+            scrolls rather than run off the screen. */}
+        <div className="min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden finger:[&_[role=tab]]:min-h-11 finger:[&_[role=tab]]:min-w-11 finger:[&_[role=tab]]:px-1 max-lg:[&_[role=tab]]:px-3 finger:[&_[role=tablist]]:gap-0 finger:[&_[role=tablist]]:p-0.5">
           <Tabs
             variant="segmented"
             ariaLabel={t('tabs.cerberus')}
@@ -92,7 +96,7 @@ export function CerberusFoot({ face, onFace, needs, onEnroll, docked }: Cerberus
           />
         </div>
         {face === 'fleet' && onEnroll && (
-          <Button variant="outline" size="icon" data-cerberus-enroll-foot="" aria-label={enroll} title={enroll} onClick={onEnroll} className="size-9 shrink-0 finger:size-11">
+          <Button variant="outline" size="icon" data-cerberus-enroll-foot="" aria-label={enroll} title={enroll} onClick={onEnroll} className="size-9 shrink-0 max-[419px]:hidden finger:size-11">
             <Plus aria-hidden="true" />
           </Button>
         )}

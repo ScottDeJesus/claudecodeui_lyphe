@@ -329,7 +329,7 @@ export function ChatCore({
               aria-label={contextLabel}
               title={contextLabel}
               onClick={onContext}
-              className="chat-inst__press rounded-full outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="chat-inst__press rounded-full outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
               style={{ width: contextPress, height: contextPress }}
             />
           )}
@@ -344,7 +344,7 @@ export function ChatCore({
             aria-expanded={open}
             aria-controls={controls}
             onClick={onToggle}
-            className="chat-inst__press rounded-full outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="chat-inst__press rounded-full outline-hidden focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             // The body alone where the instrument draws the rings round it, so each ring keeps its own press; the whole square otherwise.
             style={layered ? { width: bodyPress, height: bodyPress } : { width: corePx, height: corePx }}
           >

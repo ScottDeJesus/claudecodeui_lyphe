@@ -127,7 +127,7 @@ export const OneLineDisplay: React.FC<OneLineDisplayProps> = ({
           {value}
         </span>
         {secondary && (
-          <span className={cn('flex-shrink-0 text-[11px] italic', colorScheme.secondary || 'text-muted-foreground/60')}>
+          <span className={cn('shrink-0 text-[11px] italic', colorScheme.secondary || 'text-muted-foreground/60')}>
             {secondary}
           </span>
         )}
@@ -149,7 +149,7 @@ export const OneLineDisplay: React.FC<OneLineDisplayProps> = ({
         }}
         className={cn(
           TOOL_ROW_HEADER,
-          'group outline-none',
+          'group outline-hidden',
           colorScheme.background,
           canExpand && 'cursor-pointer focus-visible:ring-1 focus-visible:ring-ring',
         )}
@@ -159,12 +159,12 @@ export const OneLineDisplay: React.FC<OneLineDisplayProps> = ({
         <span className={TOOL_ROW_SEPARATOR}>/</span>
         {body}
 
-        <span className="ml-auto flex flex-shrink-0 items-center gap-2 pl-2">
+        <span className="ml-auto flex shrink-0 items-center gap-2 pl-2">
           {action === 'jump-to-results' && toolResult && (
             <a
               href={`#tool-result-${toolId}`}
               onClick={(event) => event.stopPropagation()}
-              className="flex flex-shrink-0 items-center gap-0.5 text-[11px] text-primary transition-colors hover:text-primary/80"
+              className="flex shrink-0 items-center gap-0.5 text-[11px] text-primary transition-colors hover:text-primary/80"
             >
               <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -175,7 +175,7 @@ export const OneLineDisplay: React.FC<OneLineDisplayProps> = ({
             <button
               onClick={handleAction}
               onKeyDown={stopKey}
-              className="flex-shrink-0 text-muted-foreground/40 opacity-0 transition-all hover:text-muted-foreground focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+              className="shrink-0 text-muted-foreground/40 opacity-0 transition-all hover:text-muted-foreground focus:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
               title="Copy to clipboard"
               aria-label="Copy to clipboard"
             >

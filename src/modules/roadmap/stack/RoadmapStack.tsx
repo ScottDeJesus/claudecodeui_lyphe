@@ -303,7 +303,7 @@ export function RoadmapStack({ tiers, arrival, open, onOpen, card, handleRef, re
           : { tabIndex: -1, 'aria-hidden': true })}
         data-roadmap-stack-facing={reading.facing ?? ''}
         className={cn(
-          'absolute inset-0 block h-full w-full touch-none select-none font-mono outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring',
+          'absolute inset-0 block h-full w-full !touch-none select-none font-mono outline-hidden focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring',
           overTier ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing',
         )}
         onPointerDown={(event) => {
@@ -377,7 +377,7 @@ export function RoadmapStack({ tiers, arrival, open, onOpen, card, handleRef, re
           onPointerLeave={() => painterRef.current?.setPeek(false)}
           onFocus={() => painterRef.current?.setPeek(true)}
           onBlur={() => painterRef.current?.setPeek(false)}
-          className="pointer-events-auto absolute cursor-pointer rounded-full outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="pointer-events-auto absolute cursor-pointer rounded-full outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
           style={{ left: rest.cx - rest.radius - REST_REACH, top: rest.cy - rest.radius - REST_REACH, width: 2 * (rest.radius + REST_REACH), height: 2 * (rest.radius + REST_REACH) }}
         />
       )}

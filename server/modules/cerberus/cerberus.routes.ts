@@ -8,6 +8,7 @@ import { listCatalog, retireEntry, setAuto, writeEntry } from './catalog.service
 import { armFlipDeadline, judgeFlipsWith } from './cerberus-broadcast.js';
 import { getDefinition, putDefinition, retireCheck, setLabel } from './definitions.service.js';
 import { createDiagnosisRouter } from './diagnosis/diagnosis.routes.js';
+import { createFixRouter } from './fix/fix.routes.js';
 import { enrollmentStatus, mintEnrollment } from './enrollments.service.js';
 import { collectFlips, judgeFlip } from './flip-judge.js';
 import { createMute, liftMute } from './mutes.service.js';
@@ -30,9 +31,10 @@ import {
 import { createUpdatesRouter } from './updates.routes.js';
 
 /**
- * Cerberus's twenty-seven routes, created by `cerberus.module.ts` for the server entrypoint's one mount
+ * Cerberus's thirty routes, created by `cerberus.module.ts` for the server entrypoint's one mount
  * at `/api/cerberus` — nineteen here, the three of a warden update in `updates.routes.ts` and the five
- * of a diagnosis in `diagnosis/diagnosis.routes.ts`, both mounted at the end of this router.
+ * of a diagnosis in `diagnosis/diagnosis.routes.ts` and the three of the fix pipeline in `fix/fix.routes.ts`, all
+ * mounted at the end of this router.
  *
  * WHAT A ROUTE DECIDES HERE. Transport SHAPE only: that a field is the kind of value the verb takes
  * (text, a number of milliseconds), and which path parts make up a check's key. Whether a time is in
@@ -270,6 +272,7 @@ export function createCerberusRouter({ readInputs, gatewayState }: CerberusRoute
 
   router.use(createUpdatesRouter());
   router.use(createDiagnosisRouter(readInputs));
+  router.use(createFixRouter(readInputs));
 
   return router;
 }

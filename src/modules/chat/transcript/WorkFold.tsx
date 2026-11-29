@@ -107,17 +107,17 @@ export function WorkFold({ calls, createDiff, finished, opens, children }: WorkF
         // An export draws the rows and no press: there is nothing to open in a file.
         disabled={isExporting}
         onClick={() => setOpened((now) => !now)}
-        className="group flex min-h-[30px] w-full items-center gap-2 py-1 text-left text-xs text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring finger:min-h-11"
+        className="group flex min-h-[30px] w-full items-center gap-2 py-1 text-left text-xs text-muted-foreground outline-hidden transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring finger:min-h-11"
       >
         {mark}
         {!isExporting && <FoldChevron collapsed={!open} />}
-        <span className="flex-shrink-0 font-medium text-foreground">{t('work.label', { defaultValue: 'Work' })}</span>
-        <span className="flex-shrink-0 tabular-nums">{`×${calls.length}`}</span>
-        <DiffStatsBadge stats={diff} className="flex-shrink-0" />
+        <span className="shrink-0 font-medium text-foreground">{t('work.label', { defaultValue: 'Work' })}</span>
+        <span className="shrink-0 tabular-nums">{`×${calls.length}`}</span>
+        <DiffStatsBadge stats={diff} className="shrink-0" />
         {failed > 0 && (
-          <span data-tone="danger" className="flex-shrink-0 text-tone-ink">{t('work.failed', { defaultValue: '{{count}} failed', count: failed })}</span>
+          <span data-tone="danger" className="shrink-0 text-tone-ink">{t('work.failed', { defaultValue: '{{count}} failed', count: failed })}</span>
         )}
-        <span aria-hidden="true" className="flex-shrink-0 text-[10px] text-muted-foreground/40">/</span>
+        <span aria-hidden="true" className="shrink-0 text-[10px] text-muted-foreground/40">/</span>
         <span className="min-w-0 truncate">{names.map(({ label, count }) => (count > 1 ? `${label} ×${count}` : label)).join(' · ')}</span>
       </button>
       {open && <div id={rowsId} data-chat-work-rows="">{children}</div>}

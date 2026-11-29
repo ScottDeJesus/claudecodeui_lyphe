@@ -5,6 +5,8 @@ import type { CerberusDiagnosisToolDeps, CerberusDiagTool } from '@/shared/cerbe
 
 import { LONE_SURROGATE } from '../catalog-entry-input.js';
 
+import { SIZING_SCHEMA } from './diagnosis-sizing.js';
+
 /**
  * The six tools of the diagnosing agent, as the SDK's `tool()` builds them. The agent has NO built-in
  * tool (`tools: []` in `diagnosis-agent.ts`), so this list is everything it can do, and none of it
@@ -135,7 +137,7 @@ export function buildDiagnosisTools(deps: CerberusDiagnosisToolDeps): Array<SdkM
   async function withinBudget(read: () => Promise<ToolText>): Promise<ToolText> {
     if (readsUsed >= DIAGNOSIS_READ_BUDGET) {
       return textResult(
-        `All ${DIAGNOSIS_READ_BUDGET} reads are used. Call submit_diagnosis now with what you found — an empty evidence list and proposal: null if nothing explains the check.`,
+        `All ${DIAGNOSIS_READ_BUDGET} reads are used. Call submit_diagnosis now with what you found — an empty evidence list, proposal: null and sizing: null if nothing explains the check.`,
         true
       );
     }
@@ -266,8 +268,9 @@ export function buildDiagnosisTools(deps: CerberusDiagnosisToolDeps): Array<SdkM
           general: plainText(1000),
         })
         .nullable(),
+      sizing: SIZING_SCHEMA,
     },
-    async ({ summary, evidence, proposal }) => {
+    async ({ summary, evidence, proposal, sizing }) => {
       if (submitted) return textResult('A diagnosis was already submitted — you are done. Do not call any tool again.', true);
       if (submitting) return textResult('A submission is being checked — wait for its answer, then submit again only if it was refused.', true);
       if (proposal !== null && evidence.length === 0) {
@@ -278,7 +281,7 @@ export function buildDiagnosisTools(deps: CerberusDiagnosisToolDeps): Array<SdkM
       }
       submitting = true;
       try {
-        await deps.submit({ summary, evidence, proposal });
+        await deps.submit({ summary, evidence, proposal, sizing });
         submitted = true;
         return textResult('Diagnosis submitted. You are done — do not call any tool again.');
       } catch (error) {

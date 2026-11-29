@@ -1,19 +1,22 @@
-import fs from 'node:fs';
 import path from 'node:path';
 
 import type { TranscriptFileEvent } from '@/modules/providers/index.js';
+import { tailTranscript, type TranscriptTailAnswer, type TranscriptToolCall } from '@/modules/transcript-engine/index.js';
 
 /**
  * The byte-offset tail: files that are appended to, followed live, with no replay.
  *
- * This is the whole of the mechanics and none of the meaning — it hands over complete LINES and
- * knows nothing about what is written in them. It is separated from the transcript tap because the
- * two change for different reasons: the offsets and the windowed read below would be untouched by a
- * new tool name, and the tap's mapping would be untouched by a change to how history is skipped.
+ * This is the whole of the mechanics and none of the meaning — it hands over the TOOL CALLS in each
+ * appended window's complete lines, as the transcript engine found them (`tailTranscript`, the
+ * `tail` verb of rust/transcript-engine/src/tail.rs), and knows no tool name and no star. It is
+ * separated from the transcript tap because the two change for different reasons: the offsets and
+ * the windowed read would be untouched by a new tool name, and the tap's mapping would be untouched
+ * by a change to how history is skipped.
  *
  * The tail is TOLD, never looking: the transcript feed hands it every add, change and unlink of a
- * file with the size it reached, and the tail reads from its offset to that size. It reads only what
- * the feed tells it of, so while nothing is written it does no work at all.
+ * file with the size it reached, and the tail asks the engine for one window at a time from its
+ * offset toward that size. It asks only of what the feed tells it, so while nothing is written it
+ * does no work at all.
  *
  * Offsets are in MEMORY and never on disk, which is the point rather than an omission. The durable
  * cursors next door (`ep_cursors`) are right for a prose index and wrong for a live tap: shared with
@@ -25,22 +28,13 @@ import type { TranscriptFileEvent } from '@/modules/providers/index.js';
 /** Ceiling on how much of one file is read per pass, so a burst of output cannot balloon the heap. */
 const MAX_READ_BYTES = 4 * 1024 * 1024;
 
-/** The complete lines in a freshly read chunk, plus the offset that follows them. */
-function completeLines(chunk: Buffer, offset: number): { lines: string[]; next: number } {
-  const lastBreak = chunk.lastIndexOf(0x0a);
-  // Not one newline in the chunk: the caller decides whether that is a half-flushed line or a
-  // record too long to fit, because only it knows whether the chunk reached the end of the file.
-  if (lastBreak === -1) return { lines: [], next: offset };
-  return { lines: chunk.subarray(0, lastBreak).toString('utf8').split('\n'), next: offset + lastBreak + 1 };
-}
-
 export type TranscriptTailDependencies = {
   /** The directory whose `*.jsonl` files are followed, at any depth below it. */
   root: string;
   /** The transcript feed's door: every add, change and unlink with its size. Returns the unsubscribe. */
   subscribe: (listener: (event: TranscriptFileEvent) => void) => () => void;
-  /** Every complete line read, with the file it came from. Called in file order, once per line. */
-  onLine: (file: string, line: string) => void;
+  /** The tool calls the engine found in one appended window, with the file they came from. Called in file order, once per window that holds any. */
+  onCalls: (file: string, calls: TranscriptToolCall[]) => void;
   /** The server has no logger; a module that must say something takes a closure. */
   logError: (message: string) => void;
 };
@@ -48,8 +42,7 @@ export type TranscriptTailDependencies = {
 export type TranscriptTail = { start(): void; stop(): void };
 
 /**
- * Consumed by `universe-transcript.tap.ts`, which is the only thing that reads Claude transcripts:
- * it parses the lines this hands over.
+ * Consumed by `universe-transcript.tap.ts`, which turns the tool calls this hands over into rows.
  */
 export function createTranscriptTail(dependencies: TranscriptTailDependencies): TranscriptTail {
   /** Bytes consumed of each known file: the start of the first line not yet parsed. */
@@ -63,6 +56,9 @@ export function createTranscriptTail(dependencies: TranscriptTailDependencies): 
    */
   const reported = new Set<string>();
 
+  /** True from a window the engine could not answer until it answers one: one line for the whole outage. */
+  let isEngineUnanswered = false;
+
   let running = false;
   let unsubscribe: (() => void) | null = null;
 
@@ -72,79 +68,49 @@ export function createTranscriptTail(dependencies: TranscriptTailDependencies): 
   const targets = new Map<string, number>();
   const rootPrefix = path.resolve(dependencies.root) + path.sep;
 
-  /**
-   * The first byte after the next line break at or beyond `from`, or the end of the file when there
-   * is none. Read forward in window-sized steps and DISCARDED: an oversized record is not carried,
-   * because carrying it is the unbounded allocation the window exists to prevent.
-   */
-  const resync = async (handle: fs.promises.FileHandle, from: number, size: number): Promise<number> => {
-    let position = from;
-    while (position < size) {
-      const length = Math.min(size - position, MAX_READ_BYTES);
-      const buffer = Buffer.alloc(length);
-      const { bytesRead } = await handle.read(buffer, 0, length, position);
-      if (bytesRead === 0) break;
-      const lineBreak = buffer.subarray(0, bytesRead).indexOf(0x0a);
-      if (lineBreak !== -1) return position + lineBreak + 1;
-      position += bytesRead;
-    }
-    // No line break to the end of the file: the record is still being written, so the tail parks at
-    // EOF and the rest of it is discarded as it lands.
-    return size;
+  /** Logs `message` once for `file`, unless its trouble is already reported. */
+  const reportOnce = (file: string, message: string): void => {
+    if (reported.has(file)) return;
+    reported.add(file);
+    dependencies.logError(message);
   };
 
-  /** Reads what was appended since `offset` and returns the new offset. Never throws. */
+  /**
+   * Asks the engine for the tool calls in at most one window of what was appended since `offset`, and
+   * returns the new offset. Never throws.
+   */
   const readAppended = async (file: string, offset: number, size: number): Promise<number> => {
-    const length = Math.min(size - offset, MAX_READ_BYTES);
-    let handle: fs.promises.FileHandle | null = null;
+    let answer: TranscriptTailAnswer;
     try {
-      handle = await fs.promises.open(file, 'r');
-      const buffer = Buffer.alloc(length);
-      const { bytesRead } = await handle.read(buffer, 0, length, offset);
-      const chunk = buffer.subarray(0, bytesRead);
-
-      let next: number;
-      /** False only when this pass had to skip a record instead of reading one. */
-      let sawCompleteLine = true;
-      if (chunk.lastIndexOf(0x0a) === -1 && offset + bytesRead < size) {
-        // No line break in a window that did NOT reach the end of the file: one record is longer
-        // than the window and no amount of waiting will complete it. A transcript line of 7.9 MB is
-        // in the corpus today. Leaving the offset here would re-read and re-allocate the window
-        // on every event for that file and keep it dark forever, so the record is skipped and the
-        // tail resumes at the next line.
-        next = await resync(handle, offset + bytesRead, size);
-        sawCompleteLine = false;
-        if (!reported.has(file)) {
-          reported.add(file);
-          dependencies.logError(
-            `[Universe] skipped an oversized transcript record in ${file}: over ${MAX_READ_BYTES} bytes with no line break`,
-          );
-        }
-      } else {
-        const complete = completeLines(chunk, offset);
-        for (const line of complete.lines) {
-          const body = line.trim();
-          if (body !== '') dependencies.onLine(file, body);
-        }
-        next = complete.next;
-      }
-
-      // A window that held no newline because the file ENDS there is a half-flushed line, and it is
-      // left whole for the next pass — the rule that makes a record straddling two reads parse once
-      // and in full rather than twice and in halves.
-      if (sawCompleteLine) reported.delete(file);
-      return next;
+      answer = await tailTranscript({ file, offset, size, window: MAX_READ_BYTES });
     } catch (error) {
-      if (!reported.has(file)) {
-        reported.add(file);
+      // The engine could not answer, so the window is skipped, never read late: read at a later answer,
+      // its calls would be stamped with that later time. One line says so until a window is answered.
+      if (!isEngineUnanswered) {
+        isEngineUnanswered = true;
         dependencies.logError(
-          `[Universe] could not read the transcript at ${file}: ${error instanceof Error ? error.message : String(error)}`,
+          `[Universe] the transcript engine could not answer for ${file}, so appended windows are skipped until it answers: ${error instanceof Error ? error.message : String(error)}`,
         );
       }
-      return offset;
-    } finally {
-      await handle?.close();
+      return size;
     }
+    isEngineUnanswered = false;
+    if ('error' in answer) {
+      reportOnce(file, `[Universe] could not read the transcript at ${file}: ${answer.error}`);
+      return offset;
+    }
+    if (answer.skipped) {
+      // One record is longer than the window and no amount of waiting will complete it (a transcript line
+      // of 7.9 MB is in the corpus today). Leaving the offset there would keep the file dark forever, so
+      // the engine stepped over it and the tail resumes at the next line.
+      reportOnce(file, `[Universe] skipped an oversized transcript record in ${file}: over ${MAX_READ_BYTES} bytes with no line break`);
+      return answer.next;
+    }
+    // A window that ends inside a half-flushed line answers `next` at that line's start, so the line is
+    // read once and whole when the event that completes it arrives.
+    if (answer.calls.length > 0) dependencies.onCalls(file, answer.calls);
+    reported.delete(file);
+    return answer.next;
   };
 
   /**

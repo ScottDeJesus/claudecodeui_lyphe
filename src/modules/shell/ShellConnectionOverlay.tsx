@@ -21,7 +21,7 @@ export default function ShellConnectionOverlay({
   onConnect,
 }: ShellConnectionOverlayProps) {
   return (
-    <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/85 p-6 backdrop-blur-sm">
+    <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/85 p-6 backdrop-blur-xs">
       <div className="flex w-full max-w-md flex-col items-center gap-3.5 text-center">
         {mode === 'connect' ? (
           <Button size="lg" className="w-full max-w-xs" onClick={onConnect} title={connectTitle}>

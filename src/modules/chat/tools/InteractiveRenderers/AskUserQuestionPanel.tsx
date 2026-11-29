@@ -227,26 +227,26 @@ export const AskUserQuestionPanel: React.FC<PermissionPanelProps> = ({
       tabIndex={-1}
       onKeyDown={handleKeyDown}
       data-question-card="pending"
-      className={`w-full outline-none transition-all duration-500 ease-out ${
+      className={`w-full outline-hidden transition-all duration-500 ease-out ${
         mounted ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
       }`}
     >
       <Card className="overflow-hidden shadow-none">
         {/* Header: who is asking and about what. */}
-        <div className="flex-shrink-0 px-3 pt-3 sm:px-4">
+        <div className="shrink-0 px-3 pt-3 sm:px-4">
           <div className="mb-2 flex min-w-0 items-center gap-2">
             {/* Pending, in the frame's "Waiting for you" tone. */}
-            <span aria-hidden className="vv-pulse h-2 w-2 flex-shrink-0 rounded-full bg-warn-ink" />
+            <span aria-hidden className="vv-pulse h-2 w-2 shrink-0 rounded-full bg-warn-ink" />
             <span className="truncate text-xs font-medium uppercase tracking-[0.14em] text-ink-faint">
               {t('question.needsInput', { defaultValue: 'Claude needs your input' })}
             </span>
             {q.header && (
-              <Badge as="span" tone="neutral" className="vv-badge--compact flex-shrink-0 uppercase tracking-wider">
+              <Badge as="span" tone="neutral" className="vv-badge--compact shrink-0 uppercase tracking-wider">
                 {q.header}
               </Badge>
             )}
             {!isSingle && (
-              <span className="ml-auto flex-shrink-0 text-xs tabular-nums text-ink-faint">
+              <span className="ml-auto shrink-0 text-xs tabular-nums text-ink-faint">
                 {currentStep + 1}/{total}
               </span>
             )}
@@ -324,7 +324,7 @@ export const AskUserQuestionPanel: React.FC<PermissionPanelProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2 sm:px-4">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2 sm:px-4">
           {/* Every act here is a button that looks like one. Escape skips too, and is named in the button's title: a way out is never drawn as a key cap. */}
           <Button
             type="button"

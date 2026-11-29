@@ -185,7 +185,7 @@ export default function SidebarSessionPickerPopover({
         {trigger}
         <ChevronDown
           aria-hidden="true"
-          className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground transition-transform group-aria-expanded:rotate-180 motion-reduce:transition-none"
+          className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-aria-expanded:rotate-180 motion-reduce:transition-none"
         />
       </button>
 
@@ -218,7 +218,7 @@ export default function SidebarSessionPickerPopover({
             triggerRef.current?.focus();
           }}
         >
-          <div className="flex-shrink-0 p-1.5 pb-1">{pinned}</div>
+          <div className="shrink-0 p-1.5 pb-1">{pinned}</div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-1.5">{children}</div>
         </Card>,
         hostWindow.document.body,

@@ -1,8 +1,8 @@
 <!-- docstore export; edit rows with docstore write, never this file -->
 
-## MAN-10046 — server/modules/kanban-dispatch — the ticket door: fileTicket and clearTicket, how a server module files a defect on the house bug line
+## MAN-10046 — server/modules/kanban-dispatch — the ticket door: fileTicket, clearTicket, proposeFeature, closeTicket and detectorTickets, how a server module files, proposes, closes and lists on the house bug line
 
-`server/modules/kanban-dispatch/kanban-dispatch.door.ts`, exported from the module's barrel, is how a server module that DETECTS a defect files it on the house's bug line and says it is gone. Today its one consumer is Cerberus's red watch (`server/modules/cerberus/red-watch-tickets.ts`, MAN-9205).
+`server/modules/kanban-dispatch/kanban-dispatch.door.ts`, exported from the module's barrel, is how a server module that DETECTS a defect files it on the house's bug line and says it is gone. Today its one consumer is Cerberus's fix pipeline (`server/modules/cerberus/fix/fix-pipeline.service.ts`, MAN-9205).
 
 | export | does |
 |---|---|
@@ -19,7 +19,13 @@ THE HOUSE DECIDES EVERYTHING ELSE: which folder a `--service` names (`charters/b
 ## Prove it
 `cloudcli-tsx` a scratch file that imports `fileTicket` / `clearTicket` from the barrel and prints their answers, run with `DISPATCHER_HOME` a scratch folder: a first filing answers `FILED`, the same key again `ALREADY FILED`, `service: 'system'` the refusal, and `clearTicket` of an unknown key `no open ticket holds <key>`.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.door.ts
+## proposeFeature, closeTicket and detectorTickets
+- `proposeFeature(p: FeatureProposal)`, `{source: 'cerberus', unit, service, title, words, kind: 'too-big' | 'design', priority}`: reads `bug proposals --json`; an open proposal holding a finding on `p.unit` takes `bug propose --join <id> --unit <unit>`, else `bug propose --source cerberus --service … --unit … --title … --kind … --priority …`, the words on stdin either way. A listing that cannot be read proposes nothing (a fresh proposal might then stand beside the one it should have joined) and answers why.
+- `closeTicket(id, note)`: `bug close <id> --note <note>`, the filer's withdrawal; its card closes with it.
+- `detectorTickets(source)`: `bug list --source <source> --all --json`, read at the edge by `kanban-dispatch.door-read.ts` into `DetectorTicket = {id, state, title, keys, board, card, filedAt, endedAt, word}`; answers `{ok: true, tickets}`, or `{ok: false, why}` naming the first field it could not read.
+Each answers the dispatcher's one line (or the sentence saying why there is none) and never throws. All three, with `DetectorTicket`, `FeatureKind` and `FeatureProposal`, are exported through the module's barrel.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.door-read.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.door.ts
 
 ## MAN-10050 — server/modules/kanban-dispatch — the placing pass: each filed bug ticket becomes a card on the board whose folders hold its path, and a walk's Done is said back to a person
 
@@ -33,7 +39,7 @@ The house files bug tickets (`~/.claude/scripts/bug file`, `hooks/dispatcher/bug
 The applier is poked by the dispatcher's store watch (a ticket write counts on the board counter), so a filed ticket is placed at the write that filed it. The board wake is the module's second `onKanbanWrite` listener (`mayPlaceWaitingTickets`, `kanban-dispatch.module.ts`). No timer.
 
 ## Per ticket
-1. `kanbanBoardsService.boardForPath(path)`: the live board whose `repos` hold the longest folder that is the path or contains it.
+1. The board: a ticket whose source is `cerberus` goes to `kanbanBoardsService.detectorBoard('cerberus')`, Cerberus's own board (made on first use: name `Cerberus`, switched on, no folders, no project); every other ticket to `kanbanBoardsService.boardForPath(path)`, the live board whose `repos` hold the longest folder that is the path or contains it (never a detector's board). The stamp of a detector's board names `repos: [ticket.path]`, the folder the walk runs in.
 2. No board: stamp `{"unplaced": "no board names <path>"}`.
 3. A board: a card of that board already carrying the tag `ticket:<id>` (archived ones included) is the ticket's card and is stamped again, never made twice. Otherwise `createCard(board, {title, description, priority, status})` with actor the ticket's `source` (`chat`, `soul`, `nightly`, `cerberus`, `hunter`); the status is the ticket's `lane`: `todo`, `active` for a ticket the night's cure walk already owns, and `todo` for `questions`. Then `addTag` of `ticket:<id>` FIRST, each of the ticket's tags, and `addAttachmentFromPath` per shot, same actor, each in its own try: a failed tag or shot is logged and the card is still stamped.
 3a. THE QUESTIONS LANE: a security bug hunter's `--needs-you` ticket is listed with `lane: "questions"` and `question: {text, options}` (`Go ahead` / `Leave it with me`). After its tags, `kanbanQuestionsService.addQuestion(card, {text, options, otherOn: false})`, same actor, asks it; that one write moves the card from To Do to the questions status. A card re-found by its tag while still in To Do is asked then (a pass that died between the create and the ask). A failed ask is logged and the card is still stamped. On a board that runs itself the stamp parks the row `asking` and writes the same question as a note; the applier's `askOnce` finds it open by its text and asks nothing twice.

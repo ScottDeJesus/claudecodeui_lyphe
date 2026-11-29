@@ -3,7 +3,7 @@
  * Astrolabe is the visual language of a voice instrument: a near-black instrument face (Night) or a porcelain bench (Day),
  * hairline geometry, Geist and Geist Mono, one warm live colour (amber) and a chrome core. Its tokens are written here BY
  * VALUE under the names this app already speaks (Verve's: `--canvas`, `--surface`, `--ink`, `--accent`, the five tones …),
- * so every Tailwind name in tailwind.config.js and every `.vv-*` rule follows without a call site changing. The design
+ * so every Tailwind name in src/tailwind/names.css and every `.vv-*` rule follows without a call site changing. The design
  * system itself (tokens, components, brand book) is the Astrolabe artifact; nothing of it is loaded at runtime.
  *
  * NAMES ARE VERVE'S, VALUES ARE ASTROLABE'S. Day is `:root`, Night is `.dark` (ThemeContext puts `.dark` on <html>; it
@@ -26,7 +26,7 @@
  *      and each of those carries its hairline inside the shadow so it reads on either ground.
  *   6. Focus: a 1px solid accent outline, 2px outside — at least 3:1 on every ground and surface in both themes.
  *   7. Stock Tailwind colours that older screens still spell (`bg-blue-600`, `dark:bg-gray-800` …) are retuned onto these
- *      hues at their own luminance in tailwind.config.js (`ASTROLABE_STOCK`), so they sit inside the palette too.
+ *      hues at their own luminance in src/tailwind/stock.css, so they sit inside the palette too.
  *   8. `--accent-fixed` and `--accent-fixed-end` are added: the day accent and the night accent-deep,
  *      held in both themes. They serve the places that never flip with the theme: the default avatar
  *      (controls.css) and the failure-screen Reload buttons (AppErrorBoundary.tsx and index.html's boot card).
@@ -38,7 +38,7 @@
  * `--border-strong`, the edge of every field, holds 3:1 on `--canvas`.
  *
  * This file is imported by src/main.tsx BEFORE index.css, so index.css's `@tailwind base` (and every Tailwind utility
- * mapped onto these tokens in tailwind.config.js) resolves against tokens that are already declared.
+ * mapped onto these tokens in src/tailwind/names.css) resolves against tokens that are already declared.
  */
 
 /* ---------- colours: DAY ---------- */

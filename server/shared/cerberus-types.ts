@@ -21,7 +21,10 @@
 // What the browser never sees — the warden wire, the node-session, fix and diagnosis frames, and the
 // server-only seam types at the end — stays in this file alone.
 
+import type { CerberusFixStanding, CerberusSizing } from './cerberus-fix-types.js';
 import type { IdleCheck } from './types.js';
+
+export type { CerberusFixProblem, CerberusFixStanding, CerberusFixView, CerberusSizing } from './cerberus-fix-types.js';
 
 // ---------------------------
 
@@ -1174,6 +1177,8 @@ export type CerberusRunView = {
 export type CerberusNeed = {
   check: CerberusCheckView;
   fix: CerberusCatalogEntryView | null;
+  /** Where the check stands in the fix pipeline, as its last plan found; null when the pipeline holds nothing on it. */
+  fixStanding: CerberusFixStanding | null;
   run: CerberusRunView | null;
   diagnosis: CerberusDiagnosisView | null;
 };
@@ -1248,6 +1253,10 @@ export type CerberusDiagnosisView = {
   summary: string | null;
   evidence: string[];
   proposal: { name: string; cmd: string; general: string } | null;
+  /** Asclepius's size of the cure (`cerberus-fix-types.ts`); null when no cause was found, and for every diagnosis made before sizes. */
+  sizing: CerberusSizing | null;
+  /** Whether the diagnosis was sized at all: false only for one never sized (failed, or ended before sizes), so a null `sizing` reads "No cause found" only when this is true. */
+  sized: boolean;
   error: string | null;
   steps: CerberusDiagnosisStep[];
   when: 'failing' | 'warn';
@@ -1432,6 +1441,8 @@ export type CerberusCheckDetail = {
   run: CerberusRunView | null;
   diagnosis: CerberusDiagnosisView | null;
   autoDiagnosis: { on: boolean; setAt: number | null; setBy: string | null };
+  /** Where the check stands in the fix pipeline, as its last plan found; null when the pipeline holds nothing on it. */
+  fix: CerberusFixStanding | null;
 };
 
 /**
@@ -1663,6 +1674,8 @@ export type CerberusDiagnosisSubmission = {
   summary: string;
   evidence: string[];
   proposal: { name: string; cmd: string; general: string } | null;
+  /** Asclepius's size of the cure (`cerberus-fix-types.ts`); null when no cause was found, and for every diagnosis made before sizes. */
+  sizing: CerberusSizing | null;
 };
 
 /**

@@ -125,7 +125,7 @@ export function SnapStrip({
         tabIndex={0}
         aria-label={stripLabel}
         style={stripHeight === null ? undefined : { height: stripHeight }}
-        className="scrollbar-hide relative flex min-w-0 snap-x snap-mandatory items-start gap-3 overflow-x-auto overflow-y-hidden rounded-lg transition-[height] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="scrollbar-hide relative flex min-w-0 snap-x snap-mandatory items-start gap-3 overflow-x-auto overflow-y-hidden rounded-lg transition-[height] duration-200 ease-out focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         onScroll={onScroll}
         onKeyDown={onKeyDown}
         onWheel={onReaderWheel}

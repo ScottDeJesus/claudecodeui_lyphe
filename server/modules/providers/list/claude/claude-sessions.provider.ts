@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import readline from 'node:readline';
 
 import type { IProviderSessions } from '@/shared/interfaces.js';
 import type {
@@ -25,7 +24,16 @@ import {
   withoutAnchors,
   type StitchedClaudeHistory,
 } from '@/modules/providers/list/claude/claude-compacted-history.js';
-import { isClaudeTurnLookalike, isResumePlaceholderRow } from '@/shared/claude-transcript-rows.js';
+import {
+  isTranscriptEngineRefusal,
+  readClaudeHistoryRows,
+  readSubagentTranscripts,
+  type SubagentTranscriptRecord,
+  type SubagentTranscriptResult as SubagentEngineResult,
+  type SubagentUsageEntry,
+  type SubagentWindow,
+} from '@/modules/transcript-engine/index.js';
+import { isResumePlaceholderRow } from '@/shared/claude-transcript-rows.js';
 import { localCommandDisplayText, stripTransparentWrapperPrefix, type LocalCommandPayload } from '@/shared/local-commands.js';
 import { prepareTranscriptMessages } from '@/shared/message-unification.js';
 import {
@@ -84,7 +92,10 @@ type ClaudeHistoryMessagesResult =
 export const IN_FLIGHT_BELIEVED_FOR_MS = 4 * 60 * 60 * 1000;
 
 export type ClaudeSubagentTranscript = {
+  /** The window of steps asked for, each tool's result attached. */
   activity: SubagentActivity[];
+  /** Every step the transcript holds, the window's and the rest. */
+  total: number;
   /** The newest model id an assistant record named, a `<synthetic>` placeholder never counting; absent until one did. */
   model?: string;
   /** Present once one assistant record carried a non-zero usage. */
@@ -125,9 +136,6 @@ export type ClaudeSubagentTranscript = {
   failed: boolean;
 };
 
-/** Claude Code's own marker for a stopped turn, written as a user record: "[Request interrupted by user]" and "… for tool use". */
-const INTERRUPTION_MARKER = /^\[Request interrupted by user/;
-
 /**
  * Reduces one Anthropic-shaped usage payload to the two figures a row is read by.
  *
@@ -154,160 +162,90 @@ function readClaudeMessageUsage(usage: unknown): { contextTokens: number; output
   return contextTokens > 0 ? { contextTokens, outputTokens } : null;
 }
 
+/** The stop reasons a finished reply ends on; any other (a `tool_use` awaiting its result, none at all) is a run still going. */
+const CLOSING_STOP_REASONS: ReadonlySet<string> = new Set(['end_turn', 'stop_sequence', 'max_tokens']);
+
 /**
- * Flattens one subagent transcript into the shared activity timeline.
- *
- * Assistant prose and reasoning are kept alongside the tool calls so the
- * transcript can replay what the agent actually did rather than listing tool
- * names with no narrative.
- *
- * The history path is its FIRST consumer, and caps what it transmits
- * (`MAX_TRANSMITTED_SUBAGENT_ACTIVITIES`). Its second is
- * `claude-transcript-activity.ts`, which reads one transcript on demand for the
- * chat's Subagents widget and tail-slices it instead — the same reader, a
- * different window.
+ * Each subagent transcript's timeline and card facts, index-aligned with `filePaths`. The engine's
+ * `subagents` verb reads the rows (rust/transcript-engine/src/subagents/) and cuts the window; this
+ * turns its record into the card's terms. The history path asks for the first
+ * `MAX_TRANSMITTED_SUBAGENT_ACTIVITIES` steps; `claude-transcript-activity.ts` asks for the newest
+ * `SUBAGENT_TRANSCRIPT_LIMIT` of one file for the chat's Subagents widget.
  */
-export async function readClaudeSubagentTranscript(filePath: string): Promise<ClaudeSubagentTranscript> {
-  const activity: SubagentActivity[] = [];
-  const transcript: ClaudeSubagentTranscript = { activity, inFlight: false, interrupted: false, failed: false };
-  const toolsById = new Map<string, SubagentActivity>();
-  // The stop reason of the last assistant record seen — `undefined` until one carries it.
-  let lastStopReason: string | null | undefined;
-  // The reply so far of each API message, by its id. One message reaches the transcript as
-  // several records — one per content block, and more while it streams — every one carrying
-  // the usage as it stood, so the reply count GROWS across records of one id (measured: 3, 3,
-  // 269 on one message). The last record per id is the whole reply; a sum of records is not.
+export async function readClaudeSubagentTranscripts(filePaths: string[], window: SubagentWindow): Promise<ClaudeSubagentTranscript[]> {
+  const records = await readSubagentTranscripts(filePaths, window);
+  return records.map((record, index) => claudeSubagentTranscriptOf(filePaths[index], record));
+}
+
+function claudeSubagentTranscriptOf(filePath: string, record: SubagentEngineResult): ClaudeSubagentTranscript {
+  let read: SubagentTranscriptRecord;
+  if ('error' in record) {
+    console.warn(`Error parsing agent file ${filePath}:`, record.error);
+    read = { activity: [], total: 0, models: [], usages: [], interrupted: false, failed: false };
+  } else {
+    read = record;
+  }
+  const reachedClosingReply = typeof read.stopReason === 'string' && CLOSING_STOP_REASONS.has(read.stopReason);
+  // A missing modification time leaves the age at zero: the transcript is believed until it is not.
+  const lastWriteAgeMs = read.mtimeMs === undefined ? 0 : Date.now() - read.mtimeMs;
+  const transcript: ClaudeSubagentTranscript = {
+    activity: read.activity,
+    total: read.total,
+    inFlight: !reachedClosingReply && !read.interrupted && lastWriteAgeMs < IN_FLIGHT_BELIEVED_FOR_MS,
+    interrupted: read.interrupted,
+    failed: read.failed,
+  };
+  const model = newestRealModel(read.models);
+  if (model !== undefined) {
+    transcript.model = model;
+  }
+  const usage = sumClaudeSubagentUsage(read.usages);
+  if (usage) {
+    transcript.usage = usage;
+  }
+  if (reachedClosingReply || read.interrupted) {
+    transcript.finishedAt = read.lastRecordAt;
+  }
+  return transcript;
+}
+
+/**
+ * The newest REAL model: a refusal or an API error is stamped `<synthetic>`, and when one ends the
+ * transcript it would otherwise rename an agent that ran on `claude-opus-5-5`.
+ */
+function newestRealModel(models: string[]): string | undefined {
+  for (let index = models.length - 1; index >= 0; index -= 1) {
+    if (!isPlaceholderModel(models[index])) {
+      return models[index];
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The agent's usage from its assistant rows' usages, in file order. One message reaches the transcript
+ * as several records — one per content block, and more while it streams — every one carrying the usage
+ * as it stood, so the reply count GROWS across records of one id (measured: 3, 3, 269 on one message).
+ * The last record per id is the whole reply; a sum of records is not.
+ */
+function sumClaudeSubagentUsage(usages: SubagentUsageEntry[]): SubagentUsage | undefined {
   const outputByMessageId = new Map<string, number>();
   let latestContextTokens = 0;
-  let lastRecordTimestamp: string | undefined;
-  // Whether the newest record so far is the interruption marker; any later record clears it (a
-  // stopped agent resumed with SendMessage writes on after the marker).
-  let lastRecordIsInterruption = false;
-  let lastRecordIsApiError = false;
-
-  try {
-    const fileStream = fs.createReadStream(filePath);
-    const rl = readline.createInterface({
-      input: fileStream,
-      crlfDelay: Infinity,
-    });
-
-    for await (const line of rl) {
-      if (!line.trim()) {
-        continue;
-      }
-
-      try {
-        const entry = JSON.parse(line) as AnyRecord;
-        if (isClaudeTurnLookalike(entry)) {
-          continue;
-        }
-        const timestamp = typeof entry.timestamp === 'string' ? entry.timestamp : undefined;
-        if (timestamp) {
-          lastRecordTimestamp = timestamp;
-        }
-        if (entry.type === 'user' || entry.type === 'assistant') {
-          lastRecordIsApiError = entry.type === 'assistant' && entry.isApiErrorMessage === true;
-          const content = entry.message?.content;
-          lastRecordIsInterruption = entry.type === 'user' && Array.isArray(content) && content.some(
-            (part: AnyRecord) => part?.type === 'text' && typeof part.text === 'string' && INTERRUPTION_MARKER.test(part.text),
-          );
-        }
-
-        if (entry.message?.role === 'assistant' && Array.isArray(entry.message?.content)) {
-          // The newest REAL model: a refusal or an API error is stamped `<synthetic>`, and when one ends
-          // the transcript it would otherwise rename an agent that ran on `claude-opus-5-5`.
-          if (typeof entry.message.model === 'string' && !isPlaceholderModel(entry.message.model)) {
-            transcript.model = entry.message.model;
-          }
-          lastStopReason = typeof entry.message.stop_reason === 'string' ? entry.message.stop_reason : null;
-
-          const usage = readClaudeMessageUsage(entry.message.usage);
-          if (usage) {
-            latestContextTokens = usage.contextTokens;
-            outputByMessageId.set(String(entry.message.id ?? entry.uuid ?? ''), usage.outputTokens);
-          }
-
-          for (const part of entry.message.content as AnyRecord[]) {
-            if (part.type === 'tool_use') {
-              const tool: SubagentActivity = {
-                kind: 'tool',
-                toolId: String(part.id ?? ''),
-                toolName: String(part.name ?? 'Tool'),
-                toolInput: part.input,
-                timestamp,
-              };
-              activity.push(tool);
-              if (tool.toolId) {
-                toolsById.set(tool.toolId, tool);
-              }
-              continue;
-            }
-            if (part.type === 'text' && typeof part.text === 'string' && part.text.trim()) {
-              activity.push({ kind: 'text', content: part.text, timestamp });
-              continue;
-            }
-            if (part.type === 'thinking' && typeof part.thinking === 'string' && part.thinking.trim()) {
-              activity.push({ kind: 'thinking', content: part.thinking, timestamp });
-            }
-          }
-        }
-
-        if (entry.message?.role === 'user' && Array.isArray(entry.message?.content)) {
-          for (const part of entry.message.content as AnyRecord[]) {
-            if (part.type !== 'tool_result') {
-              continue;
-            }
-
-            const tool = toolsById.get(String(part.tool_use_id ?? ''));
-            if (!tool) {
-              continue;
-            }
-
-            tool.toolResult = {
-              content: typeof part.content === 'string'
-                ? part.content
-                : Array.isArray(part.content)
-                  ? part.content
-                    .map((contentPart: AnyRecord) => contentPart?.text || '')
-                    .join('\n')
-                  : JSON.stringify(part.content),
-              isError: Boolean(part.is_error),
-            };
-          }
-        }
-      } catch {
-        // Skip malformed lines that can happen during concurrent writes.
-      }
+  for (const entry of usages) {
+    const usage = readClaudeMessageUsage(entry.usage);
+    if (usage) {
+      latestContextTokens = usage.contextTokens;
+      outputByMessageId.set(entry.id, usage.outputTokens);
     }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.warn(`Error parsing agent file ${filePath}:`, message);
   }
-
-  const reachedClosingReply = lastStopReason === 'end_turn' || lastStopReason === 'stop_sequence' || lastStopReason === 'max_tokens';
-  let lastWriteAgeMs = 0;
-  try {
-    lastWriteAgeMs = Date.now() - (await fsp.stat(filePath)).mtimeMs;
-  } catch {
-    // An unreadable stat leaves the age at zero: the transcript is believed until it is not.
+  if (outputByMessageId.size === 0) {
+    return undefined;
   }
-  transcript.interrupted = lastRecordIsInterruption;
-  transcript.failed = lastRecordIsApiError;
-  transcript.inFlight = !reachedClosingReply && !lastRecordIsInterruption && lastWriteAgeMs < IN_FLIGHT_BELIEVED_FOR_MS;
-  if (reachedClosingReply || lastRecordIsInterruption) {
-    transcript.finishedAt = lastRecordTimestamp;
+  let outputTokens = 0;
+  for (const count of outputByMessageId.values()) {
+    outputTokens += count;
   }
-
-  if (outputByMessageId.size > 0) {
-    let outputTokens = 0;
-    for (const count of outputByMessageId.values()) {
-      outputTokens += count;
-    }
-    transcript.usage = { contextTokens: latestContextTokens, outputTokens, requests: outputByMessageId.size };
-  }
-
-  return transcript;
+  return { contextTokens: latestContextTokens, outputTokens, requests: outputByMessageId.size };
 }
 
 type ClaudeSubagentMeta = {
@@ -482,54 +420,6 @@ function replaceAgentToolResultContent(message: AnyRecord, replacement: string):
 }
 
 /**
- * Reads a Claude transcript's rows as a graph keyed by `uuid`.
- *
- * The file is append-only and every row names its predecessor in `parentUuid`,
- * so a conversation is a path through it rather than the whole file. Editing a
- * sent message makes a second path appear alongside the first.
- */
-async function readTranscriptRows(jsonlPath: string, providerSessionId: string): Promise<AnyRecord[]> {
-  const rows: AnyRecord[] = [];
-  // A resume replays the whole conversation back into the same file, so one
-  // row's `uuid` can be written many times over (measured: up to 5x on a session
-  // woken repeatedly as background work finished). Those copies are byte-identical
-  // replays, NOT edits — a real edit gets a fresh uuid — so collapse same-uuid
-  // rows to one, keeping the latest copy in the slot the uuid first appeared.
-  // Without this the duplicate prompt rows read as superseded edit-branches in
-  // `dropSupersededPromptBranches` and whole turns vanish from the view.
-  const slotByUuid = new Map<string, number>();
-  const fileStream = fs.createReadStream(jsonlPath);
-  const rl = readline.createInterface({ input: fileStream, crlfDelay: Infinity });
-
-  for await (const line of rl) {
-    if (!line.trim()) {
-      continue;
-    }
-    try {
-      const entry = JSON.parse(line) as AnyRecord;
-      // A record that wears a turn's shape without being one (`api-request-blob`) is not a row of the
-      // conversation: left in, it reads as a second copy of a message the file already holds.
-      if (entry.sessionId !== providerSessionId || isClaudeTurnLookalike(entry)) {
-        continue;
-      }
-      const uuid = typeof entry.uuid === 'string' ? entry.uuid : null;
-      if (uuid !== null && slotByUuid.has(uuid)) {
-        rows[slotByUuid.get(uuid)!] = entry;
-      } else {
-        if (uuid !== null) {
-          slotByUuid.set(uuid, rows.length);
-        }
-        rows.push(entry);
-      }
-    } catch {
-      // A row can be half-written while the CLI is streaming into the file.
-    }
-  }
-
-  return rows;
-}
-
-/**
  * Drops the rows belonging to prompts the next resume will not replay.
  *
  * When a message is edited, Claude resumes the conversation partway and appends
@@ -648,7 +538,7 @@ async function getSessionMessages(
     const projectDir = path.dirname(transcriptPath);
 
     const messages = dropSupersededPromptBranches(
-      await readTranscriptRows(transcriptPath, providerSessionId),
+      await readClaudeHistoryRows(transcriptPath, providerSessionId),
     );
 
     const agentIds = new Set<string>();
@@ -659,8 +549,8 @@ async function getSessionMessages(
       }
     }
 
-    // Read each spawned agent's own transcript once, then hang it off every
-    // row that references it.
+    // Every spawned agent's transcript is found first, then all are read in ONE engine call and hung
+    // off every row that references them.
     const subagentsById = new Map<string, {
       activity: SubagentActivity[];
       info: SubagentInfo;
@@ -669,25 +559,32 @@ async function getSessionMessages(
       failed: boolean;
       finishedAt?: string;
     }>();
+    const locatedAgents: Array<{ agentId: string; transcriptPath: string; metaPath: string }> = [];
     for (const agentId of agentIds) {
       const located = await findClaudeSubagentTranscript(projectDir, providerSessionId, agentId);
-      if (!located) {
-        continue;
+      if (located) {
+        locatedAgents.push({ agentId, ...located });
       }
-
-      const [transcript, meta] = await Promise.all([
-        readClaudeSubagentTranscript(located.transcriptPath),
-        readClaudeSubagentMeta(located.metaPath),
-      ]);
-
+    }
+    const [transcripts, metas] = await Promise.all([
+      readClaudeSubagentTranscripts(
+        locatedAgents.map((agent) => agent.transcriptPath),
+        { from: 'start', count: MAX_TRANSMITTED_SUBAGENT_ACTIVITIES },
+      ),
+      Promise.all(locatedAgents.map((agent) => readClaudeSubagentMeta(agent.metaPath))),
+    ]);
+    locatedAgents.forEach(({ agentId }, index) => {
+      const transcript = transcripts.at(index);
+      const meta = metas.at(index);
+      if (!transcript || !meta) {
+        return;
+      }
       subagentsById.set(agentId, {
         inFlight: transcript.inFlight,
         interrupted: transcript.interrupted,
         failed: transcript.failed,
         finishedAt: transcript.finishedAt,
-        activity: transcript.activity
-          .slice(0, MAX_TRANSMITTED_SUBAGENT_ACTIVITIES)
-          .map(truncateSubagentActivity),
+        activity: transcript.activity.map(truncateSubagentActivity),
         info: {
           id: agentId,
           name: meta.agentType,
@@ -695,11 +592,11 @@ async function getSessionMessages(
           description: meta.description,
           model: transcript.model,
           status: 'completed',
-          activityCount: transcript.activity.length,
+          activityCount: transcript.total,
           usage: transcript.usage,
         },
       });
-    }
+    });
 
     // An async agent's launch result is internal bookkeeping ("Async agent
     // launched successfully…"); its real answer arrives later as a separate
@@ -838,6 +735,10 @@ async function getSessionMessages(
       limit,
     };
   } catch (error) {
+    // An engine refusal is the route's 503, never an empty chat.
+    if (isTranscriptEngineRefusal(error)) {
+      throw error;
+    }
     console.error(`Error reading messages for session ${sessionId}:`, error);
     return limit === null ? [] : { messages: [], total: 0, hasMore: false };
   }
@@ -1345,7 +1246,7 @@ export class ClaudeSessionsProvider implements IProviderSessions {
       return { found: false, resumeThroughId: null };
     }
 
-    const rows = await readTranscriptRows(jsonlPath, providerSessionId);
+    const rows = await readClaudeHistoryRows(jsonlPath, providerSessionId);
     const byUuid = new Map<string, AnyRecord>();
     for (const row of rows) {
       if (typeof row.uuid === 'string') {
@@ -1396,12 +1297,15 @@ export class ClaudeSessionsProvider implements IProviderSessions {
         sessionId,
         liveTranscriptPath: sessionsDb.getSessionById(sessionId)?.jsonl_path,
         liveProviderSessionId: providerSessionId,
-        readTranscriptRows: async (transcriptPath, transcriptProviderSessionId) => {
+        readHistoryRows: async (transcriptPath, transcriptProviderSessionId) => {
           const result = await getSessionMessages(sessionId, transcriptPath, transcriptProviderSessionId, null, 0);
           return Array.isArray(result) ? result : (result.messages || []);
         },
       });
     } catch (error) {
+      if (isTranscriptEngineRefusal(error)) {
+        throw error;
+      }
       const message = error instanceof Error ? error.message : String(error);
       console.warn(`[ClaudeProvider] Failed to load session ${sessionId}:`, message);
       return { messages: [], total: 0, hasMore: false, offset: 0, limit: null };

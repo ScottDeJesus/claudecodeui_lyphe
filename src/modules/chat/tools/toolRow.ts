@@ -16,7 +16,7 @@ export const TOOL_ROW_FRAME = 'overflow-hidden border-b border-border/60';
 export const TOOL_ROW_HEADER = 'flex min-h-[30px] items-center gap-2 px-1 py-1.5 text-xs finger:min-h-11';
 
 /** The tool's name after its icon. */
-export const TOOL_ROW_LABEL = 'flex-shrink-0 text-xs font-medium text-foreground';
+export const TOOL_ROW_LABEL = 'shrink-0 text-xs font-medium text-foreground';
 
 /** The `/` between the tool's name and what it acted on. */
-export const TOOL_ROW_SEPARATOR = 'flex-shrink-0 text-[10px] text-muted-foreground/40';
+export const TOOL_ROW_SEPARATOR = 'shrink-0 text-[10px] text-muted-foreground/40';

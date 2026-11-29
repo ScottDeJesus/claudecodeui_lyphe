@@ -47,7 +47,7 @@ export default function ShellHeader({
   bypassTitle,
 }: ShellHeaderProps) {
   return (
-    <div className="flex flex-shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2.5">
+    <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2.5">
       <Badge tone={connectionTone}>{connectionLabel}</Badge>
 
       {meta && <span className="min-w-0 flex-1 truncate text-[13.5px] text-muted-foreground">{meta}</span>}

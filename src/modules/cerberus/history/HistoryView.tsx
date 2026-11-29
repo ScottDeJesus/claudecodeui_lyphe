@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useCerberus } from '@/modules/cerberus/context/CerberusContext';
 import { EventsCard } from '@/modules/cerberus/history/EventsCard';
+import { HistoryDays } from '@/modules/cerberus/history/HistoryDays';
 import { LookupCard } from '@/modules/cerberus/history/LookupCard';
 import { useActivityFeed } from '@/modules/cerberus/hooks/useActivityFeed';
 import { useCheckDetail } from '@/modules/cerberus/hooks/useCheckDetail';
@@ -207,6 +208,10 @@ export function HistoryView() {
 
   return (
     <div className="flex flex-wrap items-start gap-5 px-[clamp(16px,4cqi,32px)] pb-7 pt-5">
+      {/* The record a day at a time, across both cards. */}
+      <div className="min-w-0 flex-[1_1_100%] empty:hidden">
+        <HistoryDays lines={feed.lines} now={now} />
+      </div>
       <div className="min-w-0 flex-[3_1_460px]">
         <LookupCard
           checks={checks}

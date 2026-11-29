@@ -415,7 +415,7 @@ export default function ChatComposer({
       : submitAriaLabel;
 
   return (
-    <div className="chat-composer-shell relative flex-shrink-0 px-2 pb-2 pt-0 sm:px-4 sm:pb-4 md:px-4 md:pb-6">
+    <div className="chat-composer-shell relative shrink-0 px-2 pb-2 pt-0 sm:px-4 sm:pb-4 md:px-4 md:pb-6">
       {/* What a running turn is doing is the core's to say, in its form: no line of words stands over the box for it. */}
       <div className="relative">
 

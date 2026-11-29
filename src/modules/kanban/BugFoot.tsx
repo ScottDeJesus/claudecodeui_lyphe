@@ -57,7 +57,7 @@ export function BugFoot({ face, onFace, openHigh, openProposals, openHighProposa
             aria-label={t('kanban.faces.board')}
             title={t('kanban.faces.board')}
             onClick={() => onFace('board')}
-            className="size-11 flex-none rounded-full outline-none transition-transform duration-150 hover:scale-[1.04] focus-visible:ring-1 focus-visible:ring-ring md:size-[84px]"
+            className="size-11 flex-none rounded-full outline-hidden transition-transform duration-150 hover:scale-[1.04] focus-visible:ring-1 focus-visible:ring-ring md:size-[84px]"
           >
             {/* The instrument takes no press of its own here: the button round it is the press. */}
             <span className="pointer-events-none block size-full">{docked}</span>

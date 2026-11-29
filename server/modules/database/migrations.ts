@@ -30,6 +30,7 @@ import { migrateProvenanceColumnToLegacyId } from '@/modules/database/migrations
 import { addColumnToTableIfNotExists, getTableInfo, tableExists } from '@/modules/database/migrations-columns.js';
 import { migrateKanbanBoardRepos, purgeRetiredBoardSchema } from '@/modules/database/migrations-board-dispatch.js';
 import { migrateKanbanCardDoneColumns } from '@/modules/database/migrations-kanban-done.js';
+import { migrateKanbanBoardDetector } from '@/modules/database/migrations-kanban-detector.js';
 import { visibleProjectPathSql } from '@/shared/hidden-project-paths.js';
 
 const SQLITE_UUID_SQL = `
@@ -973,6 +974,7 @@ export const runMigrations = (db: Database) => {
     // After the projects rebuild above: the boards table references projects(project_id).
     db.exec(KANBAN_SCHEMA_SQL);
     migrateKanbanBoardRepos(db);
+    migrateKanbanBoardDetector(db);
     // A card's arrival in Done and its changelog line: two added columns, and done_at filled once for cards already done.
     migrateKanbanCardDoneColumns(db);
     // After the board's own script and its added columns, the columns and table nothing reads any more are dropped, once, after a dated copy of the database.

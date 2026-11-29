@@ -319,7 +319,7 @@ export function ActionMenu({
               role="menuitem"
               disabled={item.disabled || item.loading}
               onClick={() => runItem(item)}
-              // `focus:outline-none` is gone with the colour utilities: tokens.css draws the
+              // `focus:outline-hidden` is gone with the colour utilities: tokens.css draws the
               // focus ring on every button, and this was suppressing it on the one control in
               // the app a keyboard user reaches ONLY by tabbing.
               className={cn(
@@ -328,9 +328,9 @@ export function ActionMenu({
               )}
             >
               {item.loading ? (
-                <Loader2 className="mt-0.5 h-4 w-4 flex-shrink-0 animate-spin" />
+                <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" />
               ) : (
-                Icon && <Icon className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                Icon && <Icon className="mt-0.5 h-4 w-4 shrink-0" />
               )}
               <span className="min-w-0 flex-1">
                 <span className="block font-medium leading-5">{item.label}</span>

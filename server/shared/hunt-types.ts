@@ -30,6 +30,7 @@ export type BugProposalRecord = {
   priority: KanbanPriority;
   state: (typeof BUG_PROPOSAL_STATES)[number];
   hunt: string | null;
+  /** Who proposed it: `hunter`, `chat`, `soul`, `operator`, `nightly`, or `cerberus` (a feature-size diagnosis). */
   source: string;
   proposed_at: string;
   ended_at: string | null;

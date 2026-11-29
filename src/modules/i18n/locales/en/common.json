@@ -50,6 +50,10 @@
     "lastChat": "last chat",
     "here": "here",
     "newProject": "New project",
+    "rail": {
+      "unfold": "Show as a rail",
+      "fold": "Fold into the wheel"
+    },
     "mark": {
       "asking": "Waiting on your answer",
       "finished": "All finished"
@@ -794,6 +798,15 @@
     "hunts": {
       "title": "Bug hunters"
     },
+    "cerberus": {
+      "title": "Cerberus",
+      "codeMode": "Code Mode",
+      "codeModeFor": "Code Mode for Cerberus's diagnoser",
+      "codeModeReading": "Reading Code Mode…",
+      "codeModeFailed": "Code Mode could not be read. {{error}}",
+      "codeModeUnread": "Code Mode could not be read",
+      "codeModeNoKind": "code-mode --status names no diagnoser kind"
+    },
     "row": {
       "soul": "Soul",
       "model": "Model",
@@ -814,6 +827,7 @@
       "notSaved": "not saved"
     },
     "lanes": {
+      "diagnosis": "Cerberus diagnosis",
       "agent": "Agent call",
       "dispatcher": "Dispatcher",
       "chain": "Chain",
@@ -2967,6 +2981,62 @@
       "readingEarlier": "Reading earlier events…",
       "nothingEarlier": "Nothing earlier on record."
     },
+    "fixes": {
+      "tab": "Fixes",
+      "tabHint": "What Cerberus is fixing, and what waits for you",
+      "title": "Fixes",
+      "count": {
+        "waiting": "Waiting for you",
+        "notWorked": "Not being worked",
+        "fixing": "Being fixed",
+        "unknown": "not known"
+      },
+      "controls": "How Cerberus fixes",
+      "auto": {
+        "label": "Fix on its own",
+        "on": "On — Cerberus's board walks its tickets.",
+        "off": "Off — tickets wait here until you turn it on.",
+        "notSaved": "Fix on its own was not changed"
+      },
+      "fixers": {
+        "label": "Fixers at once",
+        "value": "{{count}} at once",
+        "helper": "How many of Cerberus's tickets are fixed at the same time. The other boards keep their own limit.",
+        "notSaved": "Fixers at once was not changed"
+      },
+      "openBoard": "Open Cerberus's board",
+      "openBoardFailed": "Cerberus's board could not be opened",
+      "section": {
+        "waiting": "Waiting for you",
+        "notWorked": "Not being worked",
+        "fixing": "Being fixed",
+        "queued": "Waiting its turn",
+        "diagnosing": "Being diagnosed",
+        "fixed": "Fixed lately"
+      },
+      "pill": {
+        "fixable": "Fixable",
+        "feature": "Feature-size",
+        "noCause": "No cause found"
+      },
+      "where": "{{key}} on {{node}}",
+      "whatToDo": "What to do",
+      "standingLabel": "Fix:",
+      "act": {
+        "openTicket": "Open its ticket",
+        "answer": "Answer",
+        "review": "Review",
+        "run": "Run it",
+        "running": "Running…",
+        "auto": "Run it on its own",
+        "autoFor": "Run “{{name}}” on its own",
+        "diagnosis": "Open the diagnosis",
+        "restart": "Start again",
+        "close": "Close the ticket"
+      },
+      "empty": "Nothing is red and nothing waits. Cerberus has nothing to fix.",
+      "loading": "Reading the fixes…"
+    },
     "catalog": {
       "tab": "Catalog",
       "tabHint": "Fixes Cerberus can offer, or run on its own",
@@ -3054,6 +3124,9 @@
       "startedAuto": "Started on its own once the check had stayed red 10 minutes.",
       "steps_one": "{{count}} step · {{from}}",
       "steps_other": "{{count}} steps · {{from}}–{{to}}",
+      "size_fixable": "Fixable",
+      "size_feature": "Feature-size",
+      "size_none": "No cause found",
       "proposal": {
         "title": "Proposed fix",
         "runOnce": "Run it once",

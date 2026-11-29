@@ -31,7 +31,7 @@ export function ClaudeUpdateFooterRow({ onOpen }: { onOpen: () => void }) {
           className="group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-primary/10"
           onClick={onOpen}
         >
-          <div className="relative flex-shrink-0">
+          <div className="relative shrink-0">
             <Download className="h-4 w-4 text-primary" />
             <span aria-hidden className="vv-pulse absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-primary" />
           </div>
@@ -48,7 +48,7 @@ export function ClaudeUpdateFooterRow({ onOpen }: { onOpen: () => void }) {
           className="flex h-11 w-full items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-3.5 transition-all active:scale-[0.98]"
           onClick={onOpen}
         >
-          <div className="relative flex-shrink-0">
+          <div className="relative shrink-0">
             <Download className="h-4 w-4 text-primary" />
             <span aria-hidden className="vv-pulse absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-primary" />
           </div>

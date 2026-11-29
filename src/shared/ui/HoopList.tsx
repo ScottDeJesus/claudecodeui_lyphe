@@ -192,7 +192,7 @@ function ListRow({ slot, open, onOpen }: { slot: HoopSlot; open: boolean; onOpen
       // A press on another row while one thing is open turns the Opening to it, as a press on another slot of the hoop does.
       data-ast-keeps-opening=""
       aria-current={open ? 'true' : undefined}
-      className="group/row relative flex min-h-[52px] w-full items-center gap-3 py-1.5 pr-1 text-left outline-none focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ring"
+      className="group/row relative flex min-h-[52px] w-full items-center gap-3 py-1.5 pr-1 text-left outline-hidden focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ring"
       onClick={() => onOpen(slot.id)}
     >
       {open && <span aria-hidden="true" className="absolute inset-y-2 -left-3 w-0.5 rounded-full" style={{ background: 'var(--accent)' }} />}

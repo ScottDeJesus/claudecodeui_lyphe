@@ -1,8 +1,8 @@
-// A Cerberus ticket is a bug by construction: its words are a red check's reason, and no model is ever asked what it
+// A Cerberus ticket is diagnosed before it is filed: its words are a red check's reason, and no model is ever asked what it
 // is (the plan's constraint beside `scripts/jev`: "a Cerberus ticket is never sorted by a model at all"). On a board
-// that runs itself the placing stamp writes its row queued as a detector-sorted bug. On a board that is switched off
+// that runs itself the placing stamp writes its row queued down the `diagnosed` flow, sorted by the detector. On a board that is switched off
 // the row is written withdrawn, and "a drag into To Do after the switch is turned on queues it" — that drag must queue
-// the same detector-sorted bug, not hand the red check's words to Jev and Haiku as an untyped card's sort does.
+// the same detector-sorted diagnosed card, not hand the red check's words to Jev and Haiku as an untyped card's sort does.
 //
 // A scratch dispatcher home; one Cerberus ticket filed through the bug command and stamped onto a board switched off;
 // then CloudCLI's drag told as `dispatcher card told --event queued`. Jev is held off (`JEV_FORCE_OFF=1`) and the
@@ -20,7 +20,7 @@ import { bug, bugHouse, DISPATCHER, rows, said } from "../lib/bug_house.mjs";
 import { spawn } from "node:child_process";
 
 const FILED = /^FILED ticket (\d+) — /m;
-const SORT_NOTE = "bug — filed by Cerberus's red watch";
+const FIRST_STEP = "Diagnosed before it was filed";
 const CARD = "c-red-1";
 
 const STAND_IN = `#!/usr/bin/env python3
@@ -91,17 +91,17 @@ runCase(async (t) => {
     wrong.push(`the drag did not print TOLD card b-off/${CARD} — queued — ${said(drag)}`);
   }
   const [row] = await rows(house, "SELECT state, flow, sorted_by FROM cards WHERE card = ?", [CARD]);
-  const want = { state: "queued", flow: "bug", sorted_by: "detector" };
+  const want = { state: "queued", flow: "diagnosed", sorted_by: "detector" };
   if (!row || JSON.stringify(row) !== JSON.stringify(want)) {
     wrong.push(`the dragged row reads ${JSON.stringify(row)}, not ${JSON.stringify(want)}`);
   }
   const notes = await rows(house, "SELECT n.kind, n.payload FROM card_notes n JOIN cards c ON c.id = n.card_id WHERE c.card = ?", [CARD]);
-  const sortNotes = notes.filter((n) => n.kind === "step" && JSON.parse(n.payload).text === "Sort").map((n) => JSON.parse(n.payload).note);
-  if (sortNotes.length !== 1 || sortNotes[0] !== SORT_NOTE) {
-    wrong.push(`its Sort step notes read ${JSON.stringify(sortNotes)}, not ["${SORT_NOTE}"]`);
-  }
+  const steps = notes.filter((n) => n.kind === "step").map((n) => JSON.parse(n.payload));
+  const first = steps.filter((s) => s.text === FIRST_STEP && s.state === "done");
+  if (first.length !== 1) wrong.push(`it holds ${first.length} done "${FIRST_STEP}" step notes, not 1`);
+  if (steps.some((s) => s.text === "Sort")) wrong.push("it carries a Sort step");
   const asked = fs.existsSync(calls) ? fs.readFileSync(calls, "utf8").trim().split("\n").filter(Boolean).length : 0;
   if (asked > 0) wrong.push(`the sorting model was asked ${asked} time(s) about a Cerberus ticket`);
   if (wrong.length) return broken(wrong.join("; "));
-  return held(`the Cerberus ticket stamped onto a board switched off and dragged into To Do queued as a detector-sorted bug with its Sort note, and no model was asked`);
+  return held(`the Cerberus ticket stamped onto a board switched off and dragged into To Do queued as a detector-sorted diagnosed card with its first step done, and no model was asked`);
 });

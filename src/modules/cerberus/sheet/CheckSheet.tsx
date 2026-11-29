@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useCerberus } from '@/modules/cerberus/context/CerberusContext';
+import { FixStandingLine } from '@/modules/cerberus/fixes/FixStandingLine';
 import { useCheckDetail } from '@/modules/cerberus/hooks/useCheckDetail';
 import { CheckFixes } from '@/modules/cerberus/sheet/CheckFixes';
 import { CheckLabelEditor } from '@/modules/cerberus/sheet/CheckLabelEditor';
@@ -18,7 +19,7 @@ import type { CerberusCell, CerberusCheckView, CerberusDiagnosisView, CerberusNo
 import { Rule, Sheet } from '@/shared/ui';
 
 // The prototype's stagger: the raw line rises first, the rows 60 ms after it, and the check with its
-// history 120 ms after. Inline, as `tailwind.config.js` says beside `shape-rise`, so no class order can
+// history 120 ms after. Inline, as `src/tailwind/motion.css` says beside `shape-rise`, so no class order can
 // let the rise's shorthand reset the delay.
 const ROWS_ENTER = { animationDelay: '60ms' } as const;
 const CHECK_ENTER = { animationDelay: '120ms' } as const;
@@ -263,6 +264,8 @@ function CheckSheetBody({ node, service, check, lookupAt, run, nodeView, service
         </div>
       )}
 
+      {/* Where the fix pipeline stands on the shown check, in one line, before what was run and what was read. */}
+      {detail !== null && <FixStandingLine standing={detail.fix} />}
       {/* Keyed by the run, so another run's output starts blank and replays as its own. */}
       {outputRunId !== null && <FixOutput key={outputRunId} runId={outputRunId} />}
       {/* Keyed by the diagnosis, so a new one starts blank and its steps arrive as its own. */}

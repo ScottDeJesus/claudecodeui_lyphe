@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -27,10 +27,12 @@ type RoadmapCircleProps = {
  * WHAT IS IN FLIGHT, ON A PAGE THAT IS NOT THE ROADMAP'S: one small circle that takes little room until it is pressed. The circle is the In flight
  * board's plans seen from above, whichever roadmap or project they belong to, an arc for each: what is finished and not yet dismissed (in the positive
  * colour), what is being built, and what is held. One press, or one tap, stands it up as the ring over the page (`StackOf`), in the same drawing, where
- * each can be started, queued, held or put away; the back arrow where the circle was, or Escape, lays it down again.
+ * each can be started, queued, held or put away. STANDING, IT IS A POP-OUT over the dimmed page, never a page of its own: one × at its corner,
+ * Escape, or a press on the dimmed page puts it away, and it draws no back arrow, its cards included (`StackOf`'s `cardBack`), so the page's
+ * own way back is the only arrow on screen.
  *
  * IT LIES OVER ITS OWNER'S WHOLE BOX (`absolute inset-0`, so the owner is a positioned box) and takes no press but the circle's while it is small: the
- * page under it stays in reach. Standing, it covers the page with the page's own ground and states that it owns Escape (`OWNS_ESCAPE`, present only while
+ * page under it stays in reach. Standing, it is fixed over the window and states that it owns Escape (`OWNS_ESCAPE`, present only while
  * it stands). Its own Escape stands down for whatever is open in front of it: a feature's card, one of the roadmap's dialogs.
  *
  * Nothing is drawn while nothing is in flight: the lane's picture still on its way, or no plan on it.
@@ -70,40 +72,54 @@ export function RoadmapCircle({ rest, returns }: RoadmapCircleProps) {
     return () => hostWindow.removeEventListener('keydown', onKeyDown, true);
   }, [standing, hostWindow, isPageHeld, layDown]);
 
+  // While it stands, the document says so, for what lies outside this page's own box to dim with it (the navigation's rail).
+  useEffect(() => {
+    if (!standing) return undefined;
+    document.documentElement.setAttribute('data-roadmap-popout', '');
+    return () => document.documentElement.removeAttribute('data-roadmap-popout');
+  }, [standing]);
+
   if (!drawable) return null;
   return (
-    <div
-      ref={rootRef}
-      data-roadmap-circle={standing ? 'standing' : 'small'}
-      {...(standing ? OWNS_ESCAPE : {})}
-      className={cn('absolute inset-0', standing ? 'z-20' : 'pointer-events-none')}
-    >
-      <RoadmapDialogHost onOpenCard={reveal}>
-        {() => (
-          <StackOf
-            rest={rest}
-            standing={standing}
-            onStand={() => setStanding(true)}
-            returns={returns}
-            restLabel={t('roadmap.stack.openInFlight', { count: plans.length })}
-          />
+    <>
+      {/* Standing, the page under the pop-out is dimmed, and a press on it puts the pop-out away. */}
+      {standing && <div data-roadmap-circle-scrim="" aria-hidden="true" className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px]" onClick={layDown} />}
+      <div
+        ref={rootRef}
+        data-roadmap-circle={standing ? 'standing' : 'small'}
+        {...(standing ? { ...OWNS_ESCAPE, role: 'dialog', 'aria-modal': true, 'aria-label': t('roadmap.stack.openInFlight', { count: plans.length }) } : {})}
+        className={cn(
+          standing
+            ? 'fixed inset-3 z-50 overflow-hidden rounded-2xl border border-border bg-background shadow-2xl md:inset-x-[6vw] md:inset-y-[5vh]'
+            : 'pointer-events-none absolute inset-0',
         )}
-      </RoadmapDialogHost>
-      {standing && (
-        <Button
-          data-roadmap-circle-back
-          variant="outline"
-          size="icon"
-          className="absolute size-11 bg-background"
-          // Where the circle was: the way back is where the way in stood.
-          style={{ left: rest.cx - 22, top: rest.cy - 22 }}
-          aria-label={t('roadmap.stack.back')}
-          title={t('roadmap.stack.back')}
-          onClick={layDown}
-        >
-          <ArrowLeft aria-hidden="true" />
-        </Button>
-      )}
-    </div>
+      >
+        <RoadmapDialogHost onOpenCard={reveal}>
+          {() => (
+            <StackOf
+              rest={rest}
+              standing={standing}
+              onStand={() => setStanding(true)}
+              returns={returns}
+              restLabel={t('roadmap.stack.openInFlight', { count: plans.length })}
+              cardBack={false}
+            />
+          )}
+        </RoadmapDialogHost>
+        {standing && (
+          <Button
+            data-roadmap-circle-close
+            variant="outline"
+            size="icon"
+            className="absolute right-3 top-3 z-20 size-9 bg-background finger:size-11"
+            aria-label={t('roadmap.stack.close', { defaultValue: 'Close' })}
+            title={t('roadmap.stack.close', { defaultValue: 'Close' })}
+            onClick={layDown}
+          >
+            <X aria-hidden="true" />
+          </Button>
+        )}
+      </div>
+    </>
   );
 }

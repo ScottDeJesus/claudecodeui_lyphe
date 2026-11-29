@@ -20,5 +20,5 @@ const TOOL_ROW_ICONS: Record<string, LucideIcon> = {
  */
 export function ToolRowIcon({ icon, className }: { icon?: string; className?: string }) {
   const Icon = (icon && TOOL_ROW_ICONS[icon]) || Wrench;
-  return <Icon aria-hidden className={cn('h-3.5 w-3.5 flex-shrink-0 text-muted-foreground', className)} />;
+  return <Icon aria-hidden className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground', className)} />;
 }

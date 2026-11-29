@@ -26,16 +26,17 @@ The Cerberus tab: the fleet's health, on the views rail's house run. One provide
 | the fixes screen, live: Catalog view, a Needs-you card's fix, Fix output, the sheet's fixes, the run reads | MAN-7906 | `catalog/CatalogView.tsx`, `fleet/NeedFix.tsx`, `sheet/FixOutput.tsx`, `sheet/CheckFixes.tsx`, `hooks/useRunOutput.ts`, `hooks/useRunLastLine.ts`, `hooks/useCatalogRead.ts` |
 | the diagnosis screen, live: the read-only diagnosis panel and the Promote dialog; the Diagnose buttons, the diagnosis read and its four writes | MAN-7932; MAN-7945 | `sheet/DiagnosisPanel.tsx`, `modals/PromoteDialog.tsx`; `DiagnoseButton.tsx`, `hooks/useDiagnosis.ts`, `hooks/useDiagnosisVerbs.ts` |
 | the updates screen, live: the header's Update wardens button, the dialog, the Updating pill and paused restart on a node's card, the warden lines of What happened | MAN-7934 | `CerberusHeader.tsx`, `modals/UpdateWardensDialog.tsx`, `hooks/useWardensRead.ts`, `hooks/useUpdateBatch.ts`, `utils/wardenUpdates.ts`, `fleet/UpdatingPill.tsx` |
-| the six `animate-cerberus-*` motions and who draws each | MAN-7869 | `tailwind.config.js` |
+| the six `animate-cerberus-*` motions and who draws each | MAN-7869 | `src/tailwind/motion.css` |
+| the Fixes view, the strip's second face after Catalog (live: `GET /api/cerberus/fix` through `hooks/useCerberusFix.ts`, presses in `fixes/useFixActions.ts`): the page, a problem's row, the Openings, the standing line on the Needs-you card and the check sheet, the eight-face foot | MAN-10338 | `fixes/*.tsx`, `fixes/*.ts`, `hooks/useCerberusFix.ts`, `CerberusFoot.tsx` |
 | the words | MAN-7870 (alternatives MAN-7881, variables MAN-7882, open words MAN-7883) | `src/modules/i18n/locales/en/common.json` |
-| the library pieces, their paint, the tone names | MAN-740, MAN-739 (`cloudcli:src/shared/ui/verve`); `Timeline`'s layout MAN-7847 | `src/shared/ui/Sheet.tsx`, `src/shared/ui/Timeline.tsx`, `src/shared/ui/TextArea.tsx`, `src/shared/ui/Steps.tsx`, `src/shared/ui/Checkbox.tsx`, `src/shared/ui/DialogFrame.tsx`, `src/shared/ui/verve/panels.css`, `tailwind.config.js` |
+| the library pieces, their paint, the tone names | MAN-740, MAN-739 (`cloudcli:src/shared/ui/verve`); `Timeline`'s layout MAN-7847 | `src/shared/ui/Sheet.tsx`, `src/shared/ui/Timeline.tsx`, `src/shared/ui/TextArea.tsx`, `src/shared/ui/Steps.tsx`, `src/shared/ui/Checkbox.tsx`, `src/shared/ui/DialogFrame.tsx`, `src/shared/ui/verve/panels.css`, `src/tailwind/names.css` |
 | the routes the client reads | MAN-7802 (`cloudcli:server/modules/cerberus`) | `server/modules/cerberus/cerberus.routes.ts` |
 
 ## Rules of the module
 - Other modules reach it only through `src/modules/cerberus/index.ts`: `CerberusProvider`, `useCerberusNeeds`, `CerberusPanel` (`lazy`), and for the station's check stage `useCerberusNeedOf` (MAN-7871), `NeedCard` and `CheckSheet` (MAN-7879, MAN-7878). Files inside import siblings by path, never through the barrel. The three modules it reaches are `src/modules/affected-areas` (`AffectedAreasView`), `src/modules/carrier-bulletins` (`BulletinsView`) and `src/modules/upload-runs` (`UploadsView`), each through its `index.ts`; the surround the three views are mounted in is the shared `ViewBoundary` (`src/shared/ui/ViewBoundary.tsx`, MAN-8917), drawn by `KeptView` (MAN-8918).
 - Types are `type`, never `interface`. A type two files share lives in `src/shared/types.ts` (`TimelineEvent`, `CerberusView`, `CerberusSheetTarget`, `FleetLayout`, `FleetEntry`, …). `src/shared/cerberus-types.ts` is read, never redefined.
 - Every endpoint is a verb of `api.cerberus` in `src/shared/api.ts`.
-- Layout of the module: `context/` (provider), `hooks/`, `utils/` (pure), `fleet/`, `sheet/`, `history/`, `catalog/` (the Catalog view), `modals/` (the dialogs).
+- Layout of the module: `context/` (provider), `hooks/`, `utils/` (pure), `fleet/`, `sheet/`, `history/`, `catalog/` (the Catalog view), `fixes/` (the Fixes view, MAN-10338), `modals/` (the dialogs).
 - Colour: no hex, `rgba(` or `var(--` in a className or style under `src/modules/cerberus/` (2026-10-06: none outside one comment). Tone reaches paint only as `data-tone` plus a `tone-*` name (MAN-739 rule 3); the set stays five, so denied is `danger` (MAN-739 rule 4).
 - A status is painted from one table, `STATUS_TABLE` (MAN-7873), and a state that speaks in colour also carries its icon or word (MAN-578).
 - Words: every sentence is a `cerberus.*` key through `t()`, English only; a label, reason, node name or description is data, never a key (MAN-7870). The Tours strip's word is `cerberus.tours.tab`; the Tours view's own are `affectedAreas.*` (MAN-8575). The Uploads view's, its strip name included, are `cerberus.uploads.*` (MAN-9891); the Scheduling view's, its strip name (`cerberus.scheduling.tab`) included, are `cerberus.scheduling.*` (MAN-9992). A login, a customer, a person's name, a code and a reason's detail are data, never keys.
@@ -77,7 +78,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/command-palette/Comm
 
 ## MAN-7867 — Cerberus — the slots later plans fill: every `SLOT:` and `FILL:` comment, the `VIEWS` table and `activityEvents`
 
-Where a plan plugs into the tab (the fixes plan's places are filled and live: MAN-7906, and so are the updates plan's: MAN-7934, the diagnosis plan's: MAN-7932, the auto-diagnosis plan's: MAN-9535, the tours plan's: MAN-8575, the bulletins plan's: MAN-8880, the uploads plan's: MAN-9891, and the scheduling plan's: MAN-9992). No `FILL:` comment stands in `src/modules/cerberus`. The rings-key row below is the one `SLOT:` left. A plan whose screen is scaffolded and not yet filled marks its places `FILL:` (`grep -rn "FILL:" src/modules/cerberus`): each names what its fill mounts there, and the fill replaces it. Row map: MAN-7868.
+Where a plan plugs into the tab (the fixes plan's places are filled and live: MAN-7906, and so are the updates plan's: MAN-7934, the diagnosis plan's: MAN-7932, the auto-diagnosis plan's: MAN-9535, the tours plan's: MAN-8575, the bulletins plan's: MAN-8880, the uploads plan's: MAN-9891, the scheduling plan's: MAN-9992, and the fix pipeline's Fixes view: MAN-10338). No `FILL:` comment stands in the module. The rings-key row below is the one `SLOT:` left. A plan whose screen is scaffolded and not yet filled marks its places `FILL:` (`grep -rn "FILL:" src/modules/cerberus`): each names what its fill mounts there, and the fill replaces it. Row map: MAN-7868.
 
 ## Rules
 - A slot is a comment (or a table row) and draws nothing: no placeholder, no empty container, no flag.
@@ -98,9 +99,9 @@ Where a plan plugs into the tab (the fixes plan's places are filled and live: MA
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/CerberusPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/fleet/ServiceRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/CheckFixes.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/CheckSheet.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/DiagnosisPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/SelectedCheck.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/utils/activityEvents.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/utils/cerberusStatus.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/utils/fleetWords.ts
 
-## MAN-7869 — Cerberus — the six `animate-cerberus-*` motions in `tailwind.config.js` and who draws each
+## MAN-7869 — Cerberus — the six `animate-cerberus-*` motions in `src/tailwind/motion.css` and who draws each
 
-The tab's six motions, named in `tailwind.config.js` (`keyframes` + `animation`) and spelled `motion-safe:animate-cerberus-<name>`: a reader who asked for less motion gets none. Colour in them is `--warn-dot` through `color-mix` and nothing else; every other motion moves or fades an element that keeps its own ink. Verve's own keyframes (`vv-pagein`, `vv-pop`, `vv-ring`, `vv-toast-out`) are in `tokens.css`. Row map: MAN-7868.
+The tab's six motions, named in `src/tailwind/motion.css` (`--animate-*` + `@keyframes`) and spelled `motion-safe:animate-cerberus-<name>`: a reader who asked for less motion gets none. Colour in them is `--warn-dot` through `color-mix` and nothing else; every other motion moves or fades an element that keeps its own ink. Verve's own keyframes (`vv-pagein`, `vv-pop`, `vv-ring`, `vv-toast-out`) are in `tokens.css`. Row map: MAN-7868.
 
 | name | motion | drawn by |
 |---|---|---|
@@ -111,7 +112,7 @@ The tab's six motions, named in `tailwind.config.js` (`keyframes` + `animation`)
 | `cerberus-line` | a rise from 5px below; .35 s `--ease-enter`, both | `history/LookupCard.tsx`: each answer of the look-up as it arrives; each output line of a fix as it arrives (`FixOutput.tsx`), each step of a diagnosis as it is said (`DiagnosisPanel.tsx`), each step line of an update (`UpdateWardensDialog.tsx`) |
 | `cerberus-caret` | on 0–49%, off 50–100%, no tween; 1 s `steps(1)`, infinite | the cursor block after the output of a fix that is still going (`FixOutput.tsx`) |
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/tailwind.config.js
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/tailwind/motion.css
 
 ## MAN-7870 — The Cerberus screen's words — the cerberus block of en/common.json
 
@@ -143,7 +144,7 @@ section: The Cerberus screen's words — the cerberus block of en/common.json/00
 | `history` | 27 | the History tab: the look-up card's fields, prompts and headings, the events card's states (MAN-7877) |
 | `catalog` | 26 | the Catalog tab and its rows: `tab`, `intro`, `count_*`, `empty`, `new`, `trigger.*`, `raw`, `stats.*`, `origin.*`, `auto.*`, `runNow`, `running`, `blocked` (MAN-7906) |
 | `fix` | 32 | a fix on the screen: `run`, `command`, `strip.*` (a Needs-you card's run strip), `output.*` (Fix output), `sheet.*` (the sheet's fixes), `headline` + `headlineAccent`, `quiet`, `fleet.*` (MAN-7906) |
-| `diagnosis` | 33 | the diagnosis plan's panel and buttons (MAN-7932): `eyebrow`, the pill's `reading` / `ready` / `failed`, `scope`, `scopeHistory`, `startedAuto` ("Started on its own once the check had stayed red 10 minutes." opens a `by: 'auto'` diagnosis's scope line), `steps_*` (the folded steps' one line), `proposal.*` (the Proposed fix box: `title`, `runOnce`, `addToCatalog`, `running`, `ranOnce` with `result.*`, `refused`, `expired`, `unpublished`, `promotedOff` / `promotedOn` / `promotedRetired`, `note`, `noteAdd`, `none`), and the buttons: `diagnose`, `diagnosing`, `see`, `again`, `auto.label` "Diagnose on its own" + `auto.helper` "When it stays red 10 minutes, Cerberus reads it, read-only, and your phone's alert says what it found.", `hint` |
+| `diagnosis` | 36 | the diagnosis plan's panel and buttons (MAN-7932): `eyebrow`, the pill's `reading` / `ready` / `failed`, `scope`, `scopeHistory`, `startedAuto` ("Started on its own once the check had stayed red 10 minutes." opens a `by: 'auto'` diagnosis's scope line), `steps_*` (the folded steps' one line), `size_fixable` / `size_feature` / `size_none` (the size pill of `DiagnosisSize`, MAN-7932), `proposal.*` (the Proposed fix box: `title`, `runOnce`, `addToCatalog`, `running`, `ranOnce` with `result.*`, `refused`, `expired`, `unpublished`, `promotedOff` / `promotedOn` / `promotedRetired`, `note`, `noteAdd`, `none`), and the buttons: `diagnose`, `diagnosing`, `see`, `again`, `auto.label` "Diagnose on its own" + `auto.helper` "When it stays red 10 minutes, Cerberus reads it, read-only, and your phone's alert says what it found.", `hint` |
 | `promote` | 24 | the Promote dialog (MAN-7932): `title` + `accent`, `from_*`, `name`, `nameHelper`, `when`, `runs`, `generalized`, `last`, `exact`, `auto`, `autoOff`, `autoOn` (+ `autoOn_warn`), `limit`, `limitHelper`, `perHour_*`, `cancel`, `confirm`, `toast.*` |
 | `mute` | 17 | the mute dialog and its toast |
 | `enroll` | 31 | the three-step enroll flow |
@@ -540,7 +541,7 @@ What the pieces can rely on in the data they are handed:
 | trap | do |
 |---|---|
 | the time field shows `05:52:10 PM` on an en-US browser, beside the tab's 24-hour sentences; neither `lang` nor the page locale changes it | known; an always-24-hour field needs a custom text field |
-| a `.tsx` file created under `src/` after the dev client starts has no Tailwind classes | `touch src/index.css` once: INV-6586 |
+| a `.tsx` file created under `src/` after the dev client starts has no Tailwind classes | `touch src/index.css` once: |
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/index.css, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/LookupMoment.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/MinuteCells.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/RecordedResults.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/StatusMarks.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/utils/cerberusStatus.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
 
@@ -616,7 +617,7 @@ The check sheet on the library's `Sheet`: one service's checks and one of them i
 - The "Diagnose on its own" switch (MAN-9535): `SelectedCheck` gets `autoDiagnosis={detail?.autoDiagnosis?.on ?? null}` (`null` while the check's read has not answered or an older server's answer has no field: no switch) and `onAutoDiagnosis` = `await setAutoDiagnosis({ node, service, id: selectedId, on })` from `useCerberus()` (MAN-7917), then `await refresh()`. `CerberusPanel` and the station's check stage both draw this one sheet, so the switch stands in both.
 - Entrance: raw line rises first (`motion-safe:animate-shape-rise`), rows at `animationDelay: '60ms'`, the check and its sections at `120ms`. The delay is inline: INV-7053.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/CheckLabelEditor.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/CheckRows.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/CheckSheet.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/SelectedCheck.tsx
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/CheckLabelEditor.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/CheckRows.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/CheckSheet.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/SelectedCheck.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/tailwind/motion.css
 
 ## MAN-7907 — Cerberus — the check sheet: `CheckSheet`, `CheckRows`, `SelectedCheck` — What `CheckSheet.tsx` reads, holds and writes
 section: Cerberus — the check sheet: `CheckSheet`, `CheckRows`, `SelectedCheck`, `CheckLabelEditor`/001 What `CheckSheet.tsx` reads, holds and writes
@@ -1067,7 +1068,7 @@ The Cerberus tab's root and header, live: the root reads the one overview throug
 | `src/modules/cerberus/CerberusHeader.tsx` | `CerberusHeader({ overview, stale, wardens, onEnroll, onUpdateWardens })` and `ClockPill`: eyebrow, headline, summary, clock pill, the update button, Enroll a node |
 | `src/modules/cerberus/hooks/useClock.ts` | `useClock(tickMs = 1000)`: the browser's clock as epoch ms, read again each tick on the host window |
 | `src/modules/cerberus/hooks/useCountTo.ts` | `useCountTo(target)`: the passing count as drawn |
-| `src/shared/types.ts` | `CerberusView = 'fleet' | 'catalog' | 'history' | 'tours' | 'bulletins' | 'uploads' | 'scheduling'` |
+| `src/shared/types.ts` | `CerberusView = 'fleet' | 'catalog' | 'fixes' | 'history' | 'tours' | 'bulletins' | 'uploads' | 'scheduling'` |
 
 `index.ts` exports `CerberusPanel` as a `lazy` import (its own chunk, loaded on the tab's first open); `WorkspaceMain` renders it with its `projectChoices`, which it only does once the workspace's projects have been read.
 
@@ -1271,6 +1272,8 @@ The fixes screen's four pieces, drawn from the provider and the run reads, and m
 - Not composed: the prototype pulses a card's glyph while its fix runs; the Needs-you card's glyph keeps its failing ring (the fleet's node glyph, squares, pill and dot do pulse: `markLook`).
 - The Catalog writes nothing but the auto switch and a run. The one screen that writes an entry is the Promote dialog (`api.cerberus.promote`: `POST /diagnoses/:id/promote`, MAN-7932); `api.cerberus.writeEntry` (`POST /catalog`) is the seeds' door and no screen calls it.
 
+- The size: `DiagnosisSize` (`sheet/DiagnosisSize.tsx`), drawn at the top of a `done` diagnosis, above the summary and the Proposed fix box — the `Badge` "Fixable" or "Feature-size" with the size's `why` beneath, or "No cause found" when `sized` is true and `sizing` null (the agent's own no-cause ending). A diagnosis never sized (`sized` false: made before sizes, or failed) draws none: no size is claimed that the diagnosis never gave. Words: `cerberus.diagnosis.size_fixable`, `size_feature`, `size_none` (en; the other locales fall back to it).
+
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/catalog/CatalogView.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/fleet/NeedFix.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/hooks/useCatalogRead.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/hooks/useRunLastLine.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/hooks/useRunOutput.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/CheckFixes.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/FixOutput.tsx
 
 ## MAN-7920 — Cerberus — a project's node: `projects.node`, `PUT /api/projects/:projectId/node`, the co-location rule, and "Projects that run here"
@@ -1424,3 +1427,32 @@ The "Diagnose on its own" switch under the check sheet's action row. Presentatio
 - On a phone the helper sits about 12 px under the word: the 44 px press's own height.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/sheet/AutoDiagnosisSwitch.tsx
+
+## MAN-10338 — Cerberus — the Fixes view: FixesView, its live read useCerberusFix, useFixActions, FixProblemRow, FixOpenings, FixStandingLine, fixModel and the eight-face foot
+
+The Fixes view of the Cerberus strip: the fix pipeline's screen, live. It reads `GET /api/cerberus/fix` (`CerberusFixView`, `src/shared/cerberus-fix-types.ts` through `src/shared/cerberus-types.ts`) and every press goes through the door that already owns it. No stand-in and no `FILL:` marker is left. Slot rules: MAN-7867. Strip/root: MAN-7891.
+
+## Files — `src/modules/cerberus/fixes/`
+| file | holds |
+|---|---|
+| `FixesView.tsx` | the face: head "Fixes", three Readouts (Waiting for you is the large one), Switch "Fix on its own", Slider "Fixers at once" (1 to 4), "Open Cerberus's board", the six sections; states: shimmering rows (`COUNTS_ROW`, `CONTROLS` shared with the ready face), "Cerberus can't be reached" + Try again, one empty sentence |
+| `FixProblemRow.tsx` | one problem: label (opens its ticket at every standing), pill (Fixable / Feature-size / No cause found), check and node, standing words, why, one action by standing (Answer, Review, Run it + "Run it on its own", Open the diagnosis, Start again, Close the ticket) |
+| `FixOpenings.tsx` | `KanbanCardDrawer` and `ProposalOpening` (Promote and Dismiss dialogs), hung in Cerberus's room outside the scrolled list; reached through the kanban barrel (`src/modules/kanban/index.ts`). The drawer is fed by the barrel's `useCardOpening({ boardId, cardId })` (the board's own lanes, mutations, drag moves, walks and linked titles; a link or a stopgap opens another card in the same drawer); the proposal by `useProposals('all', 'open')`, asked only while a suggested row is open; promote, send back, dismiss and priority are `api.kanban.*Proposal`, a 409's sentence shown as it came |
+| `FixStandingLine.tsx` | the standing's line; mounted on `fleet/NeedCard.tsx` (`need.fixStanding`) and `sheet/CheckSheet.tsx` (`detail.fix`); null draws nothing |
+| `useFixActions.ts` | every press: Fix on its own = `PATCH /api/kanban/boards/:id { autonomy }`; Fixers at once = `PUT /api/kanban-dispatch/settings { diagnosedWidth }` on let-go (held number kept until the re-read lands); Open Cerberus's board = `POST /api/kanban/boards/:id/select` then the workspace tab `kanban`; Run it / Run it on its own = the provider's `runEntry` / `setAuto`; Start again / Close the ticket = `POST /api/cerberus/fix/:node/:service/:check/restart` / `close`, the refusal kept on the row; Open the diagnosis = the panel's `onOpenSheet` |
+| `fixRefusal.ts` | `refusalOf(request)`: null when the write landed, else the server's sentence (`readApiJson`) |
+| `../hooks/useCerberusFix.ts` | the one read: mount, `cerberus_changed`, `dispatcher_state` and reconnect (`useServerFrame`), coalesced to one owed read; no interval; a failed read keeps the drawn page |
+| `fixModel.ts` | `pillOf` gates on `problem.sized` (and a standing other than diagnosing/watching): size once sized, "No cause found" for a sized diagnosis with no cause, no pill when no diagnosis was sized; `FIX_SECTIONS` = `waiting notWorked fixing queued diagnosing fixed` in draw order; `SECTION_OF` maps a standing to its section (`watching` is under queued); an empty section is not drawn |
+
+
+## Rules
+- The Slider is controlled: `fixersHeld` sits before the early returns; `fixers = fixersHeld ?? view.fixers` feeds the Slider's value, valueText and the figure by the caption.
+- `FixOpenings` reads the card drawer's autonomy off the card's own board (`useCardOpening`), Cerberus's board's standing in until the board list answers.
+- `FixesView` takes `onOpenSheet` from `CerberusPanel`, the tab's own sheet door.
+- The page's headings: h2 page, h3 section (the kit's `Rule`), h4 row.
+- `CerberusView` carries `'fixes'`; `CerberusFoot.tsx` draws eight faces (Fixes: `Wrench`, `cerberus.fixes.tab`, `cerberus.fixes.tabHint`) and `CerberusPanel.tsx` mounts `FixesView` as a `tabpanel`.
+- Foot on a 390 px phone: side padding and tab padding under `sm` are 4 px, tabs stay 44 px, and the Enroll plus is hidden under 420 px (`max-[419px]:hidden`; Enroll stays in the fleet's Opening). A three-digit Fleet count or a screen under ~384 px scrolls the strip.
+
+- Words: the `cerberus.fixes.*` keys of `en/common.json` (MAN-7870).
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/CerberusFoot.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/fixes/FixesView.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/fixes/fixModel.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/fixes/FixOpenings.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/fixes/FixProblemRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/fixes/fixRefusal.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/fixes/FixStandingLine.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/fixes/useFixActions.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/hooks/useCerberusFix.ts

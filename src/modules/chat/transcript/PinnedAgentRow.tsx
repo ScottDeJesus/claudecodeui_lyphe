@@ -77,21 +77,21 @@ function PinnedAgentRow({ id, latest, summary, provider, model, doing, modelLabe
           * status and reads in full. A wide card stays one line. The `/` is part of the description's own
           * flex item, so it wraps with the description and never hangs at the end of the line above. */}
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-          <span className="flex-shrink-0 font-medium text-foreground">{summary.label || 'Agent'}</span>
+          <span className="shrink-0 font-medium text-foreground">{summary.label || 'Agent'}</span>
           {modelLabel && (
             <>
-              <span className="flex-shrink-0 text-[10px] text-muted-foreground/40">·</span>
-              <span className="flex-shrink-0" data-testid="pinned-subagent-model">{modelLabel}</span>
+              <span className="shrink-0 text-[10px] text-muted-foreground/40">·</span>
+              <span className="shrink-0" data-testid="pinned-subagent-model">{modelLabel}</span>
             </>
           )}
           {summary.description && (
             <span className="flex min-w-0 shrink grow basis-40 items-center gap-1.5">
-              <span className="flex-shrink-0 text-[10px] text-muted-foreground/40">/</span>
+              <span className="shrink-0 text-[10px] text-muted-foreground/40">/</span>
               <span className="min-w-0 flex-1 truncate">{summary.description}</span>
             </span>
           )}
           {summary.nickname && (
-            <span className="flex-shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground/70">
+            <span className="shrink-0 rounded bg-muted px-1 text-[10px] text-muted-foreground/70">
               {summary.nickname}
             </span>
           )}
@@ -102,13 +102,13 @@ function PinnedAgentRow({ id, latest, summary, provider, model, doing, modelLabe
             // — the word and the count with it — and the pulsing dot, lit in its colour, says "running"
             // from the second line, where the count joins the figures. The description keeps the room
             // the chip took, and a lone dot never wraps onto a line of its own.
-            <span className="ml-auto flex flex-shrink-0 items-center gap-1 text-[11px] text-[var(--info-ink)] max-sm:hidden">
+            <span className="ml-auto flex shrink-0 items-center gap-1 text-[11px] text-[var(--info-ink)] max-sm:hidden">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--info-dot)]" />
               running
               {toolCountText && <span className="text-muted-foreground/70">· {toolCountText}</span>}
             </span>
           ) : (
-            <span className="ml-auto flex flex-shrink-0 items-center gap-1.5 text-[11px]">
+            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-[11px]">
               {/* "stopped" is the reader's own Stop or an interrupt, in amber: nothing went wrong, so
                * it is not painted as a failure. */}
               <span className={
@@ -147,7 +147,7 @@ function PinnedAgentRow({ id, latest, summary, provider, model, doing, modelLabe
         {(latest || tokens || running) && (
           <div className={cn('flex items-baseline gap-2 text-[11px] text-muted-foreground/80', !latest && !tokens && 'sm:hidden')}>
             {running && (
-              <span className="h-1.5 w-1.5 flex-shrink-0 animate-pulse self-center rounded-full bg-[var(--info-dot)] sm:hidden" />
+              <span className="h-1.5 w-1.5 shrink-0 animate-pulse self-center rounded-full bg-[var(--info-dot)] sm:hidden" />
             )}
             {latest && (
               <span className="min-w-0 flex-1 truncate font-mono" title={latest}>
@@ -156,7 +156,7 @@ function PinnedAgentRow({ id, latest, summary, provider, model, doing, modelLabe
             )}
             {(toolCountText || tokens) && (
               // Without tokens it holds only the phone's count, so a wide card drops it (and its gap) altogether.
-              <span className={cn('ml-auto flex flex-shrink-0 items-baseline gap-1.5 tabular-nums', !tokens && 'sm:hidden')}>
+              <span className={cn('ml-auto flex shrink-0 items-baseline gap-1.5 tabular-nums', !tokens && 'sm:hidden')}>
                 {toolCountText && (
                   <span className="sm:hidden" data-testid="pinned-subagent-tool-count">
                     {tokens ? `${toolCountText} ·` : toolCountText}

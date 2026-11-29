@@ -60,7 +60,8 @@ import { wardenLinks } from './warden-links.js';
  * are read again by `startRun` once the ack came: an entry switched off, capped or retired in the wait is
  * not run, and its one line is `startRun`'s.
  *
- * Consumers: `cerberus.module.ts` (`startAutoRun`, at the module's start).
+ * Consumers: `cerberus.module.ts` (`startAutoRun`, at the module's start) and the fix pipeline (`fix/fix-pipeline.service.ts`,
+ * `runOnItsOwn`, when a diagnosis named one of the check's automations).
  */
 
 /** The statuses an entry of this `when` applies to. */
@@ -114,6 +115,24 @@ function onStatusChanges({ node, changed }: { node: string; changed: CerberusSta
       if (isAutoRunSwitchedOff(error)) return;
       console.warn(`[Cerberus] "${entry.name}" was not run on its own for ${node}/${change.key}: ${error instanceof Error ? error.message : String(error)}`);
     });
+  }
+}
+
+/**
+ * Runs one catalog entry on its own when this rule allows it now — switched on, uncapped, under its limit, and no run of
+ * its check going — the fix pipeline's automation act. Answers the run's one line, or null when the rule says no (an
+ * entry unknown or retired, switched off, capped, at its limit, or switched off while the ack was awaited).
+ */
+export async function runOnItsOwn(entryId: string): Promise<string | null> {
+  const entry = cerberusCatalogDb.get(entryId);
+  if (entry === null || entry.retired_at !== null) return null;
+  if (!mayRunNow(entry, Date.now()) || checkHasRun(entry.node, entry.check_key)) return null;
+  try {
+    const runId = await startRun({ entryId, by: 'auto' });
+    return `"${entry.name}" started on its own (run ${runId})`;
+  } catch (error) {
+    if (isAutoRunSwitchedOff(error)) return null;
+    return `"${entry.name}" was not run on its own: ${error instanceof Error ? error.message : String(error)}`;
   }
 }
 

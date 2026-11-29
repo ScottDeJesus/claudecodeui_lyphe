@@ -20,6 +20,7 @@
   "categories": { "correctness": "error" },
 
   "settings": {
+    "tailwindcss": { "cssConfigPath": "./src/index.css" },
     "react": { "version": "18.2.0" },
 
     // Read by the bridged eslint-plugin-import-x rules. The key must stay "import-x/..."
@@ -119,7 +120,8 @@
           "server/shared/relay-record.ts",
           "server/shared/sayable-name.ts",
           "server/shared/word-edges.ts",
-          "server/shared/request-source.ts"
+          "server/shared/request-source.ts",
+          "server/shared/cerberus-fix-types.ts"
         ],
         "mode": "file"
       },
@@ -175,7 +177,8 @@
           "src/shared/upload-runs-types.ts",
           "src/shared/scheduling-report-types.ts",
           "src/shared/sessionRecency.ts",
-          "src/shared/projectNameHints.ts"
+          "src/shared/projectNameHints.ts",
+          "src/shared/cerberus-fix-types.ts"
         ],
         "mode": "file"
       },

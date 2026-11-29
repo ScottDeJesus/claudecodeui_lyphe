@@ -129,7 +129,7 @@ export default function SidebarRecentConversations({
               )}
             >
               <span className={cn(
-                'flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md',
+                'flex h-7 w-7 shrink-0 items-center justify-center rounded-md',
                 isSelected ? 'bg-primary/10' : 'bg-muted/60',
               )}>
                 <LLMProviderLogo provider={conversation.provider} className="h-3.5 w-3.5" />
@@ -143,8 +143,8 @@ export default function SidebarRecentConversations({
                   <span className="truncate">{conversation.projectDisplayName}</span>
                   {age && (
                     <>
-                      <span className="flex-shrink-0 text-muted-foreground/40">·</span>
-                      <time className="flex-shrink-0 tabular-nums" dateTime={conversation.lastActivity ?? undefined}>
+                      <span className="shrink-0 text-muted-foreground/40">·</span>
+                      <time className="shrink-0 tabular-nums" dateTime={conversation.lastActivity ?? undefined}>
                         {age}
                       </time>
                     </>
@@ -152,7 +152,7 @@ export default function SidebarRecentConversations({
                 </span>
               </span>
 
-              <ChevronRight className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground/40 transition-transform group-hover:translate-x-0.5 group-hover:text-muted-foreground" />
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/40 transition-transform group-hover:translate-x-0.5 group-hover:text-muted-foreground" />
             </a>
           );
         })}

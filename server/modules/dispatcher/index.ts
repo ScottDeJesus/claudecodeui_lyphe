@@ -15,3 +15,6 @@ export type { DispatcherCardText } from './dispatcher-card-text.service.js';
 // argv only, stdin fed, the home directory as cwd, never a throw.
 export { firstLine, runDispatcherCommand } from './dispatcher-ask.transport.js';
 export type { CommandDependencies, DispatcherCommandResult } from './dispatcher-ask.transport.js';
+// The status document read once, for a module that weighs a card's state where it shows it (Cerberus's fix pipeline, `server/modules/cerberus/fix/`).
+export { readDispatcherState } from './dispatcher-state.service.js';
+export type { DispatcherStateDependencies } from './dispatcher-state.service.js';

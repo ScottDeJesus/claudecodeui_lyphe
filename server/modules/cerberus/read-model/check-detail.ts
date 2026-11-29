@@ -6,6 +6,8 @@ import type {
   CerberusResultRow,
 } from '@/shared/cerberus-types.js';
 
+import { fixStandingOf } from '../fix/fix-standings.js';
+
 import { buildCheckCells, stripStart } from './cells.js';
 import { fixesOfCheck } from './catalog-views.js';
 import { buildCheckView, findActiveCheck } from './check-views.js';
@@ -107,6 +109,7 @@ export function checkDetail(
     // As of now too, reaching back the further of 24 hours and the check's `since` (`diagnosis-views.ts`).
     diagnosis: sheetDiagnosisOf(checkView, inputs),
     autoDiagnosis: autoDiagnosisOf(node, key),
+    fix: fixStandingOf(node, key),
   };
 }
 

@@ -117,7 +117,7 @@ export function Lightbox({ label, children, onClose }: LightboxProps) {
       // padding does NOT move them — see their own offsets below. `touch-none` hands every touch to
       // the pan/pinch handlers instead of the browser's own page pan and zoom; `select-none` keeps a
       // drag from selecting a diagram's labels.
-      className="pwa-notch-safe fixed inset-0 m-0 h-full max-h-none w-full max-w-none touch-none select-none overflow-hidden border-0 bg-black/80 p-0 text-white backdrop-blur-sm backdrop:bg-transparent focus:outline-none"
+      className="pwa-notch-safe fixed inset-0 m-0 h-full max-h-none w-full max-w-none touch-none select-none overflow-hidden border-0 bg-black/80 p-0 text-white backdrop-blur-xs backdrop:bg-transparent focus:outline-hidden"
       role="dialog"
       aria-modal="true"
       aria-label={label}

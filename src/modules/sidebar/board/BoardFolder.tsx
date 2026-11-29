@@ -108,7 +108,7 @@ export function BoardFolder({ folder, isFresh, onFreshShown, onRename, onDelete,
               else if (event.key === 'Escape') setIsEditing(false);
             }}
             autoFocus
-            className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+            className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-1 text-sm focus:outline-hidden focus:ring-1 focus:ring-primary"
           />
         ) : (
           <h2 className="min-w-0 truncate font-mono text-[10px] font-medium uppercase leading-[14px] tracking-[0.18em] text-muted-foreground transition-colors group-focus-within/folder:text-foreground group-hover/folder:text-foreground">
@@ -124,7 +124,7 @@ export function BoardFolder({ folder, isFresh, onFreshShown, onRename, onDelete,
               iconOnly
               variant="ghost"
               size="icon"
-              triggerClassName="h-7 w-7 flex-shrink-0 text-muted-foreground finger:h-11 finger:w-11"
+              triggerClassName="h-7 w-7 shrink-0 text-muted-foreground finger:h-11 finger:w-11"
               items={[
                 { key: 'board-folder-rename', label: t('simpleList.rename'), icon: Edit2, onSelect: startRename },
                 { key: 'board-folder-delete', label: t('simpleList.folderDelete'), icon: Trash2, showDividerBefore: true, isDanger: true, onSelect: onDelete },

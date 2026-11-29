@@ -12,10 +12,13 @@ import type { CerberusCheckView, CerberusDiagnosisSubmission } from '@/shared/ce
 
 import { fixesOfCheck } from '../read-model/catalog-views.js';
 
+import { diagnosisCodeMode } from './diagnosis-code-mode.js';
+import { effortLaunch } from './diagnosis-launch.js';
 import { leadLines } from './diagnosis-leads.js';
 import { describeMeasurement } from './diagnosis-measurement.js';
 import { buildDiagnosisSystemPrompt } from './diagnosis-prompt.js';
 import { reportedLines } from './diagnosis-reported.js';
+import { withSoul } from './diagnosis-soul.js';
 import {
   DIAGNOSIS_MCP_SERVER_NAME,
   DIAGNOSIS_NODE_TOOL_NAMES,
@@ -37,6 +40,8 @@ import {
  *     `~/.claude`, so `settingSources: []` alone leaves that file in the agent's context.
  *   - `strictMcpConfig` — the one MCP server is the one passed here; the operator's own MCP servers
  *     (`~/.claude.json`) are not loaded into a session whose whole point is a short list of reads.
+ *   - Code Mode, when the house's `diagnoser` kind is on: the one server is the house's `cm`, whose script has no helper
+ *     and reaches only these six tools, served on `diagnosis-mcp.ts`'s loopback route (`diagnosis-code-mode.ts`).
  *   - `persistSession: false` — it never becomes a chat. A diagnosis's prompt is Cerberus's, not the
  *     operator's, and a transcript of it would be walked by the heal reading as if he had said it.
  *   - `cwd` under `~/.claude/state` — a hidden project root (`hidden-project-paths.ts`), so even a
@@ -70,9 +75,6 @@ function sentenceFrom(message: string): string {
   return `${withoutAdvice.replace(/[.\s]+$/, '')}.`;
 }
 
-/** The model a diagnosis reads with when the caller names none, until `CERBERUS_DIAG_MODEL` says otherwise. */
-const DEFAULT_DIAGNOSIS_MODEL = 'sonnet';
-
 /**
  * Why a diagnosis agent ended without a submission, in the words the tab shows: `no_submission` (it
  * stopped talking without calling `submit_diagnosis`), `turn_ceiling` (24 turns and no submission),
@@ -90,16 +92,6 @@ export class DiagnosisAgentFailure extends Error {
     this.name = 'DiagnosisAgentFailure';
     this.reason = reason;
   }
-}
-
-/**
- * The model a diagnosis runs on: the one asked for, else `CERBERUS_DIAG_MODEL`, else `sonnet`.
- *
- * Consumers: `runDiagnosisAgent` here, and the diagnosis service, which records the same answer in the
- * `diagnoses` row's `model` — one function, so the row and the run cannot disagree.
- */
-export function resolveDiagnosisModel(requested?: string | null): string {
-  return requested || process.env.CERBERUS_DIAG_MODEL || DEFAULT_DIAGNOSIS_MODEL;
 }
 
 /**
@@ -153,7 +145,7 @@ export function diagnosisPromptOf(input: {
   const { check, siblings, node, nodeToolsOpen, now } = input;
   // `rowsInWindow` also answers the row before and the row after the window; the newest at or before `now` is the check's reading.
   const newest = cerberusResultsDb.rowsInWindow(check.node, [check.key], now, now).filter((row) => row.at <= now).at(-1);
-  return buildDiagnosisSystemPrompt({
+  return withSoul(buildDiagnosisSystemPrompt({
     check,
     node,
     nodeToolsOpen,
@@ -165,21 +157,23 @@ export function diagnosisPromptOf(input: {
     now,
     maxTurns: DIAGNOSIS_MAX_TURNS,
     readBudget: DIAGNOSIS_READ_BUDGET,
-  });
+  }));
 }
 
 /**
  * Runs one diagnosis of `check` on `node` and answers what the agent submitted. `siblings` are the check's service's other
  * checks on the node, as the sheet reads them now (the prompt's leads name the ones a service leans on). `tools` come from
- * `buildDiagnosisTools` (without the node's three reads when the warden is not connected); `model`
- * defaults per `resolveDiagnosisModel`; `signal` ends it. Rejects with a `DiagnosisAgentFailure`
+ * `buildDiagnosisTools` (without the node's three reads when the warden is not connected); `model` and `effort` are
+ * `diagnosisLaunch`'s; `diagnosisId` names its Code Mode folder and route; `signal` ends it. Rejects with a `DiagnosisAgentFailure`
  * when the agent submits nothing, reaches the turn ceiling, is aborted or cannot run.
  */
 export async function runDiagnosisAgent(input: {
   check: CerberusCheckView;
   siblings: CerberusCheckView[];
   node: string;
-  model?: string | null;
+  diagnosisId: string;
+  model: string;
+  effort: string | null;
   tools: Array<SdkMcpToolDefinition<any>>;
   signal: AbortSignal;
   /** Handed the system prompt once it is built, before the model sees a turn: what the agent may quote besides its reads. */
@@ -188,7 +182,7 @@ export async function runDiagnosisAgent(input: {
   const { check, siblings, node, signal } = input;
   // A signal that has already fired spawns nothing: no CLI process, no model request.
   if (signal.aborted) throw new DiagnosisAgentFailure('aborted', STOPPED_SENTENCE);
-  const model = resolveDiagnosisModel(input.model);
+  const { model, effort } = input;
 
   // A holder, not a `let`: the submit tool's handler fills it from inside the SDK's call.
   const accepted: { submission: CerberusDiagnosisSubmission | null } = { submission: null };
@@ -209,6 +203,17 @@ export async function runDiagnosisAgent(input: {
   // Everything that can throw before the session starts comes first, so nothing is left listening on the caller's signal.
   const cwd = diagnosisWorkingDirectory();
   const executable = resolveClaudeCodeExecutablePath(process.env.CLAUDE_CLI_PATH);
+  // A diagnosis is a Claude launch like any other: it starts on the account the house chose.
+  const account = await launchAccountEnv();
+  // Off, unserved or any fault is null, and the launch is today's; it answers in bounded time and never throws.
+  const codeMode = await diagnosisCodeMode({ diagnosisId: input.diagnosisId, model, tools, workingDirectory: cwd });
+  // The signal may have fired during those awaits; none stands between this check and its follower below.
+  if (signal.aborted) {
+    codeMode?.close();
+    throw new DiagnosisAgentFailure('aborted', STOPPED_SENTENCE);
+  }
+  const launchToolNames = codeMode ? codeMode.allowedTools : mcpToolNames;
+  const launchEffort = effortLaunch(effort);
 
   // The SDK takes a controller, the caller gives a signal: one follows the other. Nothing between the
   // `aborted` check above and this listener awaits, so the signal cannot fire unseen in between.
@@ -216,25 +221,25 @@ export async function runDiagnosisAgent(input: {
   const followCaller = (): void => abortController.abort(signal.reason);
   signal.addEventListener('abort', followCaller, { once: true });
 
-  // A diagnosis is a Claude launch like any other: it starts on the account the house chose. Read
-  // after the listener is attached, so no await stands between the caller's signal and its follower.
-  const account = await launchAccountEnv();
   const conversation = query({
     prompt: `Diagnose the check "${check.label ?? check.key}" (${check.key}) on ${node}. Call submit_diagnosis when you have your answer.`,
     options: {
       model,
-      systemPrompt,
+      systemPrompt: codeMode ? `${systemPrompt}\n\n${codeMode.prompt}` : systemPrompt,
       tools: [],
-      mcpServers: { [DIAGNOSIS_MCP_SERVER_NAME]: createSdkMcpServer({ name: DIAGNOSIS_MCP_SERVER_NAME, tools }) },
+      mcpServers: codeMode
+        ? codeMode.mcpServers
+        : { [DIAGNOSIS_MCP_SERVER_NAME]: createSdkMcpServer({ name: DIAGNOSIS_MCP_SERVER_NAME, tools }) },
       strictMcpConfig: true,
-      allowedTools: mcpToolNames,
+      allowedTools: launchToolNames,
       settingSources: [],
-      settings: { autoMemoryEnabled: false },
+      settings: { autoMemoryEnabled: false, ...launchEffort.settings },
+      ...launchEffort.option,
       persistSession: false,
       cwd,
       maxTurns: DIAGNOSIS_MAX_TURNS,
       abortController,
-      env: { ...userFacingEnv(), ...account.env },
+      env: { ...userFacingEnv(), ...account.env, ...codeMode?.env },
       ...(executable ? { pathToClaudeCodeExecutable: executable } : {}),
     },
   });
@@ -244,7 +249,7 @@ export async function runDiagnosisAgent(input: {
       if (accepted.submission) break;
 
       if (message.type === 'system' && message.subtype === 'init') {
-        const strangers = message.tools.filter((name) => !mcpToolNames.includes(name));
+        const strangers = message.tools.filter((name) => !launchToolNames.includes(name));
         if (strangers.length > 0) {
           throw new DiagnosisAgentFailure(
             'unexpected_tools',
@@ -271,6 +276,7 @@ export async function runDiagnosisAgent(input: {
   } finally {
     signal.removeEventListener('abort', followCaller);
     conversation.close();
+    codeMode?.close();
   }
 
   if (accepted.submission) return accepted.submission;

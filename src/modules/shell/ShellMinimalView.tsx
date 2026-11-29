@@ -15,7 +15,7 @@ export default function ShellMinimalView({
     <div className="relative h-full w-full bg-secondary">
       <div
         ref={terminalContainerRef}
-        className="h-full w-full focus:outline-none"
+        className="h-full w-full focus:outline-hidden"
         style={{ outline: 'none' }}
       />
       {children}

@@ -51,6 +51,17 @@ export type UiPreferences = {
    * there; the checklist button in the chat's head turns it. A phone opens them as a window instead and keeps no such state.
    */
   showChatFollowups: boolean;
+  /**
+   * Draws the navigation as a rail down the left edge of every page at a desk (`PlacesRail`) in place of the wheel's menu in each head's
+   * corner. Default ON. The dial at the rail's head turns it off, an act under the wheel turns it on, and Settings has its switch. On a
+   * phone, which has no width to give a rail, the menu's press brings the rail out as a drawer over the page instead of the wheel.
+   */
+  placesRail: boolean;
+  /**
+   * Writes each place's name beside its mark on the rail at a desk, in a wider column. Default off: the marks alone, named on hover.
+   * The press at the rail's foot turns it on and off. A phone's drawer always writes the names.
+   */
+  placesRailNames: boolean;
 };
 
 export type UiPreferenceKey = keyof UiPreferences;
@@ -73,6 +84,8 @@ const DEFAULTS: UiPreferences = {
   hideGitTab: false,
   hideBrowserTab: false,
   showChatFollowups: true,
+  placesRail: true,
+  placesRailNames: false,
 };
 
 const PREFERENCE_KEYS = Object.keys(DEFAULTS) as UiPreferenceKey[];

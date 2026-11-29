@@ -100,7 +100,7 @@ export default function CommitHistoryItem({
                 {commit.date}
               </p>
             </div>
-            <span className="flex-shrink-0 font-mono text-sm text-muted-foreground/60">
+            <span className="shrink-0 font-mono text-sm text-muted-foreground/60">
               {commit.hash.substring(0, 7)}
             </span>
           </div>
@@ -190,7 +190,7 @@ export default function CommitHistoryItem({
                         )}
                         <span className="font-medium text-foreground">{file.filename}</span>
                       </span>
-                      <span className="flex-shrink-0 font-mono text-muted-foreground/60">
+                      <span className="shrink-0 font-mono text-muted-foreground/60">
                         {file.insertions > 0 && (
                           <span className="text-accent-ink">+{file.insertions}</span>
                         )}

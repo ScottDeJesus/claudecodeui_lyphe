@@ -59,7 +59,7 @@ export default function WorkspaceHeader({
   const title = viewLabel ?? (selectedSession ? getSessionTitle(selectedSession) : newSessionLabel);
 
   return (
-    <header className="pwa-header-safe flex flex-shrink-0 items-center gap-2 border-b border-border/60 bg-background/95 px-3 py-1.5 backdrop-blur-sm">
+    <header className="pwa-header-safe flex shrink-0 items-center gap-2 border-b border-border/60 bg-background/95 px-3 py-1.5 backdrop-blur-xs">
       <MobileMenuButton onMenuClick={onMenuClick} />
       {onChat && selectedSession && (
         <LLMProviderLogo provider={selectedSession.__provider} className="h-4 w-4 flex-none" />

@@ -20,7 +20,7 @@
 const WAIT_MS = 30000;
 // Read off src/ and the live page 2026-11-19: the rail's Settings view, the home's Menu and its Settings entry, the
 // Settings window, its Agents tab, the two rows' own data attributes and the Agent Chains window.
-const RAIL_SETTINGS = 'nav[aria-label="Views"] button[aria-label="Settings"]';
+const RAIL_SETTINGS = ':is(nav[aria-label="Views"] button[aria-label="Settings"], [data-places-rail-nav] button[data-place="settings"])';
 const HOME_MENU = 'button[aria-label="Menu"]';
 const SETTINGS_WINDOW = ".modal-backdrop";
 export const WIDTH_ROW = "[data-runner-bug-board-width]";

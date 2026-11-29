@@ -27,7 +27,7 @@ export default function AgentCategoryTabsSection({
   );
 
   return (
-    <div className="flex-shrink-0 overflow-x-auto border-b border-border px-2 md:px-4">
+    <div className="shrink-0 overflow-x-auto border-b border-border px-2 md:px-4">
       <Tabs
         variant="underline"
         ariaLabel={t('tabs.label', { defaultValue: 'Agent settings' })}

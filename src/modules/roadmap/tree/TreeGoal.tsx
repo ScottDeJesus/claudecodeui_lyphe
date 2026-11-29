@@ -93,8 +93,8 @@ export function TreeGoal({ layout, goalX, missing, selected, label }: TreeGoalPr
       tabIndex={0}
       aria-pressed={selected}
       aria-label={label}
-      // `outline-none` alone loses to tokens.css's `[tabindex]:focus-visible` outline (0,2,0); the halo is the ring.
-      className="group cursor-pointer outline-none focus-visible:outline-none"
+      // `outline-hidden` alone loses to tokens.css's `[tabindex]:focus-visible` outline (0,2,0); the halo is the ring.
+      className="group cursor-pointer outline-hidden focus-visible:outline-hidden"
     >
       <circle cx={goalX} cy={y} r={r} strokeWidth={1.6} className="fill-card stroke-foreground" />
       <Flag

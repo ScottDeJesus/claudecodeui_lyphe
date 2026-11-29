@@ -1,5 +1,5 @@
 import { getConnection } from '@/modules/database/connection.js';
-import { type KanbanBoard, type KanbanLaneCount, type KanbanStatus } from '@/shared/kanban-types.js';
+import { KANBAN_BOARD_DETECTORS, type KanbanBoard, type KanbanBoardDetector, type KanbanLaneCount, type KanbanStatus } from '@/shared/kanban-types.js';
 import { AppError } from '@/shared/utils.js';
 
 /**
@@ -19,6 +19,7 @@ type KanbanBoardRow = {
   project_id: string | null;
   autonomy: number;
   repos: string;
+  detector: string | null;
   sort_order: number;
   archived: number;
   created_at: string;
@@ -27,7 +28,7 @@ type KanbanBoardRow = {
 
 /** Every column of a board, in one spelling, so no query is the odd one out. */
 const BOARD_COLUMNS =
-  'id, name, project_id, autonomy, repos, sort_order, archived, created_at, updated_at';
+  'id, name, project_id, autonomy, repos, detector, sort_order, archived, created_at, updated_at';
 
 /** A corrupt repos column reads as no repos, so one bad row cannot fail the list of every board. */
 function parseRepos(value: string): string[] {
@@ -44,6 +45,14 @@ function parseRepos(value: string): string[] {
   return parsed.filter((item: unknown): item is string => typeof item === 'string');
 }
 
+/** A detector word the server does not know reads as no detector, so the board behaves as any person's board. */
+function parseDetector(value: string | null): KanbanBoardDetector | null {
+  if (value === null) return null;
+  const known = KANBAN_BOARD_DETECTORS.find((detector) => detector === value);
+  if (known === undefined) console.error(`[Kanban] a board names the detector "${value}", which this server does not know`);
+  return known ?? null;
+}
+
 /**
  * One SQLite row to the `KanbanBoard` the rest of the server speaks.
  *
@@ -58,6 +67,7 @@ function toKanbanBoard(row: KanbanBoardRow): KanbanBoard {
     projectId: row.project_id,
     autonomy: row.autonomy === 1,
     repos: parseRepos(row.repos),
+    detector: parseDetector(row.detector),
     sortOrder: row.sort_order,
     archived: row.archived === 1,
     createdAt: row.created_at,
@@ -111,13 +121,14 @@ export const kanbanBoardsDb = {
     projectId: string | null;
     autonomy: boolean;
     repos: string[];
+    detector?: KanbanBoardDetector | null;
   }): KanbanBoard {
     const db = getConnection();
     const now = new Date().toISOString();
     const row = db
       .prepare(
-        `INSERT INTO kanban_boards (id, name, project_id, autonomy, repos, sort_order, archived, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, (SELECT COALESCE(MAX(existing.sort_order), 0) + 1000 FROM kanban_boards AS existing), 0, ?, ?)
+        `INSERT INTO kanban_boards (id, name, project_id, autonomy, repos, sort_order, archived, created_at, updated_at, detector)
+         VALUES (?, ?, ?, ?, ?, (SELECT COALESCE(MAX(existing.sort_order), 0) + 1000 FROM kanban_boards AS existing), 0, ?, ?, ?)
          RETURNING ${BOARD_COLUMNS}`
       )
       .get(
@@ -127,7 +138,8 @@ export const kanbanBoardsDb = {
         input.autonomy ? 1 : 0,
         JSON.stringify(input.repos),
         now,
-        now
+        now,
+        input.detector ?? null
       ) as
       | KanbanBoardRow
       | undefined;
@@ -140,6 +152,16 @@ export const kanbanBoardsDb = {
     }
 
     return toKanbanBoard(row);
+  },
+
+  /** The board a detector owns, or null before it was first asked for (the unique index allows at most one). */
+  getBoardByDetector(detector: KanbanBoardDetector): KanbanBoard | null {
+    const db = getConnection();
+    const row = db
+      .prepare(`SELECT ${BOARD_COLUMNS} FROM kanban_boards WHERE detector = ? LIMIT 1`)
+      .get(detector) as KanbanBoardRow | undefined;
+
+    return row ? toKanbanBoard(row) : null;
   },
 
   /** One board by id, archived or not, or null when no such board exists. */

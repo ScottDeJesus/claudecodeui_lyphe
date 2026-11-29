@@ -28,6 +28,8 @@ const PENDING_ARGS = ['bug', 'pending', '--json'];
 const UNPLACED_PENDING_ARGS = ['bug', 'pending', '--unplaced', '--json'];
 /** The tag a placed card carries naming its ticket: the board's own record that the ticket already has a card, so a restart, a second server during a handover, or a forgotten owed stamp never makes a second one. An id in a tag is a key, never a word a reader is shown (INV-76). */
 const TICKET_TAG_PREFIX = 'ticket:';
+/** The source whose tickets ride its own board, not the board of their folder. */
+const CERBERUS_SOURCE = 'cerberus';
 
 type BoardRecord = { id: string; name: string; repos: string[]; autonomy: boolean };
 /** What a ticket is stamped with: the card and its board, or the reason no board names its folder. */
@@ -96,7 +98,7 @@ export function createTicketPlacer(dependencies: { commands: CommandDependencies
 
   /** The stamp for a ticket; null when no card was made, so the ticket stays filed for a later pass. */
   function placeOrNull(ticket: PendingTicket): Stamp | null {
-    const board = kanbanBoardsService.boardForPath(ticket.path);
+    const board = boardForTicketOrNull(ticket);
     if (board === null) return { unplaced: `${NO_BOARD_PREFIX}${ticket.path}` };
     const context: KanbanWriteContext = { actor: ticket.source };
     // A card already carrying the ticket's tag is that ticket's card, so it is stamped again rather than made twice
@@ -105,13 +107,27 @@ export function createTicketPlacer(dependencies: { commands: CommandDependencies
     if (placed !== null) {
       // A card still in To Do never had its question asked (a pass that died between the create and the ask), so it is asked now.
       if (placed.status === 'todo') askIfQuestioned(placed.id, ticket, context);
-      return { board: boardRecordOf(board), card: { id: placed.id } };
+      return { board: boardRecordOf(board, ticket.path), card: { id: placed.id } };
     }
     const card = makeCardOrNull(board, ticket, context);
     if (card === null) return null;
     addTagsAndShots(card, ticket, context);
     askIfQuestioned(card.id, ticket, context);
-    return { board: boardRecordOf(board), card: { id: card.id } };
+    return { board: boardRecordOf(board, ticket.path), card: { id: card.id } };
+  }
+
+  /**
+   * The board a ticket goes to: Cerberus's own for a ticket Cerberus filed, else the board whose folders hold its path.
+   * Making Cerberus's board is a write that can fail; that is said and the ticket stays filed for the next pass.
+   */
+  function boardForTicketOrNull(ticket: PendingTicket): KanbanBoard | null {
+    if (ticket.source !== CERBERUS_SOURCE) return kanbanBoardsService.boardForPath(ticket.path);
+    try {
+      return kanbanBoardsService.detectorBoard(CERBERUS_SOURCE);
+    } catch (error) {
+      say(`${LOG_PREFIX} ticket ${ticket.id}: Cerberus's board could not be read or made: ${messageOf(error)}`);
+      return null;
+    }
   }
 
   /** Creates the ticket's card; a failure is said and null returned, since no card then stands to stamp. */
@@ -197,9 +213,13 @@ function failureLine(result: { stdout: string; stderr: string }): string {
   return firstLine(result.stderr) || firstLine(result.stdout);
 }
 
-/** The board as a stamp names it, so the dispatcher knows where the card went. */
-function boardRecordOf(board: KanbanBoard): BoardRecord {
-  return { id: board.id, name: board.name, repos: [...board.repos], autonomy: board.autonomy };
+/**
+ * The board as a stamp names it, so the dispatcher knows where the card went and where its walk runs. A detector's
+ * board names no folder of its own, so its stamp names the one the ticket was filed for.
+ */
+function boardRecordOf(board: KanbanBoard, ticketPath: string): BoardRecord {
+  const repos = board.detector === null ? [...board.repos] : [ticketPath];
+  return { id: board.id, name: board.name, repos, autonomy: board.autonomy };
 }
 
 /** Whether a stamp names a card: only such a stamp is owed, since its card stands and must get its row. */

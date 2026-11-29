@@ -127,23 +127,23 @@ export const SoulLaunchPinRow = memo(({ launch, modelLabel, onDismiss, onOpen, o
           * less — a finished soul's chip sits on its own line then, exactly as a finished agent's does. The `/`
           * is part of the role's own flex item, so it wraps with the role. */}
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-          <span className="flex-shrink-0 font-medium text-foreground">{soulName(launch.agent)}</span>
+          <span className="shrink-0 font-medium text-foreground">{soulName(launch.agent)}</span>
           {modelLabel && (
             <>
-              <span className="flex-shrink-0 text-[10px] text-muted-foreground/40">·</span>
-              <span className="flex-shrink-0" data-testid="pinned-soul-model">{modelLabel}</span>
+              <span className="shrink-0 text-[10px] text-muted-foreground/40">·</span>
+              <span className="shrink-0" data-testid="pinned-soul-model">{modelLabel}</span>
             </>
           )}
           {launch.role && (
             <span className="flex min-w-0 shrink grow basis-40 items-center gap-1.5">
-              <span className="flex-shrink-0 text-[10px] text-muted-foreground/40">/</span>
+              <span className="shrink-0 text-[10px] text-muted-foreground/40">/</span>
               <span className="min-w-0 flex-1 truncate">{launch.role}</span>
             </span>
           )}
           {waiting !== null ? (
             // Waiting for CPU: the same chip in muted ink with a still dot — a hold is not an error and not work, and the dot that
             // pulses says a soul is working. Its clock is the wait's own.
-            <span data-testid="pinned-soul-waiting" className="ml-auto flex flex-shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
+            <span data-testid="pinned-soul-waiting" className="ml-auto flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60" />
               {t('cpuWait.waiting')}
               {waited && <span className="tabular-nums text-muted-foreground/70">· {waited}</span>}
@@ -155,13 +155,13 @@ export const SoulLaunchPinRow = memo(({ launch, modelLabel, onDismiss, onOpen, o
             // pulsing dot, lit in its colour, says "running" from the second line, where the clock joins
             // the figures. The role keeps the room the chip took, and a lone dot never wraps onto a line
             // of its own.
-            <span className="ml-auto flex flex-shrink-0 items-center gap-1 text-[11px] text-[var(--info-ink)] max-sm:hidden">
+            <span className="ml-auto flex shrink-0 items-center gap-1 text-[11px] text-[var(--info-ink)] max-sm:hidden">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--info-dot)]" />
               running
               {elapsed && <span className="tabular-nums text-muted-foreground/70">· {elapsed}</span>}
             </span>
           ) : (
-            <span className="ml-auto flex flex-shrink-0 items-center gap-1.5 text-[11px]">
+            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-[11px]">
               <span
                 className={
                   launch.state === 'failed'
@@ -199,7 +199,7 @@ export const SoulLaunchPinRow = memo(({ launch, modelLabel, onDismiss, onOpen, o
         {(launch.brief || cost || running) && (
           <div className={cn('flex items-baseline gap-2 text-[11px] text-muted-foreground/80', !launch.brief && !cost && 'sm:hidden')}>
             {running && (
-              <span className="h-1.5 w-1.5 flex-shrink-0 animate-pulse self-center rounded-full bg-[var(--info-dot)] sm:hidden" />
+              <span className="h-1.5 w-1.5 shrink-0 animate-pulse self-center rounded-full bg-[var(--info-dot)] sm:hidden" />
             )}
             {launch.brief && (
               <span className="min-w-0 flex-1 truncate font-mono" title={launch.brief}>
@@ -208,7 +208,7 @@ export const SoulLaunchPinRow = memo(({ launch, modelLabel, onDismiss, onOpen, o
             )}
             {(elapsed || cost) && (
               // Without a cost it holds only the phone's clock, so a wide row drops it (and its gap) altogether.
-              <span className={cn('ml-auto flex flex-shrink-0 items-baseline gap-1.5 tabular-nums', !cost && 'sm:hidden')}>
+              <span className={cn('ml-auto flex shrink-0 items-baseline gap-1.5 tabular-nums', !cost && 'sm:hidden')}>
                 {elapsed && (
                   <span className="sm:hidden" data-testid="pinned-soul-elapsed">
                     {cost ? `${elapsed} ·` : elapsed}

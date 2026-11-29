@@ -138,7 +138,7 @@ export default function SidebarSimpleFolderRow({
         // through `data-dragging` below.
       )}
     >
-      <span className="flex h-7 w-6 flex-shrink-0 items-center justify-center text-muted-foreground">
+      <span className="flex h-7 w-6 shrink-0 items-center justify-center text-muted-foreground">
         <Folder className="h-4 w-4" aria-hidden="true" />
       </span>
 
@@ -159,7 +159,7 @@ export default function SidebarSimpleFolderRow({
             event.currentTarget.select();
           }}
           autoFocus
-          className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+          className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-1 text-sm focus:outline-hidden focus:ring-1 focus:ring-primary"
         />
       ) : (
         <span
@@ -192,7 +192,7 @@ export default function SidebarSimpleFolderRow({
           role="img"
           aria-label={t(DOT_WORDS[dot])}
           title={t(DOT_WORDS[dot])}
-          className={cn('flex h-5 w-5 flex-shrink-0 items-center justify-center', dot === 'awaitingInput' && 'vv-pulse')}
+          className={cn('flex h-5 w-5 shrink-0 items-center justify-center', dot === 'awaitingInput' && 'vv-pulse')}
         >
           <span aria-hidden="true" className={cn('h-2 w-2 rounded-full', DOT_INK[dot])} />
         </span>
@@ -209,7 +209,7 @@ export default function SidebarSimpleFolderRow({
             iconOnly
             variant="ghost"
             size="icon"
-            triggerClassName="h-7 w-7 flex-shrink-0 text-muted-foreground opacity-70 hover:bg-muted hover:opacity-100"
+            triggerClassName="h-7 w-7 shrink-0 text-muted-foreground opacity-70 hover:bg-muted hover:opacity-100"
             items={[
               {
                 key: 'simple-chat-folder-rename',

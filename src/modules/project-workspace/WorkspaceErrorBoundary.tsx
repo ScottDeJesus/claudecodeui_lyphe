@@ -38,7 +38,7 @@ function ErrorFallback({
     <div className="flex flex-col items-center justify-center p-8 text-center">
       <div className="max-w-md rounded-lg border border-border bg-[var(--danger-soft)] p-6">
         <div className="mb-4 flex items-center">
-          <div className="flex-shrink-0">
+          <div className="shrink-0">
             <svg className="h-5 w-5 text-[var(--danger-ink)]" viewBox="0 0 20 20" fill="currentColor">
               <path
                 fillRule="evenodd"
@@ -64,7 +64,7 @@ function ErrorFallback({
         <div className="mt-4">
           <button
             onClick={resetErrorBoundary}
-            className="rounded bg-destructive px-4 py-2 text-sm text-destructive-foreground hover:bg-destructive/90 focus:outline-none focus:ring-2 focus:ring-[var(--danger-dot)]"
+            className="rounded bg-destructive px-4 py-2 text-sm text-destructive-foreground hover:bg-destructive/90 focus:outline-hidden focus:ring-2 focus:ring-[var(--danger-dot)]"
           >
             Try Again
           </button>

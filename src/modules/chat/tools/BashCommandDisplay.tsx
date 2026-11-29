@@ -104,11 +104,11 @@ export const BashCommandDisplay: React.FC<BashCommandDisplayProps> = ({
   return (
     <div
       className={cn(
-        'group/cmd backdrop-blur-sm transition-all duration-200',
+        'group/cmd backdrop-blur-xs transition-all duration-200',
         TOOL_ROW_FRAME,
         isError && 'border-[var(--danger-dot)]',
         canExpand && !open && 'hover:border-border hover:bg-muted/60',
-        open && 'bg-muted/50 shadow-sm',
+        open && 'bg-muted/50 shadow-xs',
       )}
     >
       {/* Header — clickable when there is detail to expand */}
@@ -125,7 +125,7 @@ export const BashCommandDisplay: React.FC<BashCommandDisplayProps> = ({
         }}
         className={cn(
           TOOL_ROW_HEADER,
-          'outline-none',
+          'outline-hidden',
           canExpand && 'cursor-pointer focus-visible:ring-1 focus-visible:ring-ring',
         )}
       >
@@ -149,12 +149,12 @@ export const BashCommandDisplay: React.FC<BashCommandDisplayProps> = ({
         )}
 
         {isRunning && (
-          <span className="h-2.5 w-2.5 flex-shrink-0 animate-spin rounded-full border-[1.5px] border-muted-foreground/30 border-t-[var(--pos-dot)]" />
+          <span className="h-2.5 w-2.5 shrink-0 animate-spin rounded-full border-[1.5px] border-muted-foreground/30 border-t-[var(--pos-dot)]" />
         )}
         <button
           onClick={handleCopy}
           onKeyDown={(event) => event.stopPropagation()}
-          className="flex-shrink-0 rounded p-0.5 text-muted-foreground/60 opacity-0 transition-all hover:bg-foreground/10 hover:text-foreground focus:opacity-100 group-hover/cmd:opacity-100 [@media(hover:none)]:opacity-100"
+          className="shrink-0 rounded p-0.5 text-muted-foreground/60 opacity-0 transition-all hover:bg-foreground/10 hover:text-foreground focus:opacity-100 group-hover/cmd:opacity-100 [@media(hover:none)]:opacity-100"
           title="Copy command"
           aria-label="Copy command"
         >
@@ -162,15 +162,15 @@ export const BashCommandDisplay: React.FC<BashCommandDisplayProps> = ({
         </button>
 
         {!open && hasOutput && !isRunning && (
-          <span className="flex-shrink-0 text-[10px] tabular-nums text-muted-foreground/70">
+          <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/70">
             {outputLineCount} {outputLineCount === 1 ? 'line' : 'lines'}
           </span>
         )}
 
         {/* The outcome is always the row's rightmost mark. */}
-        {status && status !== 'running' && <ToolStatusBadge status={status} className="flex-shrink-0" />}
+        {status && status !== 'running' && <ToolStatusBadge status={status} className="shrink-0" />}
         {outcome && (
-          <span className="flex flex-shrink-0 items-center">
+          <span className="flex shrink-0 items-center">
             <ToolOutcomeBadge outcome={outcome} />
           </span>
         )}

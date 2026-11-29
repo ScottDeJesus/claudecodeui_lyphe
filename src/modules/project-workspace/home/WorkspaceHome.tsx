@@ -8,7 +8,7 @@ import { PlacesMenu } from '@/modules/project-workspace/PlacesMenu';
 import { RoadmapCircle } from '@/modules/roadmap';
 import { SessionsBoard } from '@/modules/sidebar';
 import { openStation } from '@/shared/cloudcliDoors';
-import { HEAD_ROW, HOLDS_PLACES, ROADMAP_CIRCLE_AT_DESK, ROADMAP_CIRCLE_ON_PHONE, SCREEN_FRAME } from '@/shared/constants';
+import { HEAD_MENU_ROOM, HEAD_ROW, HOLDS_PLACES, ROADMAP_CIRCLE_AT_DESK, ROADMAP_CIRCLE_ON_PHONE, SCREEN_FRAME } from '@/shared/constants';
 import { useStationDoors } from '@/shared/context/StationLayerContext';
 import type { Project, RecentConversationListItem, RoadmapStackRest } from '@/shared/types';
 import { cn, frameStartIn } from '@/shared/utils';
@@ -73,7 +73,10 @@ export function WorkspaceHome({ visited }: WorkspaceHomeProps) {
     observer?.observe(box);
     return () => observer?.disconnect();
   }, []);
-  const circle = isMobile ? CIRCLE_ON_PHONE : { ...CIRCLE_AT_DESK, cx: CIRCLE_AT_DESK.cx + frameStartIn(homeWidth) };
+  // On a phone the head draws the menu's press at its start, and the circle stands that much further in.
+  const circle = isMobile
+    ? { ...CIRCLE_ON_PHONE, cx: CIRCLE_ON_PHONE.cx + HEAD_MENU_ROOM }
+    : { ...CIRCLE_AT_DESK, cx: CIRCLE_AT_DESK.cx + frameStartIn(homeWidth) };
   const coreSize = isMobile ? CORE_SIZE : CORE_SIZE_AT_DESK;
   const doors = useStationDoors();
   // How many times the reader has come back from the station with its roadmap standing: the circle lies down from standing each time (`RoadmapCircle`).
@@ -111,7 +114,7 @@ export function WorkspaceHome({ visited }: WorkspaceHomeProps) {
     >
       {/* As tall as the roadmap's circle needs (it lies over the frame's start, `RoadmapCircle` below), the menu at its end: the row of every
           head, kept to the page's frame. */}
-      <header className={cn(HEAD_ROW, SCREEN_FRAME, 'justify-end')} style={{ height: circle.cy + circle.radius + HEAD_BELOW_CIRCLE }}>
+      <header className={cn(HEAD_ROW, SCREEN_FRAME, 'justify-start')} style={{ height: circle.cy + circle.radius + HEAD_BELOW_CIRCLE }}>
         <PlacesMenu />
       </header>
 

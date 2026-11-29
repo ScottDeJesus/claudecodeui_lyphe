@@ -35,7 +35,7 @@ type PanelHeadProps = {
  *
  * The heading is where the keyboard lands after a row's press (`TreePanel`'s `selectFromRow` and its effect on `shownKey`): the pressed row goes
  * with the panel it stood in. It is a focus target and never a tab stop (`tabIndex={-1}`), and it draws no ring;
- * `outline-none` alone loses to tokens.css's `[tabindex]:focus-visible` outline (0,2,0).
+ * `outline-hidden` alone loses to tokens.css's `[tabindex]:focus-visible` outline (0,2,0).
  *
  * Used by the roadmap module's panel bodies (`panel/RoadmapPanel`, `MilestonePanel`, `EpicPanel`, `FeaturePanel`).
  */
@@ -43,7 +43,7 @@ export function PanelHead({ id, title, sub, action }: PanelHeadProps) {
   return (
     <header className="flex min-w-0 items-start gap-3">
       <div className="min-w-0 flex-1">
-        <h2 id={id} tabIndex={-1} className="break-words font-serif text-xl/tight font-normal text-foreground outline-none focus-visible:outline-none">{title}</h2>
+        <h2 id={id} tabIndex={-1} className="break-words font-serif text-xl/tight font-normal text-foreground outline-hidden focus-visible:outline-hidden">{title}</h2>
         <p className="mt-1 text-pretty text-xs text-muted-foreground">{sub}</p>
       </div>
       <div className="-mr-1.5 -mt-0.5 shrink-0">{action}</div>
@@ -171,7 +171,7 @@ export function PanelQuote({ text }: { text: string }) {
       <blockquote
         ref={quoteRef}
         tabIndex={-1}
-        className={cn('w-full whitespace-pre-wrap break-words border-l-2 border-border pl-2 text-sm text-muted-foreground outline-none focus-visible:outline-none', !whole && 'line-clamp-3')}
+        className={cn('w-full whitespace-pre-wrap break-words border-l-2 border-border pl-2 text-sm text-muted-foreground outline-hidden focus-visible:outline-hidden', !whole && 'line-clamp-3')}
       >
         {text.replace(/^\s*>\s?/gm, '')}
       </blockquote>

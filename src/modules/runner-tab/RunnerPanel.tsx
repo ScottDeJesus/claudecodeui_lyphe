@@ -207,7 +207,7 @@ export function RunnerPanel({ revealPlan = null, onRevealed }: RunnerPanelProps)
 
   return (
     // `tabIndex={-1}`: the last place a press that emptied the board hands the keyboard (`landFocusInHome`).
-    <div ref={panelRef} tabIndex={-1} className="flex h-full flex-col outline-none" data-runner-panel>
+    <div ref={panelRef} tabIndex={-1} className="flex h-full flex-col outline-hidden" data-runner-panel>
       {/* The header's rule spans the pane; what stands on it keeps to the page's frame (`SCREEN_FRAME`), as the wall under
           it does, so the icon stands over the wall's left edge and `Dismiss done · N` over its right. Its first row is the
           title, the count and `Dismiss done · N`; its second is the master controller on a

@@ -15,7 +15,7 @@ import { createDeadlineTimer, type DeadlineTimer } from '@/shared/deadline-timer
 import { onHintSent } from './cerberus-broadcast.js';
 import { pushDiagnosisOf } from './red-watch-diagnosis.js';
 import { planRedWatch, type RedWatchPlan } from './red-watch-plan.js';
-import { tellTickets } from './red-watch-tickets.js';
+import { takeTick } from './fix/fix-pipeline.service.js';
 import { wardenLinks } from './warden-links.js';
 
 /**
@@ -49,10 +49,11 @@ import { wardenLinks } from './warden-links.js';
  * when a diagnosis finishes, and the next reminder carries it — a trouble already paged included. A lookup that
  * throws pages without it. Recoveries carry none.
  *
- * A RED CHECK IS ALSO A TICKET. Right after the transaction and the diagnosis lookup, before the pages-halted return so a
- * halted phone never halts a ticket, `tellTickets` (`red-watch-tickets.ts`) files each opened and each reminded check on
- * the house's bug line (`dispatcher bug file`, keyed `check:<node>/<key>`) and clears the ticket of each recovered one
- * (`bug cleared`). It runs in the background, is never awaited and never throws into the tick; a silent close files nothing.
+ * A RED CHECK IS HANDED TO THE FIX PIPELINE. Right after the transaction and the diagnosis lookup, before the pages-halted
+ * return so a halted phone never halts a fix, `takeTick` (`fix/fix-pipeline.service.ts`) plans each opened and each
+ * reminded check — diagnose it, run the automation its diagnosis named, file a ticket or suggest a feature, as the
+ * diagnosis sized it — and clears the ticket of each recovered one (`bug cleared`). It runs in the background, is never
+ * awaited and never throws into the tick; a silent close tells nothing.
  *
  * The event's code and priority follow the strongest group in the tick: any new red → `cerberus.red` (urgent),
  * only reminders → `cerberus.red.reminder`, only recoveries → `cerberus.recovered`. A mixed tick is one
@@ -200,7 +201,7 @@ export function tickRedWatch(overview: CerberusOverview): number | null {
   // or a ticket. Done here, before the halt, because a halted phone never halts a ticket.
   applied.opened = applied.opened.map(withDiagnosis);
   applied.reminded = applied.reminded.map(withDiagnosis);
-  tellTickets(applied);
+  takeTick(applied);
   const moved = applied.opened.length + applied.reminded.length + applied.recovered.length;
   const counts = `opened ${applied.opened.length}, reminded ${applied.reminded.length}, recovered ${applied.recovered.length}`;
   const closed = applied.closedSilently > 0 ? `, closed ${applied.closedSilently} silently` : '';

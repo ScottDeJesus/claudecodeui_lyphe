@@ -2,6 +2,7 @@ import { BellOff, Stethoscope } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { DiagnoseButton } from '@/modules/cerberus/DiagnoseButton';
+import { FixStandingLine } from '@/modules/cerberus/fixes/FixStandingLine';
 import { NeedFix } from '@/modules/cerberus/fleet/NeedFix';
 import { StatusGlyph } from '@/modules/cerberus/StatusMarks';
 import { STATUS_TABLE } from '@/modules/cerberus/utils/cerberusStatus';
@@ -89,6 +90,8 @@ export function NeedCard({ need, leaving, onOpen, onMute, wholeValue = false }: 
           {check.value}
         </p>
       )}
+      {/* Where the fix pipeline stands on this check, in one line: the same words its row on the Fixes view says. */}
+      <FixStandingLine standing={need.fixStanding} className="pl-[34px]" />
       <div className="flex flex-wrap gap-2 pl-[34px]">
         {/* The run strip on a line of its own above the row's buttons, then Run “<fix>” (tonal). */}
         <NeedFix need={need} leaving={leaving} onOpen={onOpen} />

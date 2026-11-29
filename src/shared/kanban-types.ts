@@ -39,6 +39,9 @@ export type KanbanPriority = 'low' | 'medium' | 'high';
  * signal, the checklist, the token chips and the issues — it
  * hides nothing on the server and skips no write.
  */
+/** The machines that own a board of their own (the server's `KANBAN_BOARD_DETECTORS`). */
+export type KanbanBoardDetector = 'cerberus';
+
 export type KanbanBoard = {
   id: string;
   name: string;
@@ -48,6 +51,9 @@ export type KanbanBoard = {
    *  each is a directory inside a git work tree, and refuses autonomy on for a board that names
    *  none (409 `KANBAN_BOARD_NEEDS_REPOS`). */
   repos: string[];
+  /** The detector whose board this is, or null for a board a person made. Such a board cannot be archived
+   *  (409 `KANBAN_BOARD_IS_DETECTORS`) and takes only its detector's cards (409 `KANBAN_BOARD_TAKES_TICKETS`). */
+  detector: KanbanBoardDetector | null;
   sortOrder: number;
   archived: boolean;
   createdAt: string;

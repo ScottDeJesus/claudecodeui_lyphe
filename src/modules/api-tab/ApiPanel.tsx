@@ -1,6 +1,7 @@
 import { Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ApiOverview } from '@/modules/api-tab/ApiOverview';
 import { DeepseekUsagePanel } from '@/modules/deepseek-spend';
 import { GeminiUsagePanel } from '@/modules/gemini-spend';
 import { JevPanel } from '@/modules/jev';
@@ -8,22 +9,22 @@ import { SCREEN_FRAME } from '@/shared/constants';
 import { Spinner, Tabs } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 
-type ApiSubTab = 'jev' | 'deepseek' | 'gemini';
+type ApiSubTab = 'overview' | 'jev' | 'deepseek' | 'gemini';
 
 const STORAGE_KEY = 'apiSubTab';
 
 /** Exactly the three sub-tab ids; anything else a browser holds is not one of them. */
 function isApiSubTab(value: string | null): value is ApiSubTab {
-  return value === 'jev' || value === 'deepseek' || value === 'gemini';
+  return value === 'overview' || value === 'jev' || value === 'deepseek' || value === 'gemini';
 }
 
 /** The sub-tab the operator last chose, else Jev — the view the tab showed before it had sub-tabs. */
 function readSubTab(): ApiSubTab {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return isApiSubTab(stored) ? stored : 'jev';
+    return isApiSubTab(stored) ? stored : 'overview';
   } catch {
-    return 'jev';
+    return 'overview';
   }
 }
 
@@ -39,6 +40,7 @@ export function ApiPanel() {
   const { t } = useTranslation();
   const [subTab, setSubTab] = useState<ApiSubTab>(readSubTab);
   const tabs = [
+    { id: 'overview', label: t('api.subtabs.overview', { defaultValue: 'Overview' }) },
     { id: 'jev', label: t('api.subtabs.jev') },
     { id: 'deepseek', label: t('api.subtabs.deepseek') },
     { id: 'gemini', label: t('api.subtabs.gemini') },
@@ -69,7 +71,7 @@ export function ApiPanel() {
             </div>
           }
         >
-          {subTab === 'jev' ? <JevPanel /> : subTab === 'deepseek' ? <DeepseekUsagePanel /> : <GeminiUsagePanel />}
+          {subTab === 'overview' ? <ApiOverview onOpen={onChange} /> : subTab === 'jev' ? <JevPanel /> : subTab === 'deepseek' ? <DeepseekUsagePanel /> : <GeminiUsagePanel />}
         </Suspense>
       </div>
     </div>

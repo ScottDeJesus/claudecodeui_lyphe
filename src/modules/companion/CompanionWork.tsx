@@ -85,7 +85,7 @@ function CallBody({ call, state, name }: { call: CompanionWorkEntry; state: Call
           data-tone={state === 'failed' ? 'danger' : undefined}
           // A tab stop of its own: the keys scroll a long answer in browsers that do not make a scroller focusable.
           tabIndex={0}
-          className="max-h-72 min-w-0 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-card p-2 font-mono text-xs leading-relaxed text-foreground [scrollbar-width:thin] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring data-[tone=danger]:border-tone-ink/40"
+          className="max-h-72 min-w-0 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-card p-2 font-mono text-xs leading-relaxed text-foreground [scrollbar-width:thin] focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring data-[tone=danger]:border-tone-ink/40"
         >
           {held.result}
         </pre>
@@ -112,14 +112,14 @@ function CallRow({ call, turnId, name }: { call: CompanionWorkEntry; turnId: str
         aria-expanded={open}
         aria-controls={bodyId}
         onClick={() => setOpen((now) => !now)}
-        className="group flex min-h-[28px] w-full items-center gap-2 py-0.5 text-left text-xs text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring finger:min-h-11"
+        className="group flex min-h-[28px] w-full items-center gap-2 py-0.5 text-left text-xs text-muted-foreground outline-hidden transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring finger:min-h-11"
       >
         <FoldChevron collapsed={!open} />
-        <span className="flex-shrink-0 text-foreground">{nameOf(call.tool)}</span>
+        <span className="shrink-0 text-foreground">{nameOf(call.tool)}</span>
         {call.about !== null && <span className="min-w-0 truncate">{call.about}</span>}
-        {state === 'failed' && <span data-tone="danger" className="ml-auto flex-shrink-0 text-tone-ink">{t('companion.work.failedOne', { defaultValue: 'Failed' })}</span>}
-        {state === 'stopped' && <span className="ml-auto flex-shrink-0">{t('companion.work.stopped', { defaultValue: 'Stopped' })}</span>}
-        {state === 'running' && <span className="ml-auto flex-shrink-0"><SpeakingDots label={t('companion.work.running', { defaultValue: 'Running' })} /></span>}
+        {state === 'failed' && <span data-tone="danger" className="ml-auto shrink-0 text-tone-ink">{t('companion.work.failedOne', { defaultValue: 'Failed' })}</span>}
+        {state === 'stopped' && <span className="ml-auto shrink-0">{t('companion.work.stopped', { defaultValue: 'Stopped' })}</span>}
+        {state === 'running' && <span className="ml-auto shrink-0"><SpeakingDots label={t('companion.work.running', { defaultValue: 'Running' })} /></span>}
       </button>
       {open && (
         <div id={bodyId} className="mb-2 ml-[7px] border-l border-border pl-3 pt-1">
@@ -158,15 +158,15 @@ export function CompanionWork({ calls, turnId, name }: CompanionWorkProps) {
         aria-expanded={open}
         aria-controls={rowsId}
         onClick={() => setOpen((now) => !now)}
-        className="group flex min-h-[30px] w-full items-center gap-2 border-b border-border/60 py-1 text-left text-xs text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring finger:min-h-11"
+        className="group flex min-h-[30px] w-full items-center gap-2 border-b border-border/60 py-1 text-left text-xs text-muted-foreground outline-hidden transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring finger:min-h-11"
       >
         <FoldChevron collapsed={!open} />
-        <span className="flex-shrink-0 font-medium text-foreground">{t('companion.work.label', { defaultValue: 'Work' })}</span>
-        <span className="flex-shrink-0 tabular-nums">{`×${calls.length}`}</span>
-        {failed > 0 && <span data-tone="danger" className="flex-shrink-0 text-tone-ink">{t('companion.work.failed', { defaultValue: '{{count}} failed', count: failed })}</span>}
-        <span aria-hidden="true" className="flex-shrink-0 text-[10px] text-muted-foreground/40">/</span>
+        <span className="shrink-0 font-medium text-foreground">{t('companion.work.label', { defaultValue: 'Work' })}</span>
+        <span className="shrink-0 tabular-nums">{`×${calls.length}`}</span>
+        {failed > 0 && <span data-tone="danger" className="shrink-0 text-tone-ink">{t('companion.work.failed', { defaultValue: '{{count}} failed', count: failed })}</span>}
+        <span aria-hidden="true" className="shrink-0 text-[10px] text-muted-foreground/40">/</span>
         <span className="min-w-0 truncate">{namesOf(calls)}</span>
-        {running && <span className="ml-auto flex-shrink-0"><SpeakingDots label={t('companion.work.running', { defaultValue: 'Running' })} /></span>}
+        {running && <span className="ml-auto shrink-0"><SpeakingDots label={t('companion.work.running', { defaultValue: 'Running' })} /></span>}
       </button>
       {open && (
         <div id={rowsId} data-companion-work-rows="" className="pt-1">

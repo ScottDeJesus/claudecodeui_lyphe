@@ -342,7 +342,7 @@ export default function Shell({
       <div className="relative mx-3 mt-3 flex-1 overflow-hidden rounded-xl border border-border bg-secondary p-3">
         <div
           ref={terminalContainerRef}
-          className="h-full w-full focus:outline-none"
+          className="h-full w-full focus:outline-hidden"
           style={{ outline: 'none' }}
         />
 
@@ -360,7 +360,7 @@ export default function Shell({
 
         {cliPromptOptions && isConnected && (
           <div
-            className="absolute inset-x-0 bottom-0 z-10 border-t border-border bg-popover/95 px-3 py-2 backdrop-blur-sm md:hidden"
+            className="absolute inset-x-0 bottom-0 z-10 border-t border-border bg-popover/95 px-3 py-2 backdrop-blur-xs md:hidden"
             onMouseDown={(e) => e.preventDefault()}
           >
             <div className="flex flex-wrap items-center gap-2">

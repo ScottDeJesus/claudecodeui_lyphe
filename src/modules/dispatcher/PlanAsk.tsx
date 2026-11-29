@@ -16,7 +16,7 @@ import { cn } from '@/shared/utils';
  */
 function AskDot() {
   return (
-    <span aria-hidden="true" className="vv-pulse flex h-4 w-4 flex-shrink-0 items-center justify-center">
+    <span aria-hidden="true" className="vv-pulse flex h-4 w-4 shrink-0 items-center justify-center">
       <span className="h-2 w-2 rounded-full bg-warn-ink" />
     </span>
   );
@@ -38,7 +38,7 @@ function AskWaitingLine({ badge }: { badge: string }) {
     <span className="flex min-w-0 items-center gap-2">
       <AskDot />
       <span className="min-w-0 truncate text-xs font-medium text-warn-ink">{t('dispatcher.ask.waiting')}</span>
-      <Badge as="span" tone="neutral" className="vv-badge--compact ml-auto flex-shrink-0 uppercase tracking-wider">
+      <Badge as="span" tone="neutral" className="vv-badge--compact ml-auto shrink-0 uppercase tracking-wider">
         {badge}
       </Badge>
     </span>
@@ -143,7 +143,7 @@ export function PlanAsk({ ask, folded, onUnfold }: { ask: DispatcherAsk; folded:
               <AskWaitingLine badge={badge} />
               <span className="flex min-w-0 items-center gap-2">
                 <span data-ask-headline className="min-w-0 truncate text-xs text-muted-foreground">{headline}</span>
-                <span className="ml-auto flex-shrink-0 text-xs font-medium text-accent-ink">{t('dispatcher.ask.open')}</span>
+                <span className="ml-auto shrink-0 text-xs font-medium text-accent-ink">{t('dispatcher.ask.open')}</span>
               </span>
             </button>
           ) : (

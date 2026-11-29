@@ -46,7 +46,7 @@ export default function WorkspaceStateView({ mode }: WorkspaceStateViewProps) {
             <p className="mb-5 text-sm leading-relaxed text-muted-foreground">{t('mainContent.selectProjectDescription')}</p>
             <div className="rounded-xl border border-primary/10 bg-primary/5 p-3.5">
               {/* A green WORD takes the readable ink: `text-primary` is the accent FILL and
-                  measures 2.5:1 on this wash. The pair is explained at tailwind.config.js:69. */}
+                  measures 2.5:1 on this wash. The pair is explained at src/tailwind/names.css, beside `accent-ink`. */}
               <p className="text-sm text-accent-ink">
                 <strong>{t('mainContent.tip')}:</strong> {t('mainContent.newProjectTip')}
               </p>

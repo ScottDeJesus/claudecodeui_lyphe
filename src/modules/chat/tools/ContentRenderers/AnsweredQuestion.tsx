@@ -81,7 +81,7 @@ export const AnsweredQuestion: React.FC<AnsweredQuestionProps> = ({ question, an
       <header className="flex items-center gap-2">
         <span
           className={cn(
-            'flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full',
+            'flex h-5 w-5 shrink-0 items-center justify-center rounded-full',
             answered ? 'bg-primary/15 text-accent-ink' : 'bg-muted text-muted-foreground',
           )}
         >

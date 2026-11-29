@@ -10,7 +10,7 @@ import type { AstrolabeGauge } from '@/shared/types';
 import { cn, coreContextTone, coreGaugeRadius } from '@/shared/utils';
 
 /** A press laid over the core, centred on it: the body's, then each ring's band round it. */
-const PRESS = 'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:ring-1 focus-visible:ring-ring';
+const PRESS = 'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full outline-hidden focus-visible:ring-1 focus-visible:ring-ring';
 
 type CompanionCoreProps = {
   /** The side of the square the core is drawn in, in px. Its body is `CORE_BODY_SHARE` of it, and its rings stand on the body. */

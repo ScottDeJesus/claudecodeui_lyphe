@@ -1,0 +1,248 @@
+import '@/modules/project-workspace/places/places.css';
+
+import { ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { ComponentType } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { CompanionCore, useCompanion } from '@/modules/companion';
+import { PlacesDial } from '@/modules/project-workspace/places/PlacesWheel';
+import type { Place } from '@/shared/types';
+import { Tooltip } from '@/shared/ui';
+
+/** The side of the square Kaylee's core is drawn in at the rail's foot, in px: the rail's width less the air it keeps at each side. */
+const RAIL_CORE_SIZE = 56;
+
+/** How long the rail takes to leave, in ms: the drawer sliding away, the marks fading as the column folds. Matches `places.css`. */
+const RAIL_LEAVE_MS = 200;
+
+type PlacesRailProps = {
+  /** Every place the navigation leads to, in the wheel's order. */
+  places: Place[];
+  /** The places away from here with something waiting: the beads on the dial at the rail's head. */
+  waiting: Place[];
+  /**
+   * Whether Kaylee's core stands at the rail's foot. Not on the two pages that draw her core themselves (the sessions home and her
+   * station): one companion is never drawn twice on a page. Its place is kept either way, so no mark moves between pages.
+   */
+  corePlaced: boolean;
+  /**
+   * The acts that are not places, over the rail's foot: the applications' (the list of them always; reload, close and open in a tab
+   * while one is up) and New project. None at the station. Each is its glyph, named by its tooltip (written out in a phone's drawer).
+   */
+  acts: { key: string; label: string; icon: ComponentType<{ className?: string }>; run: () => void }[];
+  /** The menu's press at the rail's head, at a desk: the rail is hidden, and the same press at the start of each page's head brings it back. */
+  onFold: () => void;
+  /**
+   * On a phone: the rail is a drawer brought out over the page by the menu's press, and takes no width from it. It is a menu of the
+   * places, named as the wheel's is. A place chosen, its head's press, Escape or a press on the dimmed page hides it (`onHide`).
+   */
+  drawer?: boolean;
+  /** The drawer is put away. */
+  onHide?: () => void;
+  /**
+   * At a desk: the rail is hidden but for the menu's press at its head, in a narrow strip of its own, so the press that brings it back
+   * stands where the press that hid it stood.
+   */
+  folded?: boolean;
+  /** At a desk: each place's name is written beside its mark, in a wider column (the reader's `placesRailNames`). */
+  names?: boolean;
+  /** The press at the rail's foot that turns the names on and off; left off, there is no such press (a phone's drawer). */
+  onNames?: () => void;
+};
+
+/**
+ * THE WHEEL OF PLACES UNROLLED DOWN THE LEFT EDGE OF EVERY PAGE: the same places, in the wheel's order, as marks on one spine. Each
+ * mark is its place's glyph alone (its name, and what waits there, are its tooltip and its name to a reader of the screen); the place
+ * on screen is lit and the spine thickens at it; what waits elsewhere is a bead on the spine over its place (the accent's, breathing,
+ * for a word owed; the green for finished work unseen), as the dial shows it at that place's bearing. A press goes there by the
+ * place's own `go`, so the last chat floats as it does from the wheel.
+ *
+ * TOP TO FOOT: the menu's press (the dial, the wheel folded small), which hides the rail, where the same press at the start of each page's head shows it again; the places visited most (the wheel's inner
+ * ring) but the station; the rest (its outer ring) but the two that open over the page; then, at the foot, those two (Accounts and
+ * Settings), over them the acts that are not places (Apps and what can be done to an application that is up, New project), and Kaylee's core, which is the way to her station and wears her two rings (her conversation's fullness, the account's
+ * week) as it does on every page.
+ *
+ * IT MAKES ITS OWN ROOM. While it is mounted the document carries `data-places-rail`, by which every page's box (the workspace frame,
+ * the sessions home, the station: each `pwa-status-clear`) starts at the rail's far edge (`places.css`). Nothing of a page is covered.
+ *
+ * ON A PHONE IT IS A DRAWER (`drawer`): the menu in a head's corner brings it out over the dimmed page, and a place chosen, the dial
+ * at its head, Escape or a press on the dimmed page puts it away. It takes no width from the page there.
+ *
+ * Drawn by this module's `PlacesProvider`, once for every page, while the reader's `placesRail` is on: standing at a desk, and on a
+ * phone while its drawer is out.
+ */
+export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer = false, onHide, folded = false, names = false, onNames }: PlacesRailProps) {
+  // Whether each mark's name is written beside it: always in a phone's drawer, by choice at a desk.
+  const worded = drawer || names;
+
+  // THE DRAWER LEAVES AS IT CAME: asked to hide, it slides away and the dimmed page clears, and only then is it gone (`places.css`).
+  const [leaving, setLeaving] = useState(false);
+  const hide = useCallback(() => {
+    if (!drawer) return;
+    setLeaving(true);
+    window.setTimeout(() => onHide?.(), RAIL_LEAVE_MS);
+  }, [drawer, onHide]);
+  // AT A DESK the marks stay drawn while the rail folds, fading as its column narrows, and are let go once it has.
+  const [held, setHeld] = useState(folded);
+  if (!folded && held) setHeld(false);
+  useEffect(() => {
+    if (!folded) return undefined;
+    const timer = window.setTimeout(() => setHeld(true), RAIL_LEAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [folded]);
+  const bare = folded && held;
+  const { t } = useTranslation();
+  const { picture } = useCompanion();
+  const companionName = picture?.settings.name ?? t('companion.defaultName');
+
+  // A layout effect, so the pages have moved over in the commit that draws the rail and it is never painted over one.
+  // A drawer lies over the page and moves nothing.
+  useLayoutEffect(() => {
+    if (drawer) return undefined;
+    const root = document.documentElement;
+    root.setAttribute('data-places-rail', folded ? 'folded' : names ? 'names' : '');
+    return () => root.removeAttribute('data-places-rail');
+  }, [drawer, folded, names]);
+
+  // The drawer takes the focus as it comes out, and Escape puts it away before the page hears the key.
+  const headRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!drawer) return undefined;
+    headRef.current?.focus({ preventScroll: true });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      hide();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [drawer, hide]);
+  const go = (place: Place) => () => {
+    place.go();
+    hide();
+  };
+
+  const station = places.find((place) => place.id === 'station');
+  const atFoot = (place: Place) => place.id === 'accounts' || place.id === 'settings';
+  const most = places.filter((place) => place.ring === 'inner' && place.id !== 'station');
+  const rest = places.filter((place) => place.ring === 'outer' && !atFoot(place));
+  const foot = places.filter(atFoot);
+
+  const mark = (place: Place) => {
+    const Glyph = place.icon;
+    const words = place.mark === null ? place.label : `${place.label} · ${place.mark.words}`;
+    return (
+      <Tooltip key={place.id} position="right" showOnFocus content={words}>
+        <button
+          type="button"
+          className="places-rail-place"
+          data-place={place.id}
+          data-place-name={place.id}
+          data-here={place.here ? 'true' : undefined}
+          aria-current={place.here ? 'page' : undefined}
+          role={drawer ? 'menuitem' : undefined}
+          aria-label={drawer ? place.label : words}
+          aria-description={drawer && place.mark !== null ? place.mark.words : undefined}
+          onClick={go(place)}
+        >
+          <span className="places-rail-glyph">
+            {place.mark !== null && <span className="places-rail-bead" data-mark={place.mark.kind} aria-hidden="true" />}
+            <Glyph className="size-5" strokeWidth={1.75} />
+          </span>
+          {/* On a phone there is no pointer to hover with, so the drawer writes each place's name beside its mark. */}
+          {worded && <span className="places-rail-word">{place.label}</span>}
+        </button>
+      </Tooltip>
+    );
+  };
+
+
+  const hideWords = t('places.rail.hide', { defaultValue: 'Hide the navigation' });
+  const namesWords = names ? t('places.rail.hideNames', { defaultValue: 'Hide names' }) : t('places.rail.showNames', { defaultValue: 'Show names' });
+  const headWords = folded ? t('places.rail.show', { defaultValue: 'Show the navigation' }) : hideWords;
+
+  return (
+    <>
+    {drawer && <div className="places-rail-scrim" data-places-rail-scrim="" data-leaving={leaving ? 'true' : undefined} aria-hidden="true" onClick={hide} />}
+    <nav
+      className="places-rail"
+      data-places-rail-nav=""
+      data-drawer={drawer ? 'true' : undefined}
+      data-folded={folded ? 'true' : undefined}
+      data-leaving={leaving || (folded && !held) ? 'true' : undefined}
+      data-worded={worded ? 'true' : undefined}
+      data-core={corePlaced ? 'true' : undefined}
+      role={drawer ? 'menu' : undefined}
+      aria-label={t('places.wheel', { defaultValue: 'Places' })}
+    >
+      <Tooltip position="right" showOnFocus content={headWords}>
+        <button ref={headRef} type="button" className="places-menu places-rail-fold" data-places-rail-head="" aria-expanded={!folded} aria-label={headWords} onClick={drawer ? hide : onFold}>
+          <PlacesDial places={places} waiting={waiting} />
+        </button>
+      </Tooltip>
+      {!bare && (
+      <>
+      <div className="places-rail-run">
+        {most.map(mark)}
+        <span className="places-rail-gap" aria-hidden="true" />
+        {rest.map(mark)}
+      </div>
+      <div className="places-rail-foot">
+        {acts.map((act) => {
+          const Glyph = act.icon;
+          return (
+            <Tooltip key={act.key} position="right" showOnFocus content={act.label}>
+              <button
+                type="button"
+                className="places-rail-place"
+                data-place-act={act.key}
+                role={drawer ? 'menuitem' : undefined}
+                aria-label={act.label}
+                onClick={() => {
+                  act.run();
+                  hide();
+                }}
+              >
+                <span className="places-rail-glyph">
+                  <Glyph className="size-5" />
+                </span>
+                {worded && <span className="places-rail-word">{act.label}</span>}
+              </button>
+            </Tooltip>
+          );
+        })}
+        {acts.length > 0 && <span className="places-rail-gap" aria-hidden="true" />}
+        {foot.map(mark)}
+        {onNames !== undefined && (
+          <Tooltip position="right" showOnFocus content={namesWords}>
+            <button type="button" className="places-rail-place" data-places-rail-names="" aria-pressed={names} aria-label={namesWords} onClick={onNames}>
+              <span className="places-rail-glyph">
+                {names ? <ChevronsLeft className="size-5" strokeWidth={1.75} /> : <ChevronsRight className="size-5" strokeWidth={1.75} />}
+              </span>
+              {worded && <span className="places-rail-word">{namesWords}</span>}
+            </button>
+          </Tooltip>
+        )}
+        {/* The drawer keeps no empty place for a core that is not drawn: a phone's height is for the places. */}
+        {(!drawer || (corePlaced && station !== undefined)) && (
+        <div className="places-rail-core" style={{ width: RAIL_CORE_SIZE, height: RAIL_CORE_SIZE }}>
+          {corePlaced && station !== undefined && (
+            <CompanionCore
+              size={RAIL_CORE_SIZE}
+              label={t('home.station', { name: companionName })}
+              onPress={go(station)}
+              layered={false}
+              pressMarks={{ 'data-rail-core': '' }}
+            />
+          )}
+        </div>
+        )}
+      </div>
+      </>
+      )}
+    </nav>
+    </>
+  );
+}

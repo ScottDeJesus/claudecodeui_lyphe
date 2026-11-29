@@ -63,7 +63,7 @@ export function UpdateJobPanel({ job }: { job: ClaudeUpdateJob }) {
             const label = UPDATE_STEP_LABELS[step.key];
             return (
               <li key={step.key} className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex h-4 w-4 flex-shrink-0 items-center justify-center">
+                <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center">
                   <StepIcon state={step.state} />
                 </span>
                 <div className="min-w-0 flex-1">

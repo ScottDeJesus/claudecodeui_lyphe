@@ -128,7 +128,7 @@ export function AccountPopover({ anchor }: { anchor: AccountSwitcherAnchor }) {
       aria-label="Account and usage"
       tabIndex={-1}
       {...OWNS_ESCAPE}
-      className="fixed z-[60] flex max-h-[calc(100dvh-1rem)] w-80 max-w-[calc(100vw-1rem)] flex-col gap-4 overflow-y-auto overscroll-contain p-3 shadow-[var(--shadow-overlay)] outline-none"
+      className="fixed z-[60] flex max-h-[calc(100dvh-1rem)] w-80 max-w-[calc(100vw-1rem)] flex-col gap-4 overflow-y-auto overscroll-contain p-3 shadow-[var(--shadow-overlay)] outline-hidden"
       style={place === null ? { left: 0, top: 0, visibility: 'hidden' } : place}
     >
       <div className="flex items-center gap-2">

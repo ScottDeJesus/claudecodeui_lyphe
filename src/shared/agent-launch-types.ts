@@ -17,6 +17,7 @@
  * `sorter_models` and `tweak_models` are the model words the `sorter` and the `tweak` rows accept, each its own list.
  * `hunt_souls` is every soul that may wear a bug hunt (every generated shim but the planners); a table older than the hunt
  * rows does not carry it.
+ * `diagnoser_models` is the model words the `diagnoser` row accepts; a table older than that row does not carry it.
  */
 export type AgentLaunchChoices = {
   models: string[];
@@ -26,6 +27,7 @@ export type AgentLaunchChoices = {
   sorter_models: string[];
   tweak_models: string[];
   hunt_souls?: string[];
+  diagnoser_models?: string[];
 };
 
 /**
@@ -70,7 +72,7 @@ export type AgentLaunchSide = {
  * own sentence about the lane, or null when it has nothing to add.
  */
 export type AgentLaunchLane = {
-  lane: 'agent' | 'dispatcher' | 'chain' | 'sorter' | 'hunt';
+  lane: 'agent' | 'dispatcher' | 'chain' | 'sorter' | 'hunt' | 'diagnosis';
   reach: 'new-session' | 'next-launch';
   note: string | null;
   sides: AgentLaunchSide[];
@@ -107,10 +109,13 @@ export type AgentLaunchShim = {
  *
  * AN R&D ROW (`kind: 'rnd'`, `rnd.scout` and `rnd.spike`, no shim) is the model and effort the scout and a spike launch at. Both
  * words are optional pins; the R&D place's settings sheet edits them (`src/modules/rnd/hooks/useRndLaunch.ts`), not this panel.
+ *
+ * A DIAGNOSER ROW (`kind: 'diagnoser'`, named `diagnoser`, no shim) is the model and effort Cerberus's diagnoser launches at.
+ * Its words are not pins, as the sorter's are not: both always stand, and its model is one of `choices.diagnoser_models`.
  */
 export type AgentLaunchRow = {
   name: string;
-  kind: 'soul' | 'sorter' | 'tweak' | 'hunt' | 'rnd';
+  kind: 'soul' | 'sorter' | 'tweak' | 'hunt' | 'rnd' | 'diagnoser';
   /** A hunt row's wearer. Only a hunt row carries it. */
   soul?: string;
   description: string;

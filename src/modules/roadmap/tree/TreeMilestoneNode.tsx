@@ -88,8 +88,8 @@ export function TreeMilestoneNode({ spot, current, selected, label }: TreeMilest
       aria-pressed={selected}
       aria-current={current ? 'step' : undefined}
       aria-label={label}
-      // `outline-none` alone loses to tokens.css's `[tabindex]:focus-visible` outline (0,2,0); the halo is the ring.
-      className="group cursor-pointer outline-none focus-visible:outline-none"
+      // `outline-hidden` alone loses to tokens.css's `[tabindex]:focus-visible` outline (0,2,0); the halo is the ring.
+      className="group cursor-pointer outline-hidden focus-visible:outline-hidden"
     >
       <TreeRing cx={x} cy={y} r={r} strokeWidth={3} shipped={shipped} total={features} moment={moment} />
       <TreeHalo cx={x} cy={y} r={r} mark="ring" selected={selected} celebrating={moment} />
