@@ -4,6 +4,7 @@
 // deploy/tree-watch/tree-watch.mjs; this file owns what counts as a server source and how long a
 // burst must be quiet before the API is handed over.
 import path from 'node:path';
+import { ENGINE_TARGET_DIRECTORY, isEngineSourceName } from '../../scripts/engine-freshness.mjs';
 import { watchTree } from '../tree-watch/tree-watch.mjs';
 
 // Two quiet minutes: the trailing edge waits until no save under server/ has landed for two
@@ -37,6 +38,29 @@ function isWatched(relativePath) {
  */
 export function watchServerDir(dir, onChange) {
     return watchTree(dir, { isWatched, settleMs: DEBOUNCE_MS, maxWaitMs: null, onChange, log: logAsSupervisor });
+}
+
+/**
+ * Watches the engine's workspace (rust/) the same way, minus its build output (rust/target/, which the supervisor's own
+ * build writes into: watching it would turn every build into a cycle). Every source counts, not only `.rs`: a
+ * Cargo.toml or lock change rebuilds as surely. `onChange` gets the path from the repo, `rust/…`.
+ */
+export function watchEngineDir(dir, onChange) {
+    const target = path.join(dir, ENGINE_TARGET_DIRECTORY);
+    return watchTree(dir, {
+        isWatched: isEngineSource,
+        settleMs: DEBOUNCE_MS,
+        maxWaitMs: null,
+        onChange: (relativePath) => onChange(path.join(path.basename(dir), relativePath)),
+        log: logAsSupervisor,
+        skipsDirectory: (absolute) => absolute === target,
+    });
+}
+
+function isEngineSource(relativePath) {
+    const segments = relativePath.split(path.sep);
+    if (segments[0] === ENGINE_TARGET_DIRECTORY) return false;
+    return isEngineSourceName(segments[segments.length - 1]);
 }
 
 /** The supervisor's own prefix, and stderr for a directory it could not watch, as before the move. */

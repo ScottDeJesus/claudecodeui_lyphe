@@ -29,9 +29,10 @@ const SKIPPED_DIRECTORIES = ['node_modules'];
  * burst of edits to a path `isWatched` accepts: `settleMs` after the burst's last event, and, when
  * `maxWaitMs` is a number, never later than that long after its first. `log(message, kind)` gets
  * the watch's own lines, kind 'error' for a directory it could not watch. Returns the closer;
- * calling it stops every watch and cancels any settle still in flight.
+ * calling it stops every watch and cancels any settle still in flight. `skipsDirectory(absolute)`, when given, names
+ * directories never watched nor walked (a build's output, which would cost a watch per directory and report its own writes).
  */
-export function watchTree(root, { isWatched, settleMs, maxWaitMs = null, onChange, log }) {
+export function watchTree(root, { isWatched, settleMs, maxWaitMs = null, onChange, log, skipsDirectory = () => false }) {
     let closed = false;
     /** Absolute directory → its watcher. */
     const watchers = new Map();
@@ -80,7 +81,7 @@ export function watchTree(root, { isWatched, settleMs, maxWaitMs = null, onChang
                     if (watchers.has(absolute)) unwatchSubtree(absolute);
                 }
                 if (stat?.isDirectory()) {
-                    if (SKIPPED_DIRECTORIES.includes(name)) return;
+                    if (SKIPPED_DIRECTORIES.includes(name) || skipsDirectory(absolute)) return;
                     // A directory that appeared — new, renamed in, or recreated where one was
                     // removed — with whatever it already holds: its files were written before its
                     // watch existed, so the scan after the watch speaks for them. Any watch left
@@ -126,7 +127,9 @@ export function watchTree(root, { isWatched, settleMs, maxWaitMs = null, onChang
             return;
         }
         for (const entry of entries) {
-            if (entry.isDirectory() && !SKIPPED_DIRECTORIES.includes(entry.name)) watchSubtree(path.join(directory, entry.name));
+            if (!entry.isDirectory() || SKIPPED_DIRECTORIES.includes(entry.name)) continue;
+            const child = path.join(directory, entry.name);
+            if (!skipsDirectory(child)) watchSubtree(child);
         }
     };
 

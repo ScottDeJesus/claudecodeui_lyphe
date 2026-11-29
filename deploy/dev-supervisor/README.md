@@ -164,6 +164,11 @@ quiet — restarting for <n> held saves after <s> s    the serving child reporte
 nothing is serving — restarting for <n> held saves after <s> s   the serving child died; nothing is left to protect
 this boot carries the <n> held saves             a reboot request's boot was spawned while they waited
 reboot requested by pid <n>: <reason>            the serving child asked for this cycle
+engine stale (<why>) — building it               before a spawn: no binary, or something under rust/ newer than it
+engine built in <s> s
+engine build failed after <s> s (<cause>) — booting anyway; run `npm run build:engine` to see why
+engine stale (<why>) but cargo is not installed — booting without a rebuild; install rustup, then run `npm run build:engine`
+engine check failed (<message>) — booting anyway; run `npm run build:engine`
 boot: pid <n>
 serving pid <n>                                  first boot ready — it holds the port
 pid <new> is ready, but the server went busy while it booted — stopping it; the saves wait again on: <reasons>
@@ -229,10 +234,25 @@ answer). Everything the children themselves write is relayed untouched.
 | `STABLE_MS` | 60 000 | `heal.mjs` | a server that served this long clears the heal count |
 | `RETRY_DELAY_MS` | 5 000 | `heal.mjs` | before a boot that failed with nothing serving is tried again |
 | `SILENCE_MS` | 45 000 | `heal.mjs` | three of the child's 15 s beats (`BEAT_INTERVAL_MS`, `server/supervised-boot.ts`) missed |
+| `ENGINE_BUILD_TIMEOUT_MS` | 300 000 | `engine.mjs` | past this a stale engine's build (its whole process group) gets SIGTERM and the child boots at once; a cold build is ~13 s here |
 
 Each lives in the module that consumes it, because `watchServerDir(dir, onChange)` and
 `spawnServer({ repo, handover })` take no tuning arguments. One line each to change. The child's 3 s
 settle before it tells `quiet` (`QUIET_SETTLE_MS`) is the only other number in the protocol.
+
+## The transcript engine
+
+Before every spawn — first boot, handover, heal — `engine.mjs` asks `scripts/engine-freshness.mjs` whether
+`rust/target/release/transcript-engine` is stale: missing, or older than any source under `rust/` outside
+`rust/target/` (an editor's dropping is no source, here as in the watcher). A fresh engine costs that stat walk and nothing more. A stale one is rebuilt by
+`scripts/build-engine.mjs` (the same `npm run build:engine` run by hand) while the previous server keeps serving,
+bounded by `ENGINE_BUILD_TIMEOUT_MS`: past it the build's whole process group, cargo included, gets SIGTERM and the
+boot goes on at once. It fails open: no cargo, or a failed or timed-out build, is one `engine …` line
+and the child is spawned anyway; its chats answer `TRANSCRIPT_ENGINE_UNAVAILABLE` until the build is run by hand.
+Nothing retries; the next boot checks again. `TRANSCRIPT_ENGINE_BIN` in the unit's environment skips the check: that
+engine is not this checkout's. `rust/` is watched beside `server/` (same debounce, same hold), so a change to the
+engine's sources is a rebuild and a handover; `rust/target/` is never watched, because the build writes there. Why:
+the 2026-11-29 merge brought the engine to a box with no binary, and every chat answered 503 until it was built by hand.
 
 ## When things go wrong
 

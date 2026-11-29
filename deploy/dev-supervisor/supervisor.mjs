@@ -8,13 +8,16 @@
 import path from 'node:path';
 import process from 'node:process';
 
+import { engineWorkspace } from '../../scripts/engine-freshness.mjs';
 import { BOOT_TIMEOUT_MS, spawnServer } from './child.mjs';
+import { ensureEngineBuilt } from './engine.mjs';
 import { createHeals, createSilenceWatch, MAX_HEALS, RETRY_DELAY_MS, SILENCE_MS } from './heal.mjs';
 import { blockersOf, createSaveHold, describe, parseHoldReport } from './hold.mjs';
-import { watchServerDir } from './watch.mjs';
+import { watchEngineDir, watchServerDir } from './watch.mjs';
 
 const REPO = path.resolve(import.meta.dirname, '../..');
 const WATCH_DIR = path.join(REPO, 'server');
+const ENGINE_DIR = engineWorkspace(REPO);
 
 const children = new Set();  // every child spawned and not yet exited, whatever its role
 let serving = null;  // the child that answered READY and holds the port
@@ -24,6 +27,7 @@ let rebootRequester = null;
 let pending = null;  // a child still booting; nothing is listening on its behalf yet
 let queued = false;  // a reboot request arrived while a boot or a retirement was in flight
 let busy = false;    // a cycle owns the children right now
+let building = false;  // that cycle is rebuilding the transcript engine before its spawn (./engine.mjs)
 let stopping = false;
 let carrying = null;  // the saves the running cycle was released for: how many, and when the first settled (the ceiling's clock)
 const reportedReasons = new WeakMap();  // child → the reasons it last reported; absent until it reports
@@ -84,7 +88,7 @@ function watchForCrash(attempt, pid) {
         saves.ask();
         // That save's boot, or one already booting or queued, puts code back on the port: no heal is owed. Not `busy`:
         // a cycle that is only retiring this child's predecessor, or stopping a failed boot, brings nothing back.
-        if (pending !== null || queued) { log(`server pid ${pid} exited (${reason}): a boot is already on its way`); return; }
+        if (pending !== null || building || queued) { log(`server pid ${pid} exited (${reason}): a boot is already on its way`); return; }
         const servedMs = Date.now() - servingSince - (silenced.has(attempt) ? SILENCE_MS : 0);
         const heal = heals.next(servedMs);
         if (heal === null) { log(`server pid ${pid} exited (${reason}): ${GIVING_UP}`); return; }
@@ -176,6 +180,12 @@ function onChildMessage(attempt, message) {
  * requested reboot) never waits.
  */
 async function bootOnce(kind) {
+    // The engine before the child: a stale one is rebuilt while the previous server serves, and a build that fails
+    // still boots the child (./engine.mjs never throws).
+    building = true;
+    try { await ensureEngineBuilt({ repo: REPO, log }); } finally { building = false; }
+    if (stopping) return;
+
     // Read once, at spawn: this is what the child was TOLD, and the child holds its duties on that
     // word alone. The serving slot can empty underneath a boot (see the crash path below).
     const deferred = serving !== null;
@@ -322,6 +332,7 @@ async function shutdown(signal) {
     stopping = true;
     log(`stopping (${signal})`);
     closeWatcher();
+    closeEngineWatcher();
     saves.close();
     silence.close();
     clearRetry();
@@ -334,5 +345,6 @@ async function shutdown(signal) {
 
 log(`watching ${WATCH_DIR}`);
 const closeWatcher = watchServerDir(WATCH_DIR, onChange);
+const closeEngineWatcher = watchEngineDir(ENGINE_DIR, onChange);
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => { void shutdown(signal); });
 void cycle('immediate');
