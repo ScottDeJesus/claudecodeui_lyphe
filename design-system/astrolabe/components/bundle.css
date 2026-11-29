@@ -363,7 +363,7 @@ body { margin: 0; background: var(--ground); color: var(--ink); font-family: var
 .ast-hrule { display: flex; align-items: center; gap: var(--space-10); color: var(--ink-muted); }
 .ast-hrule[data-align="end"] { flex-direction: row-reverse; }
 .ast-hrule-label { text-transform: uppercase; white-space: nowrap; }
-.ast-hrule-line { flex: 1; height: var(--stroke-hairline); min-width: var(--space-12); background: var(--hairline); transform-origin: 0 50%; animation: ast-draw var(--duration-lock) var(--ease-lock) both; }
+.ast-hrule-line { flex: 1; height: var(--stroke-hairline); min-width: var(--space-12); background: var(--hairline); transform-origin: 0 50%; animation: ast-draw var(--duration-lock) var(--ease-enter) both; }
 .ast-hrule[data-align="end"] .ast-hrule-line { transform-origin: 100% 50%; }
 
 /* ---------- the companion ---------- */
