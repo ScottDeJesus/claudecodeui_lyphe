@@ -5713,16 +5713,21 @@
       "lost": "{{usd}} on {{count}} that did not land",
       "more": "and {{count}} more",
       "none": "None in {{span}}",
+      "notSpent": "not spent",
       "over": "{{total}} over {{count}} in {{span}}",
       "perBug": "Per bug fixed",
       "perFeature": "Per feature shipped",
       "perHeal": "Per heal landed",
+      "rateLabel": "Value subscription tokens at",
+      "rateNote": "Work that rode the Claude subscription paid nothing. ≈ is what its tokens would have cost at {{model}} API rates.",
+      "rowWorth": "≈ {{usd}} worth",
       "silent": "Not answering",
       "todayLabel": "today",
       "tokens": "{{tokens}} tokens",
       "tokensEach": "{{tokens}} tokens each",
       "unknown": "not known",
-      "window": "{{count}} days"
+      "window": "{{count}} days",
+      "worthEach": "≈ {{usd}} worth each"
     },
     "frame": {
       "reading": "Reading the numbers…",

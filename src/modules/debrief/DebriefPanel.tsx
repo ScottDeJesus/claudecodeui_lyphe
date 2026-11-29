@@ -199,7 +199,19 @@ export function DebriefPanel({ waiting }: DebriefPanelProps) {
                 <Readout
                   label={label}
                   value={cost === null || cost.each === null ? null : usd(cost.each)}
-                  note={cost === null ? silent : t('debrief.outcomeNote', { defaultValue: '{{total}} over {{count}}', total: usd(cost.usd), count: cost.count })}
+                  note={cost === null ? silent : (
+                    <>
+                      {t('debrief.outcomeNote', { defaultValue: '{{total}} over {{count}}', total: usd(cost.usd), count: cost.count })}
+                      {cost.worthEach !== null && (
+                        <span className="mt-1 block" data-debrief-worth="">
+                          <span className="border-b border-dashed border-muted-foreground/60 text-muted-foreground">
+                            {t('debrief.worthEach', { defaultValue: '≈ {{usd}} worth each', usd: usd(cost.worthEach) })}
+                          </span>
+                          <span className="ml-2 text-xs text-muted-foreground">{t('debrief.notSpent', { defaultValue: 'not spent · {{model}} rates', model: outcomes.rateLabel })}</span>
+                        </span>
+                      )}
+                    </>
+                  )}
                   unknownLabel={unknown}
                 />
               </div>
