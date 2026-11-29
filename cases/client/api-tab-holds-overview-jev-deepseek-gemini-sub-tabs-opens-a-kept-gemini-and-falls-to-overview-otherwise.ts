@@ -1,12 +1,12 @@
 // protects: src/modules/api-tab/ApiPanel.tsx, src/modules/i18n/locales/en/common.json
 // writes: none
 //
-// The API tab holds three sub-tabs, Jev, DeepSeek and Gemini, in that order (gemini-spend, seam 9): ApiSubTab, isApiSubTab
-// and the tabs list each name 'gemini', and Jev stays the default. The sub-tab a browser kept in localStorage.apiSubTab
-// opens only when it is exactly one of the three ids; nothing kept, or anything else, opens Jev.
+// The API tab holds four sub-tabs, Overview, Jev, DeepSeek and Gemini, in that order: ApiSubTab, isApiSubTab and the tabs
+// list each name them, and Overview is the default (since 2026-11-28; Jev was before it). The sub-tab a browser kept in
+// localStorage.apiSubTab opens only when it is exactly one of the four ids; nothing kept, or anything else, opens Overview.
 //
 // ApiPanel is imported in node with localStorage stood in by an in-memory store, its stylesheets answered empty and its
-// three sub-panels (the jev, deepseek-spend and gemini-spend barrels) stood in by components that draw their own name, so
+// four sub-panels (the module's own ApiOverview and the jev, deepseek-spend and gemini-spend barrels) stood in by components that draw their own name, so
 // this case judges the tab and never a panel's body. It is rendered to static markup over en/common.json; the open
 // sub-tab is read off the panel's own data-api-subtab and the stand-in drawn, the strip's labels off the kit's role="tab".
 
@@ -26,6 +26,7 @@ const firstLine = (error: unknown): string => String((error as Error)?.message ?
 const PANEL = path.join(REPO, "src/modules/api-tab/ApiPanel.tsx");
 const STUBS: Record<string, string> = {
   "@/modules/jev": "data:text/javascript," + encodeURIComponent("export const JevPanel = () => '[jev panel]';"),
+  "@/modules/api-tab/ApiOverview": "data:text/javascript," + encodeURIComponent("export const ApiOverview = () => '[overview panel]';"),
   "@/modules/deepseek-spend": "data:text/javascript," + encodeURIComponent("export const DeepseekUsagePanel = () => '[deepseek panel]';"),
   "@/modules/gemini-spend": "data:text/javascript," + encodeURIComponent("export const GeminiUsagePanel = () => '[gemini panel]';"),
 };
@@ -73,7 +74,7 @@ runCase(async () => {
     const tabs = [...html.matchAll(/<(\w+)\b([^>]*\brole="tab"[^>]*)>([\s\S]*?)<\/\1>/g)].map((m) => textOf(m[3]));
     return { open, body, tabs };
   };
-  const expected: [string | null, string][] = [[null, "jev"], ["gemini", "gemini"], ["deepseek", "deepseek"], ["jev", "jev"], ["Gemini", "jev"], ["bogus", "jev"]];
+  const expected: [string | null, string][] = [[null, "overview"], ["gemini", "gemini"], ["deepseek", "deepseek"], ["jev", "jev"], ["overview", "overview"], ["Gemini", "overview"], ["bogus", "overview"]];
   const seen: string[] = [];
   for (const [stored, want] of expected) {
     let got: { open: string; body: string; tabs: string[] };
@@ -85,8 +86,8 @@ runCase(async () => {
     }
     seen.push(JSON.stringify(stored) + " opens " + got.open);
     if (got.open !== want || got.body !== want) wrong.push("kept " + JSON.stringify(stored) + " opens " + got.open + " drawing the " + got.body + " panel, not " + want);
-    if (got.tabs.join("|") !== "Jev|DeepSeek|Gemini") wrong.push("kept " + JSON.stringify(stored) + " draws the strip " + JSON.stringify(got.tabs) + ", not Jev, DeepSeek, Gemini");
+    if (got.tabs.join("|") !== "Overview|Jev|DeepSeek|Gemini") wrong.push("kept " + JSON.stringify(stored) + " draws the strip " + JSON.stringify(got.tabs) + ", not Overview, Jev, DeepSeek, Gemini");
   }
   if (wrong.length > 0) return broken(wrong.join("; "));
-  return held("strip Jev, DeepSeek, Gemini; " + seen.join(", "));
+  return held("strip Overview, Jev, DeepSeek, Gemini; " + seen.join(", "));
 });

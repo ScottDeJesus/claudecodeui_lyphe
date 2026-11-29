@@ -155,13 +155,15 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const backToWorkspace = useBackToWorkspace();
   const switcherActs = useSwitcherActions(NO_CHAT_DOOR);
   // The rail or the wheel: the reader's choice, and a desk's only (a phone has no width to give a rail).
-  const { placesRail } = useUiPreferences();
+  const { placesRail, placesRailNames } = useUiPreferences();
   const setPreference = useSetUiPreference();
   const { isMobile } = useDeviceSettings({ trackPWA: false });
   // At a desk the rail's column always stands: whole, or folded to its head's press alone (the reader's `placesRail`), so the press that
   // hides it and the press that shows it are one press on one spot.
   const rail = !isMobile;
   const railFolded = !placesRail;
+  const railNames = placesRailNames;
+  const toggleRailNames = useCallback(() => setPreference('placesRailNames', !railNames), [setPreference, railNames]);
   // On a phone the same choice is a drawer the menu brings out and puts away, never a column the page gives width to.
   const drawer = isMobile;
   // Whether the drawer is out.
@@ -496,7 +498,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   return (
     <PlacesContext.Provider value={value}>
       {children}
-      {rail && <PlacesRail folded={railFolded} places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={acts} onFold={foldRail} />}
+      {rail && <PlacesRail folded={railFolded} names={railNames} onNames={toggleRailNames} places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={acts} onFold={foldRail} />}
       {drawer && drawerOut && (
         <PlacesRail drawer places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={acts} onFold={foldRail} onHide={hideDrawer} />
       )}

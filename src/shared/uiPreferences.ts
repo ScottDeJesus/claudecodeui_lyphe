@@ -57,6 +57,11 @@ export type UiPreferences = {
    * phone, which has no width to give a rail, the menu's press brings the rail out as a drawer over the page instead of the wheel.
    */
   placesRail: boolean;
+  /**
+   * Writes each place's name beside its mark on the rail at a desk, in a wider column. Default off: the marks alone, named on hover.
+   * The press at the rail's foot turns it on and off. A phone's drawer always writes the names.
+   */
+  placesRailNames: boolean;
 };
 
 export type UiPreferenceKey = keyof UiPreferences;
@@ -80,6 +85,7 @@ const DEFAULTS: UiPreferences = {
   hideBrowserTab: false,
   showChatFollowups: true,
   placesRail: true,
+  placesRailNames: false,
 };
 
 const PREFERENCE_KEYS = Object.keys(DEFAULTS) as UiPreferenceKey[];

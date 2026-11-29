@@ -1,5 +1,6 @@
 import '@/modules/project-workspace/places/places.css';
 
+import { ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -41,6 +42,10 @@ type PlacesRailProps = {
    * stands where the press that hid it stood.
    */
   folded?: boolean;
+  /** At a desk: each place's name is written beside its mark, in a wider column (the reader's `placesRailNames`). */
+  names?: boolean;
+  /** The press at the rail's foot that turns the names on and off; left off, there is no such press (a phone's drawer). */
+  onNames?: () => void;
 };
 
 /**
@@ -64,7 +69,9 @@ type PlacesRailProps = {
  * Drawn by this module's `PlacesProvider`, once for every page, while the reader's `placesRail` is on: standing at a desk, and on a
  * phone while its drawer is out.
  */
-export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer = false, onHide, folded = false }: PlacesRailProps) {
+export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer = false, onHide, folded = false, names = false, onNames }: PlacesRailProps) {
+  // Whether each mark's name is written beside it: always in a phone's drawer, by choice at a desk.
+  const worded = drawer || names;
   const { t } = useTranslation();
   const { picture } = useCompanion();
   const companionName = picture?.settings.name ?? t('companion.defaultName');
@@ -74,9 +81,9 @@ export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer =
   useLayoutEffect(() => {
     if (drawer) return undefined;
     const root = document.documentElement;
-    root.setAttribute('data-places-rail', folded ? 'folded' : '');
+    root.setAttribute('data-places-rail', folded ? 'folded' : names ? 'names' : '');
     return () => root.removeAttribute('data-places-rail');
-  }, [drawer, folded]);
+  }, [drawer, folded, names]);
 
   // The drawer takes the focus as it comes out, and Escape puts it away before the page hears the key.
   const headRef = useRef<HTMLButtonElement>(null);
@@ -125,7 +132,7 @@ export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer =
             <Glyph className="size-5" strokeWidth={1.75} />
           </span>
           {/* On a phone there is no pointer to hover with, so the drawer writes each place's name beside its mark. */}
-          {drawer && <span className="places-rail-word">{place.label}</span>}
+          {worded && <span className="places-rail-word">{place.label}</span>}
         </button>
       </Tooltip>
     );
@@ -133,6 +140,7 @@ export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer =
 
 
   const hide = t('places.rail.hide', { defaultValue: 'Hide the navigation' });
+  const namesWords = names ? t('places.rail.hideNames', { defaultValue: 'Hide names' }) : t('places.rail.showNames', { defaultValue: 'Show names' });
   const headWords = folded ? t('places.rail.show', { defaultValue: 'Show the navigation' }) : hide;
 
   return (
@@ -143,6 +151,7 @@ export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer =
       data-places-rail-nav=""
       data-drawer={drawer ? 'true' : undefined}
       data-folded={folded ? 'true' : undefined}
+      data-worded={worded ? 'true' : undefined}
       data-core={corePlaced ? 'true' : undefined}
       role={drawer ? 'menu' : undefined}
       aria-label={t('places.wheel', { defaultValue: 'Places' })}
@@ -178,13 +187,23 @@ export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer =
                 <span className="places-rail-glyph">
                   <Glyph className="size-5" />
                 </span>
-                {drawer && <span className="places-rail-word">{act.label}</span>}
+                {worded && <span className="places-rail-word">{act.label}</span>}
               </button>
             </Tooltip>
           );
         })}
         {acts.length > 0 && <span className="places-rail-gap" aria-hidden="true" />}
         {foot.map(mark)}
+        {onNames !== undefined && (
+          <Tooltip position="right" showOnFocus content={namesWords}>
+            <button type="button" className="places-rail-place" data-places-rail-names="" aria-pressed={names} aria-label={namesWords} onClick={onNames}>
+              <span className="places-rail-glyph">
+                {names ? <ChevronsLeft className="size-5" strokeWidth={1.75} /> : <ChevronsRight className="size-5" strokeWidth={1.75} />}
+              </span>
+              {worded && <span className="places-rail-word">{namesWords}</span>}
+            </button>
+          </Tooltip>
+        )}
         {/* The drawer keeps no empty place for a core that is not drawn: a phone's height is for the places. */}
         {(!drawer || (corePlaced && station !== undefined)) && (
         <div className="places-rail-core" style={{ width: RAIL_CORE_SIZE, height: RAIL_CORE_SIZE }}>
