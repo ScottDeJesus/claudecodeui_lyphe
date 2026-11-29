@@ -3,14 +3,14 @@ listening breaths. Everything sits in A with its tritone (E flat) and its flat s
 
     python3 scripts/sounds/make-sounds.py src/shared/sounds
 
-writes the five MP3s there and prints each one's playback gain, which goes into `SOUNDS` in src/shared/sounds/index.ts. Needs numpy,
+writes the seven MP3s there and prints each one's playback gain, which goes into `SOUNDS` in src/shared/sounds/index.ts. Needs numpy,
 scipy and an ffmpeg with libmp3lame. The noise is seeded, so a run gives the same sounds again; change a recipe below and run it to
 change one.
 
 LEVELS. Each file is stored with its peak at -1 dBFS. Its gain puts it level with the sound it replaced (the old two-tone chime, the
 old two-note cues, rebuilt here from their code) as a laptop's speakers give it: momentary loudness, BS.1770 K-weighting, with the
 lows such speakers drop cut first. The questions sit 3 dB over the old chime, a finished turn 1 dB over it, Kaylee's cues level
-with the old cues."""
+with the old cues, and Autopilot's two 1 dB under the old chime: nobody asked for them, so they stay behind the rest."""
 import json, os, subprocess, sys, tempfile
 import numpy as np
 import scipy.signal as ss
@@ -269,6 +269,27 @@ def listen_close():
     return finish(m, 0.45, wet=0.16, rt60=0.7, seed=51, tail_fade=0.15)
 
 
+def bug_fixed():
+    """Autopilot fixed a bug: a low knock, then the soft mallet steps up a fifth, A to E, and rings; the rise where a turn's end falls."""
+    m = np.zeros(int(1.8 * SR))
+    place(m, mallet(A2, 0.35, 0.55), 0.0)
+    place(m, mallet(A3, 1.2, 0.8, 0.5), 0.07)
+    place(m, mallet(E3 * 2, 1.5, 1.0, 1.0), 0.2)
+    t = t_of(1.1)
+    bed = np.sin(2 * np.pi * A2 * t) * np.clip(t / 0.1, 0, 1) * np.exp(-t / 0.45) * 0.2
+    place(m, bed, 0.2)
+    return finish(m, 1.3, wet=0.3, rt60=1.6, seed=61, tail_fade=0.35)
+
+
+def heal_landed():
+    """A heal landed: the far horn's B flat comes down to rest on A (the plan's ask, answered), and a quiet bell on A closes over it."""
+    m = np.zeros(int(2.4 * SR))
+    place(m, horn(BB2, 0.42, 0.85, attack=0.07, release=0.2), 0.0)
+    place(m, horn(A2, 1.1, 1.0, attack=0.06, release=0.6), 0.34)
+    place(m, bell(A3, 1.6, 0.3), 0.4)
+    return finish(m, 2.0, wet=0.38, rt60=2.4, seed=71)
+
+
 ref_chime = loudness(old_chime(), laptop=True)
 ref_ear = loudness(old_earcon((440, 659)), laptop=True)
 SET = [
@@ -277,6 +298,8 @@ SET = [
     ('finished', finished, ref_chime + 1.0, 'A turn finished'),
     ('listen-open', listen_open, ref_ear, 'Kaylee started listening'),
     ('listen-close', listen_close, ref_ear, 'Kaylee stopped listening'),
+    ('bug-fixed', bug_fixed, ref_chime - 1.0, 'Autopilot fixed a bug'),
+    ('heal-landed', heal_landed, ref_chime - 1.0, 'A heal landed'),
 ]
 report = {'reference': {'old_chime_lufs': round(ref_chime, 2), 'old_earcon_lufs': round(ref_ear, 2)}, 'sounds': []}
 for name, make, target, what in SET:
