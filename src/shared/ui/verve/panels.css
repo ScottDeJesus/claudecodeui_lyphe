@@ -319,7 +319,7 @@
 @media (max-width: 639.98px) {
   .vv-dialogframe__title { font-size: 25px; }
 }
-@media (max-width: 767.98px) {
+@media (pointer: coarse), (max-width: 767.98px) {
   .vv-dialogframe .vv-dialogframe__close {
     top: calc(clamp(17px, 5vw, 27px) - 4px);
     left: calc(var(--vv-dialogframe-gutter) - 4px);

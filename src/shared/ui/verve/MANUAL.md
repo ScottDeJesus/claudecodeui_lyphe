@@ -125,6 +125,8 @@ section: README/002 The library those tokens paint
 | `data.css` | SegmentedControl, DataTable |
 | `board.css` | KanbanLane, KanbanCard |
 
+- The Banner's close (`.vv-banner__close` in `feedback.css`) is an 11 px ✕ glyph; under `(pointer: coarse), (max-width: 767.98px)` it catches a finger with a transparent 44×44 `::before`, anchored 8 px left and 10 px up of the glyph (inside the banner's 10 px gap and 11 px top padding, so an `action` beside it keeps its edge), and the glyph's drawn size is unchanged.
+
 - `Sheet` (a panel on the right edge over a scrim; `width?` any CSS width; `top?` any CSS length, default `'0px'`: the line the scrim and the panel stand below, so a sheet can clear what the page draws at its top, as the station's check sheet clears her face, MAN-9283), `Timeline` (an event feed, dense or full; props and open-row rules: MAN-7847) and `Steps` (Verve's navigation stepper) joined for the Cerberus tab: `CheckSheet`, Fleet's "What happened" and History's feed, the Enroll dialog. `TextArea` joined for the roadmap's goal field; the Mute dialog's reason takes it too.
 - `Steps`, not `Stepper`: `Stepper` is the house's numeric minus/plus control and has its own consumers, and Verve's bundle gives its navigation component the same name. `Steps` shows where a flow stands: numbered rounds, a ✓ once done, an accent rail between; a step is not pressable.
 - `TextArea` wears `Input`'s `.vv-input` paint (`controls.css`) and adds only its geometry in `panels.css`.
@@ -340,9 +342,9 @@ section: README/006 Where the rest lives
 | `.vv-dialogframe` | padding `clamp(20px,5vw,30px)` by `var(--vv-dialogframe-gutter)`; the gutter is `clamp(18px,5vw,32px)` |
 | `.vv-dialogframe__title` | `var(--font-display)` 28 px (25 px below 640 px); `overflow-wrap: anywhere`, so a long key wraps instead of widening the title under the ✕ |
 | `.vv-dialogframe__accent`, `__key` | the italic accent ink; the mono key in the accent ink |
-| `.vv-dialogframe__close` | a 32 px circle on `--surface2`; below md 44 px, its top and right offsets 6 px smaller about its own centre so it stays where it was |
+| `.vv-dialogframe__close` | a 36 px kit press placed top-left; under `(pointer: coarse), (max-width: 767.98px)` 44 px, its top and left offsets 4 px smaller about its own centre so it stays where it was |
 
-- The ✕'s phone-size offsets are computed from the frame's padding and gutter: change them together.
+- The ✕'s touch-size offsets are computed from the frame's padding and gutter: change them together.
 - The panel's width and scroll are layout, spelled in the component; the paint is the `.vv-dialogframe*` rules (MAN-740).
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/DialogFrame.tsx

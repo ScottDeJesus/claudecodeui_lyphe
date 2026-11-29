@@ -50,6 +50,20 @@
   transition: opacity 0.2s;
 }
 .vv-banner__close:hover { opacity: 1; }
+/* The kit's touch law: a finger gets a 44 by 44 px catch while the glyph keeps its drawn size. The catch
+ * is anchored, not centred: it reaches 8 px left (inside the banner's 10 px gap, so an action beside the
+ * close keeps its own edge) and 10 px up (inside the banner's 11 px top padding), and grows right and down. */
+@media (pointer: coarse), (max-width: 767.98px) {
+  .vv-banner__close { position: relative; }
+  .vv-banner__close::before {
+    content: "";
+    position: absolute;
+    top: -10px;
+    left: -8px;
+    width: 44px;
+    height: 44px;
+  }
+}
 
 /* ---------------------------------------------------------------- Toast */
 /* The stack is the ONE element in this file that positions rather than paints. It is a fixed

@@ -1195,7 +1195,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/hooks/useEn
 - `EnrollRefusal` has `role="alert"` so a second refusal is announced; tone `warn` (nothing was denied). Words: `enroll.notListening`, `errors.unreachable`, `errors.writeFailed` + the server's sentence.
 
 ## Rules
-- The ✕'s phone-size offsets (6 px each way, 44 px square: `.vv-dialogframe__close` in `verve/panels.css`) are calculated from `.vv-dialogframe`'s padding `clamp(18px,5vw,32px)` / `clamp(20px,5vw,30px)`, the first shared with the ✕ as `--vv-dialogframe-gutter`. Change the padding and those offsets together.
+- The ✕'s touch-size offsets (4 px up and left, 44 px square under `(pointer: coarse), (max-width: 767.98px)`: `.vv-dialogframe__close` in `verve/panels.css`) are calculated from `.vv-dialogframe`'s padding `clamp(18px,5vw,32px)` / `clamp(20px,5vw,30px)`, the first shared with the ✕ as `--vv-dialogframe-gutter`. Change the padding and those offsets together.
 - `EnrollDialog` and `MuteDialog` use the page's `document` through `useReturnFocus`, not `useHostWindow()`; harmless while the tab lives in the main window. Copy does go through `useHostWindow()`.
 - The Mute and Enroll submits, and the install step's "Get a new install command", are the kit `Button`'s `busy` while their write is out and never `disabled`: a disabled button gives up the focus it holds, so a refused press would leave the page with none. The Enroll submit is `aria-disabled` too while its name is blank or taken or the gateway is down, never `disabled`: the 409 that says a name is taken turns that on under the very press that holds the focus. The kit `Button` refuses the press itself for `busy` and for `aria-disabled` and paints the dimmed look (`Button.tsx`).
 
