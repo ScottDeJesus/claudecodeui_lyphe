@@ -14,6 +14,7 @@ import type { KanbanPriority } from '@/shared/kanban-types';
 import type { ClaudeUpdateApplyRequest } from '@/shared/claude-update-types';
 import type { RoadmapWriteBody } from '@/shared/roadmap-types';
 import type { StationAskAnswer } from '@/shared/station-types';
+import type { RuleSourceId } from '@/shared/rules-types';
 import type { UploadRunsWindowDays } from '@/shared/upload-runs-types';
 import type { SchedulingWindowDays } from '@/shared/scheduling-report-types';
 import { IS_PLATFORM, companionClientId, recordingFileName } from '@/shared/utils';
@@ -1664,6 +1665,18 @@ export const api = {
   schedules: {
     list: () => get('/api/schedules'),
     sync: () => post('/api/schedules/sync'),
+  },
+
+  // The Rules place: the three written shelves, the store's rule rows and the hook manifest. A written DELETE answers the shelf as
+  // it now stands (409 RULE_CHANGED when the shelf moved under it); a retire answers 404 for a row that is no longer a rule.
+  rules: {
+    written: () => get('/api/rules/written'),
+    removeWritten: (source: RuleSourceId, id: string) =>
+      del('/api/rules/written/' + encodeURIComponent(source) + '/' + encodeURIComponent(id)),
+    docstore: () => get('/api/rules/docstore'),
+    docstoreRow: (token: string) => get('/api/rules/docstore/' + encodeURIComponent(token)),
+    retire: (token: string) => del('/api/rules/docstore/' + encodeURIComponent(token)),
+    hooks: () => get('/api/rules/hooks'),
   },
 
   // The transcript of ONE subagent — an `Agent`-tool row addressed by the tool call that spawned it,

@@ -87,7 +87,7 @@ One comparison: `<metric> <op> <number>[unit]`, one regular expression (`COMPARI
 ## Kinds
 | kind | fields | does | sentences |
 |---|---|---|---|
-| `http` | `url` | one GET via `node:http(s)`, fresh connection, body never read, redirect NOT followed (302 stays 302); every `{nonce}` in `url` is replaced, before the url is read, with one fresh 16-hex-digit token per run (the same token in each), which nothing the probe returns carries | `HTTP 200 in 7 ms`; `No answer within 5 s`; the network sentence |
+| `http` | `url` | one GET via `node:http(s)`, fresh connection, body never read, redirect NOT followed (302 stays 302); every `{nonce}` in `url` is replaced, before the url is read, with one 13-digit millisecond timestamp per run, rising across runs (the same value in each) — the shape Vite's dev server strips, so a canary never becomes a module of its own — which nothing the probe returns carries | `HTTP 200 in 7 ms`; `No answer within 5 s`; the network sentence |
 | `tcp` | `host` `port` | `net.connect`, closed on connect, nothing sent | `Connected in 3 ms`; `No answer within 5 s`; the network sentence |
 | `exec` | `cmd` | `/bin/sh -c cmd`, cwd `$HOME`, own process group; `value` = leading number of the last non-empty stdout line, `null` when none; optional `watch` + `ages` (below) | that line cut to 200 chars; `Exited <code>` when silent; `Did not finish within 1 s`; `Could not start the command (<code>)` |
 | `file_age` | `path` | a file, or the newest regular file directly inside a directory (symlinks, subdirectories, `*.partial` not counted) | `Newest file written 8 h ago (docstore-2.dump)`; `No file in <path>`; `Cannot read <path> (<code>)`; `No answer within 5 s` |

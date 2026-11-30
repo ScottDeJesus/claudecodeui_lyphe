@@ -1,4 +1,8 @@
 {
+  "buildFreshness": {
+    "ready": "Une nouvelle version est prête",
+    "reload": "Recharger"
+  },
   "buttons": {
     "save": "Enregistrer",
     "cancel": "Annuler",

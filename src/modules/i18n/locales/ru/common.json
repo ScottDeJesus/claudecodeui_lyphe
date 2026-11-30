@@ -1,4 +1,8 @@
 {
+  "buildFreshness": {
+    "ready": "Доступна новая версия",
+    "reload": "Обновить"
+  },
   "buttons": {
     "save": "Сохранить",
     "cancel": "Отмена",

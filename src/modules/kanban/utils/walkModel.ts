@@ -29,8 +29,9 @@ type KanbanCardLink = {
  * has to; everything a reader is shown is that card's title.
  */
 
-/** The three flows a card is walked through. */
-export type KanbanFlow = 'bug' | 'change' | 'tweak';
+/** The flows a card is walked through. A card's tag names only the first three; `cure` (the night's cure of a regression)
+ *  and `diagnosed` (a Cerberus ticket, tagged `bug` yet stepped without Sort) are read from the feed's walk. */
+export type KanbanFlow = 'bug' | 'change' | 'tweak' | 'cure' | 'diagnosed';
 
 /** One stage of a card's walk, as the dispatcher's feed names it: a soul's one sitting. The keys
  *  are the feed's own, as a walking phase's stages are read. */
@@ -63,6 +64,8 @@ export type KanbanWalk = {
   /** True when the walk is the night's cure of a regression (the feed's flow `cure`): the card then
    *  reads `Regression` where a flow's word is drawn. */
   cure: boolean;
+  /** The flow the dispatcher walks the card on (the feed's own), or `null` when the feed names none. */
+  flow: KanbanFlow | null;
   /** How a waiting card rides once ageing has moved it up: the whole days it has waited and the
    *  priority it is taken at. `null` for a card that rides at its own priority, or is not waiting. */
   aged: { waitedDays: number; ridesAs: KanbanPriority } | null;

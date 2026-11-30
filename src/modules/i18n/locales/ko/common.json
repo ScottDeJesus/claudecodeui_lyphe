@@ -1,4 +1,8 @@
 {
+  "buildFreshness": {
+    "ready": "새 버전이 준비되었습니다",
+    "reload": "새로고침"
+  },
   "buttons": {
     "save": "저장",
     "cancel": "취소",
@@ -464,5 +468,17 @@
       "minutesAgo": "{{count}}분 전",
       "hoursAgo": "{{count}}시간 전"
     }
-  }
+  },
+  "agentLaunch": {
+      "lanes": {
+        "agent": "에이전트 호출",
+        "dispatcher": "디스패처",
+        "chain": "체인",
+        "sorter": "분류기",
+        "hunt": "버그 헌트",
+        "rnd": "R&D 실행",
+        "arete": "Arete 실행",
+        "diagnosis": "Cerberus 진단"
+      }
+    }
 }

@@ -72,7 +72,7 @@ export type AgentLaunchSide = {
  * own sentence about the lane, or null when it has nothing to add.
  */
 export type AgentLaunchLane = {
-  lane: 'agent' | 'dispatcher' | 'chain' | 'sorter' | 'hunt' | 'diagnosis';
+  lane: 'agent' | 'dispatcher' | 'chain' | 'sorter' | 'hunt' | 'rnd' | 'arete' | 'diagnosis';
   reach: 'new-session' | 'next-launch';
   note: string | null;
   sides: AgentLaunchSide[];

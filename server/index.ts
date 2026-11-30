@@ -62,6 +62,7 @@ import {
     scheduledMessagesRoutes,
 } from './modules/scheduled-messages/index.js';
 import { createSchedulesModule } from './modules/schedules/index.js';
+import { createRulesModule } from './modules/rules/index.js';
 import browserUseRoutes from './modules/browser-use/browser-use.routes.js';
 import { assetsRoutes } from './modules/assets/index.js';
 import { createAccountsModule, startAccountsLanes } from './modules/accounts/index.js';
@@ -614,6 +615,10 @@ app.use('/api/scheduled-messages', authenticateToken, scheduledMessagesRoutes);
 // user's still-pending scheduled prompts read live. The guard rides THIS mount alone — never a
 // prefix over `/api`, which would gate the intentionally public mounts declared below it.
 app.use('/api/schedules', authenticateToken, createSchedulesModule());
+
+// The Rules screen's lane (protected): the shelves' written rules, the doc store's rule rows and the hook manifest, read only
+// but for the two removals. The guard rides this mount, as on schedules.
+app.use('/api/rules', authenticateToken, createRulesModule());
 
 // Agent API Routes (uses API key authentication)
 app.use('/api/agent', agentRoutes);

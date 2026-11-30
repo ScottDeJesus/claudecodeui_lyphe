@@ -733,7 +733,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Switch.tsx
 
 ## MAN-10238 — `Slider` — one number out of a short run of stops, saved when the knob is let go (`verve/controls.css`)
 
-`src/shared/ui/Slider.tsx` over `.vv-slider`, `__stops`, `__stop`, `__input` (`verve/controls.css` §Slider). Built to Astrolabe's rule for a control (a square knob with a 1 px radius, `--accent` for what is set). The copy of the live system under `design-system/` carries no Slider.
+`src/shared/ui/Slider.tsx` over `.vv-slider`, `__stops`, `__stop`, `__input` (`verve/controls.css` §Slider). Built to Astrolabe's rule for a control (a square knob with a 1 px radius, `--accent` for what is set). It is Astrolabe's one range control: the style guide's copy under `design-system/` carries its preview (`design-system/astrolabe/components/Slider/preview.html`) and the bundle's `Slider` (`.ast-slider`, `components/bundle.css`); the old Fader sits in `design-system/astrolabe/archived/`.
 
 ## Props
 | prop | what |

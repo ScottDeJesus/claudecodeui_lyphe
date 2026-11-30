@@ -117,6 +117,24 @@ export function kebab(text: string): string {
     .replace(/-+$/g, '');
 }
 
+/** The three always-loaded shelves this lane writes, by the target that names each. */
+export type ShelfTarget = 'claude' | 'rules' | 'requirements';
+
+/**
+ * Each shelf's file under `~/.claude` and the heading its entries live under (null: CLAUDE.md is
+ * one `## ` section per entry). Spelt once: `stepsFor` and the rules lane both read it.
+ */
+export const SHELVES: Record<ShelfTarget, { file: string; anchor: string | null }> = {
+  claude: { file: 'CLAUDE.md', anchor: null },
+  rules: { file: 'RULES.md', anchor: '## Rules' },
+  requirements: { file: 'REQUIREMENTS.md', anchor: '## Requirements' },
+};
+
+/** A shelf's real path, from the home directory read at each call so a scratch HOME redirects it. */
+export function shelfPath(target: ShelfTarget): string {
+  return path.join(os.homedir(), '.claude', SHELVES[target].file);
+}
+
 /** `~/.claude/projects` — the parent every project-scoped path is composed under. */
 export function projectsRoot(): string {
   return path.join(os.homedir(), '.claude', 'projects');
@@ -205,13 +223,13 @@ export function stepsFor(
 
   if (target === 'rules') {
     return [{
-      path: path.join(os.homedir(), '.claude', 'RULES.md'),
+      path: shelfPath('rules'),
       kind: 'section',
       payload: body,
       caps: MEMORY_CAPS.rulesMd,
       mustExist: true,
       display: 'your RULES.md shelf',
-      anchor: '## Rules',
+      anchor: SHELVES.rules.anchor ?? undefined,
       title: '# RULES.md',
       readOnly: true,
     }];
@@ -219,13 +237,13 @@ export function stepsFor(
 
   if (target === 'requirements') {
     return [{
-      path: path.join(os.homedir(), '.claude', 'REQUIREMENTS.md'),
+      path: shelfPath('requirements'),
       kind: 'section',
       payload: body,
       caps: MEMORY_CAPS.requirementsMd,
       mustExist: true,
       display: 'your REQUIREMENTS.md shelf',
-      anchor: '## Requirements',
+      anchor: SHELVES.requirements.anchor ?? undefined,
       title: '# REQUIREMENTS.md',
       readOnly: true,
     }];
@@ -233,7 +251,7 @@ export function stepsFor(
 
   // `claude` — the only remaining allowlist key, and the only target with no heading to land under.
   return [{
-    path: path.join(os.homedir(), '.claude', 'CLAUDE.md'),
+    path: shelfPath('claude'),
     kind: 'append',
     payload: body,
     caps: MEMORY_CAPS.claudeMd,

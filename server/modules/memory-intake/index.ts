@@ -19,3 +19,8 @@ export type { MemoryCandidateInput, MemoryIntakeService, MemoryTarget } from './
 // The refusal class and the writer, re-exported through `memory-assert.ts` (the lane's write half): a caller
 // that needs to recognise a refusal catches the class this barrel hands it, never a copy.
 export { MemoryRefusal, assertIntoTarget } from './memory-assert.js';
+// The shelf door: the rules lane reads and removes entries through these, and opens no shelf itself.
+export { SHELVES, shelfPath } from './memory-plan.js';
+export type { ShelfTarget } from './memory-plan.js';
+export { readShelf, removeFromShelf } from './memory-assert.js';
+export type { ShelfRemoval } from './memory-assert.js';

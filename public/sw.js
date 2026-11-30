@@ -24,6 +24,11 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  // A request that asked for no-store (the page's check of which build is served) is the network's alone.
+  if (event.request.cache === 'no-store') {
+    return;
+  }
+
   // Navigation requests (HTML) — always go to network, no caching
   if (event.request.mode === 'navigate') {
     event.respondWith(

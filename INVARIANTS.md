@@ -24982,3 +24982,45 @@ Two frontend lint errors a save's pre-commit hook hits that `npx oxlint src/` on
 - `.oxlintrc.json` lists `server/shared/cerberus-fix-types.ts` (backend-shared-utils, INV-6548) and `src/shared/cerberus-fix-types.ts` (frontend-shared-file).
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.oxlintrc.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/index.ts
+
+## INV-12030 — probe — A resent id on a duplicated rule removes its twin
+
+A resent id on a duplicated rule removes its twin
+
+```probe
+D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
+cat > "$D/p.sh" <<'EOF'
+D="$1"; mkdir -p "$D/home/.claude" || exit 1
+cat > "$D/p.ts" <<'TS'
+import fs from 'node:fs';
+const home = process.argv[2]; process.env.HOME = home;
+const f = home + '/.claude/RULES.md';
+fs.writeFileSync(f, '# RULES.md\n\n## Rules\n\n- alpha rule\n- beta rule\n- alpha rule\n');
+const W = await import('/home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/written-rules.service.ts');
+const id = W.readWrittenRules()[1].rules[0].id;
+W.removeWrittenRule('rules', id);
+const again = W.removeWrittenRule('rules', id);
+console.log('resent id removed=' + again.removed + ' alpha copies left=' + (fs.readFileSync(f, 'utf8').match(/alpha/g) || []).length);
+TS
+~/.claude/scripts/cloudcli-tsx "$D/p.ts" "$D/home" 2>&1 | grep -v transcript-engine
+EOF
+bash "$D/p.sh" "$D"
+```
+
+measured 2026-11-30 by chain chain-rules-screen--shelf-written-20261130-091252-00e9, finding L1, LOW
+probe-key: 743629a5fbbff5c2264acd2a830ffdc18a72bfc7
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/memory-intake/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/memory-intake/memory-assert.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/memory-intake/memory-plan.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/rule-units.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/written-rules.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/rules-types.ts
+
+## INV-12031 — probe — LOW — a once-a-minute poll stands where the upstream has an event
+
+LOW — a once-a-minute poll stands where the upstream has an event
+
+```probe
+grep -c 'setInterval' /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/hooks/useServedBuildIsNewer.ts || true
+```
+
+measured 2026-11-30 by chain chain-an-open-page-says-when-production-has-a-newer-build-20261130-093836-01ae, finding L3, LOW
+probe-key: 0b489bedf1b4733827bd00925251bd7c5d2f5dae
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/cases/prodclient/every-chunk-the-live-build-made-is-named-up-to-the-entry-the-open-page-compares.mjs, /home/lyphe/.claude/claudecodeui_lyphe/public/sw.js, /home/lyphe/.claude/claudecodeui_lyphe/scripts/prod-client-build.sh, /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/App.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/hooks/useServedBuildIsNewer.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/NewBuildNotice.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/utils/buildIdentity.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/de/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/es/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/fr/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/it/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/ja/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/ko/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/ru/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/tr/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/zh-CN/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/zh-TW/common.json

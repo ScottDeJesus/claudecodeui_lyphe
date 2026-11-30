@@ -4,22 +4,31 @@
 // returned 200. `node:http` is used instead of `fetch` because fetch carries a hidden 10-second
 // connect timeout that would silently undercut any `timeout` above it.
 //
-// Every `{nonce}` in the url is replaced with one fresh token per run, so a caching server (Vite's
-// module cache) has to answer the GET itself. The token is never echoed: nothing returned names the url.
+// Every `{nonce}` in the url is replaced with one 13-digit millisecond timestamp per run, rising across
+// runs. That is the exact shape Vite's dev server strips (removeTimestampQuery, /(\?|&)t=\d{13}(?:&|$)/):
+// any other `t=` value becomes a module of its own, kept for the life of the server (~1,440 main.tsx
+// modules a day on :5183 from a once-a-minute canary). The canary therefore proves the server answers and
+// the module compiles, not that it recompiles. The value is never echoed: nothing returned names the url.
 
-import crypto from 'node:crypto';
 import http from 'node:http';
 import https from 'node:https';
 
 import { deadlineMs, describeNetworkError, elapsedMs, finishProbe, formatSeconds, missingField, unrunnable } from '../probe-support.mjs';
 
 const NONCE_PLACEHOLDER = '{nonce}';
-const NONCE_BYTES = 8;
+let lastStampMs = 0;
 
-// The url to send: every `{nonce}` filled with the same fresh hex token, any other url untouched.
+// A millisecond timestamp never equal to the previous one in this process, so runs started in the same
+// millisecond still send different values; 13 digits until the year 2286.
+function nextMonotonicStampMs() {
+  lastStampMs = Math.max(Date.now(), lastStampMs + 1);
+  return lastStampMs;
+}
+
+// The url to send: every `{nonce}` filled with the same fresh timestamp, any other url untouched.
 function withFreshNonce(url) {
   if (typeof url !== 'string' || !url.includes(NONCE_PLACEHOLDER)) return url;
-  return url.replaceAll(NONCE_PLACEHOLDER, crypto.randomBytes(NONCE_BYTES).toString('hex'));
+  return url.replaceAll(NONCE_PLACEHOLDER, String(nextMonotonicStampMs()));
 }
 
 // One GET, resolving with `{ status }`, `{ timedOut }` or `{ error }`. The body is never read: the

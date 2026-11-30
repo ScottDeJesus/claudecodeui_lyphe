@@ -1034,6 +1034,7 @@ export const PLACE_GROUPS = {
     faces: [
       { id: 'cerberus', tab: 'cerberus', sub: null, label: 'Cerberus' },
       { id: 'jobs', tab: 'schedules', sub: null, label: 'Jobs' },
+      { id: 'rules', tab: 'rules', sub: null, label: 'Rules' },
     ],
   },
   insights: {

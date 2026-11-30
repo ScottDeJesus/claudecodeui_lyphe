@@ -1,4 +1,8 @@
 {
+  "buildFreshness": {
+    "ready": "Hay una nueva versión lista",
+    "reload": "Recargar"
+  },
   "buttons": {
     "save": "Guardar",
     "cancel": "Cancelar",
@@ -468,5 +472,17 @@
       "minutesAgo": "hace {{count}} min",
       "hoursAgo": "hace {{count}} h"
     }
-  }
+  },
+  "agentLaunch": {
+      "lanes": {
+        "agent": "Llamada de agente",
+        "dispatcher": "Despachador",
+        "chain": "Cadena",
+        "sorter": "Clasificador",
+        "hunt": "Búsqueda de errores",
+        "rnd": "Ejecución de I+D",
+        "arete": "Ejecución de Arete",
+        "diagnosis": "Diagnóstico de Cerberus"
+      }
+    }
 }

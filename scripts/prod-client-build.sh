@@ -64,8 +64,10 @@ if [ -n "$PREVIOUS" ] && [ -d "$ROOT/$PREVIOUS" ]; then
   PREVIOUS_DIR="$ROOT/$PREVIOUS"
 fi
 # A build that fails leaves no directory behind; the stamp is untouched, so the next run retries.
+# NODE_ENV is pinned: vite build keeps an inherited one, and a run from a shell carrying NODE_ENV=development
+# shipped React's development bundle to :5184 under a new entry name (2026-11-30).
 trap 'rm -rf "$OUT" "$OUT.brotli-twins"' ERR
-CLOUDCLI_PRECOMPRESS=1 CLOUDCLI_PRECOMPRESS_PREVIOUS="$PREVIOUS_DIR" \
+NODE_ENV=production CLOUDCLI_PRECOMPRESS=1 CLOUDCLI_PRECOMPRESS_PREVIOUS="$PREVIOUS_DIR" \
   node_modules/.bin/vite build --outDir "$OUT" --emptyOutDir --logLevel error
 trap - ERR
 

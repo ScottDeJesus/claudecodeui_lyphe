@@ -390,7 +390,8 @@ export type ServerHintKind =
   | 'cli_version_changed'
   | 'heal_changed'
   | 'jev_changed'
-  | 'deepseek_usage_changed';
+  | 'deepseek_usage_changed'
+  | 'rules_changed';
 
 /** The memory-intake queue changed: a candidate staged or reviewed. */
 export type MemoryChangedEvent = ServerHintEvent<'memory_changed'>;

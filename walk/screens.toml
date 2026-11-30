@@ -96,6 +96,11 @@ says = "The schedules: the timed jobs of this box."
 steps = [{ click = { mark = "cerberus" } }, { wait = { role = "tab", name = "Jobs", exact = false } }, { click = { role = "tab", name = "Jobs", exact = false } }]
 landmark = { role = "heading", name = "Jobs" }
 
+[screen.rules]
+says = "Rules: what every session is held to: the written shelves, the store's rule rows and the hooks."
+steps = [{ click = { mark = "cerberus" } }, { wait = { role = "tab", name = "Rules", exact = false } }, { click = { role = "tab", name = "Rules", exact = false } }]
+landmark = { role = "region", name = "Rules", exact = true }
+
 [screen.accounts]
 says = "Accounts: the Claude sign-ins and their usage, a dialog over the page."
 steps = [{ click = { mark = "accounts" } }]

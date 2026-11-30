@@ -1,4 +1,8 @@
 {
+  "buildFreshness": {
+    "ready": "A new version is ready",
+    "reload": "Reload"
+  },
   "buttons": {
     "save": "Save",
     "cancel": "Cancel",
@@ -32,9 +36,82 @@
     "kanban": "Bugs",
     "universe": "Universe",
     "schedules": "Schedules",
+    "rules": "Rules",
     "notes": "Notes",
     "cerberus": "Cerberus",
     "analytics": "Analytics"
+  },
+  "rules": {
+    "title": "Rules",
+    "tabsLabel": "Rule types",
+    "tabs": {
+      "written": "Written",
+      "writtenHint": "The three files every session reads",
+      "docstore": "DocStore",
+      "docstoreHint": "The store’s rule rows, by package",
+      "hooks": "Hooks",
+      "hooksHint": "What runs on each event"
+    },
+    "readFailed": "This could not be read: {{sentence}}",
+    "lastGood": "The rows below are the last good read.",
+    "readAgain": "Read again",
+    "count_one": "{{count}} rule",
+    "count_other": "{{count}} rules",
+    "written": {
+      "reading": "Reading the rule files…",
+      "sources": {
+        "claude": "Global instructions",
+        "rules": "Session rules",
+        "requirements": "Session requirements"
+      },
+      "lines_one": "{{count}} line",
+      "lines_other": "{{count}} lines",
+      "missing": "This file is not there, so sessions are told nothing from it.",
+      "none": "No rules in this file",
+      "noneMessage": "The file is there, and nothing in it reads as a rule."
+    },
+    "docstore": {
+      "reading": "Reading the DocStore…",
+      "search": "Search rules",
+      "searchPlaceholder": "Token, title or package",
+      "packages_one": "{{count}} package",
+      "packages_other": "{{count}} packages",
+      "matching": "{{shown}} of {{total}} match",
+      "matchingShort": "{{shown}} of {{total}}",
+      "none": "No rules in the DocStore",
+      "noneMessage": "A rule row filed in the store shows here, under its package.",
+      "noMatch": "No rule matches “{{query}}”",
+      "noMatchMessage": "Search reads the token, the title and the package.",
+      "clear": "Clear search",
+      "readingRow": "Reading the rule…",
+      "rowFailed": "This rule could not be read: {{sentence}}",
+      "governs": "Governs",
+      "governsNone": "No file is named."
+    },
+    "hooks": {
+      "standing": "Hooks are part of the system and are not removed here.",
+      "reading": "Reading the hook manifest…",
+      "count_one": "{{count}} hook",
+      "count_other": "{{count}} hooks",
+      "none": "No hooks are registered",
+      "noneMessage": "The manifest was read and holds no event.",
+      "matcherFor": "only for",
+      "openAgain": "Open this tab again to read it again."
+    },
+    "remove": {
+      "action": "Remove",
+      "keep": "Keep",
+      "name": "Remove {{title}}",
+      "title": "Remove this rule?",
+      "busy": "Removing…",
+      "written": "This takes “{{title}}” out of {{file}}: {{lines}}. Sessions already open keep the rule until they end.",
+      "docstore": "This removes {{token}}, “{{title}}”, from the DocStore’s rules. The row’s text stays in its history.",
+      "hooks": "Hooks are not removed here, and one may still enforce this rule.",
+      "changed": "That rule had already changed, so nothing was removed. The list was read again.",
+      "gone": "That rule was already gone from the DocStore, so nothing was removed. The list was read again.",
+      "failed": "“{{title}}” was not removed and is still here: {{sentence}}",
+      "failedPlain": "“{{title}}” was not removed and is still here."
+    }
   },
   "chatHead": {
     "chat": "Chat"
@@ -961,6 +1038,8 @@
       "notSaved": "not saved"
     },
     "lanes": {
+      "rnd": "R&D run",
+      "arete": "Arete run",
       "diagnosis": "Cerberus diagnosis",
       "agent": "Agent call",
       "dispatcher": "Dispatcher",

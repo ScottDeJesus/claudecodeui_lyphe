@@ -3815,6 +3815,15 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/affected-areas/Affec
 - Restore a wiped shelf: queue its full text as ONE `rules` / `requirements` card, before any other entry, with no line reworded. `commands/remember.md` §2 gives the same instruction to the proposing session.
 - Reach after landing: `rules` and `requirements` entries reach main sessions through the SessionStart loader (MAN-803). A `requirements` entry also reaches the planner Eupalinos at his next launch: the Approve is a rename inside this server and no hook sees it, so the dispatcher regenerates his shim when the shelf is newer (MAN-9720).
 
+## shelf door — read and remove (`memory-plan.ts`, `memory-assert.ts`, barrel `index.ts`)
+- `SHELVES`: `claude` → `CLAUDE.md`, anchor `null`; `rules` → `RULES.md`, `## Rules`; `requirements` → `REQUIREMENTS.md`, `## Requirements`. `ShelfTarget` is its key type. `stepsFor` takes paths and anchors from here only.
+- `shelfPath(target)`: `~/.claude/<file>`, `os.homedir()` read per call. A target outside the three throws `TypeError`: the caller checks the id first.
+- `readShelf(target)` → `{path, text}`; `text` is `null` on `ENOENT`, any other fault rethrown.
+- `removeFromShelf(target, expected, next)` → `{removed:true, path}` | `{removed:false, reason:'changed'}`. The only removal door (INV-26: takes lines out, never adds one).
+  1. `MemoryRefusal` (caller's fault, before any disk read): `next === expected`; `next` holds any line more often than `expected` (multiset); `next` keeps lines out of `expected`'s order.
+  2. Shelf re-read: bytes ≠ `expected` → `changed`, nothing written.
+  3. Else `atomicWrite(path, next, true)` (0444, as above).
+
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/memory-intake/memory-assert.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/memory-intake/memory-caps.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/memory-intake/memory-compose.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/memory-intake/memory-plan.ts, /home/lyphe/.claude/commands/remember.md
 
 ## MAN-8687 — The native-scroll gate — `.verify/native-scroll-drag.mjs`: a swipe on a row or card is the browser's own scroll, and hold-and-drag still carries
@@ -4453,7 +4462,7 @@ The palette's `Navigate` group is the workspace's views list, one `Go to <label>
 | `chat` | `chat` | none |
 | `tools` | `files`, `git`, `browser`, then `shell`, then `tasks` | `shell` iff `!hideShellTab` (default `true`, `src/shared/uiPreferences.ts`); `tasks` iff `tasksEnabled && isTaskMasterInstalled`. A gated view joins at the END of the run |
 | `plans` | `runner` (label Roadmap), `kanban`, `schedules`, `rnd` (label R&D), `notes` | none |
-| `house` | `universe`, `cerberus`, `api` | none |
+| `house` | `universe`, `cerberus`, `analytics`, `rules`, `api` | none |
 | `plugins` | `plugin:<name>` for each enabled plugin | `icon: null`, `label` = the plugin's `displayName`, keywords `plugin <name>` |
 | after the list | the Settings row | none |
 
@@ -16843,6 +16852,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/reposito
 ## `useKanbanWalks(boardId, summaryOf)` — `hooks/useKanbanWalks.ts`
 - Source: `DispatcherFeed.tsx` `cards` (`DispatcherCard[]`, MAN-10023), via `useLiveTopic(DISPATCHER_ALL_TOPIC)`; matched by `board` + `card` (a card id is unique only per board).
 - Returns `(cardId) => KanbanWalk | null`; `null` = the dispatcher is not walking it (autonomy off, not told yet, ended over a day ago): the face draws no hold, the drawer no stages.
+- `flow`: the feed's own `DispatcherCard.flow` (`KanbanFlow`: `bug`, `change`, `tweak`, `cure`, `diagnosed`) or `null`. A card's tag cannot tell a diagnosed card (tagged `bug`) or a cure card (tagged `regression`) apart, so the feed's flow leads.
 - `cure`: the feed's `flow === 'cure'` (the face reads `Regression`). `aged` (`{ waitedDays, ridesAs }`): a `queued` feed card whose `rides_as` differs from the card's own priority (`summaryOf(cardId)?.priority`), decided at lookup, so the board's cards may load after the feed (MAN-10051).
 - `hold`: the feed's reason with its leading class word dropped (`cards: 1 of 1 walking` reads "1 of 1 cards walking").
 - `stageOf` passes `tokens_in`/`tokens_out` on; `DrawerStepStages` hands both to `spendText`.
@@ -16868,7 +16878,10 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/reposito
 - Writes return whether they landed. `createBoard` and repos edits send `repos`; the 409/400 route to the dialog (above), not a toast. `KanbanPanel` closes the dialog on the server's answer (`saveWithRepos`).
 
 ## `utils/walkModel.ts`
-- Stage-to-step rule. A running stage's status word is `waiting` (what the plan runner writes at launch). `DrawerChecklist.stepIndexOf` picks the step a stage is drawn under.
+- Stage-to-step rule. A running stage's status word is `waiting` (what the plan runner writes at launch). `DrawerChecklist.stepIndexOf(stageName, flow)` picks the step a stage is drawn under; its `WALK_INDEX`, `CURE_INDEX`, `roleOf` copy the dispatcher's `card_notes_owed` (`_WALK_INDEX`, `_CURE_INDEX`, `_role`, `_step_index`) — change both together.
+- Flow the drawer uses: `walk.flow`, else the card's tag via `flowOf` (a card no walk holds).
+- `diagnosed`: the bug map one step earlier; the `diagnose` sitting has no step.
+- `cure`: `scenarios`, `builder`, `fix-pass` under step 1 (`Cure the cause`); `athena-*` under step 2 (`Confirm`).
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/hooks/useBoardProjects.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/hooks/useBoardReposPrompt.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/hooks/useKanbanBoards.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/hooks/useKanbanWalks.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/hooks/useLinkedTitles.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/utils/walkModel.ts
 
@@ -17067,7 +17080,7 @@ The R&D place: a panel of candidates (things the scout found) in five views (Wai
 | `en/common.json` | the `rnd` block (with `rnd.faces`) and `tabs.rnd`; English only, other languages fall back |
 
 ## on the wheel
-`'rnd'` is an `AppTab` and a `PlaceId`. `SCREEN_PLACES` and the places list (PlacesContext.tsx) put it first on the outer ring, before Cerberus; the rail's plans run carries it (FlaskConical, `tabs.rnd` "R&D"); it is in `VALID_TABS` and `PLACE_VIEWS`; `WorkspaceMain` renders `RndTab` ungated, in a Suspense, with the open project's path. PlacesWheel's outer ring holds eight: slots rnd 0, cerberus 1, analytics 2, inbox 3, api 4, universe 5, schedules 6, settings 7; bearings at the desk 0, 45, 90, 135, 180, 225, 270, 315 (half 22.5), on the fan 9.75, 29.25, 48.75, 68.25, -68.25, -48.75, -29.25, -9.75 (half 9.75).
+`'rnd'` is an `AppTab` and a `PlaceId`. `SCREEN_PLACES` and the places list (PlacesContext.tsx) put it first on the outer ring, before Cerberus; the rail's plans run carries it (FlaskConical, `tabs.rnd` "R&D"); it is in `VALID_TABS` and `PLACE_VIEWS`; `WorkspaceMain` renders `RndTab` ungated, in a Suspense, with the open project's path. PlacesWheel's outer ring holds nine slots (`SLOT`): rnd 0, cerberus 1, analytics 2, inbox 3, api 4, universe 5, schedules 6, accounts 7, settings 8; the faces of a group share their lead's slot (rules with cerberus on 1, insights with analytics on 2). Bearings at the desk 0, 40, 80, 120, 160, 200, 240, 280, 320 (half 20), on the fan 0, 17.333, 34.667, 52, 69.333, -69.333, -52, -34.667, -17.333 (half 8.667).
 
 ## contracts the fill feeds
 - `busy`: `'scout'`, `'settings'` or a candidate's name.
@@ -17523,3 +17536,196 @@ Children of the CloudCLI server's frequent or per-request spawn sites are forked
 About 37 other server files still import `child_process` and fork directly; `transcript-engine serve` (resident) is not yet started through the helper. A census is open.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/pacer-door.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/agent/agent.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/agent/agent.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cli-version/cli-version.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/deepseek/deepseek-usage.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/session-conversations-search.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/transcript-engine/engine-process.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/dispatcher-command.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/spawn-helper/
+
+## MAN-10531 — Astrolabe catalogue — Slider, the one range control (design-system/astrolabe/components/Slider/)
+
+# Slider
+
+One number out of a short run of stops. A square knob on a hairline track, as the Switch is a square knob in a square track: the track is `accent` up to the knob and every stop is a tick the knob lands on. Astrolabe's one range control; the app's own is `src/shared/ui/Slider.tsx` (`.vv-slider`, `verve/controls.css`).
+
+- **Provide** `value`, `min`, `max`, `onChange`, `label`; `step` (1 unless said), `onCommit`, `valueText`, `disabled`.
+- **Two moments.** `onChange` is every move, held or from the keyboard: the number to draw. `onCommit` is the knob let go (a pointer's release, a key's step): the number to keep. A slider that saves saves on `onCommit`, never on a move. A value the page sets itself fires neither.
+- **No number is not the first stop.** A `null` value draws the bare track and its ticks with no knob and no fill; give `valueText` the words for unknown.
+- The caption and the figure sit beside it; `label` is its accessible name and `valueText` the number said with its noun ("2 at once").
+- A tick at every stop while the run has 12 steps or fewer; passed ticks are `accent`. The knob is 16 px with a 1 px radius; under a finger (a coarse pointer or a window under 768 px) the press is 44 px tall and the knob 20 px.
+- It is the browser's range input with only its knob repainted: arrows, Page Up and Down, Home and End all work, and a screen reader has its name, bounds and value.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/design-system/astrolabe/components/Slider/
+
+## MAN-10532 — written rules — rule-units grammar and written-rules service
+
+`server/modules/rules/rule-units.ts` (pure, reads no file), `written-rules.service.ts`, types in `server/shared/rules-types.ts`. The lane opens no shelf for writing: a removal goes through `removeFromShelf` (MAN-8621).
+
+## rule-units grammar — `parseUnits(text, anchor)`, `withoutUnit(text, unit)`
+- `RuleUnit` = `{id, title, text, startLine, endLine}`; lines 1-based, inclusive.
+- Fence: line starting (≤3 spaces) with a run of 3+ `\`` or `~`. Closes on a bare run of the same char at least as long. Fence lines and lines inside are never a heading, bullet start or block break.
+- `anchor` `null` (`claude`): one unit per `## ` section, ends at the last non-blank line before the next `# `/`## ` heading. Title = heading text.
+- `anchor` given (`rules`, `requirements`): blocks (blank-line separated) under the anchor line until the next heading. A block starting `- ` is cut at every column-0 `- ` line; any other block is one unit. Anchor missing → no units.
+- Title: first `**bold**` span of the unit, else its first line (bullet marker dropped); trailing whitespace (CRLF) trimmed; cut to 80 characters.
+- `id` = `<sha256(text) first 12 hex>-<count of earlier units with identical text>`.
+- `withoutUnit`: splices the unit's lines out; a blank run left at the cut collapses to one blank; trailing blanks at end of file go; every kept line is byte-identical; trailing newline kept as found; empty result → `''`.
+
+## written-rules service
+| fn | does |
+|---|---|
+| `readWrittenRules()` | `WrittenRuleSource[]` in order `claude`, `rules`, `requirements` |
+| `removeWrittenRule(source, id)` | finds the unit by id on a fresh read, `removeFromShelf(source, text, withoutUnit(text, unit))`; returns `{removed:true, source}` (re-read) or `{removed:false, reason:'changed'}` |
+
+- `changed` answers: unknown id, shelf missing, shelf bytes moved since the read. Caller re-reads.
+- Types: `RuleSourceId` = `'claude'|'rules'|'requirements'`; `WrittenRule` = `{id, title, text, lines}`; `WrittenRuleSource` = `{id, path, missing, rules}`.
+- `rules-types.ts` also holds `DocstoreRule`, `DocstoreRuleBody`, `HookRow`, `HookEvent`: MAN-10534.
+- Routes must check `:source` against the three ids before calling: `shelfPath` throws `TypeError` otherwise.
+- Known gap: a resend of a removed duplicate's id (same text, earlier-count suffix) removes its twin. No duplicate on the real shelves 2026-11-30. Cure is an id grammar change (e.g. whole-shelf hash).
+- Importing the service loads the memory-intake barrel; `readWrittenRules` does nothing at import.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/rule-units.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/written-rules.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/rules-types.ts
+
+## MAN-10534 — rules screen readers — docstore rule rows (CLI door) and hook manifest (HOOKS.toml)
+
+Read services of the Rules screen lane; routes: see the `/api/rules` routes row. Types in `server/shared/rules-types.ts` (camelCase wire), mirrored byte-identical in `src/shared/rules-types.ts`. Written-rules half: MAN-10532.
+
+## docstore-rules.service.ts — the store's rule rows through its CLI
+Door: `execFile` with an argument array (no shell), 30 s timeout, 64 MB buffer. Program = `DOCSTORE_BIN` (read at each call) else `~/.claude/scripts/docstore`. Kind = `CITED_KIND = 'rule'`; every verb is of that kind alone.
+| fn | does |
+|---|---|
+| `listDocstoreRules()` | `docstore list --kind rule` → `DocstoreRule[]` in store order |
+| `readDocstoreRule(token)` | `docstore get` → `DocstoreRuleBody` (`DocstoreRule` + `body`, `updatedAt` or null); `null` when token is not `/^INV-\d+$/` (program never called), exit 2 (unknown/retired), or `invariant_kind` ≠ `rule` |
+| `retireDocstoreRule(token)` | reads first; `false` when not a rule row or when `retire` exits 2 (retired between read and retire); else `docstore retire <token> --reason "Removed by the operator on the Rules screen" --actor operator:rules-screen` → `true` |
+- `DocstoreDoorError(message, exitCode)`: any other failure (program missing, timeout, other exit codes, non-JSON, wrong shape); message = the door's stderr sentence. Routes: `null`/`false` → 404, `DocstoreDoorError` → 502.
+- `DocstoreRule` = `{token, title, repo, packagePath, packageName, governs: string[]}` (package `{repo,path,name}` spread flat). JSON is checked once at entry with type guards, no casts.
+
+## hooks-read.service.ts — `readHookRows()`
+- Parses `~/.claude/hooks/HOOKS.toml` (`@iarna/toml`) → `HookEvent[]` = `{name, rows: HookRow[]}`, manifest order. Reads only: the manifest is written by `scripts/wire-hook` alone; no Remove for a hook.
+- `HookRow` = `{command, hook, matcher|null, timeout|null, summary|null}`. `hook` = hook file path relative to the manifest folder, else the whole command.
+- Hook file = first command word that is an absolute (or `~/`) path inside the manifest folder with no hidden segment (so `hooks/.venv/bin/python` is skipped like `python3`).
+- `summary` = first non-empty line of a `.py` file's opening docstring, from its first 4096 bytes; each file read once per call; other extensions → null.
+- ENOENT/EACCES/EISDIR/ENOTDIR on a hook file → no summary; any other error raised. Malformed manifest (no `[[event]]`, event without name, row without command) throws `Error`.
+- 2026-11-30 live: 11 events, 106 rows (equals `wire-hook --list | wc -l`); 2 null summaries.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/docstore-rules.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/hooks-read.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/rules-types.ts
+
+## MAN-10536 — server/modules/rules routes — /api/rules, its refusals and the rules_changed frame
+
+Mount: `app.use('/api/rules', authenticateToken, createRulesModule())` in `server/index.ts`, beside schedules. Auth is the mount's: no file of `server/modules/rules` imports `authenticateToken` (why: a route added there cannot forget the guard). Readers: MAN-10534; written rules: MAN-10532.
+
+## files
+| file | holds |
+|---|---|
+| `rules.routes.ts` | `createRulesRouter(deps)` — transport only; one service call per handler; deps injected (`RulesRouterDependencies`) |
+| `rules.module.ts` | `createRulesModule()` — wires the real services; no start()/stop(), nothing on a cadence |
+| `index.ts` | barrel |
+
+## routes
+| verb path | answers |
+|---|---|
+| `GET /written` | `{sources: WrittenRuleSource[]}` |
+| `DELETE /written/:source/:id` | `{source}` (re-read shelf); 404 `RULE_SOURCE_NOT_FOUND` when `:source` is not `claude`/`rules`/`requirements`; 409 `RULE_CHANGED` (`The rule had already changed; read the list again.`) when `removeWrittenRule` says not removed |
+| `GET /docstore` | `{rows: DocstoreRule[]}` |
+| `GET /docstore/:token` | `{row: DocstoreRuleBody}`; 404 `RULE_NOT_FOUND` when `readDocstoreRule` is `null` |
+| `DELETE /docstore/:token` | `{retired: token}`; 404 `RULE_NOT_FOUND` when `retireDocstoreRule` is `false` |
+| `GET /hooks` | `{events: HookEvent[]}` |
+
+- Hooks are read only: `HOOKS.toml` is written by `scripts/wire-hook` alone. No handler for another verb on `/hooks`: POST/DELETE fall to Express's 404, not 405.
+- Refusals are `AppError`s handed to `next`; global handler shape `{success:false, error:{code,message}}`.
+- `DocstoreDoorError` → 502 `DOCSTORE_DOOR_FAILED` carrying the door's own sentence.
+- `paramOf(request, name)`: a non-string path param (Express 5 types it `string | string[]`) reads as `''`, matching no source, rule or token.
+- Known gap: `removeWrittenRule` can throw `MemoryRefusal` (a caller's fault); the global handler answers it as a 500 fault, not a refusal.
+
+## `rules_changed` frame
+- `'rules_changed'` is a `ServerHintKind` (both `shared/types.ts` mirrors). Payload `{kind, at}`; listeners re-read the routes above.
+- Sent after each DELETE that removed something (written or docstore), never after a refused one: `createPacedHint({kind:'rules_changed', minGapMs: 500, send: broadcastToAll})`. Two removals inside 500 ms reach screens as one frame plus one trailing frame.
+
+## wire types
+`server/shared/rules-types.ts` and `src/shared/rules-types.ts` are byte-identical (header comment included; the server copy imports nothing). `cmp` them after any edit; edit both.
+
+## proof
+2026-11-30 (copies + stand-in `DOCSTORE_BIN`, bare express app): written GET 200 (claude 8, rules 5, requirements 5); DELETE twice → 200 then 409; bogus source 404; docstore GET/DELETE 200; probe-kind row 404; missing door → 502; two frames 500 ms apart. Live :3011 `/api/rules/hooks` without a token → 401.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/rules.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/rules.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/rules-types.ts
+
+## MAN-10537 — build-freshness — the open page says when :5184 serves a newer build
+
+# build-freshness — the open page says when :5184 serves a newer build
+
+Module `src/modules/build-freshness/` (`index.ts` exports `NewBuildNotice`). Mounted in `src/App.tsx` just before `<ToastStack />`. Production client only: `LOADED_ASSET_NAMES` is null when `import.meta.env.DEV`, so the dev client (hot reload) checks nothing.
+
+## Build identity — `utils/buildIdentity.ts`
+
+| function | returns |
+|---|---|
+| `readAssetNames(page)` | the page's `/assets/` module scripts and stylesheets, sorted and joined; null when it names none |
+| `readInlineScripts(page)` | text of every `script:not([src])`, joined |
+| `fetchServedPage()` | `/index.html` fetched `cache: 'no-store'`, parsed; null on a non-ok answer; a network failure rises as `TypeError` |
+
+- Names are content hashes: a forced rebuild of unchanged source gives the same names and raises no notice.
+- A lazy chunk's rename reaches the entry's name (each importer carries its chunks' names), so any chunk change renames the entry.
+- A page differs when its asset names differ from the ones the page loaded with, or its inline scripts differ from the FIRST served read. why: code adds inline scripts to the live document at run time.
+- A change under `public/` alone renames no file and has no inline text: no notice; it lands on the next load.
+
+## Trigger — `hooks/useServedBuildIsNewer.ts`
+
+| when | check |
+|---|---|
+| mount, `visibilitychange`, `focus`, `online`, `pageshow` | one |
+| `FALLBACK_CHECK_MS` = 60 000 | one, only while `document.visibilityState === 'visible'` |
+
+- Once true it stays true until reload; the listeners and timer are then removed.
+- A `TypeError` (offline, preview restarting) is swallowed; the next signal asks again. Any other error rises.
+- No pushed event: re-pointing `.prod-client/current` is not watched by the server. A live-bus frame for it is an open follow-up.
+
+## Notice — `NewBuildNotice.tsx`
+
+- Kit `Banner` with a Reload button (`window.location.reload()`); keys `buildFreshness.ready` and `buildFreshness.reload` in all 11 locales' `common.json`.
+- Fixed top-centre at desk width; under the header on a phone. why: a first phone run covered the header's Home and Menu.
+- The Banner's close (✕) sets it aside until the tab is next shown or the window focused; it then returns.
+
+## Service worker — `public/sw.js`
+
+- A fetch whose `request.cache === 'no-store'` returns before any caching branch: the network answers it. why: the identity check can never be served from the worker's cache.
+
+## Build pin — `scripts/prod-client-build.sh`
+
+- `vite build` runs with `NODE_ENV=production`. why: vite keeps an inherited `NODE_ENV`; a shell with `development` shipped React's dev bundle to :5184 (2026-11-30).
+
+## Proof case
+
+`cases/prodclient/every-chunk-the-live-build-made-is-named-up-to-the-entry-the-open-page-compares.mjs` (suite `lyphecli`).
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/cases/prodclient/every-chunk-the-live-build-made-is-named-up-to-the-entry-the-open-page-compares.mjs, /home/lyphe/.claude/claudecodeui_lyphe/public/sw.js, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/hooks/useServedBuildIsNewer.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/NewBuildNotice.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/utils/buildIdentity.ts
+
+## MAN-10538 — Rules place — wire types and the src/modules/rules composition
+
+Rules place wire contract: `server/shared/rules-types.ts`, mirrored byte for byte by `src/shared/rules-types.ts` (group header `RULES CONTRACTS`). Edited together.
+
+- Mirror check, prints nothing: `diff server/shared/rules-types.ts src/shared/rules-types.ts`.
+- Both files are listed in `.oxlintrc.json`'s shared-file lists (`backend-shared-utils`, `frontend-shared-file`): INV-6548, INV-5890.
+- JSON is camelCase; nothing in the file is server-only.
+
+## types
+| type | shape |
+|---|---|
+| `DocstoreRule` | doc-store rule row: `token`, `title`, `repo`, `packagePath`, `packageName`, `governs[]` |
+| `DocstoreRuleBody` | `DocstoreRule` + `body`, `updatedAt` (`null` when the store has no time) |
+| `HookRow` | one HOOKS.toml registration: `command`, `hook`, `matcher`, `timeout`, `summary` (nullable) |
+| `HookEvent` | `{ name, rows: HookRow[] }`, manifest order |
+| `RuleSourceId` | `'claude'`, `'rules'` or `'requirements'` |
+| `WrittenRule` | removable shelf entry: `id`, `title`, `text`, `lines` |
+| `WrittenRuleSource` | `{ id, path, missing, rules: WrittenRule[] }` |
+
+## src/modules/rules — the Rules place
+- Public surface: `RulesTab` (barrel `index.ts`), a `lazy()` door defined once in `lazyRulesTab.ts`; it loads `RulesPlace`.
+- `RulesPlace.tsx` = three faces in `Tabs`, drawn with no props: `WrittenRulesFace`, `DocstoreRulesFace`, `HooksFace`; only the active face is mounted, so a face reads each time its tab opens.
+- `RemoveRuleDialog.tsx` = the one remove question (`ConfirmDialog`: Remove / Keep); both messages end with the hooks sentence.
+- `HooksFace` has no press of any kind: hooks are not removed here; a failed read says `rules.hooks.openAgain`.
+- Written and DocStore faces keep a Read again press.
+- Locale: `rules` block and `tabs.rules` in `src/modules/i18n/locales/en/common.json` (en only).
+- `api.rules` (`src/shared/api.ts`): `written()`, `removeWritten(source, id)`, `docstore()`, `docstoreRow(token)`, `retire(token)`, `hooks()`; routes in MAN-10536.
+- Hooks (`hooks/`): `useWrittenRules`, `useDocstoreRules`, `useHookRows` over `useRulesRead` (`rulesAnswer`); `useRuleBody` reads a DocStore row's body on first open.
+  - Each reads once on mount, no timer; a failed read keeps the last good rows and shows the server's sentence (`error`).
+  - `useWrittenRules` re-reads on `rules_changed` and `memory_changed`; `useDocstoreRules` on `rules_changed` only (`useServerFrame`).
+- Remove, Written: 200 draws the shelf the DELETE answers; 409 re-reads and says the rule had already changed; other answers show the server's sentence.
+- Retire, DocStore: 200 re-reads; 404 re-reads and says the row was already gone; 502 shows the server's sentence.
+- Registered, ungated: `'rules'` in `AppTab`, `PlaceId`, `VALID_TABS`, `PLACE_VIEWS`, `FRAMED_VIEWS`; `HOUSE_VIEWS` (`Scale`); `SCREEN_PLACES` (outer ring); `PLACE_GROUPS.cerberus.faces` after Jobs (strip: Cerberus · Jobs · Rules); `WorkspaceMain` draws `<RulesTab />` in a Suspense.
+- Walk: `[screen.rules]` in `walk/screens.toml`, landmark region "Rules" (exact).
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/rules-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rules/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rules/RulesPlace.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/rules-types.ts

@@ -49,6 +49,7 @@ const SCREEN_PLACES: ReadonlyArray<{ id: PlaceId; tab: AppTab; ring: Place['ring
   { id: 'api', tab: 'api', ring: 'outer' },
   { id: 'universe', tab: 'universe', ring: 'outer' },
   { id: 'schedules', tab: 'schedules', ring: 'outer' },
+  { id: 'rules', tab: 'rules', ring: 'outer' },
 ];
 
 /** How many places the trail keeps, the newest last: as many as a course can name side by side. */
@@ -355,6 +356,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
       ...pick('api'),
       ...pick('universe'),
       ...pick('schedules'),
+      ...pick('rules'),
       {
         id: 'accounts', label: 'Accounts', icon: UserRound, ring: 'outer', here: false, keywords: 'accounts claude login usage fable week switch account',
         mark: null, go: openAccounts,

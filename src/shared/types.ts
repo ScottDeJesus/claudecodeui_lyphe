@@ -66,7 +66,7 @@ export type ProviderModelActions = {
 //----------------- PROJECTS AND SESSIONS ------------
 
 /** Identifies the workspace pane the user is looking at; plugin panes are namespaced by plugin id. */
-export type AppTab = 'chat' | 'files' | 'shell' | 'git' | 'tasks' | 'browser' | 'inbox' | 'runner' | 'api' | 'cerberus' | 'analytics' | 'kanban' | 'universe' | 'schedules' | 'rnd' | 'notes' | `plugin:${string}`;
+export type AppTab = 'chat' | 'files' | 'shell' | 'git' | 'tasks' | 'browser' | 'inbox' | 'runner' | 'api' | 'cerberus' | 'analytics' | 'kanban' | 'universe' | 'schedules' | 'rules' | 'rnd' | 'notes' | `plugin:${string}`;
 
 /** A message queued to be sent to a session at a future time. */
 export type ScheduledMessage = {
@@ -292,6 +292,8 @@ export type ServerHintKind =
   | 'jev_changed'
   /** A DeepSeek-counted transcript was written: read the DeepSeek usage again. */
   | 'deepseek_usage_changed'
+  /** A rule left a shelf or was retired from the doc store: read the Rules screen's lists again. */
+  | 'rules_changed'
   /** A watched subagent transcript moved; carries `key` and reaches only the sockets watching it. */
   | 'subagent_transcript_changed';
 
@@ -4510,7 +4512,7 @@ export type PlaceGroupId = 'autopilot' | 'roadmap' | 'cerberus' | 'insights';
  * last chat (`chat`), the workspace's screens (`roadmap` is the `runner` view, `bugs` the `kanban` view, the others by their own ids)
  * and Settings, a door. The wheel draws each at a fixed bearing, so a place keeps its angle whatever else is there.
  */
-export type PlaceId = 'home' | 'station' | 'roadmap' | 'bugs' | 'autopilot' | 'insights' | 'chat' | 'rnd' | 'cerberus' | 'analytics' | 'inbox' | 'api' | 'universe' | 'schedules' | 'accounts' | 'settings';
+export type PlaceId = 'home' | 'station' | 'roadmap' | 'bugs' | 'autopilot' | 'insights' | 'chat' | 'rnd' | 'cerberus' | 'analytics' | 'inbox' | 'api' | 'universe' | 'schedules' | 'rules' | 'accounts' | 'settings';
 
 /**
  * One place as the navigation lists it, resolved for the page on screen: its name (the chat's own title for `chat`), its glyph (which
