@@ -199,6 +199,13 @@
   font-size: var(--vv-text-meta, var(--text-small));
   transition: color 0.2s, border-color 0.2s;
 }
+/* The touch law for this register: under a finger the tab itself stands 44 px tall, its word centred, and the
+ * strip grows with it. A transparent catch grown past the box (the Banner close's way) would not do here: a strip
+ * lives inside its caller's sideways scroller, which clips whatever a tab grows above or below itself. A desk
+ * keeps the drawn strip. */
+@media (pointer: coarse), (max-width: 767.98px) {
+  .vv-tabs--underline .vv-tabs__tab { min-height: 44px; }
+}
 /* 700, not 600: only the 400 / 500 / 700 cuts of Schibsted Grotesk are loaded, so a 600 here is
  * a weight the family does not have — the browser resolves or synthesises it, and the strip
  * stops being set in the same type as everything around it. Measured, per doctrine §7. */

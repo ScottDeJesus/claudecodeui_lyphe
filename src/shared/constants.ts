@@ -869,19 +869,23 @@ export const HOLDS_PLACES = { 'data-holds-places': '' } as const;
  * under a finger) in from each side of what it heads, so the way back and the Menu stand over the page's own edges: the window, for a
  * page that fills it (the sky, a terminal); the page's frame, for a page that is read and the sessions home (`ScreenHead`'s `framed`,
  * `SCREEN_FRAME`); the desk's block, for a chat (`ChatHead`); the station's block, for its Menu (`PlacesCorner`). Never the window's
- * corners with the page in the middle between them. Its presses stand at its top (`items-start`); what names the page sits between them (`HEAD_NAME`). The paddings are
+ * corners with the page in the middle between them. Its presses stand at its top (`items-start`); what names the page sits between them (`HEAD_NAME`). Under a finger
+ * its presses stand 16 px apart (`finger:gap-4`): two 28 px presses side by side each keep a whole 44 px catch, where 8 px let the
+ * second take 8 px of the first's. The paddings are
  * `!important` under a finger because `pwa-header-safe` sets the top padding in plain CSS. Drawn by project-workspace's `ScreenHead`
  * and `ChatHead`, the kanban module's `BugHead`, and as the corner the sessions home (`WorkspaceHome`) and the station
  * (`PlacesCorner`) keep the Menu in.
  */
-export const HEAD_ROW = 'pwa-header-safe flex flex-none items-start gap-3 px-4 py-3 finger:gap-2 finger:px-3 finger:!pb-1 finger:!pt-1';
+export const HEAD_ROW = 'pwa-header-safe flex flex-none items-start gap-3 px-4 py-3 finger:gap-4 finger:px-3 finger:!pb-1 finger:!pt-1';
 
 /**
  * A press in a page's head, the way back or the Menu, or a mark-only press of the page's own drawn there (`HeadTools`: Cerberus's
  * list switch, R&D's settings): 36 px at a desk; drawn 28 px under a finger and still caught at 44 there by a transparent area grown
- * 8 px past its box (the touch law's own way, which moves none of its neighbours). Used with `HEAD_ROW`.
+ * 8 px past its box (the touch law's own way, which moves none of its neighbours) and never under 44 px: a framed press's area is
+ * measured from inside its 1 px frame, where 8 px a side makes 42, so the floor gives it the last pixel right and down. Used with
+ * `HEAD_ROW`, whose 16 px between presses keeps two catches side by side whole.
  */
-export const HEAD_PRESS = "relative size-9 flex-none finger:size-7 finger:before:absolute finger:before:-inset-2 finger:before:content-['']";
+export const HEAD_PRESS = "relative size-9 flex-none finger:size-7 finger:before:absolute finger:before:-inset-2 finger:before:min-h-11 finger:before:min-w-11 finger:before:content-['']";
 
 /**
  * What names the page between the presses of its head: at least a press tall, its words in the middle of that height. It may grow
@@ -898,10 +902,10 @@ export const HEAD_BAND = 'pwa-header-safe flex-none py-3 finger:!pb-1 finger:!pt
 
 /**
  * A framed head's row, inside its band (`HEAD_BAND`) and drawn with the page's frame (`SCREEN_FRAME`), which gives it its sides: the
- * row's presses and gaps, and under a finger its 12 px in from each side. Used by project-workspace's `ScreenHead` and the kanban
+ * row's presses and gaps (16 px under a finger, as `HEAD_ROW`'s), and under a finger its 12 px in from each side. Used by project-workspace's `ScreenHead` and the kanban
  * module's `BugHead`.
  */
-export const HEAD_FRAMED_ROW = 'flex items-start gap-3 finger:gap-2 finger:px-3';
+export const HEAD_FRAMED_ROW = 'flex items-start gap-3 finger:gap-4 finger:px-3';
 
 /**
  * A press with a word in a page's head, one of the page's own presses drawn there before the Menu (`HeadTools`): a press tall at a
@@ -909,7 +913,7 @@ export const HEAD_FRAMED_ROW = 'flex items-start gap-3 finger:gap-2 finger:px-3'
  * word kept as its name in a `finger:sr-only` span. Used with the kit's Button at `size="sm"`, by the rnd module's `RndPanel` (Scout
  * now) and the schedules module's `SchedulesPanel` (Refresh).
  */
-export const HEAD_WORD_PRESS = "relative h-9 flex-none finger:size-7 finger:px-0 finger:before:absolute finger:before:-inset-2 finger:before:content-['']";
+export const HEAD_WORD_PRESS = "relative h-9 flex-none finger:size-7 finger:px-0 finger:before:absolute finger:before:-inset-2 finger:before:min-h-11 finger:before:min-w-11 finger:before:content-['']";
 
 // ---------------------------
 
