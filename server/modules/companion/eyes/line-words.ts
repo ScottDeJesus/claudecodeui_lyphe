@@ -1,4 +1,4 @@
-import { INLINE_MAX_CHARACTERS, LIST_MAX, moreLine, whenWords } from './eyes-answer.js';
+import { INLINE_MAX_CHARACTERS, LIST_MAX, moreLine, whenWords } from './eyes-caps.js';
 
 /**
  * The small words every panel read of this folder's `panel-reads.ts` family writes its lines with: a stored text made one

@@ -7,7 +7,7 @@ import type {
   CerberusStatus,
 } from '@/shared/cerberus-types.js';
 
-import { cappedLines, whenWords } from './eyes-answer.js';
+import { cappedLines, whenWords } from './eyes-caps.js';
 import { clipLine } from './line-words.js';
 
 /**

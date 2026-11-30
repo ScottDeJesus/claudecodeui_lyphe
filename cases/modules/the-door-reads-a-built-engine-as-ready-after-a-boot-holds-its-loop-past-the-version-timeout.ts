@@ -1,4 +1,5 @@
-// The door's status after a held boot (rust-transcript-engine, phase 4: the join): a server whose event loop is held
+// The door's status after a held boot (rust-transcript-engine, phase 4: the join): a server whose boot starts the engine
+// (startTranscriptEngine, first in server/index.ts startServer; importing the door starts nothing) and whose event loop is held
 // past the door's --version timeout while that run is in flight (a handover boot on a loaded box: 16 s on 2026-11-28
 // 01:53) still reads the engine it can run as ready. transcriptEngineStatus() reads ok with a version and the door's
 // protocol, never "--version did not answer (exited 0)" with an empty stdout, which is what Node's execFile answers
@@ -30,13 +31,17 @@ runCase(async () => {
   delete process.env.TRANSCRIPT_ENGINE_BIN;
   if (!fs.existsSync(BINARY)) throw new CannotRun("no engine is built at " + BINARY + " (npm run build:engine)");
   const hold = versionTimeoutMs() + 1000;
-  let door: { transcriptEngineStatus: () => { ok: boolean; version: string | null; protocol: number | null; error: string | null }; TRANSCRIPT_ENGINE_PROTOCOL: number };
+  let door: { startTranscriptEngine?: () => void; transcriptEngineStatus: () => { ok: boolean; version: string | null; protocol: number | null; error: string | null }; TRANSCRIPT_ENGINE_PROTOCOL: number };
   try {
     door = await import(pathToFileURL(DOOR).href);
   } catch (error) {
     throw new CannotRun("the door would not load: " + String((error as Error)?.message ?? error).split("\n")[0]);
   }
-  // The boot's held loop: the module-load --version run is in flight and nothing reads its answer meanwhile.
+  if (typeof door.startTranscriptEngine !== "function") {
+    return broken("server/modules/transcript-engine/index.ts exports no startTranscriptEngine, the start the server's boot calls");
+  }
+  door.startTranscriptEngine();
+  // The boot's held loop: the start's --version run is in flight and nothing reads its answer meanwhile.
   const until = Date.now() + hold;
   while (Date.now() < until) {
     // held

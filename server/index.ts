@@ -11,7 +11,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import cors from 'cors';
 
 import { apiCompression } from '@/shared/api-compression.js';
-import { transcriptEngineStatus } from '@/modules/transcript-engine/index.js';
+import { startTranscriptEngine, transcriptEngineStatus } from '@/modules/transcript-engine/index.js';
 import { AppError, findApplicationRoot, getModuleDirectory, IS_PLATFORM, terminalTextStyles } from '@/shared/utils.js';
 import { createAppsModule } from '@/modules/apps/index.js';
 import { createCodeModeModule } from '@/modules/code-mode/index.js';
@@ -854,6 +854,9 @@ let stopNotificationHistory: (() => void) | null = null;
 // Initialize database and start server
 async function startServer() {
     try {
+        // The transcript engine's resident starts with the server, never on import of its door.
+        startTranscriptEngine();
+
         // Initialize authentication database
         await initializeDatabase();
 

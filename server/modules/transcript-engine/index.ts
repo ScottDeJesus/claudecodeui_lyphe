@@ -47,9 +47,18 @@ export type {
   TranscriptToolCall,
 } from './transcript-engine.types.js';
 
+// Registering the listener starts nothing: it only runs after a search succeeds while the status is not ok.
 onEngineRecovered(launchResident);
-// The boot does not wait on the resident: a missing engine only shows in /health and in its own calls' refusals.
-launchResident();
+
+/**
+ * Starts the resident. The server's boot calls it (server/index.ts startServer); importing the door never does, so a
+ * script, probe or case whose imports reach this file starts no engine and prints no [transcript-engine] line until it
+ * makes a call (each call starts a resident when none is alive). Safe to call again: it starts one only when none is alive.
+ * The boot does not wait on the resident: a missing engine only shows in /health and in its own calls' refusals.
+ */
+export function startTranscriptEngine(): void {
+  launchResident();
+}
 
 /** Every assistant row of one transcript whose message carries usage, in file order, reduced to type, isSidechain, message.id and message.usage. */
 export async function readClaudeUsageRows(filePath: string): Promise<AnyRecord[]> {

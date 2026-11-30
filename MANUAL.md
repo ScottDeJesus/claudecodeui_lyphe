@@ -8231,11 +8231,13 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-avatar-placement.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/cerberus.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/companion.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/house.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/dispatcher-card-text.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/dispatcher.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatch-souls/dispatch-souls.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/heal/heal.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/heal/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/roadmap/roadmap.module.ts
 
-## MAN-9151 — server/modules/companion/eyes — eyes-answer.ts, card-shapes.ts and panel-words.ts: the seam every eyes read answers through, the kind of card it puts on his panel, and the table of the panels' English
+## MAN-9151 — server/modules/companion/eyes — eyes-answer.ts, eyes-caps.ts, card-shapes.ts and panel-words.ts: the seam every eyes read answers through, the kind of card it puts on his panel, and the table of the panels' English
 
 Every eyes read (`eyes/*-reads.ts`: roadmap, runs, docs, alerts, panels, house, skills) answers through `eyes-answer.ts`, says the panels' words through `panel-words.ts` and names the card it puts on his panel through `card-shapes.ts`. The first two take strings, never records, so no renderer can dump usage or spend into an answer (ruling 1). Her context holds nothing of the house until she looks (ruling 2).
 
 ## `eyes-answer.ts`
+`LIST_MAX`, `INLINE_MAX_CHARACTERS`, `cappedLines`, `moreLine`, `whenWords` and `doorWords` are defined in `eyes-caps.ts`, which imports only `panel-words.ts`, and `eyes-answer.ts` re-exports them: a pure `*-lines.ts` renderer or `line-words.ts` imports them from `eyes-caps.ts`, never from `eyes-answer.ts`, whose imports load the companion tools and the server graph.
+
 | Export | Does |
 |---|---|
 | `LIST_MAX` 20 | most lines a list answers; runs pass 15 and pages 10 as their own `max` |
@@ -8259,7 +8261,11 @@ Every eyes read (`eyes/*-reads.ts`: roadmap, runs, docs, alerts, panels, house, 
 - `labelWord`: lower case letters and digits, one dash between runs, cut at 40 characters (`ENAMETOOLONG` otherwise), no trailing dash, never empty (`read`).
 - A panel read hands `toPanel` the WHOLE text (`textResult(text)`) through `answerRead`, never a `wholeOrDigest` answer: that would spend a dactyl and put her scratch path on his panel.
 
-### `toPanel`
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/card-shapes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/eyes-answer.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/eyes-caps.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/panel-words.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-card-shapes.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-eyes-answer.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-panel-words.mjs
+
+## MAN-10539 — server/modules/companion/eyes — eyes-answer.ts, card-shapes.ts and — `toPanel`
+section: server/modules/companion/eyes — eyes-answer.ts, card-shapes.ts and panel-words.ts: the seam every eyes read answers through, the kind of card it puts on his panel, and the table of the panels' English/001 `toPanel`
+
 - Title: whitespace folded, trimmed, empty is `From the house`, cut at `NOTE_TITLE_MAX` (80) ending `…`.
 - Text: cut at `NOTE_TEXT_MAX` (4,000) ending `… narrow it to see the rest`. Both are the exports of `tools/draft-tools.ts` (MAN-9061); cutting never splits a character.
 - Kind and ref: `shape`, below.
@@ -8301,7 +8307,11 @@ THE TABLE, decided by these readers and by nothing else (`show_note` is her own 
 | anything else, as written | `by <as written>`: the arc's `arc's Accept (judgment)` reads `by arc's Accept (judgment)` |
 A caller phrasing an approval (`approved <when> <doorWords>`) adds no `by` of its own. The lookup is a `Map`: a name like `constructor` finds nothing.
 
-## `panel-words.ts`
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/card-shapes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/eyes-answer.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/panel-words.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-card-shapes.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-eyes-answer.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-panel-words.mjs
+
+## MAN-10540 — server/modules/companion/eyes — eyes-answer.ts, card-shapes.ts and — `panel-words.ts`
+section: server/modules/companion/eyes — eyes-answer.ts, card-shapes.ts and panel-words.ts: the seam every eyes read answers through, the kind of card it puts on his panel, and the table of the panels' English/002 `panel-words.ts`
+
 - `PANEL_WORDS`: the locale's strings by key, copied verbatim from `src/modules/i18n/locales/en/common.json`: `roadmap.word.*`, `roadmap.step.*`, `roadmap.epicWord.*`, `dispatcher.status.*`, `dispatcher.phase.*` and the one key `dispatcher.settling` (a run that has ended and is not yet settled; `phaseWord.ts` picks it). English only. The table and the locale are edited together.
 - `fillWords(template, slots)`: fills `{{slot}}` by a replacer function (`$&` in a title stays text); a slot the template names and `slots` lacks throws, so a `{{title}}` never reaches her.
 - `FEATURE_WORD_KEYS` / `EPIC_WORD_KEYS`: word → key; equal to `ROADMAP_FEATURE_WORD_KEYS` / `ROADMAP_EPIC_WORD_KEYS` of `src/shared/constants.ts`.

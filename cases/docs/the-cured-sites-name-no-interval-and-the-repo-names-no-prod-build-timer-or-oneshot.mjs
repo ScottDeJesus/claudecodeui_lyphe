@@ -1,13 +1,15 @@
-// protects: server/modules/dispatch-souls/dispatch-souls.module.ts, server/modules/dispatch-souls/launch-watch.service.ts, server/modules/dispatch-souls/launch-clock.service.ts, server/modules/kanban/kanban-spill.service.ts, server/modules/memory-intake/memory-spill.service.ts, server/modules/universe/universe.module.ts, server/modules/universe/universe-heads.watch.ts, server/modules/claude-updates/update-reconciler.ts, server/modules/claude-updates/update-reconciler.wake.ts, server/shared/settled-call.service.ts, deploy/systemd/, scripts/prod-client-build.sh, /home/lyphe/.claude/ArchPulse/server/live/kinds/file.ts
+// protects: server/modules/dispatch-souls/dispatch-souls.module.ts, server/modules/dispatch-souls/launch-watch.service.ts, server/modules/dispatch-souls/launch-clock.service.ts, server/modules/kanban/kanban-spill.service.ts, server/modules/memory-intake/memory-spill.service.ts, server/modules/universe/universe.module.ts, server/modules/universe/universe-heads.watch.ts, server/modules/claude-updates/update-reconciler.ts, server/modules/claude-updates/update-reconciler.wake.ts, server/shared/settled-call.service.ts, deploy/systemd/, scripts/prod-client-build.sh, /home/lyphe/.claude/ArchPulse/server/live/kinds/file.ts, /home/lyphe/.claude/charters/live.toml
 // writes: none
 //
 // The seven sites the pollers-hooks--file-watches plan cured stay cured: each site's file names none of the interval
 // constants it lost, no site file or new watch file calls setInterval, ArchPulse's file kind is a stream with no
-// interval, and no file under server/, deploy/ or scripts/ names the prod-build timer or its oneshot. A reading of the
+// interval, no file under server/, deploy/ or scripts/ names the prod-build timer or its oneshot, and neither does the
+// house's live charter (LIVE_CONFIG_PATH when set, as chain_live_config.path() reads it), which names a unit bare. A reading of the
 // files as they stand: a name left in a comment counts (a cured cadence is purged, not annotated); setInterval is
 // judged on the code with comments stripped. Other modules' own intervals are not this promise's.
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 import { broken, CannotRun, held, runCase } from "../lib/case.mjs";
@@ -28,6 +30,9 @@ const SITES = [
   ["server/shared/settled-call.service.ts", []],
 ];
 const GONE_UNITS = /cloudcli-client-prod-build\.(timer|service)\b/;
+// The charter names units bare; the live watcher (cloudcli-client-prod-build-watch) is not the retired oneshot.
+const GONE_UNIT_BARE = /\bcloudcli-client-prod-build(?![\w-])/;
+const liveCharterPath = () => process.env.LIVE_CONFIG_PATH?.trim() || path.join(os.homedir(), ".claude/charters/live.toml");
 const codeOf = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/.*$/gm, "$1");
 
 function filesUnder(dir) {
@@ -59,6 +64,10 @@ runCase(async () => {
       if (GONE_UNITS.test(fs.readFileSync(file, "utf8"))) wrong.push(path.relative(REPO, file) + " names the prod-build timer or its oneshot");
     }
   }
+  const charter = liveCharterPath();
+  if (fs.existsSync(charter) && GONE_UNIT_BARE.test(fs.readFileSync(charter, "utf8"))) {
+    wrong.push(charter + " names cloudcli-client-prod-build, the retired prod-build oneshot");
+  }
   if (wrong.length > 0) return broken(wrong.join("; "));
-  return held("the seven cured sites name no interval they lost and call no setInterval; ArchPulse's file kind is a stream; nothing under server, deploy or scripts names the prod-build timer or oneshot");
+  return held("the seven cured sites name no interval they lost and call no setInterval; ArchPulse's file kind is a stream; nothing under server, deploy or scripts nor the house's live charter names the prod-build timer or oneshot");
 });
