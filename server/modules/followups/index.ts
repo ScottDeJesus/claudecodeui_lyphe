@@ -27,7 +27,8 @@ export const listOpenFollowupGroups: FollowupsService['listOpenGroupsForAccount'
 // widget maps it; `null` when no item of that account carries the id.
 export const findFollowupForAccount: FollowupsService['findForAccount'] = (userId, id) => followupsService.findForAccount(userId, id);
 
-// closeFollowupsForCompletions: used by the dispatcher module's followups composition (`dispatcher-followups.module.ts`), each
+// closeFollowupsForCompletions: used by the server entrypoint, which hands it to the dispatcher module's followups composition
+// (`dispatcher-followups.module.ts`, never an import there: that closed a loop through this service), each
 // time the stamps of the dispatcher's store move, to settle the open items (of any chat and any account) that name a feature,
 // task or epic that has finished — each closed with `closedBy: 'completion'`. It is handed the store WHOLE, never the lane's
 // picture (which drops a plan a day after it ends), so it ignores age: what finished while the server was down is settled
@@ -35,13 +36,13 @@ export const findFollowupForAccount: FollowupsService['findForAccount'] = (userI
 export const closeFollowupsForCompletions: FollowupsService['closeForCompletions'] = (plans, arcs) =>
   followupsService.closeForCompletions(plans, arcs);
 
-// fileFollowupGapsForChat: used by the dispatcher module's build-gaps filer (`dispatcher-build-gaps.service.ts`), once per finished
+// fileFollowupGapsForChat: handed by the server entrypoint to the dispatcher module's build-gaps filer (`dispatcher-build-gaps.service.ts`), once per finished
 // feature, to file what the feature's builders flagged as gaps on the feature's chat. Answers the rows it wrote — none for a line
 // the chat already holds in any state — or `null` when the chat's account cannot be named, in which case it wrote nothing.
 export const fileFollowupGapsForChat: FollowupsService['fileGapsForChat'] = (appSessionId, lines) =>
   followupsService.fileGapsForChat(appSessionId, lines);
 
-// FOLLOWUP_TEXT_MAX: used by the dispatcher module's build-gaps filer, which cuts each line it files to this many characters —
+// FOLLOWUP_TEXT_MAX: handed by the server entrypoint to the dispatcher module's build-gaps filer, which cuts each line it files to this many characters —
 // the ceiling `fileFollowupGapsForChat` refuses a longer line at.
 export { TEXT_MAX as FOLLOWUP_TEXT_MAX } from './followups.service.js';
 

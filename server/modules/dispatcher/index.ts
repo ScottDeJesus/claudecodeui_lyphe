@@ -4,6 +4,8 @@
 // notification each plan or epic ending earns, and the prompt a plan owes the operator, raised on the plan's
 // card in the Roadmap tab's In flight face and in the Runs widget and answered back through the dispatcher's own doors.
 export { createDispatcherModule } from './dispatcher.module.js';
+// DispatcherFollowupsDoors: the followups lane's doors the entrypoint hands `createDispatcherModule` (settle completions, file build gaps).
+export type { DispatcherFollowupsDoors } from './dispatcher-followups.module.js';
 // DispatcherPicture: used by the companion's house (`server/modules/companion/house.ts`), which names the
 // lane's picture as the type of `CompanionHouse.dispatcher()`; the instance that answers it is `createDispatcherModule().picture`.
 export type { DispatcherPicture } from './dispatcher-state.service.js';

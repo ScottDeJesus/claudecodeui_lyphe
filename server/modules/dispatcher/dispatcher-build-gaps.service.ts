@@ -1,5 +1,3 @@
-import { FOLLOWUP_TEXT_MAX } from '@/modules/followups/index.js';
-
 import { buildFlagSentences } from './dispatcher-build-flags.reader.js';
 import type { DocumentPlan } from './dispatcher-plan.reader.js';
 
@@ -37,6 +35,8 @@ const BUILD_GAP_MARKER = '[build]';
 type BuildGapsPlan = Pick<DocumentPlan, 'name' | 'session' | 'phases' | 'events'>;
 
 type BuildGapsDependencies = {
+  /** The followups line ceiling (`FOLLOWUP_TEXT_MAX`), handed in so this module imports nothing of the followups lane at load time. */
+  textMax: number;
   /** A stage report's text, or `null` when the file is gone. */
   readReport: (path: string) => string | null;
   /** The app session id of the chat the plan's `session` names, or `null` when this house holds no such chat. */
@@ -51,12 +51,12 @@ type BuildGapsDependencies = {
 type BuildGapsFiling = { lines: string[]; outcome: 'filed' | 'no-chat' | 'no-account'; filed: number };
 
 /**
- * One flag as the line says it: the marker, the feature, the sentence — cut to `FOLLOWUP_TEXT_MAX` at a word end, with an
+ * One flag as the line says it: the marker, the feature, the sentence — cut to `textMax` (the followups line ceiling) at a word end, with an
  * ellipsis where it was cut. `null` when the feature's name leaves no room for a sentence.
  */
-function gapLine(feature: string, sentence: string): string | null {
+function gapLine(feature: string, sentence: string, textMax: number): string | null {
   const prefix = `${BUILD_GAP_MARKER} ${feature}: `;
-  const room = FOLLOWUP_TEXT_MAX - prefix.length;
+  const room = textMax - prefix.length;
   if (room < 2) return null;
   if (sentence.length <= room) return prefix + sentence;
 
@@ -83,7 +83,7 @@ function fileBuildGaps(plan: BuildGapsPlan, dependencies: BuildGapsDependencies)
   }
 
   const lines = buildFlagSentences(plan.phases, dependencies.readReport).flatMap((sentence) => {
-    const line = gapLine(plan.name, sentence);
+    const line = gapLine(plan.name, sentence, dependencies.textMax);
     return line === null ? [] : [line];
   });
   if (lines.length === 0) return { lines, outcome: 'filed', filed: 0 };

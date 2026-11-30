@@ -13,7 +13,7 @@ import { createDispatcherAnswerRouter } from './dispatcher-answer.routes.js';
 import { readCardText, type DispatcherCardText } from './dispatcher-card-text.service.js';
 import { createDispatcherEndingsNotifier } from './dispatcher-endings.service.js';
 import type { DispatcherEnding } from './dispatcher-endings.service.js';
-import { createDispatcherFollowups } from './dispatcher-followups.module.js';
+import { createDispatcherFollowups, type DispatcherFollowupsDoors } from './dispatcher-followups.module.js';
 import { createOffpeakClock } from './dispatcher-offpeak.service.js';
 import { createDispatcherPrompts } from './dispatcher-prompts.module.js';
 import { isLockOrder, relayAnswerOf, relayOrder, replyOfLockOrder } from './dispatcher-relay.service.js';
@@ -179,8 +179,12 @@ export type DispatcherModule = {
   relay(order: RelayOrder): Promise<RelayAnswer>;
 };
 
-/** `storeWatch` is the one watch both dispatcher lanes share; the server entrypoint builds it and starts it before either lane. */
-export function createDispatcherModule(storeWatch: DispatcherStoreWatch): DispatcherModule {
+/**
+ * `storeWatch` is the one watch both dispatcher lanes share; the server entrypoint builds it and starts it before either lane.
+ * `followupsDoors` are the followups lane's own exports, handed in by the entrypoint rather than imported: an import here closed
+ * an import loop through the followups service (`dispatcher-followups.module.ts`).
+ */
+export function createDispatcherModule(storeWatch: DispatcherStoreWatch, followupsDoors: DispatcherFollowupsDoors): DispatcherModule {
   const bin = dispatcherBin();
   // The lane's child environment: the server's own, minus the names that say whose Claude session a verb runs in.
   const env = sessionlessEnv();
@@ -237,7 +241,7 @@ export function createDispatcherModule(storeWatch: DispatcherStoreWatch): Dispat
   const commands = { bin, timeoutMs: VERB_TIMEOUT_MS, env };
   const prompts = createDispatcherPrompts({ commands, log: logErrorOnce });
 
-  const followups = createDispatcherFollowups(logErrorOnce);
+  const followups = createDispatcherFollowups(followupsDoors, logErrorOnce);
 
   const watcher = createDispatcherWatcher({
     // One read of the kept files (and, on a home with no picture yet, one `dispatcher keep`), and the promise support in `polled-lane.service.ts` is what a tick does with

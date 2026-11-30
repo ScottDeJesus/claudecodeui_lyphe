@@ -77,7 +77,7 @@ import { createKanbanModule } from './modules/kanban/index.js';
 import { createKanbanDispatchModule } from './modules/kanban-dispatch/index.js';
 import { createKanbanIntakeRouter } from './modules/kanban-intake/index.js';
 import { createMemoryIntakeModule, listMemoryCandidates } from './modules/memory-intake/index.js';
-import { createFollowupsModule } from './modules/followups/index.js';
+import { FOLLOWUP_TEXT_MAX, closeFollowupsForCompletions, createFollowupsModule, fileFollowupGapsForChat } from './modules/followups/index.js';
 import { createSessionPanelModule } from './modules/session-panel/index.js';
 import { createNotesModule } from './modules/notes/index.js';
 import { createGeminiMeterModule } from './modules/gemini-meter/index.js';
@@ -403,7 +403,12 @@ const dispatcherStoreWatch = createDispatcherStoreWatch({
   logError: (message) => console.error(message),
   readBoardVersion: createBoardVersionReader({ bin: dispatcherBin(), env: sessionlessEnv() }),
 });
-const dispatcher = createDispatcherModule(dispatcherStoreWatch);
+// The follow-ups doors are handed in, not imported by the dispatcher module: that import closed a loop through the followups service.
+const dispatcher = createDispatcherModule(dispatcherStoreWatch, {
+  closeForCompletions: closeFollowupsForCompletions,
+  fileGapsForChat: fileFollowupGapsForChat,
+  textMax: FOLLOWUP_TEXT_MAX,
+});
 app.use('/api/dispatcher', authenticateToken, dispatcher.router);
 
 // The roadmap — the lane behind the `roadmap_state` frame, and the relay for the screen's nine
