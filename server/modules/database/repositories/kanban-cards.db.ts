@@ -148,13 +148,14 @@ export const kanbanCardsDb = {
     status: KanbanStatus;
     priority: KanbanPriority;
     description: string;
+    clientKey: string | null;
   }): void {
     const now = new Date().toISOString();
     getConnection()
       .prepare(
-        `INSERT INTO kanban_cards (id, board_id, title, status, priority, description, sort_order, created_at, updated_at, done_at)
+        `INSERT INTO kanban_cards (id, board_id, title, status, priority, description, client_key, sort_order, created_at, updated_at, done_at)
          VALUES (
-           ?, ?, ?, ?, ?, ?,
+           ?, ?, ?, ?, ?, ?, ?,
            (SELECT COALESCE(MAX(sort_order), 0) + ${KANBAN_SORT_ORDER_GAP} FROM kanban_cards
             WHERE board_id = ? AND archived = 0),
            ?, ?, ?
@@ -167,11 +168,20 @@ export const kanbanCardsDb = {
         input.status,
         input.priority,
         input.description,
+        input.clientKey,
         input.boardId,
         now,
         now,
         input.status === DONE_STATUS ? now : null
       );
+  },
+
+  /** The id of the card a board filed under an idempotency key, or null when that board holds none under it. */
+  findIdByClientKey(boardId: string, clientKey: string): string | null {
+    const row = getConnection()
+      .prepare('SELECT id FROM kanban_cards WHERE board_id = ? AND client_key = ?')
+      .get(boardId, clientKey) as { id: string } | undefined;
+    return row?.id ?? null;
   },
 
   /**

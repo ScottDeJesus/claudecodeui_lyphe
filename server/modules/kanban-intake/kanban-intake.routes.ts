@@ -38,6 +38,12 @@ import { createIntakeSecretReader, kanbanIntakeEnvFile, secretsMatch } from './k
 const INTAKE_SECRET_HEADER = 'x-kanban-intake-secret';
 /** The audit actor for every write through this door, so the activity spine never reads them as the operator's. */
 const INTAKE_ACTOR = 'restorly';
+/**
+ * The header a resendable report carries its idempotency key in, and the key's shape (as the notes lane's):
+ * 16 to 128 letters, digits, `_` and `-`, so a key can never be a body, a log line or two headers folded together.
+ */
+const IDEMPOTENCY_KEY_HEADER = 'idempotency-key';
+const IDEMPOTENCY_KEY_SHAPE = /^[A-Za-z0-9_-]{16,128}$/;
 /** A title is one line on the board; a longer report belongs in the description. */
 const TITLE_MAX_CHARS = 200;
 /** Bounds one filed report's body, so a single request cannot store an unbounded card. */
@@ -159,6 +165,17 @@ export function cardTitle(title: string, reporter: string | null): string {
 }
 
 /**
+ * The request's idempotency key; null when it sent none; or the sentence for a malformed one. A header that is
+ * there and is not a key is refused, never ignored: a caller that meant to be idempotent and silently was not
+ * would file the very duplicate the key exists to prevent.
+ */
+function parseIdempotencyKey(raw: string | undefined): { key: string | null } | { error: string } {
+  if (raw === undefined) return { key: null };
+  if (IDEMPOTENCY_KEY_SHAPE.test(raw)) return { key: raw };
+  return { error: 'Idempotency-Key must be 16 to 128 letters, digits, "_" or "-"' };
+}
+
+/**
  * The intake body's fields, validated: the parsed card, or the sentence naming the first field that failed.
  * Pure, so the rules read in one place and the handler only routes the answer.
  */
@@ -199,7 +216,10 @@ function parseIntakeCard(body: Record<string, unknown>): IntakeCard | string {
   };
 }
 
-/** The door's router: the secret guard first, then the one POST that files a card in the lane the body names. */
+/**
+ * The door's router: the secret guard first, then the one POST that files a card in the lane the body names —
+ * or, for a key this board already filed under, answers that card 200 as it stands, filing and tagging nothing.
+ */
 export function createKanbanIntakeRouter(): Router {
   const router = express.Router();
   const readSecret = createIntakeSecretReader(kanbanIntakeEnvFile());
@@ -230,6 +250,21 @@ export function createKanbanIntakeRouter(): Router {
         return;
       }
 
+      const parsedKey = parseIdempotencyKey(request.get(IDEMPOTENCY_KEY_HEADER));
+      if ('error' in parsedKey) {
+        response.status(400).json({ error: parsedKey.error });
+        return;
+      }
+
+      // The lookup and the create run in one synchronous turn, so two sends of one key cannot both miss it.
+      if (parsedKey.key !== null) {
+        const filed = kanbanCardsService.findCardByClientKey(parsed.boardId, parsedKey.key);
+        if (filed) {
+          response.status(200).json({ card: filed });
+          return;
+        }
+      }
+
       const context: KanbanWriteContext = { actor: INTAKE_ACTOR };
       const created = kanbanCardsService.createCard(
         parsed.boardId,
@@ -238,6 +273,7 @@ export function createKanbanIntakeRouter(): Router {
           description: parsed.description,
           status: parsed.status,
           priority: parsed.priority,
+          clientKey: parsedKey.key,
         },
         context
       );
