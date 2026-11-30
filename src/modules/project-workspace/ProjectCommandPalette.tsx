@@ -13,8 +13,11 @@ import { GIT_REPO_PATHS } from '@/shared/constants';
 import { useHomeShowing, useStationShowing } from '@/shared/context/StationLayerContext';
 import type { AppTab, ChatDoor, PaletteGroup, PaletteNavRow } from '@/shared/types';
 
-/** The views that are places of the wheel's, listed with the places: the rest of the views follow them. */
-const PLACE_VIEWS: ReadonlySet<AppTab> = new Set<AppTab>(['runner', 'kanban', 'cerberus', 'analytics', 'inbox', 'api', 'universe', 'schedules', 'rules', 'rnd']);
+/**
+ * The views that are places of the navigation's, listed with the places: the rest of the views follow them. None of them reads the open
+ * project, so WorkspaceMain also draws these at once while the startup projects read is still out.
+ */
+export const PLACE_VIEWS: ReadonlySet<AppTab> = new Set<AppTab>(['runner', 'kanban', 'cerberus', 'analytics', 'inbox', 'api', 'universe', 'schedules', 'rules', 'rnd']);
 
 /**
  * Rendered by WorkspaceFrame to bind this module's project state, and the chat's door, to the
@@ -54,8 +57,8 @@ function ProjectCommandPalette({ chatDoor }: { chatDoor: ChatDoor }) {
     [selectedRepoPath, setActiveTab],
   );
 
-  // THE PLACES LEAD: the wheel's places in the wheel's order (Home, the station, the Roadmap, Bugs, the last chat, then the outer
-  // ring's, Settings last), each going where the wheel's own press goes; then every other view off the one list the rail reads, so a
+  // THE PLACES LEAD: the navigation's places in its order (Home, the station, the Roadmap, Bugs, the last chat, then the outer
+  // ring's, Settings last), each going where the rail's own press goes; then every other view off the one list the rail reads, so a
   // view added to that list is reachable here with no second edit. Memoised because a fresh array on every render would defeat the memo().
   const navRows = useMemo<PaletteNavRow[]>(
     () => [

@@ -46,6 +46,7 @@ import { ScreenHead } from '@/modules/project-workspace/ScreenHead';
 import WorkspaceHeader from '@/modules/project-workspace/WorkspaceHeader';
 import WorkspaceStateView from '@/modules/project-workspace/WorkspaceStateView';
 import WorkspaceErrorBoundary from '@/modules/project-workspace/WorkspaceErrorBoundary';
+import { PLACE_VIEWS } from '@/modules/project-workspace/ProjectCommandPalette';
 
 type WorkspaceMainProps = {
   /** The git tab's repositories, in strip order — memoised upstream, so its identity is stable. */
@@ -362,7 +363,9 @@ function WorkspaceMain({
   // rewriting the whole palette registry on every render.
   usePaletteOpsRegister({ openFile: handleFileOpen, openFileReference: resolvedFileOpen, readFileReference });
 
-  if (isLoading) {
+  // Only a pane that reads the open project waits on the startup projects read. A place reads none of it, so it draws at once:
+  // gating the whole pane kept R&D on this loader for the read's full 30 s limit when the read was slow (2026-11-29).
+  if (isLoading && !PLACE_VIEWS.has(activeTab)) {
     return <WorkspaceStateView mode="loading" />;
   }
 
@@ -534,7 +537,8 @@ function WorkspaceMain({
               project is open, and a monitor that hid on a quiet day could never say "All quiet". */}
           {activeTab === 'cerberus' && (
             <div className="h-full overflow-hidden">
-              <CerberusPanel projectChoices={projectChoices} />
+              {/* null, never the unread empty list, while the startup projects read is out: an empty list would say "No other project to run here." */}
+              <CerberusPanel projectChoices={isLoading ? null : projectChoices} />
             </div>
           )}
 
@@ -601,7 +605,7 @@ function WorkspaceMain({
           {activeTab === 'rnd' && (
             <div className="h-full overflow-hidden">
               <Suspense fallback={null}>
-                <RndTab projectPath={selectedProject?.fullPath || selectedProject?.path || null} heal={<HealPanel projectChoices={projectChoices} />} />
+                <RndTab projectPath={selectedProject?.fullPath || selectedProject?.path || null} heal={isLoading ? <WorkspaceStateView mode="loading" /> : <HealPanel projectChoices={projectChoices} />} />
               </Suspense>
             </div>
           )}

@@ -71,7 +71,7 @@ Where the Cerberus view stands in the workspace and what feeds its badge. The ta
 ## Pane and palette
 | piece | fact |
 |---|---|
-| pane (`WorkspaceMain.tsx`) | `activeTab === 'cerberus'` → `<div className="h-full overflow-hidden"><CerberusPanel projectChoices={projectChoices} /></div>`, after the API pane, inside the file's `Suspense`; the panel is the barrel's `lazy` export, its own chunk, loaded on the first open. The "No gate" comment sits above it |
+| pane (`WorkspaceMain.tsx`) | `activeTab === 'cerberus'` → `<div className="h-full overflow-hidden"><CerberusPanel projectChoices={isLoading ? null : projectChoices} /></div>`: `null` while the startup projects read is out, so the panel never says "No other project to run here." of a list nobody read; `cerberus` is in `PLACE_VIEWS`, so the pane draws at once, not behind the loading screen. It sits after the API pane, inside the file's `Suspense`; the panel is the barrel's `lazy` export, its own chunk, loaded on the first open. The "No gate" comment sits above it |
 | `HOUSE_VIEWS` (`project-workspace/hooks/useWorkspaceViews.ts`) | the entry above; ungated. `ProjectCommandPalette.tsx` makes it the `Go to Cerberus` row (MAN-8999) |
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/command-palette/CommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useProjectsState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useRailBadges.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useWorkspaceViews.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectCommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceMain.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
@@ -1064,13 +1064,13 @@ The Cerberus tab's root and header, live: the root reads the one overview throug
 ## Files
 | file | holds |
 |---|---|
-| `src/modules/cerberus/CerberusPanel.tsx` | `CerberusPanel({ projectChoices })`: header, stale banner, strip, the view shown, the sheet and the four dialogs (Mute, Promote, Enroll, Update wardens); it provides `projectChoices` (the workspace's projects, which `NodeProjects` offers) to Fleet through `ProjectChoicesContext`, because the workspace owns that list and imports this module |
+| `src/modules/cerberus/CerberusPanel.tsx` | `CerberusPanel({ projectChoices })` (`ProjectChoice[] | null`; `null` while the workspace's first projects read is out): header, stale banner, strip, the view shown, the sheet and the four dialogs (Mute, Promote, Enroll, Update wardens); it provides `projectChoices` (the workspace's projects, which `NodeProjects` offers) to Fleet through `ProjectChoicesContext`, because the workspace owns that list and imports this module |
 | `src/modules/cerberus/CerberusHeader.tsx` | `CerberusHeader({ overview, stale, wardens, onEnroll, onUpdateWardens })` and `ClockPill`: eyebrow, headline, summary, clock pill, the update button, Enroll a node |
 | `src/modules/cerberus/hooks/useClock.ts` | `useClock(tickMs = 1000)`: the browser's clock as epoch ms, read again each tick on the host window |
 | `src/modules/cerberus/hooks/useCountTo.ts` | `useCountTo(target)`: the passing count as drawn |
 | `src/shared/types.ts` | `CerberusView = 'fleet' | 'catalog' | 'fixes' | 'history' | 'tours' | 'bulletins' | 'uploads' | 'scheduling'` |
 
-`index.ts` exports `CerberusPanel` as a `lazy` import (its own chunk, loaded on the tab's first open); `WorkspaceMain` renders it with its `projectChoices`, which it only does once the workspace's projects have been read.
+`index.ts` exports `CerberusPanel` as a `lazy` import (its own chunk, loaded on the tab's first open); `WorkspaceMain` renders it at once, with `projectChoices` or `null` while the workspace's projects read is still out.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/CerberusPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/hooks/useClock.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/hooks/useCountTo.ts
 

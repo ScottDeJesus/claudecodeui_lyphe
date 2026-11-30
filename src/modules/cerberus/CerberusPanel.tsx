@@ -39,11 +39,11 @@ import { cn } from '@/shared/utils';
 
 type CerberusPanelProps = {
   /**
-   * The projects in the workspace's sidebar, which "Run a project here" offers (those on no node). The
-   * workspace draws its loading state until its first read of them has answered, so a panel is only ever
-   * mounted with a list that was read.
+   * The projects in the workspace's sidebar, which "Run a project here" offers (those on no node), or null while the
+   * workspace's first read of them is still out. The panel draws before that read lands, and null keeps "nothing left to
+   * offer" from being said of a list nobody has read.
    */
-  projectChoices: ProjectChoice[];
+  projectChoices: ProjectChoice[] | null;
 };
 
 /** A face arriving: Verve's page entrance at the prototype's .45 s. It plays again each time a face is shown. */

@@ -6,7 +6,7 @@ import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CompanionCore, useCompanion } from '@/modules/companion';
-import { PlacesDial } from '@/modules/project-workspace/places/PlacesWheel';
+import { PlacesDial } from '@/modules/project-workspace/places/PlacesDial';
 import type { AutopilotPulse, Place } from '@/shared/types';
 import { Tooltip } from '@/shared/ui';
 
@@ -20,7 +20,7 @@ const RAIL_LEAVE_MS = 200;
 const LIGHT_WORDS = { working: 'Autopilot is working', bug: 'Autopilot fixed a bug', heal: 'A heal landed', scout: 'The scout is back' } as const;
 
 type PlacesRailProps = {
-  /** Every place the navigation leads to, in the wheel's order. */
+  /** Every place the navigation leads to, in the navigation's order. */
   places: Place[];
   /** The places away from here with something waiting: the beads on the dial at the rail's head. */
   waiting: Place[];
@@ -40,7 +40,7 @@ type PlacesRailProps = {
   onFold: () => void;
   /**
    * On a phone: the rail is a drawer brought out over the page by the menu's press, and takes no width from it. It is a menu of the
-   * places, named as the wheel's is. A place chosen, its head's press, Escape or a press on the dimmed page hides it (`onHide`).
+   * places, named Places. A place chosen, its head's press, Escape or a press on the dimmed page hides it (`onHide`).
    */
   drawer?: boolean;
   /** The drawer is put away. */
@@ -57,13 +57,13 @@ type PlacesRailProps = {
 };
 
 /**
- * THE WHEEL OF PLACES UNROLLED DOWN THE LEFT EDGE OF EVERY PAGE: the same places, in the wheel's order, as marks on one spine. Each
+ * THE PLACES DOWN THE LEFT EDGE OF EVERY PAGE: every place, in the navigation's order, as marks on one spine. Each
  * mark is its place's glyph alone (its name, and what waits there, are its tooltip and its name to a reader of the screen); the place
  * on screen is lit and the spine thickens at it; what waits elsewhere is a bead on the spine over its place (the accent's, breathing,
  * for a word owed; the green for finished work unseen), as the dial shows it at that place's bearing. A press goes there by the
- * place's own `go`, so the last chat floats as it does from the wheel.
+ * place's own `go`, so the last chat floats as it does from the palette.
  *
- * TOP TO FOOT: the menu's press (the dial, the wheel folded small), which hides the rail, where the same press at the start of each page's head shows it again; the places visited most (the wheel's inner
+ * TOP TO FOOT: the menu's press (the dial, `PlacesDial`), which hides the rail, where the same press at the start of each page's head shows it again; the places visited most (the dial's inner
  * ring) but the station; the rest (its outer ring) but the two that open over the page; then, at the foot, those two (Accounts and
  * Settings), over them the acts that are not places (Apps and what can be done to an application that is up, New project), and Kaylee's core, which is the way to her station and wears her two rings (her conversation's fullness, the account's
  * week) as it does on every page.

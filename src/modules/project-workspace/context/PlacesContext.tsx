@@ -33,7 +33,6 @@ import { useVersionCheck } from '@/shared/hooks/useVersionCheck';
 import type { AppTab, AutopilotPulse, ChatDoor, Place, PlaceGroupId, PlaceId, PlaceMark, PlaceTrailStep, SettingsMainTab } from '@/shared/types';
 import { getSessionTitle, rememberedGroupFace } from '@/shared/utils';
 
-/** The workspace's screens the wheel stands on its rings, by the names the wheel gives them, in its order. */
 /** The grouped places, in the navigation's order. */
 const GROUP_IDS: readonly PlaceGroupId[] = ['roadmap', 'autopilot', 'cerberus', 'insights'];
 /** The screen whose glyph a group's mark wears (Autopilot wears its own). */
@@ -59,7 +58,7 @@ const TRAIL_LENGTH = 6;
 const HOLD_MS = 450;
 const HOLD_SLOP_PX = 8;
 
-/** The fields a key is typed into: there the backtick is a character, never the wheel. */
+/** The fields a key is typed into: there the backtick is a character, never the navigation's key. */
 const TYPING_SELECTOR = [
   'textarea',
   'select',
@@ -68,7 +67,7 @@ const TYPING_SELECTOR = [
   'input:not([type="button"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="reset"])',
 ].join(', ');
 
-/** A chat door that opens nothing, for the switcher's list of acts, whose Chat act the wheel leaves out (it floats the chat, the chat's own to do). */
+/** A chat door that opens nothing, for the switcher's list of acts, whose Chat act the places leave out (it floats the chat, the chat's own to do). */
 const NO_CHAT_DOOR: ChatDoor = { floating: false, unread: false, toggle: () => {}, collapse: () => {} };
 
 /** The trail with `step` stood on: the newest last, each place once (a place come back to moves to the end), as long as it may be. */
@@ -80,15 +79,15 @@ function walkedTo(trail: PlaceTrailStep[], step: PlaceTrailStep): PlaceTrailStep
 }
 
 type PlacesValue = {
-  /** Every place the navigation leads to, in the wheel's order: the inner ring's five, then the outer's eight. */
+  /** Every place the navigation leads to, in the navigation's order: the dial's inner ring's five, then its outer's eight. */
   places: Place[];
   /**
    * The places away from here with something waiting that the menu shows: each is a bead on the menu's dial at its bearing
-   * (`PlacesDial`). The app's own newer release stays on Settings in the wheel: it is news to read there, not a word owed on every page.
+   * (`PlacesDial`). The app's own newer release stays on Settings in the rail: it is news to read there, not a word owed on every page.
    */
   waiting: Place[];
   /**
-   * What waits elsewhere, gathered for the menu that brings the wheel up: `owed` while any place in `waiting` owes a word, else `done`
+   * What waits elsewhere, gathered for the menu's press that brings the rail out: `owed` while any place in `waiting` owes a word, else `done`
    * while one has finished work unseen, its words naming each such place; null while nothing waits.
    */
   menuMark: PlaceMark | null;
@@ -113,7 +112,7 @@ type PlacesValue = {
 const PlacesContext = createStableContext<PlacesValue | null>(import.meta.hot, 'PlacesContext', null);
 
 /**
- * The places the navigation leads to, and the wheel's door. Read by this module's `PlacesMenu` (the press that brings the wheel up)
+ * The places the navigation leads to, and their doors. Read by this module's `PlacesMenu` (the press that brings the rail out)
  * and its `ProjectCommandPalette` (whose Places group lists them first). Throws outside `PlacesProvider`, so a reader placed wrong
  * fails at once.
  */
@@ -128,11 +127,9 @@ export function usePlaces(): PlacesValue {
  * the two things that take them elsewhere. Rendered by this module's `ProjectWorkspaceShell` round the workspace's frame, the station
  * and the sessions home, inside the providers it reads (the pages' doors, the projects' state, the applications, Kaylee's picture).
  *
- * THE WHEEL OF PLACES (`PlacesWheel`) is what the menu's press summons on every page: Kaylee's core in the middle, the five places
- * visited most on the inner ring at fixed bearings (Home at the top, then the station, the Roadmap, Bugs and the last chat round
- * clockwise) and the rest on the outer. It comes up out of the menu (`PlacesMenu`), held or pressed; out of a long press on Kaylee's
- * core where it says it holds them (`HOLDS_PLACES`: the home's, the station's); and on the backtick key, wherever a key is not being
- * typed into a field. On a phone it is a fan from the foot, in the thumb's reach.
+ * THE PLACES are listed by the rail (`PlacesRail`); on a phone the menu's press (`PlacesMenu`) brings the rail out. Both presses wear
+ * the places dial (`PlacesDial`): the five places visited most on its inner ring at fixed bearings (Home at the top, then the station,
+ * the Roadmap, Bugs and the last chat round clockwise) and the rest on its outer.
  *
  * THE TRAIL is the places the reader has stood on in this page's life, newest last, each once: a page, a screen of the workspace, a
  * chat. Recorded as the page, the screen or the chat changes; drawn as a course (`PlaceTrail`) when a back arrow that says it holds
@@ -152,7 +149,7 @@ export function usePlaces(): PlacesValue {
  * menu's description (`menuMark`).
  *
  * IT ALSO HOLDS THE NEW-PROJECT WIZARD (`newProject`): the old sidebar's plus was its only door, and no screen draws that sidebar
- * now. The wheel offers it under its places and the palette among its acts.
+ * now. The rail offers it under its places and the palette among its acts.
  */
 export function PlacesProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
@@ -165,7 +162,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const covered = useCurrentApplication() !== null;
   const backToWorkspace = useBackToWorkspace();
   const switcherActs = useSwitcherActions(NO_CHAT_DOOR);
-  // The rail or the wheel: the reader's choice, and a desk's only (a phone has no width to give a rail).
+  // The rail shown or hidden: the reader's choice, and a desk's only (a phone has no width to give a rail).
   const { placesRail, placesRailNames } = useUiPreferences();
   const setPreference = useSetUiPreference();
   const { isMobile } = useDeviceSettings({ trackPWA: false });
@@ -300,7 +297,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     floatChat('panel');
   }, [sessionId, stationShowing, homeShowing, doors, floatChat]);
   const { toggleSwitcher } = useAccountsContext();
-  // The wheel has no button to stand beside: the switcher opens from the middle of the window.
+  // The Accounts place has no button of its own to stand beside: the switcher opens from the middle of the window.
   const openAccounts = useCallback(() => {
     toggleSwitcher({ x: window.innerWidth / 2, y: window.innerHeight / 2, clear: 0 });
   }, [toggleSwitcher]);
@@ -391,9 +388,9 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(NEW_PROJECT_EVENT, newProject);
   }, [newProject]);
 
-  // The acts under the wheel: the applications' (the list of applications always, and what can be done to the one in front while one
+  // The acts under the places: the applications' (the list of applications always, and what can be done to the one in front while one
   // is up), then New project. None at the station, which covers the workspace an application stands over.
-  // Last, at a desk and on every page, the station included: the wheel unfolded into the rail (`placesRail`).
+  // Last, at a desk and on every page, the station included: the switch that shows the rail or hides it (`placesRail`).
   const acts = useMemo(() => [
     ...(stationShowing ? [] : [
       ...switcherActs.filter((act) => act.key !== 'chat' && !act.disabled),
