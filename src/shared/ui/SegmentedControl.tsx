@@ -19,13 +19,16 @@ type SegmentedControlProps<T extends string> = {
  * Mark screen's queue mode — Verve's §11 Plumbing "IconButton · SegmentedControl"; by the station module's
  * compact arrangement: its one switch between Conversation, Needs you, Where things stand and Stage; and by the
  * companion module's material card in Settings: the switch between Mercury, Tube and Wire; and by the rnd module's
- * place: its four views, Waiting, Spiking, Verdicts and Rejected.
+ * place: its five views, Waiting, Spiking, Verdicts, Adopted and Rejected.
  *
  * A switch between a few views of the same thing, drawn as one tray with the chosen option lifted on its own
  * surface. It is a RADIO GROUP, not a tablist: it chooses a value and owns no panel (`Tabs` is the strip that
  * does). The arrow keys move the choice, so the selection follows focus the way a native radio group's does;
  * Home and End go to the ends. Exactly one option holds the Tab stop (roving tabindex) — the chosen one, else the
  * first — so a tray of five is one stop in the page's order, not five.
+ *
+ * A tray narrower than its options wraps them onto another row, every label whole (data.css); the arrow keys still
+ * walk the options in the order written, row after row.
  *
  * The pill does not slide: the chosen option paints its own ground, the departure `Tabs` already records
  * (feedback.css), because a slid indicator has to be measured and reads a stale box for a frame after a relabel.
@@ -70,8 +73,8 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
             onKeyDown={(event) => chooseByKey(event, index)}
             className="vv-segmented__option"
           >
-            {/* The word gives way first when the tray is squeezed (an ellipsis); the count never does. An option with a
-                detail gives way before any other, its detail first and its word never (data.css). */}
+            {/* The word is never cut: a tray narrower than its options wraps them onto another row (data.css). In a tray
+                that holds a detail, which stays one row, the detail gives way (an ellipsis) and the word still never does. */}
             <span className="vv-segmented__label">{option.label}</span>
             {option.detail !== undefined && <span className="vv-segmented__detail">{option.detail}</span>}
             {/* Read with the word ("Mark 12"): the number is part of what the option is called. */}

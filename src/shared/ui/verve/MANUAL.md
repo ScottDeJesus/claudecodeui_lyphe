@@ -465,7 +465,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Gallery.tsx, /home
 - Hit target: 32 px tall, 44 px under `(pointer: coarse)` and in any window under 768 px (Verve: "32px hit target minimum; 44px on touch screens"; Kaylee Station's touch law, INV-10275, keys the 44 px on width).
 - A tray holding a `detail`: the other options never shrink (`flex-shrink: 0`; a weighted shrink still took a fraction of a pixel from each, and a label whose box is its words' own width ellipsised at 0.07 px short), the option with the detail shrinks alone, its label held (`flex: none`) and its detail ellipsised, clipped (`overflow: hidden`), never spilt, if squeezed past its label.
 - A departure from Verve, the one `Tabs` already records (feedback.css): the pill does not slide. The chosen option paints its own ground and lifts, so nothing is measured and no box moves.
-- A tray squeezed past its content shrinks: each label ellipsises and the count keeps its width. At 480 px and under the option padding is 8 px and the gap 5, not Verve's 15 and 7, because three options with counts need about 400 px at Verve's spacing and a 390 px phone's column is 342 (measured: they fit, none ellipsised).
+- A tray narrower than its options wraps them onto another row (`flex-wrap: wrap`), each option at its own width, every label whole and the count beside its word; wrapping comes before any shrinking, so a tray with room is one row. An option alone on its row and still wider than the tray breaks its label onto lines. A tray holding a `detail` stays one row (`flex-wrap: nowrap`). At 480 px and under the option padding is 8 px and the gap 5, not Verve's 15 and 7, because three options with counts need about 400 px at Verve's spacing and a 390 px phone's column is 342 (measured: they fit on one row).
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/DataTable.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/SegmentedControl.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/verve/data.css
 
@@ -497,9 +497,9 @@ section: `SegmentedControl` and `DataTable` — Verve's §11 switch and §5 sort
 ## Paint — `verve/data.css` (210 lines, 2026-10-17)
 | class | holds |
 |---|---|
-| `.vv-segmented` | the tray: `--surface2`, 3 px padding and gap, 10 px radius |
+| `.vv-segmented` | the tray: `--surface2`, 3 px padding and gap, 10 px radius; wraps onto rows when narrower than its options, one row when it holds a `detail` |
 | `.vv-segmented__option` | 32 px tall (44 under `(pointer: coarse)` and below 768 px), 13 px / 500, `--ink-muted`; `[aria-checked='true']` is `--surface` ground, `--ink` and `--shadow-rest`: filled AND lifted, so it survives greyscale |
-| `.vv-segmented__label` · `.vv-segmented__detail` · `.vv-segmented__count` | the word, ellipsised when squeezed · the detail, 400 weight in `--ink-muted`, ellipsised ·  the count pill on `--tone-soft` and `--tone-ink` through its own `data-tone="neutral"`; the face of `.vv-tabs__count`, spelt again because feedback.css is at its ceiling |
+| `.vv-segmented__label` · `.vv-segmented__detail` · `.vv-segmented__count` | the word, always whole (the tray wraps its options; a word wider than the whole tray breaks onto lines) · the detail, 400 weight in `--ink-muted`, ellipsised ·  the count pill on `--tone-soft` and `--tone-ink` through its own `data-tone="neutral"`; the face of `.vv-tabs__count`, spelt again because feedback.css is at its ceiling |
 | `.vv-datatable` | the frame: `--border`, 12 px radius, scrolls sideways, its right edge shaded while columns lie past it; positioned, so words a cell places absolutely (a screen reader's `sr-only`) scroll and clip with the frame instead of widening the page |
 | `.vv-datatable__head` · `__label` · `__sort` · `__arrow` | the head on `--canvas`: 12 px, upper-case, tracked, 700; padding on the label or button inside, so a head is one press target |
 | `.vv-datatable__row` · `__cell` | a `--surface2` hairline under each row; the first cell is the row's name (`--ink`, 500), the others figures (`--ink-muted`, tabular) |
