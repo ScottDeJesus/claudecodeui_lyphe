@@ -74,13 +74,15 @@ export async function theme(browserContext, name) {
 /**
  * Resolves once the app is signed in and the workspace is on screen. A bare root opens on the sessions home, drawn over the
  * workspace (useHeldWorkspace's landing rule); an address with a query is left alone, so WORKSPACE_ADDRESS stands the
- * workspace itself on screen. Throws fault "sign-in" when the sign-in form shows, "app-down" when the app draws nothing.
+ * workspace itself on screen. Throws fault "sign-in" when the sign-in form shows, "app-down" when the app draws no shell, and
+ * "adapter", naming the controls sought, when the shell drew but no workspace control showed: the app is up and this
+ * adapter's landmark no longer matches it (a renamed or moved control), which is the helper's breakage, never an outage.
  */
 export async function ready(page, env) {
   // The rail is in the page from the first render, hidden while the home covers the workspace: the shell is drawn once it is attached.
   const shell = page.getByRole('navigation', { name: 'Views', exact: true, includeHidden: true });
   const signInForm = page.locator('input[type="password"]');
-  await waitFor(shell.or(signInForm).first(), 'attached', `the app drew no shell within ${READY_LIMIT_MS} ms at ${env.base}`);
+  await waitFor(shell.or(signInForm).first(), 'attached', 'app-down', `the app drew no shell within ${READY_LIMIT_MS} ms at ${env.base}`);
   if (await signInForm.filter({ visible: true }).count()) {
     throw faulted('sign-in', `${env.base} drew its sign-in form: the dev user's token was not taken`);
   }
@@ -90,15 +92,15 @@ export async function ready(page, env) {
   // The way to every place marks the workspace: at a desk the standing rail's own head press (PlacesRail.tsx, where
   // PlacesMenu then draws nothing), else the Places menu's button in a head, or the phone's Open menu.
   const workspace = railHead(page).or(placesMenu(page)).or(page.getByRole('button', { name: 'Open menu', exact: true })).filter({ visible: true }).first();
-  await waitFor(workspace, 'visible', `the workspace did not show within ${READY_LIMIT_MS} ms at ${env.base}`);
+  await waitFor(workspace, 'visible', 'adapter', `the shell drew at ${env.base} but no workspace control showed within ${READY_LIMIT_MS} ms: sought the rail head [data-places-rail-head], the Places "Menu" button or the phone's "Open menu" button; the adapter's landmark no longer matches the app`);
 }
 
-async function waitFor(locator, state, why) {
+async function waitFor(locator, state, fault, why) {
   try {
     await locator.waitFor({ state, timeout: READY_LIMIT_MS });
   } catch (error) {
     if (error.name !== 'TimeoutError') throw error;
-    throw faulted('app-down', why);
+    throw faulted(fault, why);
   }
 }
 
