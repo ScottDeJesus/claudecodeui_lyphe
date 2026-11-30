@@ -4,8 +4,8 @@
 // The eis-app relay door's startPreview called twice at once, as two relay cases running side by side do → two
 // scratch `vite preview` processes of the repo's real config, each on a port of its own → both answer 200.
 // Vite 8 refuses a second preview of the same root, config file and mode ("Found another Vite preview process for
-// this project … Pass --bypass-lock to bypass this check"); the live :5184 passing --bypass-lock does not stop
-// two scratch previews from taking that lock against each other.
+// this project … Pass --bypass-lock to bypass this check"). The live :5184 unit takes that lock (it passes no
+// --bypass-lock), so each scratch preview the door starts must bypass it, or two of them refuse each other.
 
 import http from "node:http";
 

@@ -12,7 +12,7 @@ type AgentRouterDependencies = {
   fileSystem: typeof import('node:fs/promises');
   crypto: typeof import('node:crypto');
   homeDirectory(): string;
-  spawnProcess: typeof import('cross-spawn').default;
+  spawnProcess: typeof import('@/shared/spawn-helper/index.js').spawnViaHelper;
   platformMode: boolean;
   users: { getFirstUser(): unknown };
   apiKeys: { validateApiKey(apiKey: string): unknown };

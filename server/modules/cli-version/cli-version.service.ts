@@ -1,13 +1,10 @@
-import { execFile } from 'node:child_process';
 import { statSync } from 'node:fs';
-import { promisify } from 'node:util';
 
 import { resolveSpawnedClaudeBinaryPath } from '@/shared/claude-cli-path.js';
+import { execFileViaHelper } from '@/shared/spawn-helper/index.js';
 import type { CliVersionReport, CliVersionRun } from '@/shared/types.js';
 
 import { noteInstalledVersionReading } from './cli-version-change.js';
-
-const execFileAsync = promisify(execFile);
 
 /**
  * How long one successful `--version` answer stands before the binary is asked
@@ -113,7 +110,7 @@ type InstalledCliVersion = {
 };
 
 /**
- * Runs one command and resolves its stdout. Shaped for `promisify(execFile)`,
+ * Runs one command and resolves its stdout. Shaped for `execFileViaHelper`,
  * and injected so a probe can point the service at a binary that is not there
  * — or count how many times it was actually spawned.
  */
@@ -177,7 +174,7 @@ export function createCliVersionService(dependencies: CliVersionServiceDependenc
   const resolveBinaryPath = dependencies.resolveBinaryPath ?? (() => resolveSpawnedClaudeBinaryPath());
   const now = dependencies.now ?? (() => Date.now());
   const runVersionCommand: RunVersionCommand =
-    dependencies.execFile ?? ((file, args, options) => execFileAsync(file, [...args], options));
+    dependencies.execFile ?? ((file, args, options) => execFileViaHelper(file, args, options));
 
   /**
    * What the binary a reading was taken from IS right now: the path that reading names, and the

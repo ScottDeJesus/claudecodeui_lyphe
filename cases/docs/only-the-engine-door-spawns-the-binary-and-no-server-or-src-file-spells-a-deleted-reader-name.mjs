@@ -24,7 +24,7 @@ const INDEXER = "server/modules/providers/list/claude/claude-session-synchronize
 const DELETED = ["extractClaudeSearchableMessage", "extractSessionTitle"];
 const SEARCH_DIR = "server/modules/providers/services/";
 const SEARCH_ONLY = ["INTERNAL_CONTENT_PREFIXES", "isInternalContent"];
-const STARTS_A_PROCESS = "\\b(spawn|spawnSync|execFile|execFileSync|exec|execSync|fork)\\(";
+const STARTS_A_PROCESS = "\\b(spawn|spawnViaHelper|execFileViaHelper|spawnSync|execFile|execFileSync|exec|execSync|fork)\\(";
 const NAMES_THE_ENGINE = "TRANSCRIPT_ENGINE_BIN|release/transcript-engine|engine-process";
 
 /** The files under the given folders holding the pattern (git grep, untracked files included); exit 1 is no match. */

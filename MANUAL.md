@@ -17471,3 +17471,55 @@ Arete's station: the second face of the R&D place, live. It reads `GET /api/aret
 | The walk's `rnd` screen presses Scout, `rnd-arete` is Arete's face (`walk/screens.toml`, INV-11928) | a screen change updates the walk |
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/areteModel.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/AreteOpenings.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/AreteRows.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/AreteSettingsSheet.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/AreteStation.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/areteSuggested.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/areteWire.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/areteWords.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/hooks/useAreteLaunch.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/hooks/useArete.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/hooks/useAreteWrites.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/RndFoot.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/RndPlace.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/arete-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/walk/screens.toml
+
+## MAN-10530 — The spawn helper — children of the server are forked by a helper process, never by the server
+
+Children of the CloudCLI server's frequent or per-request spawn sites are forked by a small helper process, never by the server: a fork copies the caller's page tables on its event loop's thread, so in a large server every spawn stalls every socket. Measured 2026-11-30 in a 798 MB process: median block per spawn 17.7 ms direct, 0.119 ms through the helper.
+
+## Surface (`server/shared/spawn-helper/index.ts`)
+
+| export | does |
+|---|---|
+| `execFileViaHelper(file, args, options?)` | `execFile`'s answer `{ stdout, stderr }`; rejects with `HelperExecError` carrying `code` (number for an exit, string for a refused spawn or `ERR_CHILD_PROCESS_STDIO_MAXBUFFER`), `signal`, `killed`, `stdout`, `stderr` |
+| `HelperExecOptions` | `timeout`, `killSignal`, `maxBuffer`, `env`, `cwd`, `input` (written to the child's stdin and closed; absent: stdin as `execFile` leaves it) |
+| `spawnViaHelper(file, args, options?)` | a `RemoteChild`: `stdout`/`stderr` Readables, `stdin` Writable, `pid`, `exitCode`, `signalCode`, `killed`, `kill(signal = 'SIGTERM')`, events `spawn` `error` `exit` `close` |
+| `HelperSpawnOptions` | `cwd`, `env`, `stdio` (`'pipe'` or a tuple whose first item is `'pipe'`/`'ignore'`; stdout and stderr are always piped; with stdin `'ignore'` writes to it are dropped) |
+| `HELPER_LOST_CODE` | `'SPAWN_HELPER_LOST'`, the `code` of a request the helper died before answering |
+
+`cwd` defaults to the server's `process.cwd()`; `env` defaults to the server's `process.env`. Both are sent whole with the request.
+
+## Parts
+
+| file | owns |
+|---|---|
+| `helper-process.js` | the helper; plain JS, Node built-ins only, `child_process` with `windowsHide` (not cross-spawn) |
+| `helper-link.ts` | the server's one link: `startRequest`, `sendToRequest`, `finishRequest`, the pending-request map |
+| `exec-file.ts` | `execFileViaHelper`, `HelperExecError` |
+| `remote-child.ts` | `RemoteChild`, `spawnViaHelper` |
+
+## Lifecycle
+
+1. The helper is forked on the first request, over IPC, WITHOUT the server's `NODE_OPTIONS` (tsx's loader flag would load into it and make it big). Each child still gets the env its request names.
+2. Its exit event drops it: every unanswered request fails with `SPAWN_HELPER_LOST`; the next request starts a new helper. No timer, ping or poll.
+3. While no request is in flight the helper's handle and channel are unref'd, so a short-lived caller (a probe, a case) exits on its own; the handle stays ref'd while any request waits.
+4. On the channel's `disconnect` the helper ends its children and exits.
+
+## Flow control
+
+- Per child stream the helper counts bytes sent and not yet acknowledged; at `STREAM_WINDOW_BYTES` (256 KiB, `helper-process.js`) it pauses the child's pipe.
+- `RemoteChild` acknowledges bytes only when its buffer accepted the push or Node's `read()` asks for more, so a paused `stdout`/`stderr` stalls the child like a pipe. Bound: high-water mark + 256 KiB + one chunk.
+- A helper 'error' before 'spawned' emits `error` then `close`, no `exit`, as Node does.
+
+## Sites
+
+`dispatcher-command.ts` (MAN-7633), `session-conversations-search.service.ts`, `deepseek-usage.service.ts`, `cli-version.service.ts`, `transcript-engine/engine-process.ts` (MAN-10331), `agent.routes.ts` with `agent.module.ts`, `accounts/pacer-door.ts`. No direct `child_process` or `cross-spawn` import remains in them. A new frequent spawn goes through the helper.
+
+## Cases
+
+`~/.claude/scripts/cases run`: `seven-frequent-spawn-sites-name-neither-child-process-nor-cross-spawn-in-the-server-process`, `a-child-the-dispatcher-door-starts-is-forked-by-a-helper-never-by-the-calling-process`, `a-paused-stdout-of-a-child-started-through-the-spawn-helper-holds-back-the-child-like-a-pipe` (lyphecli suite).
+
+## Not covered
+
+About 37 other server files still import `child_process` and fork directly; `transcript-engine serve` (resident) is not yet started through the helper. A census is open.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/pacer-door.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/agent/agent.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/agent/agent.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cli-version/cli-version.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/deepseek/deepseek-usage.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/session-conversations-search.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/transcript-engine/engine-process.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/dispatcher-command.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/spawn-helper/

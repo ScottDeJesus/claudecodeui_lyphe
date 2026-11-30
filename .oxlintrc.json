@@ -119,7 +119,8 @@
           "server/shared/sayable-name.ts",
           "server/shared/word-edges.ts",
           "server/shared/request-source.ts",
-          "server/shared/cerberus-fix-types.ts"
+          "server/shared/cerberus-fix-types.ts",
+          "server/shared/spawn-helper/*.{js,ts}"
         ],
         "mode": "file"
       },

@@ -2,13 +2,13 @@ import fsSync from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 
-import { spawn } from 'cross-spawn';
 import { rgPath } from '@vscode/ripgrep';
 
 import { projectsDb, sessionsDb } from '@/modules/database/index.js';
 import { addSessionResult, listCompactedTranscriptRows } from '@/modules/providers/services/session-conversations-compacted.js';
 import { buildClaudeSearchJob, fileResultsFromRecord } from '@/modules/providers/services/session-conversations-engine.js';
 import { openTranscriptSearch, type TranscriptSearchFileRecord, type TranscriptSearchRun } from '@/modules/transcript-engine/index.js';
+import { spawnViaHelper } from '@/shared/spawn-helper/index.js';
 import { isHiddenProjectPath } from '@/shared/hidden-project-paths.js';
 
 type AnyRecord = Record<string, any>;
@@ -517,10 +517,7 @@ async function runRipgrepFilesWithMatches(
       pattern,
       ...filePaths,
     ];
-    const rg = spawn(rgPath, args, {
-      stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true,
-    });
+    const rg = spawnViaHelper(rgPath, args, { stdio: ['ignore', 'pipe', 'pipe'] });
 
     const stdoutChunks: Buffer[] = [];
     const stderrChunks: Buffer[] = [];

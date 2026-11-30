@@ -6,11 +6,11 @@
  * TRANSCRIPT_ENGINE_THREADS, when set, is passed as --threads. Both are read at each call, so neither
  * needs an .env line and a rebuilt binary is live at the next call.
  */
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Readable } from 'node:stream';
 
+import { spawnViaHelper } from '@/shared/spawn-helper/index.js';
 import type { AnyRecord } from '@/shared/types.js';
 import { AppError, findApplicationRoot, getModuleDirectory } from '@/shared/utils.js';
 
@@ -51,7 +51,7 @@ export function openEngineRun(verb: TranscriptEngineVerb, options: EngineRunOpti
   if (threads instanceof AppError) {
     return { next: () => Promise.reject(threads), end: () => undefined };
   }
-  const child = spawn(binary, [...threads, verb, ...(options.args ?? [])], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const child = spawnViaHelper(binary, [...threads, verb, ...(options.args ?? [])], { stdio: ['pipe', 'pipe', 'pipe'] });
   let lastStderrLine = '';
   child.stderr.setEncoding('utf8');
   child.stderr.on('data', (chunk: string) => {
