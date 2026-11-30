@@ -6,8 +6,10 @@
 // noise. Handed a whole document (a read row naming a section, a none row, a failed row), the reader runs exactly
 // rnd readings --json, whatever days it is asked for, and answers the document key for key, computing nothing. Handed a
 // document with a key of the wrong type or a word the dispatcher never prints, it throws one sentence naming that key,
-// so a document the screen cannot read never reaches it. The scratch folder is removed at the end.
-import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+// so a document the screen cannot read never reaches it. Each document is read through a dispatcher at a path of its
+// own: verb.ts answers a repeat of one call with its last answer, so one path read again would carry the document before.
+// The scratch folder is removed at the end.
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -50,21 +52,27 @@ runCase(async () => {
   if (typeof reader.createRndReader !== "function") return broken("sections/rnd.ts exports no createRndReader");
   const dir = await mkdtemp(PREFIX);
   try {
-    const bin = path.join(dir, "dispatcher");
-    await writeFile(bin, '#!/bin/bash\nprintf "%s\\n" "$@" > "$(dirname "$0")/argv"\necho "a line before the document"\ncat "$(dirname "$0")/doc.json"\n');
-    await chmod(bin, 0o755);
-    const read = reader.createRndReader(bin);
-    await writeFile(path.join(dir, "doc.json"), JSON.stringify(GOOD) + "\n");
+    const dispatcherFor = async (name: string, doc: unknown) => {
+      const home = path.join(dir, name);
+      await mkdir(home);
+      const bin = path.join(home, "dispatcher");
+      await writeFile(bin, '#!/bin/bash\nprintf "%s\\n" "$@" > "$(dirname "$0")/argv"\necho "a line before the document"\ncat "$(dirname "$0")/doc.json"\n');
+      await chmod(bin, 0o755);
+      await writeFile(path.join(home, "doc.json"), JSON.stringify(doc) + "\n");
+      return { home, read: reader.createRndReader(bin) };
+    };
+    const good = await dispatcherFor("good", GOOD);
+    const read = good.read;
     const wrong: string[] = [];
     let answer: unknown;
     try { answer = await read(7); } catch (e) { return broken("the reader threw on a whole document: " + first(e)); }
-    const argv = (await readFile(path.join(dir, "argv"), "utf8")).trim().split("\n");
+    const argv = (await readFile(path.join(good.home, "argv"), "utf8")).trim().split("\n");
     if (JSON.stringify(argv) !== JSON.stringify(["rnd", "readings", "--json"])) wrong.push("it ran the dispatcher with " + JSON.stringify(argv) + ", not rnd readings --json");
     if (canon(answer) !== canon(GOOD)) wrong.push("its answer is not the document key for key: " + canon(answer).slice(0, 300));
-    for (const [what, key, make] of BAD) {
-      await writeFile(path.join(dir, "doc.json"), JSON.stringify(make()) + "\n");
+    for (const [index, [what, key, make]] of BAD.entries()) {
+      const misshapen = await dispatcherFor("bad-" + index, make());
       try {
-        const got = await read(7);
+        const got = await misshapen.read(7);
         wrong.push("a document with " + what + " was answered, not refused: " + canon(got).slice(0, 120));
       } catch (e) {
         const said = String((e as Error)?.message ?? e);
