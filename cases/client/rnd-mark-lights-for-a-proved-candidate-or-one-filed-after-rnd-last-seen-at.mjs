@@ -1,7 +1,7 @@
 // protects: src/modules/rnd/hooks/useRndSeen.ts
 // writes: none
 //
-// The place's mark on the wheel (rnd-area phase 6, interface G): lit when a candidate is proved, or was filed after the operator
+// The place's mark on the rail (rnd-area phase 6, interface G): lit when a candidate is proved, or was filed after the operator
 // last stood on the place, a stamp the client keeps in localStorage under rnd.lastSeenAt. The dispatcher writes UTC stamps
 // without a zone ("2026-11-20 11:30:00"); read as local time they would move by the box's offset, so the case runs in
 // America/Los_Angeles, where that misreading turns a filing before the stamp into one after it.

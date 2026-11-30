@@ -3,10 +3,10 @@ import type { TFunction } from 'i18next';
 import type { RndCandidate, RndPicture, RndSchedule, RndWord, RndScoutOut } from '@/shared/rnd-types';
 import { formatRelativeTime } from '@/shared/utils';
 
-/** The place's four views. Verdicts holds two words: what a spike proved, then what was adopted from it. */
-export type RndView = 'waiting' | 'spiking' | 'verdicts' | 'rejected';
+/** The place's five views, one word each: Verdicts holds what a spike proved, Adopted what was adopted from it. */
+export type RndView = 'waiting' | 'spiking' | 'verdicts' | 'adopted' | 'rejected';
 
-export const RND_VIEWS: readonly RndView[] = ['waiting', 'spiking', 'verdicts', 'rejected'];
+export const RND_VIEWS: readonly RndView[] = ['waiting', 'spiking', 'verdicts', 'adopted', 'rejected'];
 
 /** The open candidate's plate, in px. */
 export const OPENING_WIDTH_PX = 440;
@@ -16,7 +16,8 @@ export const OPENING_BESIDE_PX = OPENING_WIDTH_PX + 64;
 const VIEW_WORDS: Record<RndView, readonly RndWord[]> = {
   waiting: ['waiting'],
   spiking: ['spiking'],
-  verdicts: ['proved', 'adopted'],
+  verdicts: ['proved'],
+  adopted: ['adopted'],
   rejected: ['rejected'],
 };
 
@@ -41,7 +42,7 @@ export function hostOf(url: string): string {
   }
 }
 
-/** A view's rows, in the picture's own order (newest first), a view of two words holding the first word's rows first. */
+/** A view's rows, in the picture's own order (newest first). */
 export function rowsOf(picture: RndPicture, view: RndView): RndCandidate[] {
   return VIEW_WORDS[view].flatMap((word) => picture.candidates.filter((candidate) => candidate.word === word));
 }
@@ -52,10 +53,7 @@ export function statusOf(candidate: RndCandidate): { word: RndWord | 'placing'; 
   return { word: candidate.word, tone: WORD_TONE[candidate.word] };
 }
 
-/**
- * The number a view wears, from the picture's own standing: how many stand at its first word. On Verdicts that is the proved
- * alone, the yeses waiting for his Adopt; the adopted are done, and are counted on their own rule under them.
- */
+/** The number a view wears: the picture's standing count of its word. */
 export function countOf(picture: RndPicture, view: RndView): number {
   return picture.standing[VIEW_WORDS[view][0]];
 }

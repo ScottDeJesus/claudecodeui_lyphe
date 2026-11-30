@@ -7,11 +7,13 @@ import { asyncHandler, readPathParam } from '@/shared/utils.js';
 import { readCheckKey, readUsername } from '../route-input.js';
 
 import { closeProblem, restartProblem } from './fix-restart.js';
+import { sweepFixes } from './fix-sweep.js';
 import { fixView } from './fix-view.js';
 
 /**
- * The fix pipeline's three routes, mounted at the end of `createCerberusRouter` (so at `/api/cerberus`, behind the
- * user token): `GET /fix` answers `CerberusFixView`; `POST /fix/:node/:service/:check/restart` answers `{ did }`;
+ * The fix pipeline's four routes, mounted at the end of `createCerberusRouter` (so at `/api/cerberus`, behind the
+ * user token): `GET /fix` answers `CerberusFixView`; `POST /fix/sweep` answers `CerberusFixSweep` (`fix-sweep.ts`);
+ * `POST /fix/:node/:service/:check/restart` answers `{ did }`;
  * `POST /fix/:node/:service/:check/close` answers 204.
  */
 export function createFixRouter(readInputs: () => CerberusReadInputs): Router {
@@ -21,6 +23,14 @@ export function createFixRouter(readInputs: () => CerberusReadInputs): Router {
     '/fix',
     asyncHandler(async (_request: Request, response: Response) => {
       response.json(await fixView(readInputs()));
+    })
+  );
+
+  router.post(
+    '/fix/sweep',
+    asyncHandler(async (request: Request, response: Response) => {
+      const view = await fixView(readInputs());
+      response.json(await sweepFixes(view.problems, readUsername(request), readInputs));
     })
   );
 

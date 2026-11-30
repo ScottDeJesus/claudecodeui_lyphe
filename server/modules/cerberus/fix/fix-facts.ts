@@ -6,7 +6,7 @@ import { sessionlessEnv } from '@/shared/child-env.js';
 import { dispatcherBin } from '@/shared/dispatcher-command.js';
 import type { DispatcherCard } from '@/shared/types.js';
 
-import { troubleDiagnoses } from '../check-trouble.js';
+import { redStartAt, troubleDiagnoses } from '../check-trouble.js';
 import { endedByRestart } from '../diagnosis/diagnosis-endings.js';
 import { diagnosisViewById } from '../read-model/diagnosis-views.js';
 
@@ -29,6 +29,10 @@ const WHOLE_TROUBLE = 2_147_483_647;
 const TICKET_KEY_PREFIX = 'check:';
 /** A time printed as bare digits is epoch seconds below this, milliseconds above. */
 const EPOCH_MS_FLOOR = 1e12;
+
+/** The statuses of a check that is not passing: what a sweep takes up. */
+const NOT_PASSING: ReadonlySet<string> = new Set(['failing', 'warn']);
+const WARN_STATUS = 'warn';
 
 /** The house's side, read once per plan. */
 export type FixWorld = { tickets: DetectorTicket[]; proposals: DetectorProposal[]; cards: DispatcherCard[] };
@@ -57,6 +61,29 @@ export function redChecks(): FixRed[] {
 /** The check's open incident, or null when it is not red past its hour. */
 export function redCheckOf(node: string, key: string): FixRed | null {
   return redChecks().find((red) => red.node === node && red.key === key) ?? null;
+}
+
+/** A check's trouble as the plan weighs it: when it began, whether the pipeline may act on it, and whether it is amber. */
+export type FixTrouble = { redSince: number; pastHour: boolean; isWarning: boolean };
+
+/** Whether a check of this status is not passing: failing or warn. */
+export function isNotPassing(status: string): boolean {
+  return NOT_PASSING.has(status);
+}
+
+/**
+ * The trouble of a check, or null when it is passing (or no row follows its last ok). A red the watch holds open is past
+ * its hour. Any other not-passing check — a warning, or a red under its hour — may be acted on only once a press asked: a
+ * diagnosis by `you` in this trouble (a sweep's, or Start again's). The red watch's own hour rule is untouched.
+ */
+export function troubleOf(node: string, key: string, status: string): FixTrouble | null {
+  const red = redCheckOf(node, key);
+  if (red !== null) return { redSince: red.redSince, pastHour: true, isWarning: false };
+  if (!isNotPassing(status)) return null;
+  const since = redStartAt(node, key);
+  if (since === null) return null;
+  const asked = troubleDiagnoses(node, key).some((row) => row.by === 'you');
+  return { redSince: since, pastHour: asked, isWarning: status === WARN_STATUS };
 }
 
 /** Reads the house's side, or answers why it could not be read: a plan made without it could file twice. */
@@ -92,7 +119,7 @@ export function boardOf(boardId: string | null): FixBoard | null {
 }
 
 /** Everything the plan weighs for one red check. */
-export function factsOf(check: FixCheck, trouble: { redSince: number; pastHour: boolean }, world: FixWorld): FixFacts {
+export function factsOf(check: FixCheck, trouble: FixTrouble, world: FixWorld): FixFacts {
   const { node, key } = check;
   const ticketKey = ticketKeyOf(node, key);
   const held = world.tickets.filter((ticket) => ticket.keys.includes(ticketKey));
@@ -107,6 +134,7 @@ export function factsOf(check: FixCheck, trouble: { redSince: number; pastHour: 
     check,
     redSince: trouble.redSince,
     pastHour: trouble.pastHour,
+    isWarning: trouble.isWarning,
     diagnoses: diagnosesOf(node, key),
     openTicket: open === null ? null : fixTicketOf(open),
     endedTickets,
@@ -121,20 +149,27 @@ export function factsOf(check: FixCheck, trouble: { redSince: number; pastHour: 
   };
 }
 
-/** The trouble's diagnoses, newest first, each with its size read back as the sheet reads it. */
+/**
+ * The trouble's diagnoses, newest first, each with its size read back as the sheet reads it. A stored size this center no
+ * longer reads (the retired "by you") counts as never sized, so the trouble is diagnosed again under today's rule; a
+ * stored JSON null is a diagnosis that named no cause.
+ */
 function diagnosesOf(node: string, key: string): FixDiagnosis[] {
-  return troubleDiagnoses(node, key).map((row) => ({
-    id: row.id,
-    status: row.status,
-    by: row.by,
-    startedAt: row.started_at,
-    error: row.error,
-    endedByRestart: endedByRestart(row),
-    sized: row.sizing !== null,
-    sizing: row.sizing === null ? null : (diagnosisViewById(row.id)?.sizing ?? null),
-    summary: row.summary,
-    evidence: evidenceOf(row.evidence),
-  }));
+  return troubleDiagnoses(node, key).map((row) => {
+    const sizing = row.sizing === null ? null : (diagnosisViewById(row.id)?.sizing ?? null);
+    return {
+      id: row.id,
+      status: row.status,
+      by: row.by,
+      startedAt: row.started_at,
+      error: row.error,
+      endedByRestart: endedByRestart(row),
+      sized: row.sizing !== null && (sizing !== null || row.sizing.trim() === 'null'),
+      sizing,
+      summary: row.summary,
+      evidence: evidenceOf(row.evidence),
+    };
+  });
 }
 
 /** The stored evidence list; an unreadable one reads as none, so a ticket says no more than was found. */

@@ -7,8 +7,9 @@ import { SidebarSessionPicker } from '@/modules/sidebar';
 
 /**
  * Rendered by WorkspaceFrame as the `header` of the floating chat (`ChatHostFloating`): the session part of
- * the panel's and the picture-in-picture window's top row, so a floating chat switches conversations the way
- * the sidebar does.
+ * the panel's and the picture-in-picture window's top row, so a floating chat switches conversations from the
+ * sidebar's own list. A pick points the chat and leaves the screen behind it where it is: it goes through the chat's own
+ * picks (`pointChatAtProject`, `pointChatAtSession`), never the sidebar's handlers, which bring the chat tab forward.
  *
  * THE ONLY NEW READER OF THE SIDEBAR STATE. That state (`sidebarSharedProps`) is rebuilt on every session
  * upsert, and whoever reads it wakes on each one. So the read lives in this small header alone: WorkspaceFrame,
@@ -22,20 +23,20 @@ import { SidebarSessionPicker } from '@/modules/sidebar';
  */
 export default function FloatingChatHeader() {
   const { sidebarSharedProps } = useProjectSidebarState();
-  const { openProjectChat } = useProjectChatState();
+  const { openProjectChat, pointChatAtProject, pointChatAtSession } = useProjectChatState();
   const currentApplication = useCurrentApplication();
 
-  // The five members the picker takes, by name: `sidebarSharedProps` carries the sidebar's whole surface, and
+  // The three facts the picker reads, by name: `sidebarSharedProps` carries the sidebar's whole surface, and
   // handing it on whole would give the picker fifteen props it must not read.
-  const { projects, selectedProject, selectedSession, onProjectSelect, onSessionSelect } = sidebarSharedProps;
+  const { projects, selectedProject, selectedSession } = sidebarSharedProps;
 
   return (
     <SidebarSessionPicker
       projects={projects}
       selectedProject={selectedProject}
       selectedSession={selectedSession}
-      onProjectSelect={onProjectSelect}
-      onSessionSelect={onSessionSelect}
+      onProjectSelect={pointChatAtProject}
+      onSessionSelect={pointChatAtSession}
       onNewChat={() => openProjectChat(currentApplication?.app.project ?? null, 'new')}
     />
   );

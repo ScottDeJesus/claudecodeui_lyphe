@@ -24,7 +24,14 @@
 import type { CerberusFixStanding, CerberusSizing } from './cerberus-fix-types.js';
 import type { IdleCheck } from './types.js';
 
-export type { CerberusFixProblem, CerberusFixStanding, CerberusFixView, CerberusSizing } from './cerberus-fix-types.js';
+export type {
+  CerberusFixProblem,
+  CerberusFixStanding,
+  CerberusFixSweep,
+  CerberusFixSweepSkip,
+  CerberusFixView,
+  CerberusSizing,
+} from './cerberus-fix-types.js';
 
 // ---------------------------
 
@@ -685,7 +692,8 @@ export type CerberusProbeRunBody = { probe: string };
 //   cut by `lines` or `sinceMin`, the caller's own window ........................ (true, false)
 
 /**
- * The three reads a warden offers a diagnosis, named as they ride a `diag.call`. `log.read` reads a
+ * The four reads a warden offers a diagnosis, named as they ride a `diag.call`. `db.read` runs one read statement against a
+ * PostgreSQL database inside a READ ONLY transaction (the dsn names it, `~/.pgpass` holds its password). `log.read` reads a
  * systemd unit's journal or the tail of a log file; `file.read` reads a regular text file's head or
  * lists a directory; `status.read` runs one of a fixed set of status commands (a unit's status, the
  * failed units, containers, disks, memory, uptime, listening sockets). The arguments of each are
@@ -693,7 +701,7 @@ export type CerberusProbeRunBody = { probe: string };
  * accept. The agent's other three tools (`history_read`, `note`, `submit_diagnosis`) are center's
  * own and never cross the wire.
  */
-export type CerberusDiagTool = 'log.read' | 'file.read' | 'status.read';
+export type CerberusDiagTool = 'log.read' | 'file.read' | 'status.read' | 'db.read';
 
 /**
  * `diag.open` — center → warden: open a diagnosis of `check` on this node. `diagId` is center's id

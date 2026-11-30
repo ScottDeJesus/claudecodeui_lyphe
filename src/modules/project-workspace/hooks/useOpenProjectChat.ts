@@ -7,19 +7,21 @@ import { getAllSessions } from '@/shared/sessionRecency';
 
 type OpenProjectChatInput = Pick<
   ReturnType<typeof useProjectsState>,
-  'projects' | 'selectedProject' | 'handleProjectSelect' | 'handleSessionSelect' | 'handleNewSession'
+  'projects' | 'selectedProject' | 'pointChatAtProject' | 'pointChatAtSession' | 'pointChatAtNewSession'
 >;
 
 /**
  * Used by ProjectsStateProvider to give the workspace one door into a project's conversation, for
- * the chat host's door, its floating header and the switcher's actions.
+ * the chat host's door and its floating header's New chat. It points the chat and never moves the screen:
+ * it calls the chat's own picks (`pointChatAt*`, useProjectsState), never the sidebar's handlers, which also
+ * bring the chat tab forward — the chat floats over a screen the reader is still looking at.
  *
  * The door keeps ONE identity for the provider's life: every input is read through a ref, written
  * in an effect (the `projectsRef` shape in ProjectsStateContext), so a session upsert that rebuilds
  * `projects`, or a selection that changes the handlers, never hands its readers a new function.
  */
 export function useOpenProjectChat(input: OpenProjectChatInput) {
-  const { projects, selectedProject, handleProjectSelect, handleSessionSelect, handleNewSession } = input;
+  const { projects, selectedProject, pointChatAtProject, pointChatAtSession, pointChatAtNewSession } = input;
   const { enabled: simpleListEnabled, setProjectId: saveSimpleListProject } = useSimpleChatListPreferences();
 
   // The newest of the inputs, read at call time: the five above and the simple list's two. Held in a
@@ -34,13 +36,13 @@ export function useOpenProjectChat(input: OpenProjectChatInput) {
     inputRef.current = {
       projects,
       selectedProject,
-      handleProjectSelect,
-      handleSessionSelect,
-      handleNewSession,
+      pointChatAtProject,
+      pointChatAtSession,
+      pointChatAtNewSession,
       enabled: simpleListEnabled,
       setProjectId: saveSimpleListProject,
     };
-  }, [projects, selectedProject, handleProjectSelect, handleSessionSelect, handleNewSession, simpleListEnabled, saveSimpleListProject]);
+  }, [projects, selectedProject, pointChatAtProject, pointChatAtSession, pointChatAtNewSession, simpleListEnabled, saveSimpleListProject]);
 
   /**
    * Points the workspace at a project's conversation. `latest`: nothing when the workspace is already on that project, else its most recent session (`getAllSessions(project)[0]`, selected tagged with the project), else a new chat there. `new`: a new chat there. A null or unknown path means the selected project. Answers whether a project was found.
@@ -63,7 +65,7 @@ export function useOpenProjectChat(input: OpenProjectChatInput) {
     // otherwise move the workspace off `project` in the commit after this call answered true.
     const startNewChat = () => {
       if (current.enabled) current.setProjectId(project.projectId);
-      current.handleNewSession(project);
+      current.pointChatAtNewSession(project);
     };
 
     if (mode === 'new') {
@@ -71,10 +73,10 @@ export function useOpenProjectChat(input: OpenProjectChatInput) {
     } else if (project.projectId !== current.selectedProject?.projectId) {
       const newest = getAllSessions(project)[0];
       if (newest) {
-        // The sidebar's own select path (SidebarSimpleList's row): the project first, then the
-        // session tagged with it, so the session handler sees which project it belongs to.
-        current.handleProjectSelect(project);
-        current.handleSessionSelect({ ...newest, __projectId: project.projectId });
+        // The sidebar's own order (SidebarSimpleList's row): the project first, then the session
+        // tagged with it, so the session pick sees which project it belongs to.
+        current.pointChatAtProject(project);
+        current.pointChatAtSession({ ...newest, __projectId: project.projectId });
       } else {
         startNewChat();
       }

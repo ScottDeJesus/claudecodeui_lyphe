@@ -1,16 +1,18 @@
 import '@/modules/kanban/bugScreen.css';
 
-import { Bug, ChevronsDown, CloudOff } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { Bug, ChevronsDown } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { BugBoardOpening } from '@/modules/kanban/BugBoardOpening';
 import { BugFoot, type BugFace } from '@/modules/kanban/BugFoot';
+import { BugBoardPicker } from '@/modules/kanban/BugBoardPicker';
 import { BugHead } from '@/modules/kanban/BugHead';
 import { BugInstrument } from '@/modules/kanban/BugInstrument';
 import { KanbanBoardDialog, type KanbanBoardDialogMode, type KanbanBoardDraft } from '@/modules/kanban/KanbanBoardDialog';
 import { KanbanCardDrawer } from '@/modules/kanban/card-drawer/KanbanCardDrawer';
+import type { KanbanCardTarget } from '@/modules/kanban/card-drawer/useCardOpening';
 import { BugDashboard } from '@/modules/kanban/dashboard/BugDashboard';
 import { useBoardProjects } from '@/modules/kanban/hooks/useBoardProjects';
 import { useBoardReposPrompt } from '@/modules/kanban/hooks/useBoardReposPrompt';
@@ -26,13 +28,16 @@ import { bugHoop, bugStatusOf, groupOfMore, moreId } from '@/modules/kanban/util
 import { DONE_LANE_ID, kanbanGroups, kanbanLanes, laneOfStatus, newCardLane } from '@/modules/kanban/utils/lanePolicy';
 import { proposalHoop, proposalIdOf, proposalItemId, proposalMoreId } from '@/modules/kanban/utils/proposalHoop';
 import { stageRunning } from '@/modules/kanban/utils/walkModel';
+import { SCREEN_FRAME } from '@/shared/constants';
+import { PlaceStrip } from '@/shared/context/PlaceStripContext';
 import { useHoopView } from '@/shared/hooks/useHoopView';
 import type { AstrolabePoint, BugDashboardView, HoopHandle, HoopSlot, HoopView, InstrumentMeasure, ProposalsView } from '@/shared/types';
-import { Button, EmptyState, HoopViewSwitch, IconWord, Opening, Spinner } from '@/shared/ui';
+import { AsleepMark, Button, EmptyState, HoopViewSwitch, IconWord, Opening, Spinner } from '@/shared/ui';
+import { cn } from '@/shared/utils';
 
 /**
- * THE BUGS VIEW, drawn to the design system: a Scene. Its head is the way back, BUGS and the board's name, which is its picker
- * (`BugHead`). Its middle is the board as an instrument: the cards as slots on a hoop round the board's core, a lane's cards side
+ * THE BUGS VIEW, drawn to the design system: a Scene. Its head is the way back, BUGS (`BugHead`). The board's name, which is its picker,
+ * stands under the place strip. Its middle is the board as an instrument: the cards as slots on a hoop round the board's core, a lane's cards side
  * by side, each slot saying where its card is, what it is doing, how far it has got and how much it matters, and the card facing
  * you read out under the hoop (`BugInstrument`, `utils/bugHoop`). A press on the slot at the front opens that card, hung from it
  * (`KanbanCardDrawer`, in the kit's Opening); a press on the core opens the board (`BugBoardOpening`); a press on its measure opens
@@ -66,13 +71,17 @@ type KanbanPanelProps = {
   projectId: string | null;
   /** The way to every other place, the workspace's menu, stood last in the head. */
   menu: ReactNode;
+  /** The card a `?ticket=` landing named (`useRunnerLanding`), or `null`: opened once on its own board, then retired. */
+  landingTicket: KanbanCardTarget | null;
+  /** Retires the landing once its card has been opened. */
+  onTicketLanded: () => void;
 };
 
 /** What the one Opening that is not a card's hangs from: the board's core, or a run's further cards. */
 type OtherOpening = { kind: 'board' } | { kind: 'more'; groupId: string } | null;
 
 /** Rendered by WorkspaceMain while the Kanban tab is active, and mounted nowhere else. */
-export function KanbanPanel({ projectId, menu }: KanbanPanelProps) {
+export function KanbanPanel({ projectId, menu, landingTicket, onTicketLanded }: KanbanPanelProps) {
   const { t } = useTranslation();
 
   const {
@@ -135,6 +144,24 @@ export function KanbanPanel({ projectId, menu }: KanbanPanelProps) {
     setFace('board');
     board.openCardOn(boardId, cardId);
   };
+
+  // A `?ticket=` landing opens its card as a dashboard row does, once the board list has been read: a board picked before that
+  // read would race the board the read adopts. One landing is one opening; the landing is retired in the same pass. A board the list
+  // does not hold, or an archived one, is refused here: a link must never write the board selection to a board nobody can open.
+  const { openCardOn } = board;
+  useEffect(() => {
+    if (landingTicket === null || boardsLoading) return;
+    if (!boards.some((each) => each.id === landingTicket.boardId && !each.archived)) {
+      console.warn(`[KanbanPanel] ?ticket= names board ${landingTicket.boardId}, which is not an open board here; nothing opened`);
+      onTicketLanded();
+      return;
+    }
+    if (landingTicket.boardId !== currentBoardId) void selectBoard(landingTicket.boardId);
+    // oxlint-disable-next-line react/set-state-in-effect -- an outside ask, answered once and retired in this same pass
+    setFace('board');
+    openCardOn(landingTicket.boardId, landingTicket.cardId);
+    onTicketLanded();
+  }, [landingTicket, boardsLoading, boards, currentBoardId, selectBoard, openCardOn, onTicketLanded]);
 
   const drag = useKanbanDrag({
     specs: lanes,
@@ -336,7 +363,7 @@ export function KanbanPanel({ projectId, menu }: KanbanPanelProps) {
       return (
         <div className="flex h-full items-center justify-center p-6">
           <EmptyState
-            icon={CloudOff}
+            icon={AsleepMark}
             title={t('kanban.unreachable.title')}
             message={t('kanban.unreachable.message')}
             actionLabel={t('kanban.unreachable.retry')}
@@ -417,16 +444,23 @@ export function KanbanPanel({ projectId, menu }: KanbanPanelProps) {
   return (
     <div className="flex h-full min-h-0 flex-col bg-background text-foreground" data-kanban-panel data-kanban-face={face} data-project-id={projectId ?? undefined}>
       <BugHead
-        boards={boards}
-        currentBoardId={currentBoardId}
-        // Boards are GLOBAL: selecting one writes the one `current_board` setting, and the hoop
-        // repaints from the id the server answers with. Never scoped to the open project.
-        onSelectBoard={(boardId) => { void selectBoard(boardId); }}
-        onNewBoard={() => setDialog('new')}
         // The switch between the hoop and the list, on the two faces that show the instrument.
         view={face !== 'dashboard' && currentBoardId !== null ? <HoopViewSwitch view={hoopView} onChange={chooseView} /> : null}
         menu={menu}
       />
+      {/* The Autopilot place's strip, under the head: Bugs is one of its faces. Nothing outside the workspace. */}
+      <PlaceStrip />
+      {/* In the page's frame, so the picker starts where the strip over it and the head's way back do. */}
+      <div className={cn(SCREEN_FRAME, 'flex-none pb-2 pt-3')} data-bug-board-row="">
+        <BugBoardPicker
+          boards={boards}
+          currentId={currentBoardId}
+          // Boards are GLOBAL: choosing one writes the one `current_board` setting, and the hoop
+          // repaints from the id the server answers with. Never scoped to the open project.
+          onChoose={(boardId) => { void selectBoard(boardId); }}
+          onNew={() => setDialog('new')}
+        />
+      </div>
 
       {/* THE SCENE: the instrument at home, or the face chosen as the work. Every Opening is drawn inside it and measures its room here. */}
       <div ref={sceneRef} className="relative min-h-0 flex-1">

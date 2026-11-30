@@ -39,7 +39,8 @@ import { wardenLinks } from './warden-links.js';
  * the bound is center's, as `diagnoses` is.
  *
  * Consumers: `auto-diagnosis.service.ts` (`troubleDiagnoses`, handed to the plan) and
- * `red-watch-diagnosis.ts` (`troubleDiagnoses`, for the push).
+ * `red-watch-diagnosis.ts` (`troubleDiagnoses`, for the push), and `fix/fix-facts.ts` (`redStartAt` and
+ * `troubleDiagnoses`: the trouble of a check that is not passing, warnings included).
  */
 
 /**
@@ -57,7 +58,7 @@ const WHOLE_TROUBLE = 2_147_483_647;
  * counts as an ok), or its first row when it was never ok. `null` when no row follows the last ok — the check
  * is ok now and has no trouble.
  */
-function redStartAt(node: string, key: string): number | null {
+export function redStartAt(node: string, key: string): number | null {
   const warden = cerberusResultsDb.redStartAt(node, key, cerberusResultsDb.lastOkAt(node, key));
   return warden === null ? null : warden + wardenLinks.clockOffsetMs(node);
 }

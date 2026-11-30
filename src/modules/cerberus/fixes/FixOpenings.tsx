@@ -6,7 +6,7 @@ import type { CerberusFixProblem, CerberusFixView } from '@/shared/cerberus-type
 import { KanbanCardDrawer, ProposalDismissDialog, ProposalOpening, ProposalPromoteDialog, useCardOpening, useProposals } from '@/modules/kanban';
 import { api } from '@/shared/api';
 import type { KanbanPriority } from '@/shared/kanban-types';
-import type { AstrolabePoint } from '@/shared/types';
+import type { AstrolabePoint, ProposalPromoteTarget } from '@/shared/types';
 import { Opening } from '@/shared/ui';
 
 type FixOpeningsProps = {
@@ -67,7 +67,7 @@ export function FixOpenings({ card, suggested, board, anchor, onClose }: FixOpen
   };
 
   const onPriority = (priority: KanbanPriority) => actOnProposal((id) => api.kanban.setProposalPriority(id, priority), false);
-  const onPromote = (epic: string) => actOnProposal((id) => api.kanban.promoteProposal(id, epic), true);
+  const onPromote = (target: ProposalPromoteTarget) => actOnProposal((id) => api.kanban.promoteProposal(id, target), true);
   const onSendBack = () => actOnProposal((id) => api.kanban.sendBackProposal(id), true);
   const onDismiss = (reason: string) => actOnProposal((id) => api.kanban.dismissProposal(id, reason), true);
   // A stopgap ticket's card, opened on its board, in the card drawer beside the proposal.

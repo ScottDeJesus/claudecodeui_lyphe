@@ -4,7 +4,9 @@
 import type { KanbanPriority } from '@/shared/kanban-types.js';
 
 /** Why a proposal is not a ticket: too big for one, or the design is wrong. */
-export const BUG_PROPOSAL_KINDS = ['too-big', 'design'] as const;
+export const BUG_PROPOSAL_KINDS = ['too-big', 'design', 'epic'] as const;
+/** What a promoted proposal became on the roadmap: a feature (a plan) or, for an epic proposal, an epic (an arc). */
+export const BUG_PROPOSAL_FEATURE_KINDS = ['feature', 'epic'] as const;
 /** Where a proposal stands: open, promoted to a feature, sent back as a ticket, or dismissed. */
 export const BUG_PROPOSAL_STATES = ['open', 'promoted', 'sent-back', 'dismissed'] as const;
 /** How the next turn is taken: by project, by hunter, or nightly. */
@@ -34,7 +36,7 @@ export type BugProposalRecord = {
   source: string;
   proposed_at: string;
   ended_at: string | null;
-  feature: { name: string; title: string | null; state: string | null } | null;
+  feature: { name: string; kind: (typeof BUG_PROPOSAL_FEATURE_KINDS)[number]; title: string | null; state: string | null } | null;
   reason: string | null;
   findings: BugProposalFinding[];
   stopgaps: BugProposalStopgap[];

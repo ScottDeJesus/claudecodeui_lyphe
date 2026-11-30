@@ -1,4 +1,4 @@
-// protects: deploy/dev-supervisor/supervisor.mjs, deploy/dev-supervisor/heal.mjs, deploy/dev-supervisor/child.mjs
+// protects: deploy/dev-supervisor/supervisor.mjs, deploy/dev-supervisor/heal.mjs, deploy/dev-supervisor/child.mjs, deploy/dev-supervisor/watch.mjs, deploy/tree-watch/tree-watch.mjs
 // writes: none
 // A boot that fails with nothing serving is tried again by the supervisor itself, 5 s later, three times in a row, and then it
 // waits for the next change instead of looping. The whole supervisor runs as a child process over a stand-in API that dies before

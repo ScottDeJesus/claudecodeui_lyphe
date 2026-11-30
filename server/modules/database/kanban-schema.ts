@@ -61,7 +61,10 @@ CREATE TABLE IF NOT EXISTS kanban_cards (
     changelog TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
-    legacy_id TEXT NULL UNIQUE
+    legacy_id TEXT NULL UNIQUE,
+    -- The Idempotency-Key the intake request that filed the card carried, or NULL (every other card).
+    -- Added to older databases by migrations-kanban-intake-key.ts; see KANBAN_CARDS_CLIENT_KEY_INDEX_SQL.
+    client_key TEXT NULL
 );
 
 CREATE TABLE IF NOT EXISTS kanban_card_tags (
@@ -188,4 +191,16 @@ CREATE INDEX IF NOT EXISTS ix_kanban_events_board ON kanban_events(board_id, id)
 CREATE INDEX IF NOT EXISTS ix_kanban_events_card ON kanban_events(card_id, id);
 -- The lesson index read is always "this status, newest first"; the whole index read is this one index.
 CREATE INDEX IF NOT EXISTS ix_kanban_lessons_status ON kanban_lessons(status, created_at);
+`;
+
+/**
+ * Makes a resent intake report answer with the card it already filed: one card per `(board_id, client_key)`.
+ *
+ * Not in `KANBAN_SCHEMA_SQL` above: that script runs before `migrateKanbanCardClientKey` has added
+ * `client_key` to a database that already holds the table, and an index on a missing column fails the boot.
+ * PARTIAL, so every keyless card (the panel's, dispatch's, every row from before the column) sits outside it.
+ * Scoped to the board: one key sent to two boards files a card on each.
+ */
+export const KANBAN_CARDS_CLIENT_KEY_INDEX_SQL = `
+CREATE UNIQUE INDEX IF NOT EXISTS ux_kanban_cards_board_client_key ON kanban_cards(board_id, client_key) WHERE client_key IS NOT NULL;
 `;

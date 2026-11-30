@@ -1,7 +1,7 @@
 // Promoting a proposal is the operator's door from the bug hunters to the roadmap (INV-6570): ONE act that calls the
 // roadmap's own `add_plan` under the epic he names, making an IDEA titled as the proposal, whose goal is its words,
 // its findings and a last line `From the bug hunters' proposed feature "<title>".`, and whose repo is the git work tree
-// of the proposal's folder (not the folder itself); the proposal reads promoted with that feature. `bug proposals`
+// of the proposal's folder (not the folder itself); the proposal reads promoted with that feature, of kind feature. `bug proposals`
 // reads the feature's state from `plans` at each read, so a feature moved on the roadmap is seen moved. A refusal of
 // the roadmap's is passed on in its own words, and then neither the idea nor the proposal's ending is written.
 //
@@ -67,7 +67,7 @@ runCase(async (t) => {
   if (prop.state !== "promoted" || prop.feature !== plan.name || !prop.ended_at) wrong.push(`the proposal reads ${prop.state}, feature ${prop.feature}, ended_at ${prop.ended_at} (plan ${plan.name})`);
 
   const f1 = await feature(house);
-  if (JSON.stringify(f1) !== JSON.stringify({ name: plan.name, title: TITLE, state: "idea" })) wrong.push(`bug proposals reads feature ${JSON.stringify(f1)}`);
+  if (JSON.stringify(f1) !== JSON.stringify({ name: plan.name, kind: "feature", title: TITLE, state: "idea" })) wrong.push(`bug proposals reads feature ${JSON.stringify(f1)}`);
   const moved = await dispatcher(house, ["roadmap", "propose", plan.name, "--by", "cli"]);
   if (moved.code !== 0) wrong.push(`dispatcher roadmap propose ${plan.name} failed — ${said(moved)}`);
   else if ((await feature(house))?.state !== "proposed") wrong.push(`after the roadmap moved the feature to proposed, bug proposals still reads ${JSON.stringify(await feature(house))}`);

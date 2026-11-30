@@ -1,0 +1,113 @@
+import type { KanbanPriority } from '@/shared/kanban-types';
+import type { RndSchedule } from '@/shared/rnd-types';
+import type { BugProposal } from '@/shared/types';
+
+/**
+ * ARETE'S PICTURE, as GET /api/arete answers it and the arete_state frame carries it: the dispatcher's arete show --json key for
+ * key, plus the board the server adds. Every number in it was counted at the read; nothing here is stored.
+ * Read by the arete module's station (src/modules/arete) and by the R&D place's foot, for the count the Arete face wears.
+ */
+
+/** One project hunts.toml lists: hers first, in the order she scouts them, then the rest with scouts false. */
+export type AreteProject = { name: string; path: string; scouts: boolean };
+
+/** Her settings as charters/arete.toml holds them. The schedule's three words are the R&D scout's own (one home for both). */
+export type AreteSettings = {
+  schedule: RndSchedule;
+  /** A run's limit, 15 to 600. */
+  minutes: number;
+  /** The tickets one run may file, 1 to 50. */
+  tickets: number;
+  /** Athena's judgments at once, 1 to 4. */
+  judges: number;
+  include: string[];
+  projects: AreteProject[];
+  path: string;
+  crontab: string | null;
+};
+
+/** Her sitting inside a run: the project she is in. */
+export type AreteSitting = { project: string; state: string; outcome: string | null; cause: string | null; started_at: string; deadline: string };
+
+/** One run. key is a key for React, never shown (INV-76): a run is said by when it opened. */
+export type AreteRun = {
+  key: string;
+  opened_by: 'schedule' | 'go';
+  opened_at: string;
+  minutes: number;
+  minutes_left: number;
+  state: string;
+  closed_at: string | null;
+  /** Why it closed, in the dispatcher's own words; null while it is out. */
+  why: string | null;
+  filed: number;
+  suggested: number;
+  sitting: AreteSitting | null;
+};
+
+/** Where she left off in one project: the pass she is on and how far through it she is. open is what she has not reached. */
+export type AreteGround = {
+  project: string;
+  path: string;
+  /** null, as is state, on a project she has not mapped yet. */
+  pass: number | null;
+  state: string | null;
+  total: number;
+  covered: number;
+  skipped: number;
+  open: number;
+  last_unit: string | null;
+  last_marked_at: string | null;
+};
+
+/** Where a ticket of hers stands: with Athena (awaiting, judging), decided (todo, wont_do), not judged after her tries, or moved by hand. */
+export type AreteStanding = 'awaiting' | 'judging' | 'todo' | 'wont_do' | 'unjudged' | 'by_hand';
+
+/** One ticket she filed. id is a key, never shown; board and card are null until her board has taken it. why is Athena's reasoning, or the cause of a judgment that failed. */
+export type AreteTicket = {
+  id: number;
+  title: string;
+  priority: KanbanPriority;
+  project: string;
+  filed_at: string;
+  standing: AreteStanding;
+  why: string | null;
+  judged_at: string | null;
+  card_state: string | null;
+  board: string | null;
+  card: string | null;
+};
+
+/** An open proposal of hers as the dispatcher prints it: a feature too big for one card, or an epic. */
+export type AreteSuggestion = Omit<BugProposal, 'kind' | 'boardName'> & { kind: BugProposal['kind'] | 'epic' };
+
+/** Her board, added by the server (kanbanBoardsService.detectorBoard('arete'), made on its first read): today never null; null is kept so a
+ *  server that stops making it on read breaks no reader. */
+export type AreteBoard = { id: string; name: string; autonomy: boolean };
+
+export type AretePicture = {
+  generated_at: string;
+  settings: AreteSettings;
+  run: { out: AreteRun | null; last: AreteRun | null };
+  /** One row a project she scouts, in her order. */
+  ground: AreteGround[];
+  /** items is newest first, at most 50; standing counts every ticket of hers. */
+  tickets: { standing: Record<AreteStanding, number>; items: AreteTicket[] };
+  suggestions: { features: AreteSuggestion[]; epics: AreteSuggestion[] };
+  board: AreteBoard | null;
+};
+
+/** The lane's frame: the picture whole, under its kind, with the moment it was sent. */
+export type AreteStateEvent = { kind: 'arete_state'; at: number } & AretePicture;
+
+/** A change from her settings sheet, as PUT /api/arete/settings takes it: at least one field; projects is the whole order she scouts. */
+export type AreteSettingsChange = {
+  frequency?: AreteSettings['schedule']['frequency'];
+  day?: string | number;
+  time?: string;
+  minutes?: number;
+  tickets?: number;
+  judges?: number;
+  projects?: string[];
+  include?: string[];
+};

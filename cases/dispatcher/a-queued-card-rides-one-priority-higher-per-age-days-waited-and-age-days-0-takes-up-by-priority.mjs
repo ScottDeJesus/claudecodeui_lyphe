@@ -1,8 +1,9 @@
 // The card take-up ages a waiting card: a queued card rides one priority higher for every age_days whole days
-// since it was told, never above high, and within one rank the oldest telling goes first. age_days 0 turns it off.
+// since it was told, never above high; within one rank its own priority goes first, then the oldest telling, so an
+// aged card never passes a card whose own priority is higher. age_days 0 turns it off.
 //
 // Four queued cards in a scratch store: a low told 7 days ago (rides high), a low told 4 days ago (rides medium),
-// a medium and a high told now. age_days 3: the 7-day low, the high, the 4-day low, the medium. age_days 0: the
+// a medium and a high told now. age_days 3: the high, the 7-day low, the medium, the 4-day low. age_days 0: the
 // high, the medium, then the two lows oldest first. The sweep is the real one, its launch and holds stood in for
 // (lib/card_queue.mjs), so nothing is walked and the operator's store is never opened.
 //
@@ -13,7 +14,7 @@ import { broken, held, runCase } from "../lib/case.mjs";
 import { dispatcher, scratchStore, seed, takeUpOrder } from "../lib/card_queue.mjs";
 
 const HOOKS = ["/home/lyphe/.claude/hooks"];
-const AGED = ["c-low-7", "c-high", "c-low-4", "c-medium"];
+const AGED = ["c-high", "c-low-7", "c-medium", "c-low-4"];
 const UNAGED = ["c-high", "c-medium", "c-low-7", "c-low-4"];
 
 runCase(async (t) => {

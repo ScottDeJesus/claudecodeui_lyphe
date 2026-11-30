@@ -36,7 +36,6 @@ const OTHER = { id: "b-sc", name: "shadow-connector", autonomy: false, isCerberu
 const CHANGE = { size: "fixable", by: "change", why: "One builder fixes it.", rootCause: "The token is never refreshed.", fix: "Refresh it before expiry." };
 const FEATURE = { size: "feature", kind: "too-big", why: "It is a rebuild.", title: "Rebuild the poller", words: "Build a new poller." };
 const COMMAND = { size: "fixable", by: "command", why: "A restart cures it." };
-const YOU = { size: "fixable", by: "you", why: "Only he holds the key.", what: "Renew the certificate by hand." };
 const AUTOMATION = { size: "fixable", by: "automation", entry: "e1", why: "An automation for it exists." };
 const base = (o: any = {}) => ({ check: { node: "case-node", key: "svc/x", label: "Case check" }, redSince: T0, pastHour: true, diagnoses: [], openTicket: null, endedTickets: [], card: null, cardBoard: null, openProposal: null, entries: [{ id: "e1", name: "Renew", auto: true, capped: null }], runs: [], lastAct: null, ...o });
 const diag = (o: any = {}) => ({ id: "d", status: "done", by: "auto", startedAt: T0 + HOUR + 60_000, error: null, endedByRestart: false, sized: true, sizing: null, summary: "s", evidence: ["e"], ...o });
@@ -74,8 +73,7 @@ runCase(async (t: { defer: (cleanup: () => unknown) => void }) => {
     ["sized a change", base({ diagnoses: [diag({ sizing: CHANGE })] }), "file", "queued"],
     ["sized a feature", base({ diagnoses: [diag({ sizing: FEATURE })] }), "propose", "suggested"],
     ["sized a command", base({ diagnoses: [diag({ sizing: COMMAND })] }), null, "offered"],
-    ["sized his own hand", base({ diagnoses: [diag({ sizing: YOU })] }), null, "offered", (s) => (s.why === YOU.what ? null : "why " + JSON.stringify(s.why) + ", not what he does")],
-    ["no cause found", base({ diagnoses: [diag({ sizing: null })] }), null, "not_worked"],
+    ["no cause found: a ticket to find it", base({ diagnoses: [diag({ sizing: null })] }), "file", "queued"],
     ["sized an automation of the check", base({ diagnoses: [diag({ sizing: AUTOMATION })] }), "run", "fixing", (_s, a) => (a?.entryId === "e1" ? null : "the run names entry " + JSON.stringify(a?.entryId))],
     ["a size read before the red began", base({ diagnoses: [diag({ sizing: CHANGE, startedAt: T0 - 1000 })] }), "diagnose", "diagnosing"],
     ["a size read before a ticket that ended fixed", base({ diagnoses: [diag({ sizing: CHANGE, startedAt: T0 + HOUR })], endedTickets: [ticket({ state: "fixed", endedAt: fixedAt })] }), "diagnose", "diagnosing"],

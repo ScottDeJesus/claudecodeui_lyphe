@@ -16,6 +16,9 @@ import { api } from "../lib/app.mjs";
 import { broken, held, runCase } from "../lib/case.mjs";
 
 const WEB_WALK = "/home/lyphe/.claude/scripts/web-walk";
+// reach walks every screen in turn: measured 100 s on 2026-11-29 with the box at load 33 on 12 cores, past the 110 s this
+// case once allowed. The bound stays under the suite's timeout_s (cases/cases.toml) so the case, not the runner, says why.
+const REACH_LIMIT_MS = 280000;
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DICTIONARY = path.join(REPO, "walk", "screens.toml");
 const lastLine = (text) => text.split("\n").map((l) => l.trim()).filter(Boolean).pop() ?? "";
@@ -24,7 +27,7 @@ const firstLine = (text) => (text ?? "").trim().split("\n")[0] ?? "";
 const walkWith = (args, { input, env = {} } = {}) => {
   const base = { ...process.env };
   delete base.WEB_WALK_OUT; delete base.WEB_WALK_PICTURE_BYTES; delete base.WEB_WALK_APPS;
-  return spawnSync(WEB_WALK, args, { input, encoding: "utf8", env: { ...base, ...env }, timeout: 110000, maxBuffer: 64 << 20 });
+  return spawnSync(WEB_WALK, args, { input, encoding: "utf8", env: { ...base, ...env }, timeout: REACH_LIMIT_MS, maxBuffer: 64 << 20 });
 };
 
 const SCREEN = /^\s*\[\s*screen\.(?:"([^"]+)"|([A-Za-z0-9_-]+))\s*\]\s*$/gm;

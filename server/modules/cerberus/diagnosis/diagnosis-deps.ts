@@ -15,7 +15,7 @@ import { carriesCredential, maskedConclusion, oneMaskedLine } from './diagnosis-
 import { callNode } from './diagnosis-wire.js';
 
 /**
- * What the agent's six tools reach for one running diagnosis (`CerberusDiagnosisToolDeps`): the seam
+ * What the agent's seven tools reach for one running diagnosis (`CerberusDiagnosisToolDeps`): the seam
  * `diagnosis-tools.ts` is built against, filled here with the link, the store and the step log.
  *
  * EVERY READ LEAVES ITS STEP BEFORE IT RUNS — "Reading the journal of docstore.service · last 15
@@ -62,12 +62,6 @@ import { callNode } from './diagnosis-wire.js';
 /** How many times the summary audit may refuse one diagnosis; the next submission goes through whatever it would say. */
 const AUDIT_REFUSALS_ALLOWED = 2;
 
-/**
- * The time the diagnosis must still have for an audit to start: the auditor's own 30 s and as long again for the agent to answer a
- * refusal. With less left the submission goes through unaudited, so the audit cannot be what runs a diagnosis into its ceiling.
- */
-const AUDIT_ROOM_MS = 60_000;
-
 /** A note is one sentence of at most 300 characters (`diagnosis-tools.ts`); the room above is for what masking adds, so a note is not cut for being masked. */
 const NOTE_LIMIT = 400;
 
@@ -96,12 +90,11 @@ export function buildDiagnosisToolDeps(input: {
   canRunFixes: boolean;
   steps: DiagnosisStepLog;
   isOver: () => boolean;
-  /** When the diagnosis hits its ceiling (epoch ms), and the signal that ends it: the summary audit starts only with `AUDIT_ROOM_MS` left and stops with the signal. */
-  endsAt: number;
+  /** The signal that ends the diagnosis: the summary audit stops with it. */
   signal: AbortSignal;
   told: { prompt: string };
 }): CerberusDiagnosisToolDeps {
-  const { diagId, node, linked, canRunFixes, steps, isOver, endsAt, signal, told } = input;
+  const { diagId, node, linked, canRunFixes, steps, isOver, signal, told } = input;
   // What the reads of this diagnosis returned, as the agent was handed it — and, apart, what the reads that SUCCEEDED returned:
   // a refusal or a failure is something the agent may quote in a note, but is no source for an evidence line.
   const answers: string[] = [];
@@ -154,7 +147,7 @@ export function buildDiagnosisToolDeps(input: {
       refuseUnreadQuotations([submission.summary, ...submission.evidence]);
       // The summary's prose is held last, by a second reader, and only twice: a third submission goes through (the audit is no reason for a diagnosis to fail).
       if (isOver()) throw new Error('the diagnosis has ended');
-      if (auditRefusals >= AUDIT_REFUSALS_ALLOWED || endsAt - Date.now() < AUDIT_ROOM_MS) return;
+      if (auditRefusals >= AUDIT_REFUSALS_ALLOWED) return;
       steps.say('Checking the summary against the evidence');
       const unsupported = await unsupportedClauses(submission, givenFactsOf(told.prompt), signal);
       if (unsupported === null || unsupported.length === 0) return;

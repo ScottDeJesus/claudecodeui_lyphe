@@ -22,16 +22,18 @@ type RndScheduleSectionProps = {
   /** A change made in the sheet is out: every control waits. */
   busy: boolean;
   onSchedule: (change: RndScheduleChange) => void;
+  /** The sentence under the heading, for a sheet whose scout is not the R&D scout (Arete's); the R&D scout's own when none is given. */
+  about?: string;
 };
 
 /**
- * Used by the R&D settings sheet: how often the scout goes out by itself. The frequency, then the day where one applies (a
+ * Used by the R&D settings sheet and by Arete's (the arete module, with her own sentence under the heading): how often the scout goes out by itself. The frequency, then the day where one applies (a
  * weekday for weekly, 1 to 28 for monthly) and the time; each change saves as it is made, like the sheet's other controls.
  * A typed day or time saves when the field is left or Enter is pressed, so a half-typed value never moves the crontab line.
  * A press made while a save is out (a frequency pressed straight after typing a time, whose blur sent that save) is held and
  * sent when the save ends, never dropped: the kit's SegmentedControl has no disabled state to show that it waits.
  */
-export function RndScheduleSection({ schedule, busy, onSchedule }: RndScheduleSectionProps) {
+export function RndScheduleSection({ schedule, busy, onSchedule, about }: RndScheduleSectionProps) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
   const dayId = useId();
@@ -49,7 +51,7 @@ export function RndScheduleSection({ schedule, busy, onSchedule }: RndScheduleSe
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3" data-rnd-frequency={schedule.frequency}>
       <Rule id={headingId}>{t('rnd.settings.frequency')}</Rule>
-      <p className="text-xs leading-relaxed text-muted-foreground">{t('rnd.settings.frequencyAbout')}</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">{about ?? t('rnd.settings.frequencyAbout')}</p>
       <SegmentedControl<RndFrequency>
         label={t('rnd.settings.frequency')}
         options={FREQUENCIES.map((value) => ({ value, label: t(FREQUENCY_WORDS[value]) }))}

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import { clockOf } from '@/modules/dispatcher/dispatcherState';
 import { phaseWord } from '@/modules/dispatcher/phaseWord';
 import { Badge } from '@/shared/ui';
 import type { DispatcherPhase, DispatcherPlan } from '@/shared/types';
@@ -17,7 +18,8 @@ const NOW_LIMIT = 3;
  * title on hover and in the full list), and its assignee — who is out on it.
  *
  * A phase whose walk waits on its designer's ruling (`ruling` is `asked`) says so in place of its
- * assignee: the walk is not moving until he rules.
+ * assignee: the walk is not moving until he rules. A phase whose walk holds for a second its proof
+ * needs (`waiting`) wears the instant in the reader's short clock, with the builder's own reason beside it.
  *
  * Used by `PlanFace`, under the track and its receipt.
  */
@@ -25,8 +27,9 @@ export function PlanNow({ plan }: { plan: DispatcherPlan }) {
   const { t } = useTranslation();
   if (plan.status === 'complete') return null;
 
-  // A phase waiting on its designer's ruling is held mid-walk, so it keeps its line whatever its status column says.
-  const running = plan.phases.filter((phase) => phase.status === 'running' || phase.ruling === 'asked');
+  // A phase waiting on its designer's ruling or on its instant is held mid-walk, so it keeps its line whatever its status column says.
+  // `!= null`, not `!==`: an API older than this client sends no `waiting` key at all.
+  const running = plan.phases.filter((phase) => phase.status === 'running' || phase.ruling === 'asked' || phase.waiting != null);
   const next = running.length === 0 ? plan.phases.find((phase) => phase.status === 'not started') ?? null : null;
   if (running.length === 0 && next === null) return null;
   const more = running.length - NOW_LIMIT;
@@ -76,13 +79,24 @@ function NowLine({ phase, lead }: { phase: DispatcherPhase; lead: string | null 
       ) : (
         <span className="sr-only">{phase.position}</span>
       )}
-      <span className="min-w-0 flex-1 truncate text-sm text-foreground" title={phase.title}>{phase.title}</span>
+      <span className="min-w-[30%] flex-1 truncate text-sm text-foreground" title={phase.title}>{phase.title}</span>
       {/* The title is what is moving and the soul is secondary, so on a narrow card the soul's name
           gives way first: capped at a quarter of the line, and the one of the two that shrinks. */}
       {phase.ruling === 'asked' ? (
         <Badge as="span" tone="warn" className="min-w-0 shrink truncate" data-now-ruling>
           {t('dispatcher.now.ruling')}
         </Badge>
+      ) : phase.waiting != null ? (
+        <>
+          {/* The title is the task's name and keeps its floor; on a phone the badge gives way first
+              and the reason, which a phone cannot hover, is left to the full task list. */}
+          <Badge as="span" tone="neutral" className="min-w-0 shrink truncate" title={t('dispatcher.now.waiting', { time: clockOf(phase.waiting.until) })} data-now-waiting>
+            {t('dispatcher.now.waiting', { time: clockOf(phase.waiting.until) })}
+          </Badge>
+          <span className="hidden min-w-0 max-w-[40%] shrink truncate text-muted-foreground sm:inline" title={phase.waiting.why}>
+            {phase.waiting.why}
+          </span>
+        </>
       ) : (
         <span className="min-w-0 max-w-[25%] shrink truncate font-mono text-muted-foreground" title={phase.assignee}>
           {phase.assignee}

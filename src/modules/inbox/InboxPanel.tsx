@@ -2,7 +2,6 @@ import { Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { WaitingAsks } from '@/modules/dispatcher';
-import { HealPanel } from '@/modules/heal';
 import { useInboxWaiting } from '@/modules/inbox/hooks/useInboxWaiting';
 import { MemoryIntakePanel } from '@/modules/memory-intake';
 import { SCREEN_FRAME } from '@/shared/constants';
@@ -11,10 +10,9 @@ import type { ProjectChoice } from '@/shared/types';
 import { Spinner, Tabs } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 
-/** The Inbox's three sections in the operator's order — the strip draws them so, and the entry rule walks them so — each with the key of its word. */
+/** The Inbox's two sections (Heal stood between them until it became a face of the Autopilot place, 2026-11-29) in the operator's order — the strip draws them so, and the entry rule walks them so — each with the key of its word. */
 const SECTIONS = [
   { id: 'memory', wordKey: 'inbox.sections.memory' },
-  { id: 'heal', wordKey: 'inbox.sections.heal' },
   { id: 'roadmap', wordKey: 'inbox.sections.roadmap' },
 ] as const;
 
@@ -97,7 +95,7 @@ const spinner = <div className="grid h-full place-items-center"><Spinner /></div
  * handed the projects the workspace holds and passes them to the Heal section, which names a rule's project with them:
  * a module that cannot import the workspace (the workspace mounts it) is given what it needs, as Cerberus is.
  */
-export default function InboxPanel({ projectChoices }: { projectChoices: readonly ProjectChoice[] }) {
+export default function InboxPanel({ only }: { projectChoices: readonly ProjectChoice[]; only?: InboxSection }) {
   const { t } = useTranslation();
   const { isMobile } = useDeviceSettings({ trackPWA: false });
   const counts = useInboxWaiting();
@@ -111,7 +109,9 @@ export default function InboxPanel({ projectChoices }: { projectChoices: readonl
   if (entered === null && arrival !== null) setEntered(arrival);
   // The reader's own pick this visit: it outranks the entry, and it is how he leaves a body still waiting on readings.
   const [chosen, chooseSection] = useState<InboxSection | null>(null);
-  const section = chosen ?? entered;
+  // Inside the workspace each section is a face of a grouped place (Memory of Autopilot, the asks of Roadmap): the place's strip says
+  // which (`only`), and this panel draws that one with no strip of its own.
+  const section = only ?? chosen ?? entered;
 
   // The strip hands back a bare id; only the three sections are ever one.
   const pick = (id: string) => {
@@ -125,6 +125,7 @@ export default function InboxPanel({ projectChoices }: { projectChoices: readonl
   return (
     <div className="flex h-full min-h-0 flex-col bg-background" data-inbox-panel={section ?? 'deciding'}>
       {/* The strip's rule runs the window's width; its tabs keep to the page's frame, under the head that does. */}
+      {only === undefined && (
       <div className="shrink-0 border-b border-border">
         <div className={cn(SCREEN_FRAME, 'flex items-center py-2.5')}>
           <Tabs
@@ -144,6 +145,7 @@ export default function InboxPanel({ projectChoices }: { projectChoices: readonl
           />
         </div>
       </div>
+      )}
 
       <div role="tabpanel" aria-label={shown === undefined ? undefined : t(shown.wordKey)} aria-busy={section === null} className="min-h-0 flex-1">
         {/* A section's panel loads the first time it is drawn; the strip stays put while it does. The same spinner
@@ -151,7 +153,6 @@ export default function InboxPanel({ projectChoices }: { projectChoices: readonl
         <Suspense fallback={spinner}>
           {section === null && spinner}
           {section === 'memory' && <MemoryIntakePanel />}
-          {section === 'heal' && <HealPanel projectChoices={projectChoices} />}
           {section === 'roadmap' && <WaitingAsks />}
         </Suspense>
       </div>

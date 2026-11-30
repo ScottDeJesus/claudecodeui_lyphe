@@ -1,4 +1,4 @@
-// protects: deploy/dev-supervisor/supervisor.mjs, deploy/dev-supervisor/heal.mjs, server/supervised-boot.ts
+// protects: deploy/dev-supervisor/supervisor.mjs, deploy/dev-supervisor/heal.mjs, server/supervised-boot.ts, deploy/dev-supervisor/watch.mjs, deploy/tree-watch/tree-watch.mjs
 // writes: none
 // A child that hangs on every boot is healed three times and then left waiting for the next change: the seconds it sat silent before it
 // was killed are not time served, so they never clear the heal count. The whole supervisor runs over the "hanging" stand-in

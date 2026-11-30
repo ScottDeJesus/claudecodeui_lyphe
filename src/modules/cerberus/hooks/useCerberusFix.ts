@@ -92,6 +92,7 @@ function isFixView(body: unknown): body is CerberusFixView {
     typeof board.name === 'string' &&
     typeof board.autonomy === 'boolean' &&
     typeof body.fixers === 'number' &&
+    typeof body.sweepable === 'number' &&
     Array.isArray(body.problems) &&
     body.problems.every(isProblem) &&
     Array.isArray(body.fixedLately) &&

@@ -128,10 +128,11 @@
 
 /* ---------------- Rule ---------------- */
 /* A heading with its hairline, drawn out of the words when it arrives (the design system's Rule). What its section counts or
-   holds stands at the line's end (`.ast-hrule-end`): a figure, a small ring, the one press that adds to it. */
+   holds stands at the line's end (`.ast-hrule-end`): a figure, a small ring, the one press that adds to it. The line is held
+   at its start, so it draws on a curve that never passes its end: a spring would carry it out of the Rule's box. */
 .ast-hrule { display: flex; align-items: center; gap: 10px; min-height: 22px; min-width: 0; color: var(--ink-muted); }
 .ast-hrule-label { flex: 0 1 auto; min-width: 0; margin: 0; color: var(--ink-muted); font-family: var(--font-mono); font-size: 10px; line-height: 14px; font-weight: 500; letter-spacing: 0.24em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ast-hrule-line { flex: 1 1 12px; min-width: 12px; height: 1px; background: var(--hairline); transform-origin: 0 50%; animation: ast-draw var(--duration-lock) var(--ease-lock) both; }
+.ast-hrule-line { flex: 1 1 12px; min-width: 12px; height: 1px; background: var(--hairline); transform-origin: 0 50%; animation: ast-draw var(--duration-lock) var(--ease-enter) both; }
 .ast-hrule-end { flex: none; display: flex; align-items: center; gap: 6px; color: var(--ink-muted); font-family: var(--font-mono); font-size: 10px; line-height: 14px; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
 .ast-hrule-end[data-tone="warn"] { color: var(--warn-ink); }
 .ast-hrule-end[data-tone="danger"] { color: var(--danger-ink); }

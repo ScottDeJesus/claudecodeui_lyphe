@@ -10,7 +10,7 @@ import { broken, held, runCase } from "../lib/case.mjs";
 import { dispatcher, feed, scratchStore, seed, takeUpOrder } from "../lib/card_queue.mjs";
 
 const HOOKS = ["/home/lyphe/.claude/hooks"];
-const ORDER = ["c-low-7", "c-high", "c-medium-ahead", "c-low-bad"];
+const ORDER = ["c-high", "c-low-7", "c-medium-ahead", "c-low-bad"];
 
 runCase(async (t) => {
   const store = await scratchStore(t, "card-age-odd-stamps", HOOKS);

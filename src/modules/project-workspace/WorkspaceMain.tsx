@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ChatInterface } from '@/modules/chat';
@@ -10,11 +10,13 @@ import { GitRepositoriesPanel } from '@/modules/git-panel';
 import { PluginTabContent } from '@/modules/plugins';
 import { BrowserUsePanel } from '@/modules/browser-use';
 import { usePaletteOpsRegister } from '@/modules/command-palette';
+import { HealPanel } from '@/modules/heal';
 import { InboxPanel } from '@/modules/inbox';
 import { KanbanPanel } from '@/modules/kanban';
 import { RoadmapTab } from '@/modules/roadmap';
 import { ApiPanel } from '@/modules/api-tab';
 import { CerberusPanel } from '@/modules/cerberus';
+import { DebriefPanel } from '@/modules/debrief';
 import { AnalyticsPanel } from '@/modules/analytics';
 import { TaskMasterPanel, useTaskMasterProjectSync } from '@/modules/task-master';
 import { UniversePanel } from '@/modules/universe';
@@ -31,10 +33,13 @@ import { useHiddenNavFallback } from '@/modules/project-workspace/hooks/useHidde
 import { useRunnerLanding } from '@/modules/project-workspace/hooks/useRunnerLanding';
 import { useWorkspaceViews } from '@/modules/project-workspace/hooks/useWorkspaceViews';
 import { CompanionAvatar } from '@/modules/companion';
+import { PLACE_GROUPS } from '@/shared/constants';
+import { PlaceStrip, usePlaceStrip } from '@/shared/context/PlaceStripContext';
 import { CoreDrawingProvider } from '@/shared/context/CoreDrawingContext';
 import type { CoreDrawingInput } from '@/shared/context/CoreDrawingContext';
 import { ChatDesk } from '@/modules/project-workspace/ChatDesk';
 import ChatHead from '@/modules/project-workspace/ChatHead';
+import { usePlaces } from '@/modules/project-workspace/context/PlacesContext';
 import { PlacesMenu } from '@/modules/project-workspace/PlacesMenu';
 import { ScreenHead } from '@/modules/project-workspace/ScreenHead';
 import WorkspaceHeader from '@/modules/project-workspace/WorkspaceHeader';
@@ -172,8 +177,14 @@ function WorkspaceMain({
 
   // The two landings onto the Roadmap tab: `?runner=<plan>` brings it forward on its In flight face with that plan's card in view,
   // and `?roadmap=<name>` on its Roadmap face with that roadmap selected.
-  const { revealPlan, clearReveal, openRoadmap, clearOpenRoadmap } = useRunnerLanding({ activeTab, setActiveTab });
+  // `?ticket=<boardId>/<cardId>` brings the Bugs view forward with that card's drawer open.
+  const { revealPlan, clearReveal, openRoadmap, clearOpenRoadmap, openTicket, clearOpenTicket } = useRunnerLanding({ activeTab, setActiveTab });
 
+  // The grouped places (`PLACE_GROUPS`): which face is on screen, for the head's name, the strip under it and the two views with faces of their own.
+  const strip = usePlaceStrip();
+  const { waiting } = usePlaces();
+  // Whether the Analytics view is turned to the day's summary (inside the workspace's navigation only; a fixture draws the analytics).
+  const today = strip?.insightsFace === 'today';
   useTaskMasterProjectSync(selectedProject);
 
   // While the chat floats it is live outside this tab: it counts as the active chat whichever tab is open,
@@ -361,7 +372,11 @@ function WorkspaceMain({
   // Chat names the open chat in the phone header; every other view names itself. An id the list does not
   // hold (a plugin's, while the plugin list loads or after the plugin is gone) has no name to give, so there
   // the header names the chat.
-  const viewLabel = activeTab === 'chat' ? null : (views.find((view) => view.id === activeTab)?.label ?? null);
+  const faceLabel = strip === null || strip.group === null ? null : (() => {
+    const face = PLACE_GROUPS[strip.group].faces.find((each) => each.id === strip.face);
+    return face === undefined ? null : t('places.faces.' + face.id, { defaultValue: face.label });
+  })();
+  const viewLabel = activeTab === 'chat' ? null : faceLabel ?? (views.find((view) => view.id === activeTab)?.label ?? null);
 
   return (
     // The chat's panel is read once here, for the switch in the chat's head, the panel in the talk's place and the follow-ups in
@@ -389,6 +404,8 @@ function WorkspaceMain({
         // A plugin's view while the plugin list loads has no name in the list yet: its own id stands in.
         <ScreenHead name={viewLabel ?? activeTab.replace('plugin:', '')} framed={FRAMED_VIEWS.has(activeTab)} />
       )}
+      {/* A grouped place's strip, under the head. The Bugs view and the R&D view draw it themselves (under their own head; with Arete's count). */}
+      {activeTab !== 'chat' && activeTab !== 'kanban' && activeTab !== 'rnd' && <PlaceStrip />}
 
       <div className="flex min-h-0 min-w-[200px] flex-1 flex-col overflow-hidden">
         <div className={`h-full flex-col ${activeTab === 'chat' ? 'flex' : 'hidden'}`}>
@@ -521,9 +538,16 @@ function WorkspaceMain({
           )}
 
           {/* No gate: the house's numbers are the house's whichever project is open. */}
-          {activeTab === 'analytics' && (
+          {activeTab === 'analytics' && !today && (
             <div className="h-full overflow-hidden">
               <AnalyticsPanel />
+            </div>
+          )}
+
+          {/* The day's summary shares the Analytics view: the first face of Insights (`PLACE_GROUPS`), and no gate either. */}
+          {activeTab === 'analytics' && today && (
+            <div className="h-full overflow-hidden">
+              <DebriefPanel waiting={waiting} />
             </div>
           )}
 
@@ -539,6 +563,8 @@ function WorkspaceMain({
                 <KanbanPanel
                   projectId={selectedProject?.projectId ?? null}
                   menu={<PlacesMenu />}
+                  landingTicket={openTicket}
+                  onTicketLanded={clearOpenTicket}
                 />
               </CoreDrawingProvider>
             </div>
@@ -565,7 +591,7 @@ function WorkspaceMain({
           {activeTab === 'rnd' && (
             <div className="h-full overflow-hidden">
               <Suspense fallback={null}>
-                <RndTab projectPath={selectedProject?.fullPath || selectedProject?.path || null} />
+                <RndTab projectPath={selectedProject?.fullPath || selectedProject?.path || null} heal={<HealPanel projectChoices={projectChoices} />} />
               </Suspense>
             </div>
           )}
@@ -583,7 +609,7 @@ function WorkspaceMain({
               It is handed the projects only to name them: the Heal section's rules carry a transcript folder's slug. */}
           {activeTab === 'inbox' && (
             <div className="h-full overflow-hidden">
-              <InboxPanel projectChoices={projectChoices} />
+              <InboxPanel projectChoices={projectChoices} only={strip?.inboxSection} />
             </div>
           )}
 

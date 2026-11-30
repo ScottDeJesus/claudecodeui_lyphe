@@ -20,14 +20,19 @@ const DESKTOP = { width: 1440, height: 900 };
 const NOTE_ID = 990002;
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
 const TSX = path.join(os.homedir(), ".claude/scripts/cloudcli-tsx");
+// fileLine's rows ride one marked line: the module's import graph logs to stdout too (the transcript engine's ready line).
+const MARK = "CASE-ROWS ";
 const FILES = [
   { path: "eis_backend/scheduling_report/__init__.py", state: "modified", staged: true },
   { path: "core/job_stage/rules.py", state: "untracked", staged: false },
 ];
 /** The rows exactly as `fileLine` writes them today, one per file, read off the real module rather than retyped. */
 function writtenRows() {
-  const script = `import { fileLine } from ${JSON.stringify(path.join(REPO, "server/modules/companion/eyes/git-lines.ts"))}; process.stdout.write(JSON.stringify(${JSON.stringify(FILES)}.map((file) => fileLine(file, false))));`;
-  return JSON.parse(execFileSync(TSX, ["--input-type=module", "-e", script], { encoding: "utf8", timeout: 60000 }));
+  const script = `import { fileLine } from ${JSON.stringify(path.join(REPO, "server/modules/companion/eyes/git-lines.ts"))}; const NL = String.fromCharCode(10); process.stdout.write(NL + ${JSON.stringify(MARK)} + JSON.stringify(${JSON.stringify(FILES)}.map((file) => fileLine(file, false))) + NL);`;
+  const out = execFileSync(TSX, ["--input-type=module", "-e", script], { encoding: "utf8", timeout: 60000 });
+  const line = out.split("\n").find((text) => text.startsWith(MARK));
+  if (!line) throw new Error("no " + MARK.trim() + " line in what it printed: " + out.slice(0, 200));
+  return JSON.parse(line.slice(MARK.length));
 }
 
 runCase(async (t) => {

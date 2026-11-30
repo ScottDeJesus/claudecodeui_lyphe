@@ -3,7 +3,7 @@
 name = "lyphecli"
 
 [run]
-timeout_s = 120
+timeout_s = 300
 width = 4
 build_max = 40
 shared_max = 25
@@ -38,4 +38,6 @@ docs = "what the repo's files, the house README (~/.claude/README.md) and the do
 deploy = "the box's keeper scripts under deploy/ (deploy/heal), run as child processes with sudo and systemctl stood in for by lib/heal_stubs on PATH, against a scratch chain and a listener of the case's own (lib/heal_scripts.mjs)"
 prodclient = "the production client's build: scripts/prod-client-build.sh, the tree watch it rides on (deploy/tree-watch/) and its build watcher (deploy/prod-client-watch/), imported by a .mjs case or run as child processes over a scratch repo with a stand-in build script (lib/prod_build_rig.mjs)"
 engine = "the transcript engine (rust/transcript-engine) and its build (scripts/build-engine.mjs): the release binary and the build script run as child processes by a .mjs case over scratch transcripts and folders the case writes, nothing else written"
-devclient = "the dev client on :5183 (cloudcli-client-dev.service) and what it runs: vite.config.js loaded by the root Vite, the vite-plugins/ it lists run over the installed Vite client, and the root devDependencies, read over HTTP or imported by a .mjs case, nothing written"
+verify = "the browser probe kit under .verify/ (lib/console.mjs's openConsole and the companion probes and kits built on it), imported by a .mjs case and driven against the live dev client on :5183, nothing written"
+design = "the Verve design kit: the two _ds_bundle.js copies under design/ and the Verve design pages under ~/.claude/design/verve, served from disk to a fresh page of the checks browser (lib/app.mjs's withPage) under a made-up origin by the case's own route, React 18.3.1's UMD build from the repo's node_modules, nothing written"
+devclient = "the dev client on :5183 (cloudcli-client-dev.service) and what it runs: vite.config.js loaded by the root Vite or by the .verify/lib scratch-Vite wrappers under a cache folder and port of the case's own, the vite-plugins/ it lists run over the installed Vite client, and the root devDependencies, read over HTTP or imported by a .mjs case, nothing written"

@@ -21,7 +21,7 @@ import { cn } from '@/shared/utils';
  */
 export function PlacesMenu() {
   const { t } = useTranslation();
-  const { places, waiting, menuMark, rail, showRail } = usePlaces();
+  const { places, waiting, menuMark, pulse, rail, showRail } = usePlaces();
   const markId = useId();
   // While the rail stands, its own head carries this press, and no page draws a second one.
   if (rail) return null;
@@ -31,6 +31,7 @@ export function PlacesMenu() {
       type="button"
       data-places-menu=""
       data-mark={menuMark?.kind}
+      data-autopilot={pulse.landed ?? (pulse.working ? 'working' : undefined)}
       className={cn('places-menu order-first', HEAD_PRESS)}
       aria-label={t('places.menu')}
       aria-describedby={menuMark === null ? undefined : markId}

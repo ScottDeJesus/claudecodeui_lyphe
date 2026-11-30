@@ -1,4 +1,4 @@
-import { Archive, ArrowDown, ArrowUp, CloudOff } from 'lucide-react';
+import { Archive, ArrowDown, ArrowUp } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -18,7 +18,7 @@ import type { KanbanBoardEvent, KanbanCardDetail } from '@/shared/kanban-types';
 import { api, readApiJson } from '@/shared/api';
 import { useWebSocket } from '@/shared/context/WebSocketContext';
 import type { AstrolabePoint, AstrolabeTrackStep } from '@/shared/types';
-import { Button, EmptyState, Opening, Track } from '@/shared/ui';
+import { AsleepMark, Button, EmptyState, Opening, Track } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 
 /**
@@ -327,7 +327,7 @@ export function KanbanCardDrawer({ cardId, autonomy, writes, walk, titleOf, onOp
 
       {read.error !== null && (
         <EmptyState
-          icon={CloudOff}
+          icon={AsleepMark}
           title={t('kanban.drawer.unreachable.title')}
           message={read.error}
           actionLabel={t('kanban.drawer.unreachable.retry')}

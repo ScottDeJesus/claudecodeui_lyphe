@@ -1,4 +1,4 @@
-import { PlugZapIcon, RefreshCwIcon } from 'lucide-react';
+import { RefreshCwIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -12,7 +12,7 @@ import { useDeepseekUsage } from '@/modules/deepseek-spend/useDeepseekUsage';
 import { JevSection } from '@/modules/jev';
 import { SCREEN_FRAME } from '@/shared/constants';
 import type { DeepseekRange } from '@/shared/types';
-import { Banner, Button, DeepSeekLogo, EmptyState, ScrollArea, Spinner, Tooltip } from '@/shared/ui';
+import { AsleepMark, Banner, Button, DeepSeekLogo, EmptyState, ScrollArea, Spinner, Tooltip } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 
 /**
@@ -73,7 +73,7 @@ export function DeepseekUsagePanel() {
       ) : data === null ? (
         <div className="flex flex-1 items-center justify-center px-4 py-10">
           <EmptyState
-            icon={PlugZapIcon}
+            icon={AsleepMark}
             title={t('deepseekUsage.unreachable.title')}
             message={error ?? undefined}
             actionLabel={t('deepseekUsage.unreachable.retry')}

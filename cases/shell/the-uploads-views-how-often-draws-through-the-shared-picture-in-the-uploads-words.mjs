@@ -78,7 +78,14 @@ runCase(async (t) => {
     return { day, runs: [["c1", at(9, 0), "clean"], ["c2", at(9, 10), "clean"], ["h1", at(9, 30), "hiccup"], ["t1", at(11, 0), "test"], ["l1", at(13, 0), "live"]] };
   });
   const runs = y.runs.map(([id, at, part]) => run(id, at, part)).reverse(); // newest first, as the wire carries them
-  await page.route(OVERVIEW, (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(overviewFor(route.request().url(), runs)) }));
+  // The last window the stand-in answered: the columns are counted from it, never assumed (a fixed run of 30x24 h touches
+  // 30, 31 or 32 local dates, depending on whether a clock change falls inside it and the hour of the day).
+  let answered = null;
+  await page.route(OVERVIEW, (route) => {
+    const overview = overviewFor(route.request().url(), runs);
+    answered = overview.window;
+    return route.fulfill({ contentType: "application/json", body: JSON.stringify(overview) });
+  });
   await page.route(FEED, (route) => route.fulfill({ status: 200, contentType: "text/event-stream", body: "retry: 600000\n\n" }));
 
   await openUploads(page);
@@ -93,7 +100,22 @@ runCase(async (t) => {
   const wrong = [];
   const picture = page.locator(PICTURE).first();
   const days = await picture.locator(DAY).evaluateAll((els) => els.map((el) => ({ day: el.getAttribute("data-how-often-day"), today: el.hasAttribute("data-today"), title: el.getAttribute("title") })));
-  if (days.length !== 31) wrong.push(`${days.length} day columns for the 30-day window, not the 31 dates it touches`);
+  if (answered === null) return broken(`Uploads drew ${PICTURE} but never asked ${OVERVIEW}`);
+  // One column per local date, in the BROWSER's clock (the clock the picture buckets by), from window.from to now.
+  const touched = await page.evaluate(({ from, to }) => {
+    const pad = (n) => String(n).padStart(2, "0");
+    const localDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const start = new Date(from);
+    const last = localDay(new Date(to));
+    const out = [];
+    for (let c = new Date(start.getFullYear(), start.getMonth(), start.getDate()); out.length < 400; c = new Date(c.getFullYear(), c.getMonth(), c.getDate() + 1)) {
+      out.push(localDay(c));
+      if (out.at(-1) === last) break;
+    }
+    return out;
+  }, answered);
+  if (days.length !== touched.length) wrong.push(`${days.length} day columns for the ${answered.days}-day window, not the ${touched.length} local dates it touches (${touched[0]}..${touched.at(-1)})`);
+  else if (days[0]?.day !== touched[0]) wrong.push(`the first column is ${days[0]?.day}, not ${touched[0]}, the date window.from falls on`);
   const todays = days.filter((d) => d.today);
   if (todays.length !== 1 || !days.at(-1)?.today) wrong.push(`today is marked on ${todays.length} columns and the last is ${days.at(-1)?.today ? "" : "not "}today`);
   const yesterday = days.find((d) => d.day === y.day);
@@ -111,5 +133,5 @@ runCase(async (t) => {
   if (!/with 3 presses\./.test(captions[1] ?? "")) wrong.push(`the hour sentence reads "${captions[1] ?? ""}", not the busiest hour with 3 presses`);
 
   if (wrong.length > 0) return broken(wrong.join("; "));
-  return held(`How often drew through ${PICTURE}: 31 dates, today last, yesterday 2 clean 1 hiccup 1 test, hours 9→3 11→0 13→1, "${captions[0]}" / "${captions[1]}"`);
+  return held(`How often drew through ${PICTURE}: ${days.length} dates (${touched[0]}..${touched.at(-1)}), today last, yesterday 2 clean 1 hiccup 1 test, hours 9→3 11→0 13→1, "${captions[0]}" / "${captions[1]}"`);
 });

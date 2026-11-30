@@ -23,7 +23,14 @@
 
 import type { CerberusFixStanding, CerberusSizing } from '@/shared/cerberus-fix-types';
 
-export type { CerberusFixProblem, CerberusFixStanding, CerberusFixView, CerberusSizing } from '@/shared/cerberus-fix-types';
+export type {
+  CerberusFixProblem,
+  CerberusFixStanding,
+  CerberusFixSweep,
+  CerberusFixSweepSkip,
+  CerberusFixView,
+  CerberusSizing,
+} from '@/shared/cerberus-fix-types';
 
 // ---------------------------
 

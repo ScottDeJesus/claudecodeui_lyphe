@@ -1,10 +1,10 @@
 import { clsx, type ClassValue } from 'clsx';
 import { extendTailwindMerge, validators } from 'tailwind-merge';
 
-import { CANVAS_REST_FRAME_MS, CORE_GAUGE_GAPS, SCREEN_FRAME_PX } from '@/shared/constants';
+import { CANVAS_REST_FRAME_MS, CORE_GAUGE_GAPS, PLACE_GROUPS, PLACE_GROUP_KEY, SCREEN_FRAME_PX } from '@/shared/constants';
 import type { RoadmapFeatureWord, RoadmapPicture } from '@/shared/roadmap-types';
 import { playSound } from '@/shared/sounds';
-import type { AffectedAreasTrouble, ChatAttachment, DispatcherModelWord, Project, ProjectSession, SlashCommand, SoundName } from '@/shared/types';
+import type { AffectedAreasTrouble, ChatAttachment, DispatcherModelWord, PlaceGroupId, Project, ProjectSession, SlashCommand, SoundName } from '@/shared/types';
 
 //----------------- DEPLOYMENT MODE ------------
 
@@ -969,4 +969,21 @@ export function paceCanvasPainter<P extends { frame: (now: number) => unknown }>
       timer = null;
     },
   };
+}
+
+//----------------- THE GROUPED PLACES ------------
+
+/**
+ * The face of a grouped place kept on this device, its first where none is (or the kept one is no longer a face of it). Read by
+ * project-workspace's `PlacesProvider`: where the group's mark on the navigation goes.
+ */
+export function rememberedGroupFace(group: PlaceGroupId): string {
+  const faces = PLACE_GROUPS[group].faces;
+  try {
+    const kept = window.localStorage.getItem(PLACE_GROUP_KEY + group);
+    return faces.find((face) => face.id === kept)?.id ?? faces[0].id;
+  } catch {
+    // A window with no storage opens on the group's first face.
+    return faces[0].id;
+  }
 }

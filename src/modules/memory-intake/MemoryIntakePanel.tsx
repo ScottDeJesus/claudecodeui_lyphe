@@ -1,4 +1,4 @@
-import { BrainIcon, InboxIcon, PlugZapIcon } from 'lucide-react';
+import { BrainIcon, InboxIcon } from 'lucide-react';
 import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -9,7 +9,7 @@ import { MemoryCandidateRow } from '@/modules/memory-intake/MemoryCandidateRow';
 import { INBOX_MEASURE, INBOX_SPREAD, SCREEN_FRAME } from '@/shared/constants';
 import { useToast } from '@/shared/context/ToastContext';
 import type { MemoryReviewOutcome, ToastRequest } from '@/shared/types';
-import { Badge, EmptyState, ScrollArea, Spinner } from '@/shared/ui';
+import { AsleepMark, Badge, EmptyState, ScrollArea, Spinner } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 
 /**
@@ -93,7 +93,7 @@ export function MemoryIntakePanel() {
             </div>
           ) : !pending.reachable ? (
             <div className={cn(INBOX_MEASURE, 'flex items-center justify-center py-10')}>
-              <EmptyState icon={PlugZapIcon} title={t('memory.unreachable')} />
+              <EmptyState icon={AsleepMark} title={t('memory.unreachable')} />
             </div>
           ) : pendingCount === 0 ? (
             <div className={cn(INBOX_MEASURE, 'flex items-center justify-center py-10')}>

@@ -9,7 +9,7 @@ import { sendDiagStep } from '../cerberus-broadcast.js';
  * only a step it wrote is pushed as `cerberus_diag_step` — uncoalesced, the way a run's output lines
  * are — so a sheet that reads the diagnosis again after a frame always finds at least what the frame
  * showed. A step the store refuses to take (the diagnosis has already ended: a note that crossed the
- * 3-minute ceiling) is told to no one, so no step can appear under a "Ready" pill.
+ * silence guard or a lost link) is told to no one, so no step can appear under a "Ready" pill.
  *
  * `n` counts up from 1 and `t` is the seconds since the diagnosis started, on center's clock, to a
  * tenth: two calls the agent makes in one turn are two steps a few hundredths apart, and a tenth

@@ -1,4 +1,3 @@
-import { CloudOff } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -8,8 +7,8 @@ import { ProposalPromoteDialog } from '@/modules/kanban/proposed/ProposalPromote
 import { readDispatcherAnswer } from '@/modules/kanban/utils/dispatcherAnswer';
 import { api } from '@/shared/api';
 import type { KanbanPriority } from '@/shared/kanban-types';
-import type { AstrolabePoint, BugProposal, ProposalsReading, ProposalsView } from '@/shared/types';
-import { Banner, ConfirmDialog, EmptyState, Opening, SegmentedControl, Spinner } from '@/shared/ui';
+import type { AstrolabePoint, BugProposal, ProposalPromoteTarget, ProposalsReading, ProposalsView } from '@/shared/types';
+import { AsleepMark, Banner, ConfirmDialog, EmptyState, Opening, SegmentedControl, Spinner } from '@/shared/ui';
 
 /**
  * THE BUGS VIEW'S PROPOSED FEATURES FACE: the work that is too big for a ticket, or that says the design itself is wrong, each
@@ -101,8 +100,8 @@ export function ProposedFeatures({ view, onView, reading, onRetry, onOpenCard, h
   const changePriority = (proposal: BugProposal, priority: KanbanPriority) => {
     void answer(proposal, () => api.kanban.setProposalPriority(proposal.id, priority), false);
   };
-  const promote = (proposal: BugProposal, epic: string) => {
-    void answer(proposal, () => api.kanban.promoteProposal(proposal.id, epic), true);
+  const promote = (proposal: BugProposal, target: ProposalPromoteTarget) => {
+    void answer(proposal, () => api.kanban.promoteProposal(proposal.id, target), true);
   };
   const sendBack = (proposal: BugProposal) => {
     void answer(proposal, () => api.kanban.sendBackProposal(proposal.id), true);
@@ -133,7 +132,7 @@ export function ProposedFeatures({ view, onView, reading, onRetry, onOpenCard, h
     if (reading.status === 'unreachable') {
       return (
         <EmptyState
-          icon={CloudOff}
+          icon={AsleepMark}
           title={t('kanban.proposed.unreachable.title')}
           message={t('kanban.proposed.unreachable.message')}
           actionLabel={t('kanban.proposed.unreachable.retry')}
@@ -211,7 +210,7 @@ export function ProposedFeatures({ view, onView, reading, onRetry, onOpenCard, h
         )}
 
         {asked !== undefined && asking?.act === 'promote' && (
-          <ProposalPromoteDialog proposal={asked} busy={askedBusy} refusal={askedRefusal} onPromote={(epic) => promote(asked, epic)} onClose={closeQuestion} />
+          <ProposalPromoteDialog proposal={asked} busy={askedBusy} refusal={askedRefusal} onPromote={(target) => promote(asked, target)} onClose={closeQuestion} />
         )}
         {asked !== undefined && asking?.act === 'dismiss' && (
           <ProposalDismissDialog proposal={asked} busy={askedBusy} refusal={askedRefusal} onDismiss={(reason) => dismiss(asked, reason)} onClose={closeQuestion} />

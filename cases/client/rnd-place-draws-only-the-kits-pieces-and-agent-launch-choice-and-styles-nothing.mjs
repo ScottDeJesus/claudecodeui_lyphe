@@ -3,9 +3,10 @@
 // (button, input, select, textarea, dialog, table, svg, option), sets no style prop, holds no palette colour class or colour
 // literal, is no stylesheet. A file that draws leans on no module but its own and AgentLaunchChoice; the data seams the fill
 // wired (RndFeed.tsx, hooks/, startSpikeChat.ts, rndWire.ts: they draw nothing) may lean only on the lanes they read —
-// @/modules/live-bus, @/modules/roadmap and @/modules/dispatcher (rnd-area phase 6). The pieces the design names come from
+// @/modules/live-bus, @/modules/roadmap and @/modules/dispatcher (rnd-area phase 6). RndPlace, the place's root, alone leans on
+// the arete module's barrel, for the second face it draws above the foot (arete-station phase 7). The pieces the design names come from
 // @/shared/ui: RndPanel its SegmentedControl, ScrollArea, EmptyState, SignalLoop and Button; CandidateRow its Badge;
-// CandidateOpening its Opening, KeyValueList and Excerpt; RndSettingsSheet its Sheet and Switch, with
+// CandidateOpening its Opening, KeyValueList and Excerpt; RndFoot its Tabs; RndSettingsSheet its Sheet and Switch, with
 // AgentLaunchChoice from the agent-launch module. One native button is allowed: CandidateRow's whole line as its press, the
 // pattern the roadmap's PanelRows rows use; any second one, or one in another file, is a control built by hand.
 //
@@ -29,11 +30,13 @@ const COLOUR_CLASS = new RegExp("(^|[\\s:'\"])(text|bg|border|fill|stroke|ring|o
 const COLOUR_LITERAL = /(#[0-9a-fA-F]{3,8}\b|\b(rgb|rgba|hsl|hsla|oklch|oklab)\()/;
 const OTHER_MODULE = /from\s+['"]@\/modules\/(?!rnd\/|agent-launch['"\/])[^'"]+['"]/;
 const DATA_LANE = /from\s+['"]@\/modules\/(live-bus|roadmap|dispatcher)['"]/;
+const ARETE_FACE = /from\s+['"]@\/modules\/arete['"]/;
 const isDataSeam = (rel) => rel === "RndFeed.tsx" || rel === "startSpikeChat.ts" || rel === "rndWire.ts" || rel.startsWith("hooks" + path.sep);
 const CHOICE = /import\s*\{[^}]*\bAgentLaunchChoice\b[^}]*\}\s*from\s*['"]@\/modules\/agent-launch(\/AgentLaunchChoice)?['"]/;
 const WANTS = {
   "RndPanel.tsx": ["SegmentedControl", "ScrollArea", "EmptyState", "SignalLoop", "Button"],
   "CandidateRow.tsx": ["Badge"],
+  "RndFoot.tsx": ["Tabs"],
   "CandidateOpening.tsx": ["Opening", "KeyValueList", "Excerpt"],
   "RndSettingsSheet.tsx": ["Sheet", "Switch"],
 };
@@ -89,6 +92,7 @@ runCase(async () => {
     const lean = new RegExp(OTHER_MODULE.source, "g");
     for (const other of text.matchAll(lean)) {
       if (isDataSeam(rel) && DATA_LANE.test(other[0])) continue;
+      if (rel === "RndPlace.tsx" && ARETE_FACE.test(other[0])) continue;
       wrong.push(rel + " leans on another module: " + other[0]);
       break;
     }

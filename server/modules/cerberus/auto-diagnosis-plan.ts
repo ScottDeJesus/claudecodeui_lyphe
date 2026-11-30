@@ -48,7 +48,7 @@ import { PAGING_STATUSES } from './red-watch-plan.js';
  * WHAT A FAILED DIAGNOSIS COSTS. A counted failure is one the trigger's own start suffered: by `auto`,
  * status `failed`, and not `endedByRestart`. A diagnosis a handover cut short counts for nothing: the dev
  * server restarts on every save, and with no cap a restart must never cost a red its reading. One that
- * failed on its own (the model erring, the 3-minute ceiling, a lost link) is tried again 15 minutes after it
+ * failed on its own (the model erring, the silence guard, a lost link) is tried again 15 minutes after it
  * ended, so a passing outage of the model passes. After three such failures in one trouble the check waits
  * for a press of Diagnose or for the trouble to clear: a guard against a loop, not a cap on reading a red.
  *

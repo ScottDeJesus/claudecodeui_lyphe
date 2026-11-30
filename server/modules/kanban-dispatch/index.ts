@@ -11,5 +11,6 @@ export { clearTicket, closeTicket, detectorProposals, detectorTickets, fileTicke
 export type { TicketDetector, TicketFiling, TicketPriority } from './kanban-dispatch.door.js';
 // The one dispatcher-verb relay the hunt routes use, shared with the R&D relay (`server/modules/rnd/`): a refusal answers 409
 // with the dispatcher's own sentence, a fault 502.
-export { bodyOf, isArgText, relayJson, relayLine, runVerb, sendBadRequest } from './kanban-dispatch.verb.js';
+export { bodyOf, isArgText, relayJson, relayLine, routeId, runVerb, sendBadRequest } from './kanban-dispatch.verb.js';
+export { readProposals } from './kanban-dispatch.proposals-read.js';
 export type { DetectorProposal, DetectorTicket, FeatureKind, FeatureProposal } from './kanban-dispatch.door.js';

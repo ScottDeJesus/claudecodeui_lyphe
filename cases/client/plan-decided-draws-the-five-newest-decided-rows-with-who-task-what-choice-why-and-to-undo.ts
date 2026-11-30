@@ -36,7 +36,7 @@ const ROWS = [
   row(6, "builder", "Fill the decided list"),
   row(7, "designer", "Fill the decided list", { choice: "athena-choice-7 kept the <img src=x onerror=alert(1)> literal" }),
 ];
-const PLAN = { name: "athena-case-decided-rows", title: "Athena case feature", status: "running", phases: [], events: [], decided: ROWS, open_gaps: [] };
+const PLAN = { name: "athena-case-decided-rows", title: "Athena case feature", status: "running", phases: [], events: [], decided: ROWS };
 const firstLine = (error: unknown): string => String((error as Error)?.message ?? error).split("\n")[0];
 const decode = (s: string): string => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, "&");
 const textOf = (html: string): string => decode(html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());

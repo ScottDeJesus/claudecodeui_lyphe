@@ -147,8 +147,6 @@ const NO_RUN_KIND = 'no-run';
  *
  * `planner` is not here, and that is what its kind is for: the house's heals — its one relaunch of a designer, a cut or a judgment — are
  * logged as `planner` events, so a claim the house mended pushes nothing, and nothing maps one to `dispatcher.relaunched`, which is a task's.
- * `gap-round` is absent for the same reason: a walk that finished with gaps sent back to its own builder (`hooks/dispatcher/gap_rounds.py`) is
- * logged as that kind alone, never `relaunched`, because it is ordinary work and nobody's trouble.
  *
  * A plan in no epic pushes each of them as it happens. A FEATURE OF AN EPIC (`plan.arc` set) is read
  * as one piece of work with its siblings, and tells the operator less, and tells him once:

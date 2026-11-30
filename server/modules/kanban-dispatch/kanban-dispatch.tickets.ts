@@ -11,7 +11,7 @@
 
 import { firstLine, runDispatcherCommand, type CommandDependencies } from '@/modules/dispatcher/index.js';
 import { kanbanAttachmentsService, kanbanBoardsService, kanbanCardsService, kanbanQuestionsService, kanbanRosterService, type KanbanWriteEvent } from '@/modules/kanban/index.js';
-import { type KanbanBoard, type KanbanStatus, type KanbanWriteContext } from '@/shared/kanban-types.js';
+import { KANBAN_BOARD_DETECTORS, type KanbanBoard, type KanbanStatus, type KanbanWriteContext, type KanbanBoardDetector } from '@/shared/kanban-types.js';
 
 import { TICKET_SOURCES, messageOf, readPending, type PendingListing, type PendingTicket } from './kanban-dispatch.tickets-read.js';
 
@@ -28,8 +28,6 @@ const PENDING_ARGS = ['bug', 'pending', '--json'];
 const UNPLACED_PENDING_ARGS = ['bug', 'pending', '--unplaced', '--json'];
 /** The tag a placed card carries naming its ticket: the board's own record that the ticket already has a card, so a restart, a second server during a handover, or a forgotten owed stamp never makes a second one. An id in a tag is a key, never a word a reader is shown (INV-76). */
 const TICKET_TAG_PREFIX = 'ticket:';
-/** The source whose tickets ride its own board, not the board of their folder. */
-const CERBERUS_SOURCE = 'cerberus';
 
 type BoardRecord = { id: string; name: string; repos: string[]; autonomy: boolean };
 /** What a ticket is stamped with: the card and its board, or the reason no board names its folder. */
@@ -117,15 +115,17 @@ export function createTicketPlacer(dependencies: { commands: CommandDependencies
   }
 
   /**
-   * The board a ticket goes to: Cerberus's own for a ticket Cerberus filed, else the board whose folders hold its path.
-   * Making Cerberus's board is a write that can fail; that is said and the ticket stays filed for the next pass.
+   * The board a ticket goes to: a detector's own for a ticket that detector filed (Cerberus, Arete), else the board whose
+   * folders hold its path. Making a detector's board is a write that can fail; that is said and the ticket stays filed
+   * for the next pass.
    */
   function boardForTicketOrNull(ticket: PendingTicket): KanbanBoard | null {
-    if (ticket.source !== CERBERUS_SOURCE) return kanbanBoardsService.boardForPath(ticket.path);
+    const detector = detectorOf(ticket.source);
+    if (detector === null) return kanbanBoardsService.boardForPath(ticket.path);
     try {
-      return kanbanBoardsService.detectorBoard(CERBERUS_SOURCE);
+      return kanbanBoardsService.detectorBoard(detector);
     } catch (error) {
-      say(`${LOG_PREFIX} ticket ${ticket.id}: Cerberus's board could not be read or made: ${messageOf(error)}`);
+      say(`${LOG_PREFIX} ticket ${ticket.id}: the ${detector} board could not be read or made: ${messageOf(error)}`);
       return null;
     }
   }
@@ -227,8 +227,16 @@ function recordsCard(stamp: Stamp): stamp is Extract<Stamp, { card: { id: string
   return 'card' in stamp;
 }
 
-/** The status a ticket's card is created in: a questions card opens in To Do, since asking its question is what moves it. */
-function openingStatus(lane: PendingTicket['lane']): 'todo' | 'active' {
+/** The detector that filed a ticket when its source owns a board of its own, else null. */
+function detectorOf(source: string): KanbanBoardDetector | null {
+  return KANBAN_BOARD_DETECTORS.find((detector) => detector === source) ?? null;
+}
+
+/**
+ * The status a ticket's card is created in: a questions card opens in To Do, since asking its question is what moves it;
+ * a not_ready card (Arete's) opens in Backlog, the not_ready status, where it waits for Athena's judgment or the operator's drag.
+ */
+function openingStatus(lane: PendingTicket['lane']): KanbanStatus {
   return lane === 'questions' ? 'todo' : lane;
 }
 

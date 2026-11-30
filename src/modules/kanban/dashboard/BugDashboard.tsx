@@ -1,4 +1,3 @@
-import { CloudOff } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -15,7 +14,7 @@ import { api } from '@/shared/api';
 import { SCREEN_FRAME } from '@/shared/constants';
 import { useToast } from '@/shared/context/ToastContext';
 import type { BugDashboardView, HuntSkippedUnit } from '@/shared/types';
-import { Banner, EmptyState, SegmentedControl, Spinner } from '@/shared/ui';
+import { AsleepMark, Banner, EmptyState, SegmentedControl, Spinner } from '@/shared/ui';
 import { cn, copyTextToClipboard } from '@/shared/utils';
 
 /**
@@ -169,7 +168,7 @@ export function BugDashboard({ boardId, view, onView, onOpenCard }: BugDashboard
     if (reading.status === 'unreachable') {
       return (
         <EmptyState
-          icon={CloudOff}
+          icon={AsleepMark}
           title={t('kanban.dashboard.unreachable.title')}
           message={t('kanban.dashboard.unreachable.message')}
           actionLabel={t('kanban.dashboard.unreachable.retry')}

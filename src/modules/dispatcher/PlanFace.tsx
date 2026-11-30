@@ -31,11 +31,11 @@ export function PlanStatusBadge({ plan }: { plan: DispatcherPlan }) {
   return <Badge tone={planStatusTone(plan.status)}>{t(`dispatcher.status.${plan.status}`)}</Badge>;
 }
 
-/** The epoch of the newest `launched` or `relaunched` event: when the walk now moving began. */
+/** The epoch of the newest start of work: `launched`, `relaunched`, a resume that carried a ruling (`ruling-carried`) or ended a wait (`woke`). */
 function walkingSince(plan: DispatcherPlan): number | null {
   for (let index = plan.events.length - 1; index >= 0; index -= 1) {
     const event = plan.events[index];
-    if (event.kind === 'launched' || event.kind === 'relaunched' || event.kind === 'gap-round') return epochOf(event.at);
+    if (event.kind === 'launched' || event.kind === 'relaunched' || event.kind === 'ruling-carried' || event.kind === 'woke') return epochOf(event.at);
   }
   return null;
 }
@@ -84,8 +84,8 @@ export function PlanClock({ plan }: { plan: DispatcherPlan }) {
  * own words.
  *
  * WHAT WAS DECIDED IN THE OPERATOR'S PLACE SITS ABOVE THE LOG (`PlanDecided`): the choices the
- * builder, the designer or a rule took for him since he accepted, folded, and under them the gaps the
- * feature finished with that are still being healed. A plan with neither draws nothing there.
+ * builder, the designer or a rule took for him since he accepted, folded. A plan with none draws
+ * nothing there.
  *
  * Used by `PlanCard`, inside its card's body.
  */

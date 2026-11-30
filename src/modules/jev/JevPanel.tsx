@@ -1,4 +1,4 @@
-import { PlugZapIcon, RefreshCwIcon } from 'lucide-react';
+import { RefreshCwIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -12,7 +12,7 @@ import { JevSection } from '@/modules/jev/JevSection';
 import { useJevPanel } from '@/modules/jev/useJevPanel';
 import { SCREEN_FRAME } from '@/shared/constants';
 import type { JevRange } from '@/shared/types';
-import { Banner, Button, EmptyState, ScrollArea, Spinner, Tooltip } from '@/shared/ui';
+import { AsleepMark, Banner, Button, EmptyState, ScrollArea, Spinner, Tooltip } from '@/shared/ui';
 import { JevLogo } from '@/shared/ui/JevLogo';
 import { cn } from '@/shared/utils';
 
@@ -82,7 +82,7 @@ export function JevPanel() {
       ) : data === null ? (
         <div className="flex flex-1 items-center justify-center px-4 py-10">
           <EmptyState
-            icon={PlugZapIcon}
+            icon={AsleepMark}
             title={t('jev.unreachable.title', { defaultValue: 'The Jev reader could not be asked' })}
             message={error ?? undefined}
             actionLabel={t('jev.unreachable.retry', { defaultValue: 'Try again' })}

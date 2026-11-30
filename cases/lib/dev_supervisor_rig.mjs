@@ -8,7 +8,8 @@
 //   rig.tail(from)         // the last lines from index from on, joined, for a verdict
 //   rig.silenced           // whether heal.mjs's SILENCE_MS = 45_000 was found and shortened
 //
-// The scratch repo holds a copy of every .mjs of source, node_modules/tsx linked to the repo's, an empty server/tsconfig.json and a
+// The scratch repo holds a copy of every .mjs of source and of every file those reach by a relative import (watch.mjs's
+// ../tree-watch/tree-watch.mjs, mirrored at the same place), node_modules/tsx linked to the repo's, an empty server/tsconfig.json and a
 // stand-in server/index.ts: "beating" says READY at once and beats alive every 300 ms; "failing" dies before READY;
 // "lingering" beats, asks for its own reboot 500 ms after a READY given no handover and takes 6 s to go on SIGTERM (a retiring server
 // finishing a turn); "hanging" beats, then wedges its event loop for good 1 s after READY. One constant changes in the copy, heal.mjs's
@@ -63,6 +64,20 @@ const STAND_INS = {
   ].join("\n"),
 };
 
+/** Copies, under the scratch repo at the same relative place, every file ownFile's source reaches by a relative import, and theirs in turn. */
+function copyImports(srcFile, ownFile, dir, done = new Set()) {
+  const text = fs.readFileSync(srcFile, "utf8");
+  for (const m of text.matchAll(/\bfrom\s+['"](\.{1,2}\/[^'"]+)['"]/g)) {
+    const src = path.resolve(path.dirname(srcFile), m[1]);
+    const dest = path.resolve(path.dirname(ownFile), m[1]);
+    if (done.has(dest) || !dest.startsWith(dir + path.sep) || !fs.existsSync(src)) continue;
+    done.add(dest);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    if (!fs.existsSync(dest)) fs.copyFileSync(src, dest);
+    copyImports(src, dest, dir, done);
+  }
+}
+
 const plainPid = (text) => (/^[1-9][0-9]*$/.test(String(text)) && Number(text) > 1 ? Number(text) : null);
 
 function parentOf(pid) {
@@ -93,6 +108,7 @@ export async function startRig(t, { standIn, silenceMs = 2000, stableMs = null, 
   fs.mkdirSync(path.join(dir, "server"), { recursive: true });
   fs.mkdirSync(path.join(dir, "node_modules"), { recursive: true });
   for (const name of fs.readdirSync(source)) if (name.endsWith(".mjs")) fs.copyFileSync(path.join(source, name), path.join(own, name));
+  for (const name of fs.readdirSync(source)) if (name.endsWith(".mjs")) copyImports(path.join(source, name), path.join(own, name), dir);
   fs.symlinkSync(tsx, path.join(dir, "node_modules", "tsx"));
   fs.writeFileSync(path.join(dir, "server", "tsconfig.json"), "{}\n");
   fs.writeFileSync(path.join(dir, "server", "index.ts"), STAND_INS[standIn]);

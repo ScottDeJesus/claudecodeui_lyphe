@@ -56,7 +56,7 @@ runCase(async (t: { defer: (cleanup: () => unknown) => void }) => {
   const depsFor = (kept: any[]) => {
     const real = depsOf.buildDiagnosisToolDeps({
       diagId: "case-diag", node: NODE, check: KEY, checkKey: KEY, key: KEY, linked: false, canRunFixes: true,
-      steps: { say: () => {} }, isOver: () => false, endsAt: Date.now(), signal: new AbortController().signal, told: { prompt: "" },
+      steps: { say: () => {} }, isOver: () => false, signal: new AbortController().signal, told: { prompt: "" },
     });
     const submit = real.submit;
     return { ...real, submit: async (s: any) => { await submit(s); kept.push(s); } };
@@ -99,7 +99,7 @@ runCase(async (t: { defer: (cleanup: () => unknown) => void }) => {
     ["an automation naming an unknown id", { ...base, sizing: { size: "fixable", by: "automation", entry: UNKNOWN, why: "An automation cures it." } }, new RegExp(UNKNOWN)],
     ["a command with proposal null", { ...base, sizing: { size: "fixable", by: "command", why: "One restart reloads the token." } }, null],
     ["a null sizing beside evidence", { ...base, sizing: null }, null],
-    ["an empty string in the sizing", { ...base, sizing: { size: "fixable", by: "you", why: "Only he can renew the account.", what: "" } }, null],
+    ["an empty string in the sizing", { ...base, sizing: { size: "fixable", by: "change", why: "One builder makes it.", rootCause: "The refresh job never runs.", fix: "" } }, null],
     ["no sizing at all", { ...base }, null],
   ];
   const wrong: string[] = [];

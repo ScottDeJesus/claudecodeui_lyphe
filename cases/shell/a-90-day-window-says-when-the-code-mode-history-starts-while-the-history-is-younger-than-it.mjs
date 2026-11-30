@@ -7,6 +7,7 @@ import { withPage } from "../lib/app.mjs";
 
 const ROUTE_PATH = "/api/analytics/code-mode";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const SHELL_LIMIT_MS = 30000;
 const shown = (locator) => locator.isVisible().catch(() => false);
 
 async function until(check, ms) {
@@ -35,11 +36,13 @@ const option = (page, words) => page.getByRole("radio", { name: words, exact: tr
   .or(page.getByRole("tab", { name: words, exact: true }))
   .or(page.getByRole("button", { name: words, exact: true })).first();
 
-/** Pick one place of the wheel the Menu button opens: a press turns the wheel to it, a second picks it if the first did not. */
+/** Pick one place of the rail: the Menu press brings the rail out where it is hidden (on a phone, as a drawer), a press picks the place, a second if the first did not arrive. */
 async function pickPlace(page, id, arrived) {
   const menu = page.getByRole("button", { name: "Menu", exact: true }).first();
-  if (await shown(menu)) await menu.click();
   const place = page.locator("[data-place-name=\"" + id + "\"]").first();
+  // Under load the shell can draw late: which door to press is judged only once one of them shows.
+  await menu.or(place).first().waitFor({ state: "visible", timeout: SHELL_LIMIT_MS }).catch(() => undefined);
+  if (!(await shown(place)) && (await shown(menu))) await menu.click();
   await place.waitFor({ state: "visible", timeout: 8000 }).catch(() => undefined);
   if (!(await shown(place))) return false;
   await place.click();
@@ -48,14 +51,13 @@ async function pickPlace(page, id, arrived) {
   return Boolean(await until(arrived, 10000));
 }
 
-/** The rail's Analytics button where the layout draws a rail; where it draws none (measured 2026-11-21: no data-view-id button is visible on /home nor in the Cerberus view at 1440), the wheel's Analytics place, the door a house view has at desktop. */
+/** The rail's Analytics button where the rail stands (at a desk, by default); where it is hidden, the Menu press brings it out first. */
 async function openFromRail(page) {
-  const rail = page.locator("[data-view-id=\"analytics\"], [data-places-rail-nav] button[data-place=\"analytics\"]").first();
-  if (await shown(rail)) {
-    await rail.click();
-    return true;
-  }
-  return pickPlace(page, "analytics", () => shown(option(page, "30 days")));
+  // Analytics is a face of the rail's Insights place (since 2026-11-29): the place is picked, then its strip is turned to Analytics.
+  const strip = page.locator("[data-place-strip=\"insights\"]").first();
+  if (!(await pickPlace(page, "insights", () => shown(strip)))) return false;
+  await strip.getByRole("tab", { name: "Analytics", exact: true }).click();
+  return Boolean(await until(() => shown(option(page, "30 days")), 10000));
 }
 
 function dataOf(json) {
@@ -66,7 +68,7 @@ function dataOf(json) {
 runCase(async (t) => {
   const page = await withPage(t, { viewport: { width: 1440, height: 900 } });
   const seen = watch(page);
-  if (!(await openFromRail(page))) return broken("at 1440 wide neither a rail button (data-view-id=analytics) nor the wheel Menu opens offers Analytics");
+  if (!(await openFromRail(page))) return broken("at 1440 wide neither the standing rail (data-view-id=analytics) nor the one the Menu press brings out offers Analytics");
   if (!(await until(() => seen.find((s) => s.days === 30), 20000))) return broken("opening Analytics asked no days=30 read");
   const from = seen.length;
   const choice = option(page, "90 days");

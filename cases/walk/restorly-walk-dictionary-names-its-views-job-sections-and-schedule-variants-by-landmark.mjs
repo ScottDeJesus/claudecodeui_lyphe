@@ -1,4 +1,4 @@
-// Restorly's walk dictionary as it stands: [app] mark is data-screen-label with a light or dark theme; job (needs job,
+// Restorly's walk dictionary as it stands: [app] mark is [data-screen-label, data-section] with a light or dark theme; job (needs job,
 // seeding eis-selected-job from {job}), no-job, control, vendors, insurance and uploads each landmarked by a mark; schedule by its
 // My jobs tab selected in the Schedule mark, a fresh load of / with restorly.schedPrefs emptied (card b-143 c-1147: the bare mark
 // matched every #sched= variant); control, vendors, insurance and uploads fresh loads of /; the six job sections from job;
@@ -24,7 +24,7 @@ runCase(async () => {
   const screens = new Map();
   for (let at = 1; at < parts.length; at += 2) screens.set(parts[at], parts[at + 1]);
   const wrong = [];
-  if (!/^mark\s*=\s*"data-screen-label"/m.test(parts[0])) wrong.push("[app] mark is not data-screen-label");
+  if (!/^mark\s*=\s*\[\s*"data-screen-label"\s*,\s*"data-section"\s*\]/m.test(parts[0])) wrong.push("[app] mark is not [data-screen-label, data-section]");
   if (!/^theme\s*=\s*"(light|dark)"/m.test(parts[0])) wrong.push("[app] theme is not light or dark");
   const job = screens.get("job") ?? "";
   if (!/needs\s*=\s*\["job"\]/.test(job) || !/"eis-selected-job"\s*=\s*"\{job\}"/.test(job)) wrong.push("job does not need job and seed eis-selected-job from it");

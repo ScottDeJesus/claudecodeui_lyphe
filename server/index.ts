@@ -101,6 +101,7 @@ import { createDispatcherStoreWatch } from './shared/dispatcher-store-watch.serv
 import { endOpenEventStreams } from './shared/shadow-connector-lane-stream.js';
 import { createRoadmapModule } from './modules/roadmap/index.js';
 import { createRndModule } from './modules/rnd/rnd.module.js';
+import { createAreteModule } from './modules/arete/arete.module.js';
 import { createUniverseModule } from './modules/universe/index.js';
 import { fileTreeRoutes } from './modules/file-tree/index.js';
 import { worktreesRoutes } from './modules/worktrees/index.js';
@@ -411,6 +412,10 @@ app.use('/api/roadmap', authenticateToken, roadmap.router);
 // R&D — the roadmap lane's twin behind the `rnd_state` frame, and the relay for the place's writes (protected).
 const rnd = createRndModule(dispatcherStoreWatch);
 app.use('/api/rnd', authenticateToken, rnd.router);
+
+// Arete — R&D's twin behind the `arete_state` frame, and the relay for her station's writes (protected).
+const arete = createAreteModule(dispatcherStoreWatch);
+app.use('/api/arete', authenticateToken, arete.router);
 
 // The board and the dispatcher, joined (protected): the board tells the dispatcher what a person did to a card of a
 // self-running board (`dispatcher card told`), and applies the notes the dispatcher's card walks owe the board, poked by
@@ -906,6 +911,7 @@ async function startServer() {
             dispatcher.start();
             roadmap.start();
             rnd.start();
+            arete.start();
             kanbanDispatch.start();
 
             // The Claude update check: armed here rather than at module build, because its first
@@ -976,6 +982,7 @@ async function startServer() {
             dispatcher.stop();
             roadmap.stop();
             rnd.stop();
+            arete.stop();
             kanbanDispatch.stop();
             dispatcherStoreWatch.stop();
             claudeUpdates.stop();

@@ -1,4 +1,4 @@
-import { FolderPlus, House, MessageSquare, Settings, UserRound } from 'lucide-react';
+import { Bot, House, MessageSquare, Settings, UserRound } from 'lucide-react';
 import { Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -15,22 +15,30 @@ import { useDispatcherPlans } from '@/modules/dispatcher';
 import { useInboxWaiting } from '@/modules/inbox';
 import { ProjectCreationWizard } from '@/modules/project-creation-wizard';
 import { useProjectEffectsState, useProjectMainState } from '@/modules/project-workspace/context/ProjectsStateContext';
+import { useAutopilotPulse } from '@/modules/project-workspace/hooks/useAutopilotPulse';
 import { useWorkspaceViews } from '@/modules/project-workspace/hooks/useWorkspaceViews';
 import { PlaceTrail } from '@/modules/project-workspace/places/PlaceTrail';
 import { PlacesRail } from '@/modules/project-workspace/places/PlacesRail';
 import { StationGlyph } from '@/modules/project-workspace/places/StationGlyph';
 import { useRndMark } from '@/modules/rnd';
 import { openHome, openStation } from '@/shared/cloudcliDoors';
+import { NEW_PROJECT_EVENT, PLACE_GROUPS, PLACE_GROUP_KEY } from '@/shared/constants';
+import { PlaceStripProvider } from '@/shared/context/PlaceStripContext';
 import { useAwaitingInputSessionIdSet } from '@/shared/context/SessionProtectionContext';
 import { createStableContext } from '@/shared/context/stableContext';
 import { useHomeShowing, useStationDoors, useStationShowing } from '@/shared/context/StationLayerContext';
 import { useSetUiPreference, useUiPreferences } from '@/shared/context/UiPreferencesContext';
 import { useDeviceSettings } from '@/shared/hooks/useDeviceSettings';
 import { useVersionCheck } from '@/shared/hooks/useVersionCheck';
-import type { AppTab, ChatDoor, Place, PlaceId, PlaceMark, PlaceTrailStep, SettingsMainTab } from '@/shared/types';
-import { getSessionTitle } from '@/shared/utils';
+import type { AppTab, AutopilotPulse, ChatDoor, Place, PlaceGroupId, PlaceId, PlaceMark, PlaceTrailStep, SettingsMainTab } from '@/shared/types';
+import { getSessionTitle, rememberedGroupFace } from '@/shared/utils';
 
 /** The workspace's screens the wheel stands on its rings, by the names the wheel gives them, in its order. */
+/** The grouped places, in the navigation's order. */
+const GROUP_IDS: readonly PlaceGroupId[] = ['roadmap', 'autopilot', 'cerberus', 'insights'];
+/** The screen whose glyph a group's mark wears (Autopilot wears its own). */
+const GROUP_LEAD: Record<PlaceGroupId, PlaceId> = { roadmap: 'roadmap', autopilot: 'bugs', cerberus: 'cerberus', insights: 'analytics' };
+
 const SCREEN_PLACES: ReadonlyArray<{ id: PlaceId; tab: AppTab; ring: Place['ring'] }> = [
   { id: 'roadmap', tab: 'runner', ring: 'inner' },
   { id: 'bugs', tab: 'kanban', ring: 'inner' },
@@ -83,6 +91,8 @@ type PlacesValue = {
    * while one has finished work unseen, its words naming each such place; null while nothing waits.
    */
   menuMark: PlaceMark | null;
+  /** Autopilot as the dial says it: working now, and what last landed. */
+  pulse: AutopilotPulse;
   /** Opens the new-project wizard, which makes a folder a project: the door the old sidebar's plus was. */
   newProject: () => void;
   /**
@@ -219,6 +229,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const claudeUpdate = useClaudeUpdateLine();
   const appVersion = useVersionCheck();
   const rndMark = useRndMark();
+  const pulse = useAutopilotPulse();
 
   const chatAsking = lastChatId !== null && awaitingInput.has(lastChatId);
   // The chat's unread reply is the open conversation's; the last chat is that one when it is the one the workspace has open.
@@ -293,6 +304,14 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     toggleSwitcher({ x: window.innerWidth / 2, y: window.innerHeight / 2, clear: 0 });
   }, [toggleSwitcher]);
 
+  // WHICH FACE each view of several faces is turned to, kept here because a face is a view and, for these three, one of its own faces.
+  const [rndFace, setRndFace] = useState<'rnd' | 'arete' | 'heal'>(() => {
+    const kept = rememberedGroupFace('autopilot');
+    return kept === 'arete' || kept === 'heal' ? kept : 'rnd';
+  });
+  const [inboxSection, setInboxSection] = useState<'memory' | 'roadmap'>('memory');
+  const [insightsFace, setInsightsFace] = useState<'today' | 'analytics'>(() => (rememberedGroupFace('insights') === 'analytics' ? 'analytics' : 'today'));
+
   const places = useMemo<Place[]>(() => {
     const where: PlaceId | null = stationShowing ? 'station'
       : homeShowing ? 'home'
@@ -302,7 +321,11 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
       const view = views.find((each) => each.id === tab && !each.hiddenFromNav);
       if (view === undefined || view.icon === null) return [];
       const place: Place = {
-        id, label: view.label, icon: view.icon, ring, here: where === id, keywords: view.keywords, mark: marks[id] ?? null, go: () => goScreen(tab),
+        id, label: view.label, icon: view.icon, ring, here: where === id, keywords: view.keywords, mark: marks[id] ?? null, go: () => {
+          // Analytics asked for by name (the palette) is the analytics' own face, never the day's summary that shares its view.
+          if (tab === 'analytics') setInsightsFace('analytics');
+          goScreen(tab);
+        },
       };
       return [[id, place] as const];
     }));
@@ -360,6 +383,11 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const paletteOps = usePaletteOps();
   const [creatingProject, setCreatingProject] = useState(false);
   const newProject = useCallback(() => setCreatingProject(true), []);
+  // New project is asked for from the Apps panel, which cannot reach this provider: it says so on the window.
+  useEffect(() => {
+    window.addEventListener(NEW_PROJECT_EVENT, newProject);
+    return () => window.removeEventListener(NEW_PROJECT_EVENT, newProject);
+  }, [newProject]);
 
   // The acts under the wheel: the applications' (the list of applications always, and what can be done to the one in front while one
   // is up), then New project. None at the station, which covers the workspace an application stands over.
@@ -367,9 +395,75 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const acts = useMemo(() => [
     ...(stationShowing ? [] : [
       ...switcherActs.filter((act) => act.key !== 'chat' && !act.disabled),
-      { key: 'new-project', label: t('places.newProject', { defaultValue: 'New project' }), icon: FolderPlus, run: newProject },
     ]),
-  ], [stationShowing, switcherActs, t, newProject]);
+  ], [stationShowing, switcherActs]);
+
+  // THE GROUPED PLACES (`PLACE_GROUPS`): several screens behind one mark and one strip. Which face of the R&D view and which section of
+  // the Inbox view is turned to is kept here, because a face is a view and, for those two, one of its own faces.
+  // The group and the face on screen: the face whose view is showing and, where it names one, whose own face is turned to.
+  const standingFace = useMemo(() => {
+    if (stationShowing || homeShowing) return null;
+    for (const group of GROUP_IDS) {
+      const face = PLACE_GROUPS[group].faces.find((each) => each.tab === activeTab
+        && (each.sub === null || each.sub === (each.tab === 'rnd' ? rndFace : each.tab === 'inbox' ? inboxSection : insightsFace)));
+      if (face !== undefined) return { group, face: face.id };
+    }
+    return null;
+  }, [stationShowing, homeShowing, activeTab, rndFace, inboxSection, insightsFace]);
+  const standingGroup = standingFace?.group ?? null;
+  const standingFaceId = standingFace?.face ?? null;
+  // Turns to a face of a group: its own face first (the R&D view's, the Inbox view's), then its view, and the face is kept for the mark.
+  const turnTo = useCallback((group: PlaceGroupId, faceId: string) => {
+    const face = PLACE_GROUPS[group].faces.find((each) => each.id === faceId) ?? PLACE_GROUPS[group].faces[0];
+    if (face.tab === 'rnd') setRndFace(face.sub);
+    if (face.tab === 'inbox') setInboxSection(face.sub);
+    if (face.tab === 'analytics') setInsightsFace(face.sub);
+    try {
+      window.localStorage.setItem(PLACE_GROUP_KEY + group, face.id);
+    } catch {
+      // Not kept: the mark opens on the group's first face next time.
+    }
+    goScreen(face.tab);
+  }, [goScreen]);
+  const strip = useMemo(() => ({
+    group: standingGroup,
+    face: standingFaceId,
+    pick: (faceId: string) => {
+      if (standingGroup !== null) turnTo(standingGroup, faceId);
+    },
+    rndFace,
+    inboxSection,
+    insightsFace,
+  }), [standingGroup, standingFaceId, turnTo, rndFace, inboxSection, insightsFace]);
+
+  // ON THE RAIL each group is one mark, where the first of its screens stood: lit on any of its faces, wearing the first mark any of
+  // them wears, and opening the face he last stood on. The palette still lists every screen by its own name.
+  const railPlaces = useMemo<Place[]>(() => {
+    const groupOf = (place: Place): PlaceGroupId | null => {
+      const tab = SCREEN_PLACES.find((screen) => screen.id === place.id)?.tab;
+      return tab === undefined ? null : GROUP_IDS.find((group) => PLACE_GROUPS[group].faces.some((face) => face.tab === tab && (face.tab !== 'inbox' || group === 'autopilot'))) ?? null;
+    };
+    const drawn = new Set<PlaceGroupId>();
+    return places.flatMap((place) => {
+      const group = groupOf(place);
+      if (group === null) return [place];
+      if (drawn.has(group)) return [];
+      drawn.add(group);
+      const members = places.filter((each) => groupOf(each) === group);
+      const lead = members.find((each) => each.id === GROUP_LEAD[group]) ?? place;
+      const merged: Place = {
+        id: group === 'autopilot' || group === 'insights' ? group : lead.id,
+        label: t('places.groups.' + group, { defaultValue: PLACE_GROUPS[group].label }),
+        icon: group === 'autopilot' ? Bot : lead.icon,
+        ring: 'inner',
+        here: standingGroup === group,
+        keywords: members.map((each) => `${each.label} ${each.keywords}`).join(' '),
+        mark: members.find((each) => each.mark !== null)?.mark ?? null,
+        go: () => turnTo(group, rememberedGroupFace(group)),
+      };
+      return [merged];
+    });
+  }, [places, t, standingGroup, turnTo]);
 
   // The navigation, shown or hidden by one act, for the key and the held core: the rail at a desk, the drawer on a phone.
   const toggleRail = useCallback(() => {
@@ -379,20 +473,35 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   // The newest of it, for the listeners that are bound once.
   const toggleRailRef = useRef(toggleRail);
   const showRailRef = useRef(showRail);
+  const stripRef = useRef(strip);
   useEffect(() => {
     toggleRailRef.current = toggleRail;
     showRailRef.current = showRail;
-  }, [toggleRail, showRail]);
+    stripRef.current = strip;
+  }, [toggleRail, showRail, strip]);
 
-  // THE BACKTICK shows and hides the navigation on any page, unless a key is being typed into a field or a dialog is up.
+  // THE BACKTICK shows and hides the navigation on any page, and on a grouped place the numbers and the brackets turn its faces,
+  // unless a key is being typed into a field or a dialog is up.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.code !== 'Backquote' && event.key !== '`') return;
+      const backtick = event.code === 'Backquote' || event.key === '`';
+      // On a grouped place a number is its face by that place on the strip, and the brackets step to the face before and after.
+      const standing = stripRef.current;
+      const faces = standing.group === null ? null : PLACE_GROUPS[standing.group].faces;
+      let face: string | null = null;
+      if (!backtick && faces !== null && !event.shiftKey) {
+        const at = faces.findIndex((each) => each.id === standing.face);
+        if (/^[1-9]$/.test(event.key)) face = faces[Number(event.key) - 1]?.id ?? null;
+        else if (event.key === '[' && at >= 0) face = faces[(at + faces.length - 1) % faces.length].id;
+        else if (event.key === ']' && at >= 0) face = faces[(at + 1) % faces.length].id;
+      }
+      if (!backtick && face === null) return;
       if ((event.target as Element | null)?.closest?.(TYPING_SELECTOR)) return;
       if (document.querySelector('[role="dialog"][aria-modal="true"], .modal-backdrop') !== null) return;
       event.preventDefault();
-      toggleRailRef.current();
+      if (backtick) toggleRailRef.current();
+      else if (face !== null && face !== standing.face) standing.pick(face);
     };
     // The window's capture, ahead of the station's own listener there, which sends a printable key to Kaylee's line.
     window.addEventListener('keydown', onKeyDown, true);
@@ -491,16 +600,16 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   }, [trailFrom]);
 
   const value = useMemo<PlacesValue>(
-    () => ({ places, waiting, menuMark, newProject, rail, drawer, showRail }),
-    [places, waiting, menuMark, newProject, rail, drawer, showRail],
+    () => ({ places, waiting, menuMark, pulse, newProject, rail, drawer, showRail }),
+    [places, waiting, menuMark, pulse, newProject, rail, drawer, showRail],
   );
 
   return (
     <PlacesContext.Provider value={value}>
-      {children}
-      {rail && <PlacesRail folded={railFolded} names={railNames} onNames={toggleRailNames} places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={acts} onFold={foldRail} />}
+      <PlaceStripProvider value={strip}>{children}</PlaceStripProvider>
+      {rail && <PlacesRail pulse={pulse} folded={railFolded} names={railNames} onNames={toggleRailNames} places={railPlaces} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={acts} onFold={foldRail} />}
       {drawer && drawerOut && (
-        <PlacesRail drawer places={places} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={acts} onFold={foldRail} onHide={hideDrawer} />
+        <PlacesRail drawer pulse={pulse} places={railPlaces} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={acts} onFold={foldRail} onHide={hideDrawer} />
       )}
 
       {trailFrom !== null && (

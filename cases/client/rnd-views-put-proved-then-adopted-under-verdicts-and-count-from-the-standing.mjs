@@ -1,8 +1,7 @@
-// The place's four views (rnd-area phase 5, interface G): a SegmentedControl of Waiting (waiting), Spiking (spiking), Verdicts
-// (proved, then adopted) and Rejected (rejected), with their counts. rndWords.ts says it once: RND_VIEWS is the order, rowsOf a
-// view's rows in the picture's own order (newest first) with a two-word view's first word first, countOf a view's count read
-// from the picture's standing at the view's first word (Verdicts wears the proved alone; the adopted are counted on their own
-// rule under them), never counted from the rows the client holds.
+// The place's five views (rnd-area phase 5, interface G): a SegmentedControl of Waiting (waiting), Spiking (spiking), Verdicts
+// (proved), Adopted (adopted) and Rejected (rejected), with their counts. rndWords.ts says it once: RND_VIEWS is the order, rowsOf a
+// view's rows in the picture's own order (newest first), countOf a view's count read from the picture's standing at the view's
+// word (Verdicts reads standing.proved, Adopted reads standing.adopted), never counted from the rows the client holds.
 //
 // rndWords.ts is transpiled with the repo's TypeScript and run with formatRelativeTime stubbed; nothing else is imported.
 //
@@ -52,9 +51,9 @@ runCase(async () => {
     candidates: [cand("a", "adopted"), cand("b", "proved"), cand("c", "waiting"), cand("d", "proved"), cand("e", "rejected"), cand("f", "spiking"), cand("g", "adopted")],
   };
   const wrong = [];
-  if (RND_VIEWS.join(",") !== "waiting,spiking,verdicts,rejected") wrong.push("the views are " + RND_VIEWS.join(","));
-  const rows = { waiting: "c", spiking: "f", verdicts: "b,d,a,g", rejected: "e" };
-  const counts = { waiting: 7, spiking: 1, verdicts: 6, rejected: 4 };
+  if (RND_VIEWS.join(",") !== "waiting,spiking,verdicts,adopted,rejected") wrong.push("the views are " + RND_VIEWS.join(","));
+  const rows = { waiting: "c", spiking: "f", verdicts: "b,d", adopted: "a,g", rejected: "e" };
+  const counts = { waiting: 7, spiking: 1, verdicts: 6, adopted: 3, rejected: 4 };
   for (const view of Object.keys(rows)) {
     const got = rowsOf(picture, view).map((c) => c.name).join(",");
     if (got !== rows[view]) wrong.push(view + " holds [" + got + "], not [" + rows[view] + "]");
@@ -62,5 +61,5 @@ runCase(async () => {
     if (n !== counts[view]) wrong.push(view + " counts " + n + ", not " + counts[view] + " from the standing");
   }
   if (wrong.length > 0) return broken(wrong.join("; "));
-  return held("views waiting, spiking, verdicts, rejected; verdicts holds b,d (proved) then a,g (adopted); counts 7, 1, 6, 4 from the standing, verdicts the proved alone");
+  return held("views waiting, spiking, verdicts, adopted, rejected; verdicts holds b,d (proved); adopted holds a,g; counts 7, 1, 6, 3, 4 from the standing");
 });

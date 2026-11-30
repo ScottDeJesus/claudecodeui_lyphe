@@ -200,7 +200,13 @@ export const kanbanCardsService = {
    */
   createCard(
     boardId: string,
-    input: { title: string; priority?: KanbanPriority; status?: KanbanStatus; description?: string },
+    input: {
+      title: string;
+      priority?: KanbanPriority;
+      status?: KanbanStatus;
+      description?: string;
+      clientKey?: string | null;
+    },
     context?: KanbanWriteContext
   ): KanbanCardSummary {
     const title = requireTitle(input.title);
@@ -217,9 +223,20 @@ export const kanbanCardsService = {
         status: input.status ?? 'not_ready',
         priority: input.priority ?? 'medium',
         description: input.description ?? '',
+        clientKey: input.clientKey ?? null,
       });
       return requireSummary(cardId);
     });
+  },
+
+  /**
+   * The card a board already filed under an idempotency key, as it stands, or null. A caller that resends a
+   * create it could not confirm asks this first and answers the card it finds instead of filing a second; the
+   * board-scoped unique index on `client_key` is the last word if two such creates ever meet.
+   */
+  findCardByClientKey(boardId: string, clientKey: string): KanbanCardSummary | null {
+    const cardId = kanbanCardsDb.findIdByClientKey(boardId, clientKey);
+    return cardId === null ? null : requireSummary(cardId);
   },
 
   /**

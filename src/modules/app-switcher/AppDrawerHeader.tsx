@@ -1,9 +1,9 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, FolderPlus } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { useAppSwitcher } from '@/modules/app-switcher/context/AppSwitcherContext';
-import { HEAD_PRESS } from '@/shared/constants';
-import { Button, DialogTitle } from '@/shared/ui';
+import { HEAD_PRESS, NEW_PROJECT_EVENT } from '@/shared/constants';
+import { Button, DialogTitle, IconWord } from '@/shared/ui';
 
 type AppDrawerHeaderProps = {
   /** The sheet's own label, `aria-labelledby` on the dialog and the heading's id alike. */
@@ -42,6 +42,7 @@ export function AppDrawerHeader({ titleId, onDismiss }: AppDrawerHeaderProps) {
     : apps.length === 0
       ? t('applications.summaryNone')
       : t(dual ? 'applications.summaryDual' : 'applications.summarySingle', { count: apps.length });
+  const newProjectWord = t('places.newProject', { defaultValue: 'New project' });
   const nothingOnScreen = panes.left.appId === null && panes.right.appId === null;
 
   return (
@@ -56,6 +57,20 @@ export function AppDrawerHeader({ titleId, onDismiss }: AppDrawerHeaderProps) {
         >
           <Trans i18nKey="applications.heading" components={{ em: <i className="text-accent-ink" /> }} />
         </DialogTitle>
+        {/* New project: a folder made a project. The wizard is the navigation's, asked for on the window; the panel steps aside for it. */}
+        <Button
+          variant="outline"
+          className="ml-auto h-9 flex-none finger:size-11 finger:px-0"
+          data-apps-new-project=""
+          aria-label={newProjectWord}
+          title={newProjectWord}
+          onClick={() => {
+            onDismiss();
+            window.dispatchEvent(new Event(NEW_PROJECT_EVENT));
+          }}
+        >
+          <IconWord icon={FolderPlus} word={newProjectWord} />
+        </Button>
       </div>
       {/* The count line holds its height when it is empty, so the sheet never jumps as it reads. */}
       <div className="flex min-h-[20px] items-center justify-between gap-3">

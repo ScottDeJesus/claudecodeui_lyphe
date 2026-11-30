@@ -1,5 +1,5 @@
-import { Fragment } from 'react';
-import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import { Fragment, useId } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 
 import type { DataTableColumn } from '@/shared/types';
 import { cn } from '@/shared/utils';
@@ -70,15 +70,21 @@ function sortMark(sorted: 'asc' | 'desc' | null): string {
  * `sort` and answers `onSort(column)` — typically ascending on a new column, flipped on the same one — and the
  * table orders its rows by that column's `sortValue`. Rows come back in the caller's order when no sort is held.
  *
- * With `renderExpanded` and `onExpand`, a row opens under itself: the whole row is the press (a control inside a
- * cell keeps its own), it takes a tab stop and answers Enter and Space, and carries `aria-expanded`. One row is
- * open at a time because `expanded` is one key — pressing the open row closes it. A wide table scrolls sideways
+ * With `renderExpanded` and `onExpand`, a row opens under itself. Its open state lives on a real `<button>` wrapping
+ * the first cell's content (`aria-expanded`, and on the open row `aria-controls` naming its panel): a plain table row
+ * may not carry `aria-expanded` (only a treegrid's may, and that role asks for arrow-key navigation across the grid), so
+ * the button is the tab stop and answers Enter and Space. A press anywhere else on the row opens it too, as a mouse
+ * convenience (a control inside a cell keeps its own). One row is open at a time because `expanded` is one key —
+ * pressing the open row closes it. A wide table scrolls sideways
  * inside its frame rather than breaking the page it sits in, its first column (the row's name) holding still at the
  * frame's edge, so a figure scrolled into view keeps its row (`verve/data.css`).
  */
 export function DataTable<Row>({ rows, columns, rowKey, label, sort, onSort, expanded = null, onExpand, renderExpanded }: DataTableProps<Row>) {
   const shown = sortRows(rows, columns, sort);
   const openable = renderExpanded !== undefined && onExpand !== undefined;
+  // One panel is open per table, so one id serves it; useId keeps it unique when two tables of the same row keys share
+  // a page (Web walks draws Apps and Autocorrection side by side).
+  const panelId = `${useId()}panel`;
 
   function toggleRow(key: string) {
     onExpand?.(expanded === key ? null : key);
@@ -88,13 +94,6 @@ export function DataTable<Row>({ rows, columns, rowKey, label, sort, onSort, exp
   function pressRow(event: MouseEvent<HTMLTableRowElement>, key: string) {
     const control = (event.target as HTMLElement).closest('a, button, input, select, textarea, label, [role="button"]');
     if (control && event.currentTarget.contains(control)) return;
-    toggleRow(key);
-  }
-
-  function keyRow(event: KeyboardEvent<HTMLTableRowElement>, key: string) {
-    // Only the row's own key: Enter on a button inside a cell is that button's, not the row's.
-    if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
-    event.preventDefault();
     toggleRow(key);
   }
 
@@ -147,20 +146,29 @@ export function DataTable<Row>({ rows, columns, rowKey, label, sort, onSort, exp
               <Fragment key={key}>
                 <tr
                   className={cn('vv-datatable__row', openable && 'vv-datatable__row--pressable', open && 'vv-datatable__row--open')}
-                  tabIndex={openable ? 0 : undefined}
-                  aria-expanded={openable ? open : undefined}
                   onClick={openable ? (event) => pressRow(event, key) : undefined}
-                  onKeyDown={openable ? (event) => keyRow(event, key) : undefined}
                 >
-                  {columns.map((column) => (
+                  {columns.map((column, index) => (
                     <td key={column.key} data-align={column.align === 'end' ? 'end' : undefined} className="vv-datatable__cell">
-                      {column.render(row)}
+                      {openable && index === 0 ? (
+                        <button
+                          type="button"
+                          className="vv-datatable__toggle"
+                          aria-expanded={open}
+                          aria-controls={open ? panelId : undefined}
+                          onClick={() => toggleRow(key)}
+                        >
+                          {column.render(row)}
+                        </button>
+                      ) : (
+                        column.render(row)
+                      )}
                     </td>
                   ))}
                 </tr>
                 {open && (
                   <tr className="vv-datatable__opened">
-                    <td colSpan={columns.length} className="vv-datatable__panel">
+                    <td id={panelId} colSpan={columns.length} className="vv-datatable__panel">
                       {renderExpanded(row)}
                     </td>
                   </tr>

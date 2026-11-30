@@ -59,7 +59,7 @@ runCase(async (t) => {
       { id: 1, at: iso(now - 3600e3), task: "Wire the reader", by: "builder", what: "athena-what-1", choice: "athena-choice-1", why: "athena-why-1", undo: "athena-undo-1" },
       { id: 2, at: iso(now - 1800e3), task: null, by: "rule", what: "athena-what-2", choice: "athena-choice-2", why: "athena-why-2", undo: "athena-undo-2" },
     ];
-    const base = { status: "running", phases: [], events: [], open_gaps: [] };
+    const base = { status: "running", phases: [], events: [] };
     const snapshot = () => JSON.stringify(Object.entries(localStorage).filter(([k, v]) => k.includes(A) || String(v).includes(A)));
     const out = {};
     await mount({ ...base, name: A, decided: rows });

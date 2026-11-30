@@ -10,7 +10,7 @@ import {
  *
  * A DIAGNOSIS is written when it starts (`insert`, status `running`) and ends once (`end`): one
  * `UPDATE` that only fires while the row is still `running`, and its `changes` is the verdict, so a
- * second end — the 3-minute ceiling crossing a submission, a lost link crossing a close — leaves the
+ * second end — the silence guard crossing a submission, a lost link crossing a close — leaves the
  * first outcome as it was. `done` is a conclusion (summary, evidence, a proposal or none); `failed`
  * is a reason in `error` and proposes nothing. `end` refuses, before any write, what neither the tab
  * nor a warden could use (`endFault`: no summary, evidence that is not a JSON array of strings, a

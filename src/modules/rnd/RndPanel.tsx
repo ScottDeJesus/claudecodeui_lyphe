@@ -1,5 +1,5 @@
-import { CloudOff, Rss, Settings, Telescope } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { Rss, Settings, Telescope } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CandidateOpening } from '@/modules/rnd/CandidateOpening';
@@ -20,16 +20,15 @@ import { HeadTools } from '@/shared/context/HeadToolsContext';
 import { useStationDoors } from '@/shared/context/StationLayerContext';
 import { useWebSocket } from '@/shared/context/WebSocketContext';
 import type { RndCandidate } from '@/shared/rnd-types';
-import { Badge, Banner, Button, EmptyState, Rule, ScrollArea, SegmentedControl, SignalLoop, Spinner } from '@/shared/ui';
+import { AsleepMark, Badge, Banner, Button, EmptyState, ScrollArea, SegmentedControl, SignalLoop, Spinner } from '@/shared/ui';
 import { cn, formatRelativeTime } from '@/shared/utils';
 
 /** The question open over the open candidate. */
 type Asking = 'reject';
 
 /**
- * THE R&D PLACE: what the scout found, and what he decided about each thing. One list, four views of it by where a candidate
- * stands: Waiting, Spiking, Verdicts and Rejected. Each view wears the number that waits on him. On Verdicts that is the yeses
- * not yet adopted; the adopted stand under them, parted by a rule with their own count, because they are done.
+ * THE R&D PLACE: what the scout found, and what he decided about each thing. One list, five views of it by where a candidate
+ * stands: Waiting, Spiking, Verdicts, Adopted and Rejected, each wearing its own count.
  *
  * THE HEAD IS THE SCOUT, QUIETLY: what it is doing or last did and when it next goes out by itself, in two lines over the views;
  * Scout now and the settings stand in the screen's head, before the Menu (`HeadTools`), the place's only presses of its own. While
@@ -41,7 +40,7 @@ type Asking = 'reject';
  * open there: the view's first until he chooses another, so the page is never a list beside empty room. In a narrower window it
  * is the one column, where a row opens its plate.
  *
- * THE VIEWS' SWITCH IS DRAWN ONCE, IN ONE OF TWO SPELLINGS. Four words and four count pills are wider than a phone, and a word cut
+ * THE VIEWS' SWITCH IS DRAWN ONCE, IN ONE OF TWO SPELLINGS. Five words and five count pills are wider than a phone, and a word cut
  * short is no label: under 640 px each count is said inside its word ("Waiting 6"), from there up it is the tray's own pill.
  *
  * A ROW OPENS IN PLACE: its Opening hangs from the row's far end, beside the list where the room holds it whole (from 63rem of
@@ -56,7 +55,6 @@ type Asking = 'reject';
  */
 export function RndPanel({ projectPath }: { projectPath: string | null }) {
   const { t, i18n } = useTranslation();
-  const adoptedId = useId();
   const [view, setView] = useState<RndView>('waiting');
   const [openName, setOpenName] = useState<string | null>(null);
   const [openSide, setOpenSide] = useState<'right' | 'below'>('right');
@@ -101,7 +99,7 @@ export function RndPanel({ projectPath }: { projectPath: string | null }) {
         {failure === null ? (
           <Spinner label={t('rnd.loading')} />
         ) : (
-          <EmptyState icon={CloudOff} title={t('rnd.unreachable.title')} message={failure} actionLabel={t('rnd.unreachable.retry')} onAction={onRetry} />
+          <EmptyState icon={AsleepMark} title={t('rnd.unreachable.title')} message={failure} actionLabel={t('rnd.unreachable.retry')} onAction={onRetry} />
         )}
       </div>
     );
@@ -110,10 +108,6 @@ export function RndPanel({ projectPath }: { projectPath: string | null }) {
   const scout = scoutLine(picture, t, (schedule) => saySchedule(schedule, t, i18n.language));
   const noSources = picture.settings.sources.length === 0;
   const rows = rowsOf(picture, view);
-  // Verdicts alone holds two words: the proved first, then the adopted under their own rule.
-  const adoptedAt = view === 'verdicts' ? rows.findIndex((candidate) => candidate.word === 'adopted') : -1;
-  const lead = adoptedAt === -1 ? rows : rows.slice(0, adoptedAt);
-  const adopted = adoptedAt === -1 ? [] : rows.slice(adoptedAt);
   // At a desk the pane is never empty while the view holds a row: with none chosen, or the chosen one gone from the view, it is the first.
   const opened = (openName === null ? undefined : rows.find((candidate) => candidate.name === openName)) ?? (desk ? rows[0] : undefined);
   const openedBusy = opened !== undefined && busy === opened.name;
@@ -176,18 +170,7 @@ export function RndPanel({ projectPath }: { projectPath: string | null }) {
       onChange={pickView}
     />
   );
-  const lists = (
-    <>
-      {lead.length > 0 && <ul aria-label={t('rnd.views.' + view)}>{lead.map(row)}</ul>}
-      {adopted.length > 0 && (
-        <>
-          {lead.length === 0 && <EmptyState size="sm" title={t('rnd.empty.noProved')} />}
-          <Rule id={adoptedId} className="px-3 pb-1 pt-6" end={adopted.length}>{t('rnd.word.adopted')}</Rule>
-          <ul aria-labelledby={adoptedId}>{adopted.map(row)}</ul>
-        </>
-      )}
-    </>
-  );
+  const lists = <ul aria-label={t('rnd.views.' + view)}>{rows.map(row)}</ul>;
   // The open candidate: the pane beside the list at a desk, the plate hung from its row elsewhere.
   const opening = (
     <CandidateOpening
@@ -260,10 +243,10 @@ export function RndPanel({ projectPath }: { projectPath: string | null }) {
       {desk ? (
         <div className={cn(SCREEN_FRAME, 'flex min-h-0 flex-1 pt-5')} data-rnd-desk="">
           {/* The list's column: the views over their rows, a hairline at its end running the page's height. */}
-          <div className="flex w-[32rem] flex-none flex-col border-r border-border pr-6" data-rnd-list-column="">
+          <div className="flex w-[38rem] flex-none flex-col border-r border-border pr-6" data-rnd-list-column="">
             <div className="flex-none" data-rnd-views="wide">{viewsWide}</div>
             <ScrollArea className="-ml-3 mt-3 min-h-0 flex-1">
-              <div className="flex flex-col pb-8">{lists}</div>
+              <div className="flex flex-col pb-8">{rows.length > 0 && lists}</div>
             </ScrollArea>
           </div>
           {/* The pane: the chosen candidate read whole, or what the view says while it holds nothing. */}

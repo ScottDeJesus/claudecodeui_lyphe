@@ -569,8 +569,138 @@
       }
     }
   },
+  "arete": {
+    "launchMissing": "Her scout's or her judge's row is missing from the launch table.",
+    "loading": "Reading where Arete stands…",
+    "go": "Go",
+    "goTitle": "Send Arete out now",
+    "stop": "Stop",
+    "stopTitle": "Stop this run",
+    "settingsOpen": "Arete's settings",
+    "retry": "Try again",
+    "unreachable": {
+      "title": "Arete is not answering"
+    },
+    "stale": "Last read {{ago}}, and it may have moved since. {{sentence}}",
+    "head": {
+      "outIn": "Out now in {{project}} · {{left}} · {{filed}}",
+      "out": "Out now · {{left}} · {{filed}}",
+      "minutesLeft_one": "{{count}} minute left",
+      "minutesLeft_other": "{{count}} minutes left",
+      "filed_one": "{{count}} ticket filed",
+      "filed_other": "{{count}} tickets filed",
+      "noProjects": "No project is switched on, so she has nowhere to go. Choose her projects in Settings.",
+      "never": "She has not gone out yet. Go sends her out now.",
+      "last": "Last went out {{ago}} · {{filed}} · {{why}}",
+      "why": {
+        "stopped": "you stopped it",
+        "tickets": "she reached its ticket limit",
+        "other": "it ended: {{why}}"
+      },
+      "lastNoWhy": "Last went out {{ago}} · {{filed}}"
+    },
+    "schedule": {
+      "off": "Goes out only when you press Go",
+      "next": "Goes out by herself {{when}}"
+    },
+    "counts": {
+      "label": "Her tickets, by where they stand",
+      "waiting": "Waiting for Athena",
+      "todo": "To do",
+      "wontDo": "Won't do",
+      "unknown": "not known",
+      "ofFiled_one": "of {{count}} filed",
+      "ofFiled_other": "of {{count}} filed",
+      "judging_one": "{{count}} with her now",
+      "judging_other": "{{count}} with her now",
+      "byHand_one": "and {{count}} you moved yourself",
+      "byHand_other": "and {{count}} you moved yourself"
+    },
+    "openBoard": "Open Arete's board",
+    "tickets": {
+      "title": "Her tickets",
+      "unjudged_one": "{{count}} not judged",
+      "unjudged_other": "{{count}} not judged",
+      "empty": {
+        "title": "No tickets yet",
+        "message": "What she finds on a run lands here, and Athena judges each one."
+      },
+      "meta": "{{project}} · filed {{ago}}",
+      "judgeAgain": "Judge again",
+      "judgeAgainLabel": "Judge again: {{title}}",
+      "standing": {
+        "awaiting": "Waiting",
+        "judging": "Being judged",
+        "todo": "To do",
+        "wont_do": "Won't do",
+        "unjudged": "Not judged",
+        "by_hand": "Moved by you"
+      },
+      "why": {
+        "athena": "Athena: {{line}}",
+        "unjudged": "Athena did not reach a verdict. {{line}}",
+        "unjudgedBare": "Athena did not reach a verdict.",
+        "byHand": "You moved it before Athena judged it."
+      }
+    },
+    "suggested": {
+      "features": "Suggested features",
+      "epics": "Suggested epics",
+      "meta": "{{project}} · suggested {{ago}}"
+    },
+    "ground": {
+      "title": "Where she left off",
+      "pass": "Pass {{pass}}",
+      "covered": "{{covered}} of {{total}} files covered",
+      "skipped": "{{n}} skipped",
+      "open": "{{n}} not reached",
+      "allReached": "every file reached",
+      "last": "Last marked",
+      "lastAgo": "Last marked {{ago}}",
+      "never": "Not scouted yet.",
+      "empty": "No project is switched on."
+    },
+    "settings": {
+      "title": "Arete's",
+      "accent": "settings",
+      "frequencyAbout": "When Arete goes out by herself, on this machine's clock. Off leaves only Go.",
+      "run": "A run",
+      "runAbout": "A run ends when its minutes are up or she has filed its tickets, whichever comes first.",
+      "minutes": "Minutes a run",
+      "tickets": "Tickets a run",
+      "judges": "Judges at once",
+      "fromTo": "From {{min}} to {{max}}",
+      "range": "A whole number from {{min}} to {{max}}.",
+      "launch": "Scout and judge",
+      "launchLoading": "Reading the launch table…",
+      "scout": "Scout",
+      "scoutAbout": "The model and effort Arete goes out on.",
+      "judge": "Judge",
+      "judgeAbout": "The model and effort Athena judges a ticket on.",
+      "modelLabel": "{{who}} model",
+      "effortLabel": "{{who}} effort",
+      "autonomy": "Work on its own",
+      "autonomyOn": "A ticket Athena ends To do is built without waiting for you.",
+      "autonomyOff": "A ticket Athena ends To do waits on her board until you start it.",
+      "noBoard": "Her board is made when she files her first ticket.",
+      "projects": "Projects",
+      "projectsAbout": "She scouts the projects that are switched on, from the top down.",
+      "projectsCount": "{{scouts}} of {{total}}",
+      "scoutsLabel": "Scout {{project}}",
+      "moveUp": "Move {{project}} up",
+      "moveDown": "Move {{project}} down",
+      "noProjects": "No project is switched on, so a run has nowhere to go."
+    }
+  },
   "rnd": {
     "mark": "{{count}} new or proved",
+    "faces": {
+      "label": "R&D view",
+      "scout": "Scout",
+      "arete": "Arete",
+      "highSuggested_one": "{{count}} high suggestion open",
+      "highSuggested_other": "{{count}} high suggestions open"
+    },
     "spikeNoProject": "Open a project first: a spike's chat opens in the project that is open.",
     "launchMissing": "The launch table has no rnd.scout or rnd.spike row yet.",
     "weeklyOn": "{{day}}s at {{time}}",
@@ -615,6 +745,7 @@
       "waiting": "Waiting",
       "spiking": "Spiking",
       "verdicts": "Verdicts",
+      "adopted": "Adopted",
       "rejected": "Rejected"
     },
     "word": {
@@ -636,7 +767,6 @@
         "message": "Give the scout a page to read each time it goes out: a changelog, a blog, a release feed.",
         "action": "Add a source"
       },
-      "noProved": "No yes is waiting for your Adopt",
       "waiting": {
         "title": "Nothing is waiting",
         "message": "What the scout files lands here, each with a question a spike can settle."
@@ -648,6 +778,10 @@
       "verdicts": {
         "title": "No verdicts yet",
         "message": "A spike that answers yes lands here, ready to adopt onto the roadmap."
+      },
+      "adopted": {
+        "title": "Nothing adopted yet",
+        "message": "A yes you adopt onto the roadmap is kept here, with the feature it became."
       },
       "rejected": {
         "title": "Nothing rejected",
@@ -1286,7 +1420,8 @@
       },
       "kind": {
         "too-big": "Too big for a ticket",
-        "design": "The design is wrong"
+        "design": "The design is wrong",
+        "epic": "Bigger than one feature"
       },
       "proposer": {
         "hunter": "A bug hunter",
@@ -1357,6 +1492,13 @@
         "unreachable": "The roadmap could not be read, so there is no epic to pick.",
         "retry": "Try again",
         "noEpics": "No roadmap has an epic yet. Add one on the Roadmap tab, then promote this.",
+        "aboutEpic": "“{{title}}” becomes an epic under the milestone you pick, with its words and findings as the goal. Its features are added to it on the Roadmap tab.",
+        "milestone": "Milestone",
+        "milestonePlaceholder": "Choose a milestone…",
+        "milestoneHint": "{{roadmap}}",
+        "milestoneHelper": "Listed by roadmap.",
+        "milestoneChosen": "On the {{roadmap}} roadmap.",
+        "noMilestones": "No roadmap has a milestone yet. Add one on the Roadmap tab, then promote this.",
         "confirm": "Promote",
         "cancel": "Cancel"
       },
@@ -1803,8 +1945,6 @@
       "paused": "paused",
       "stalled": "stalled — its run ended",
       "starting": "starting",
-      "gaps": "finished with gaps — being healed",
-      "gap-needs-you": "built — a gap needs you",
       "shipped": "shipped {{date}}",
       "shippedUndated": "shipped"
     },
@@ -2121,18 +2261,7 @@
       "choice": "Chose",
       "why": "Why",
       "undo": "To undo",
-      "earlier": "Show {{count}} earlier",
-      "gaps": "Open gaps",
-      "gapsBelow_one": "{{count}} gap below",
-      "gapsBelow": "{{count}} gaps below",
-      "priority": {
-        "high": "high",
-        "medium": "medium",
-        "low": "low"
-      },
-      "ticket": "Ticket {{ticket}}",
-      "ticketCopied": "Ticket {{ticket}} copied — paste it on the bug board",
-      "ticketNotCopied": "Ticket {{ticket}} could not be copied here — it is ticket {{ticket}} on the bug board"
+      "earlier": "Show {{count}} earlier"
     },
     "ask": {
       "waiting": "Waiting for your word",
@@ -2156,9 +2285,7 @@
       "parked": "PARKED",
       "idle": "IDLE",
       "hidden": "HIDDEN",
-      "complete": "COMPLETE",
-      "gaps": "FINISHED WITH GAPS",
-      "gap-needs-you": "A GAP NEEDS YOU"
+      "complete": "COMPLETE"
     },
     "phase": {
       "running": "running",
@@ -2197,7 +2324,8 @@
     "now": {
       "next": "Next",
       "more": "+{{count}} more",
-      "ruling": "waiting for the designer's ruling"
+      "ruling": "waiting for the designer's ruling",
+      "waiting": "waiting until {{time}}"
     },
     "rounds_one": "{{count}} round",
     "rounds": "{{count}} rounds",
@@ -3006,6 +3134,22 @@
       },
       "openBoard": "Open Cerberus's board",
       "openBoardFailed": "Cerberus's board could not be opened",
+      "sweep": {
+        "label": "Sweep",
+        "helper": "One press takes up every check that is not passing, warnings included, that has no fix yet. Asclepius diagnoses each, and each ends in a ticket on Cerberus's board, a suggested feature, or a one-command cure offered to you. A ticket stranded on another board is stopped there and filed again on Cerberus's board. Muted checks are skipped, and so are checks already being diagnosed and tickets being worked.",
+        "press_one": "Sweep {{count}} check with no fix",
+        "press_other": "Sweep {{count}} checks with no fix",
+        "sweeping": "Sweeping…",
+        "none": "Nothing to sweep: every check that is not passing has a fix — a ticket, a suggested feature or a one-command cure — or is muted, is being diagnosed, or waits behind a diagnosis on its node.",
+        "done_one": "Swept: {{count}} problem taken up",
+        "done_other": "Swept: {{count}} problems taken up",
+        "waiting_one": "{{count}} more waits for the diagnosis already running on its node, and is taken up when that one ends.",
+        "waiting_other": "{{count}} more wait for the diagnosis already running on their node, and are taken up one by one as each ends.",
+        "failed_one": "{{count}} could not be taken up: {{keys}}.",
+        "failed_other": "{{count}} could not be taken up: {{keys}}.",
+        "skipped": "Left alone: {{muted}} muted, {{diagnosing}} already being diagnosed, {{ticket}} with a ticket being worked, {{offered}} waiting on your one command, {{nothing}} with nothing to start.",
+        "notDone": "The sweep did not run"
+      },
       "section": {
         "waiting": "Waiting for you",
         "notWorked": "Not being worked",
@@ -3020,7 +3164,6 @@
         "noCause": "No cause found"
       },
       "where": "{{key}} on {{node}}",
-      "whatToDo": "What to do",
       "standingLabel": "Fix:",
       "act": {
         "openTicket": "Open its ticket",
@@ -5551,9 +5694,41 @@
     },
     "sections": {
       "codeMode": "Code Mode",
+      "outcomes": "Cost per outcome",
       "repeats": "Repeats",
       "rnd": "R&D",
       "webWalk": "Web walks"
+    },
+    "outcomes": {
+      "bugs": "Bugs",
+      "closed_one": "{{count}} row closed",
+      "closed_other": "{{count}} rows closed",
+      "daysPlot": "Dollars per landed heal by day, {{count}} days",
+      "daysTitle": "A heal, a day at a time",
+      "features": "Features",
+      "heals": "Heals",
+      "landedThatDay_one": "{{count}} heal landed",
+      "landedThatDay_other": "{{count}} heals landed",
+      "lastDay": "the last day",
+      "listNone": "None landed.",
+      "lost": "{{usd}} on {{count}} that did not land",
+      "more": "and {{count}} more",
+      "none": "None in {{span}}",
+      "notSpent": "not spent",
+      "over": "{{total}} over {{count}} in {{span}}",
+      "perBug": "Per bug fixed",
+      "perFeature": "Per feature shipped",
+      "perHeal": "Per heal landed",
+      "rateLabel": "Value subscription tokens at",
+      "rateNote": "Work that rode the Claude subscription paid nothing. ≈ is what its tokens would have cost at {{model}} API rates.",
+      "rowWorth": "≈ {{usd}} worth",
+      "silent": "Not answering",
+      "todayLabel": "today",
+      "tokens": "{{tokens}} tokens",
+      "tokensEach": "{{tokens}} tokens each",
+      "unknown": "not known",
+      "window": "{{count}} days",
+      "worthEach": "≈ {{usd}} worth each"
     },
     "frame": {
       "reading": "Reading the numbers…",

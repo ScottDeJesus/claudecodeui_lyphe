@@ -1,9 +1,9 @@
 // protects: server/modules/dispatcher/dispatcher-plan.reader.ts, server/modules/dispatcher/dispatcher-state.transport.ts, server/shared/types.ts, src/shared/types.ts
 // writes: none
-// The house's status document of today carries no decided or open_gaps on a plan and no ruling on a phase. CloudCLI's dispatcher
+// The house's status document of today may carry no decided on a plan and no ruling on a phase. CloudCLI's dispatcher
 // reader learns those keys before the house says them (walks-decide-themselves, phase 3), so a document without them is still read,
 // each absent key reading as an empty list or null. The plans are today's own, read from the live dispatcher status --json (read
-// only) with the three keys taken out, so the case holds whichever side lands first.
+// only) with the two keys taken out, so the case holds whichever side lands first.
 
 import { execFile } from "node:child_process";
 import { chmod, writeFile } from "node:fs/promises";
@@ -44,19 +44,17 @@ runCase(async (t: { defer: (cleanup: () => unknown) => void }) => {
   for (const original of plans) {
     const plan = JSON.parse(JSON.stringify(original));
     delete plan.decided;
-    delete plan.open_gaps;
     for (const phase of Array.isArray(plan.phases) ? plan.phases : []) delete phase.ruling;
     let got: any = null;
     try { got = reader.planOf(plan); } catch (error) { wrong.push(plan.name + " was refused: " + firstLine(error)); }
     if (got) {
       read += 1;
       if (!Array.isArray(got.decided) || got.decided.length !== 0) wrong.push(plan.name + " reads decided " + JSON.stringify(got.decided));
-      if (!Array.isArray(got.open_gaps) || got.open_gaps.length !== 0) wrong.push(plan.name + " reads open_gaps " + JSON.stringify(got.open_gaps));
       const off = (got.phases ?? []).find((phase: any) => phase.ruling !== null);
       if (off) wrong.push(plan.name + " phase " + off.key + " reads ruling " + JSON.stringify(off.ruling));
     }
     if (wrong.length >= 3) break;
   }
   if (wrong.length > 0) return broken(wrong.slice(0, 3).join("; "));
-  return held(read + " plans of today's status document, without decided, open_gaps or ruling, read with decided [], open_gaps [] and every phase's ruling null");
+  return held(read + " plans of today's status document, without decided or ruling, read with decided [] and every phase's ruling null");
 });

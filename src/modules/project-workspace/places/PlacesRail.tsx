@@ -1,13 +1,13 @@
 import '@/modules/project-workspace/places/places.css';
 
-import { ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { AudioLines, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CompanionCore, useCompanion } from '@/modules/companion';
 import { PlacesDial } from '@/modules/project-workspace/places/PlacesWheel';
-import type { Place } from '@/shared/types';
+import type { AutopilotPulse, Place } from '@/shared/types';
 import { Tooltip } from '@/shared/ui';
 
 /** The side of the square Kaylee's core is drawn in at the rail's foot, in px: the rail's width less the air it keeps at each side. */
@@ -15,6 +15,9 @@ const RAIL_CORE_SIZE = 56;
 
 /** How long the rail takes to leave, in ms: the drawer sliding away, the marks fading as the column folds. Matches `places.css`. */
 const RAIL_LEAVE_MS = 200;
+
+/** What the dial's light says, where the locale has no words under `places.autopilot.<light>`. */
+const LIGHT_WORDS = { working: 'Autopilot is working', bug: 'Autopilot fixed a bug', heal: 'A heal landed', scout: 'The scout is back' } as const;
 
 type PlacesRailProps = {
   /** Every place the navigation leads to, in the wheel's order. */
@@ -31,6 +34,8 @@ type PlacesRailProps = {
    * while one is up) and New project. None at the station. Each is its glyph, named by its tooltip (written out in a phone's drawer).
    */
   acts: { key: string; label: string; icon: ComponentType<{ className?: string }>; run: () => void }[];
+  /** What Autopilot is doing, shown on the dial at the rail's head: its rings breathe while it works, go green as a thing lands, and its ticks turn once as a scout comes back. */
+  pulse?: AutopilotPulse;
   /** The menu's press at the rail's head, at a desk: the rail is hidden, and the same press at the start of each page's head brings it back. */
   onFold: () => void;
   /**
@@ -72,7 +77,7 @@ type PlacesRailProps = {
  * Drawn by this module's `PlacesProvider`, once for every page, while the reader's `placesRail` is on: standing at a desk, and on a
  * phone while its drawer is out.
  */
-export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer = false, onHide, folded = false, names = false, onNames }: PlacesRailProps) {
+export function PlacesRail({ places, waiting, corePlaced, acts, pulse, onFold, drawer = false, onHide, folded = false, names = false, onNames }: PlacesRailProps) {
   // Whether each mark's name is written beside it: always in a phone's drawer, by choice at a desk.
   const worded = drawer || names;
 
@@ -93,7 +98,7 @@ export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer =
   }, [folded]);
   const bare = folded && held;
   const { t } = useTranslation();
-  const { picture } = useCompanion();
+  const { picture, open: companionOpen, setOpen: setCompanionOpen } = useCompanion();
   const companionName = picture?.settings.name ?? t('companion.defaultName');
 
   // A layout effect, so the pages have moved over in the commit that draws the rail and it is never painted over one.
@@ -112,6 +117,8 @@ export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer =
     headRef.current?.focus({ preventScroll: true });
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
+      // An Escape inside her panel is the panel's own (it closes her and returns to her door in this drawer).
+      if (event.target instanceof Element && event.target.closest('[data-companion-panel]')) return;
       event.preventDefault();
       event.stopPropagation();
       hide();
@@ -159,9 +166,14 @@ export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer =
   };
 
 
+  const doorWords = t('companion.door.label', { defaultValue: '{{name}}', name: companionName });
   const hideWords = t('places.rail.hide', { defaultValue: 'Hide the navigation' });
   const namesWords = names ? t('places.rail.hideNames', { defaultValue: 'Hide names' }) : t('places.rail.showNames', { defaultValue: 'Show names' });
-  const headWords = folded ? t('places.rail.show', { defaultValue: 'Show the navigation' }) : hideWords;
+  const foldWords = folded ? t('places.rail.show', { defaultValue: 'Show the navigation' }) : hideWords;
+  // What Autopilot is doing, said after the press's own words: the dial shows it, and a reader of the screen hears it.
+  const light = pulse?.landed ?? (pulse?.working ? 'working' : null);
+  const lightWords = light === null ? null : t('places.autopilot.' + light, { defaultValue: LIGHT_WORDS[light] });
+  const headWords = lightWords === null ? foldWords : `${foldWords} · ${lightWords}`;
 
   return (
     <>
@@ -178,7 +190,7 @@ export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer =
       aria-label={t('places.wheel', { defaultValue: 'Places' })}
     >
       <Tooltip position="right" showOnFocus content={headWords}>
-        <button ref={headRef} type="button" className="places-menu places-rail-fold" data-places-rail-head="" aria-expanded={!folded} aria-label={headWords} onClick={drawer ? hide : onFold}>
+        <button ref={headRef} type="button" className="places-menu places-rail-fold" data-places-rail-head="" data-autopilot={light ?? undefined} aria-expanded={!folded} aria-label={headWords} onClick={drawer ? hide : onFold}>
           <PlacesDial places={places} waiting={waiting} />
         </button>
       </Tooltip>
@@ -214,6 +226,30 @@ export function PlacesRail({ places, waiting, corePlaced, acts, onFold, drawer =
           );
         })}
         {acts.length > 0 && <span className="places-rail-gap" aria-hidden="true" />}
+        {/* HER DOOR, the way to her panel on every page: the views rail that held it (WorkspaceRail's CompanionDock) is drawn only
+            under an application since every screen stood alone, and her core opens the station. Named for her, lit by
+            aria-expanded, as the rail's door was; `data-companion-door` is what her panel hands focus back to as it closes. */}
+        <Tooltip position="right" showOnFocus content={doorWords}>
+          <button
+            type="button"
+            className="places-rail-place"
+            data-companion-door=""
+            data-here={companionOpen ? 'true' : undefined}
+            role={drawer ? 'menuitem' : undefined}
+            aria-label={doorWords}
+            aria-expanded={companionOpen}
+            onClick={() => {
+              setCompanionOpen(!companionOpen);
+              // No hide(): on a phone her sheet stands over the drawer (z-61 over 50) and the drawer stays out under it, so closing
+              // her hands focus back to this door, which a drawer put away would have taken off the screen.
+            }}
+          >
+            <span className="places-rail-glyph">
+              <AudioLines aria-hidden="true" className="size-5" strokeWidth={1.75} />
+            </span>
+            {worded && <span className="places-rail-word">{doorWords}</span>}
+          </button>
+        </Tooltip>
         {foot.map(mark)}
         {onNames !== undefined && (
           <Tooltip position="right" showOnFocus content={namesWords}>
