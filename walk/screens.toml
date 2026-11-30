@@ -2,7 +2,8 @@
 # in the same change. Names follow PlaceId (src/shared/types.ts), SettingsMainTab and the Analytics section registry; every
 # target is a name, never a position; no entry sends a chat turn. The views and Settings are reached through the places
 # rail (PlacesRail.tsx), which stands at a desk: each place's button is found by its data-place id, since its name grows
-# the place's mark words while one is waiting. Headings are matched with exact = false, case-blind, since the app sets many in capitals by CSS. Addresses
+# the place's mark words while one is waiting. A grouped place (PLACE_GROUPS: autopilot, roadmap, cerberus, insights) is one mark
+# that opens the face last stood on, so a face is reached by its mark and then its tab on the strip under the head (PlaceStrip). Headings are matched with exact = false, case-blind, since the app sets many in capitals by CSS. Addresses
 # live in the house registry (hooks/web_walk/apps.toml), never here.
 
 [app]
@@ -31,6 +32,16 @@ needs = ["session"]
 seed = { local = { activeTab = "chat" } }
 landmark = { role = "button", name = "Attach a file" }
 
+[screen.autopilot]
+says = "Autopilot: the work that runs itself, one mark over Bugs, R&D, Arete, Heal and Memory; it opens the face last stood on."
+steps = [{ click = { mark = "autopilot" } }]
+landmark = { role = "tablist", name = "Autopilot" }
+
+[screen.insights]
+says = "Insights: what the house did today, what the services cost and how the work went; it opens the face last stood on."
+steps = [{ click = { mark = "insights" } }]
+landmark = { role = "tablist", name = "Insights" }
+
 [screen.roadmap]
 says = "The roadmap: the house's plans and their phases."
 steps = [{ click = { mark = "roadmap" } }]
@@ -38,13 +49,12 @@ landmark = { role = "heading", name = "Roadmap" }
 
 [screen.bugs]
 says = "The bug board: filed tickets by state."
-steps = [{ click = { mark = "bugs" } }]
+steps = [{ click = { mark = "autopilot" } }, { click = { role = "tab", name = "Bugs", exact = false } }]
 landmark = { role = "tab", name = "Board" }
 
 [screen.rnd]
-says = "Research and development, the Scout face: the ideas in flight."
-# The foot's tabs are drawn by the lazy pane, after the shell's heading: the press waits for its tab.
-steps = [{ click = { mark = "rnd" } }, { wait = { role = "tab", name = "Scout", exact = false } }, { click = { role = "tab", name = "Scout", exact = false } }]
+says = "Research and development, the R&D face of Autopilot: the ideas in flight."
+steps = [{ click = { mark = "autopilot" } }, { click = { role = "tab", name = "R&D", exact = false } }]
 landmark = { role = "heading", name = "R&D" }
 
 [screen.rnd-arete]
@@ -60,28 +70,28 @@ landmark = { role = "heading", name = "Cerberus" }
 
 [screen.analytics]
 says = "The Analytics area: the house's measured figures by section."
-steps = [{ click = { mark = "analytics" } }]
+steps = [{ click = { mark = "insights" } }, { click = { role = "tab", name = "Analytics", exact = false } }]
 landmark = { role = "radio", name = "Code Mode" }
 
 [screen.inbox]
-says = "The inbox: what waits on the operator."
-steps = [{ click = { mark = "inbox" } }]
-landmark = { role = "heading", name = "Inbox" }
+says = "The inbox: what waits on the operator, the Asks face of Roadmap."
+steps = [{ click = { mark = "roadmap" } }, { click = { role = "tab", name = "Asks", exact = false } }]
+landmark = { role = "heading", name = "Asks" }
 
 [screen.api]
 says = "The API view: the app's own routes and keys."
-steps = [{ click = { mark = "api" } }]
-landmark = { role = "heading", name = "API" }
+steps = [{ click = { mark = "insights" } }, { click = { role = "tab", name = "Spend", exact = false } }]
+landmark = { role = "heading", name = "Spend" }
 
 [screen.universe]
 says = "The universe view: every project at once."
-steps = [{ click = { mark = "universe" } }]
+steps = [{ click = { mark = "roadmap" } }, { click = { role = "tab", name = "Universe", exact = false } }]
 landmark = { role = "heading", name = "Universe" }
 
 [screen.schedules]
 says = "The schedules: the timed jobs of this box."
-steps = [{ click = { mark = "schedules" } }]
-landmark = { role = "heading", name = "Schedules" }
+steps = [{ click = { mark = "cerberus" } }, { click = { role = "tab", name = "Jobs", exact = false } }]
+landmark = { role = "heading", name = "Jobs" }
 
 [screen.accounts]
 says = "Accounts: the Claude sign-ins and their usage, a dialog over the page."
@@ -182,3 +192,9 @@ says = "Analytics, the R&D section: each feature adopted from R&D, what it promi
 from = "analytics"
 steps = [{ click = { role = "radio", name = "R&D" } }]
 landmark = { role = "heading", name = "Adopted from R&D", exact = false }
+
+[screen.analytics-outcomes]
+says = "Analytics, the outcomes section: what a feature, a bug and a heal cost each."
+from = "analytics"
+steps = [{ click = { role = "radio", name = "Cost per outcome" } }]
+landmark = { role = "heading", name = "Features", exact = false }

@@ -177,7 +177,8 @@ function WorkspaceMain({
 
   // The two landings onto the Roadmap tab: `?runner=<plan>` brings it forward on its In flight face with that plan's card in view,
   // and `?roadmap=<name>` on its Roadmap face with that roadmap selected.
-  const { revealPlan, clearReveal, openRoadmap, clearOpenRoadmap } = useRunnerLanding({ activeTab, setActiveTab });
+  // `?ticket=<boardId>/<cardId>` brings the Bugs view forward with that card's drawer open.
+  const { revealPlan, clearReveal, openRoadmap, clearOpenRoadmap, openTicket, clearOpenTicket } = useRunnerLanding({ activeTab, setActiveTab });
 
   // The grouped places (`PLACE_GROUPS`): which face is on screen, for the head's name, the strip under it and the two views with faces of their own.
   const strip = usePlaceStrip();
@@ -562,6 +563,8 @@ function WorkspaceMain({
                 <KanbanPanel
                   projectId={selectedProject?.projectId ?? null}
                   menu={<PlacesMenu />}
+                  landingTicket={openTicket}
+                  onTicketLanded={clearOpenTicket}
                 />
               </CoreDrawingProvider>
             </div>

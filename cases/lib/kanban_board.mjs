@@ -16,9 +16,12 @@
 
 const WAIT_MS = 30000;
 // Read off src/ and the live page 2026-11-18: the rail's Kanban view, the home's Menu and its Kanban entry. The view is
-// named Bugs since a4e2af52 (2026-11-19, `nav.kanban` in en/common.json); both names are found.
+// named Bugs since a4e2af52 (2026-11-19, `nav.kanban` in en/common.json); both names are found. Since the grouped places
+// (PLACE_GROUPS, 2026-11-29) Bugs is a face of Autopilot: its mark or menu entry opens the face last stood on, and the
+// strip's Bugs tab turns to the board.
 const RAIL_KANBAN = ':is(nav[aria-label="Views"] :is(button[aria-label="Bugs"], button[aria-label="Kanban"]), [data-places-rail-nav] :is(button[data-place="autopilot"], button[data-place="bugs"]))';
-const VIEW_NAME = /^\s*(Bugs|Kanban)\s*$/;
+const VIEW_NAME = /^\s*(Bugs|Kanban|Autopilot)\b/;
+const BUGS_FACE = '[data-place-strip="autopilot"] [role="tab"]';
 const HOME_MENU = 'button[aria-label="Menu"]';
 const MENU_ENTRY = ':is([role="menu"], [role="dialog"]) :is(button, [role="menuitem"])';
 const KANBAN = /\/api\/kanban(-dispatch)?(\/|$|\?)/;
@@ -125,14 +128,19 @@ export async function openBoard(page) {
     await page.locator(`${HOME_MENU}:visible`).first().click();
     await page.locator(MENU_ENTRY, { hasText: VIEW_NAME }).first().click({ timeout: WAIT_MS });
   }
+  // Autopilot may open on another of its faces: its strip's Bugs tab turns to the board (already there, the press moves nothing).
+  const bugsFace = page.locator(BUGS_FACE, { hasText: /^\s*Bugs\b/ }).first();
+  await bugsFace.waitFor({ timeout: WAIT_MS });
+  if ((await bugsFace.getAttribute("aria-selected")) !== "true") await bugsFace.click({ timeout: WAIT_MS });
   await page.getByRole("combobox", { name: "Board" }).or(page.getByRole("button", { name: "Board" })).first()
     .waitFor({ timeout: WAIT_MS });
   await faceOf(page, CARDS.bug.id).waitFor({ state: "attached", timeout: WAIT_MS });
   return { requests };
 }
 
-/** The board's head: the one row that holds the board switcher (its name, which is its picker). */
-export const headerOf = (page) => page.locator("header", { has: page.getByRole("combobox", { name: "Board" }).or(page.getByRole("button", { name: "Board" })) }).first();
+/** The Bugs head: the header inside the board's panel. The board picker no longer sits in the header; it stands in a row under
+ *  the place strip, a sibling after the header, so the head is found by its panel, not by the picker. */
+export const headerOf = (page) => page.locator("[data-kanban-panel] header").first();
 
 /**
  * A card's place on the board since its redraw to the design system (2026-11-20, drawn as a hoop since): the slider of the hoop

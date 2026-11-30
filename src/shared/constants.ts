@@ -538,6 +538,14 @@ export const RUNNER_LANDING_PARAM = 'runner';
  */
 export const ROADMAP_LANDING_PARAM = 'roadmap';
 
+/**
+ * The query parameter a landing names one ticket in (`?ticket=<boardId>/<cardId>`): the Bugs view brought forward with that
+ * card's drawer open, on the card's own board. It is the board's door from outside it, because the board's open card is the
+ * lanes hook's own state. Taken, held and stripped under the very rule `RUNNER_LANDING_PARAM` follows. Used by the
+ * project-workspace module's `useRunnerLanding`, which reads it; any screen or link may write it.
+ */
+export const TICKET_LANDING_PARAM = 'ticket';
+
 // ---------------------------
 
 //----------------- ZOOM GESTURES ------------

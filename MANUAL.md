@@ -16896,6 +16896,8 @@ The Bugs view has three faces, chosen at its foot (`BugFoot.tsx`, `kanban.faces.
 - `DashboardHunters.tsx` (tonight's line, the two night presses, per-hunter groups), `DashboardHunterSkips.tsx`, `DashboardHunterNights.tsx`: the Hunters section, after the regression cases; see "Hunters section".
 - Wire types: `src/shared/types.ts` under `BUG DASHBOARD`; `KanbanStats` / `KanbanChangelogEntry` from the kanban types (MAN-10033).
 
+- A `?ticket=<boardId>/<cardId>` landing (MAN-7531) reaches the panel as `landingTicket`: once the board list is read the panel opens that card exactly as a dashboard row does (its board selected when another is current, the Board face, `openCardOn`), then calls `onTicketLanded`.
+
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/BugFoot.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/BugInstrument.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/dashboard/, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/hooks/useKanbanWalks.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/KanbanPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/proposed/, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/utils/dispatcherAnswer.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts
 
 ## MAN-10069 — Bugs view faces — the Board | Dashboard | Proposed features strip — The read —
