@@ -1,4 +1,5 @@
-// The three reads a diagnosis has — `log.read`, `file.read`, `status.read` — as a fixed menu. There is no tool that
+// The reads a diagnosis has — `log.read`, `file.read`, `status.read`, and `db.read` (`diag-db.mjs`, one statement in a READ ONLY
+// transaction) — as a fixed menu. There is no tool that
 // runs a string: a read is one of the argv lines in `STATUS_MENU`, `journalctl` for one validated unit, or this
 // process opening a path that passed `diag-guard.mjs`. Each answers `{ ok, text, truncated }`. `diag-tools.mjs` masks every
 // text it sends, but a read that CUTS a text masks it first and cuts only on a whole line, so no cut leaves half a secret
@@ -13,6 +14,8 @@
 //                that fits `maxBytes`; a file whose first line runs past `maxBytes` answers "(its first line runs past … bytes)"
 //   status.read  { what, name? } → one line of `STATUS_MENU`; `name` only for `unit`
 import fs from 'node:fs';
+
+import { readDatabaseTool } from './diag-db.mjs';
 
 import { maskSecrets, resolveReadable } from './diag-guard.mjs';
 import { OUTPUT_CAP_BYTES } from './diag-argv.mjs';
@@ -236,4 +239,5 @@ export const READ_TOOLS = {
   'log.read': readLogTool,
   'file.read': readFileTool,
   'status.read': readStatusTool,
+  'db.read': readDatabaseTool,
 };

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { fixSections, problemId } from '@/modules/cerberus/fixes/fixModel';
-import type { FixReading, FixSectionId } from '@/modules/cerberus/fixes/fixModel';
+import type { FixSectionId } from '@/modules/cerberus/fixes/fixModel';
 import { FixOpenings } from '@/modules/cerberus/fixes/FixOpenings';
 import { FixProblemRow } from '@/modules/cerberus/fixes/FixProblemRow';
 import { useFixActions } from '@/modules/cerberus/fixes/useFixActions';
@@ -100,7 +100,7 @@ export function FixesView({ onOpenSheet }: { onOpenSheet: (target: CerberusSheet
   };
   // Every press of the page and what it holds while one is out (useFixActions), each through the door that already owns it.
   const actions = useFixActions({ view: reading.status === 'ready' ? reading.view : null, refresh, onOpenSheet });
-  // POST /api/cerberus/fix/sweep: every red check nobody is working, taken up at one press.
+  // POST /api/cerberus/fix/sweep: every check not passing (failing and warn) with no fix yet, taken up at one press.
   const { sweeping, onSweep } = useFixSweep({ refresh });
   const sweepNoneId = useId();
   // The catalog's entries by id: an automation's row reads its name, its own switch and whether a run of it is out.

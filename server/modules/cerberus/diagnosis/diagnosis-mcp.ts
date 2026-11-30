@@ -14,8 +14,8 @@ import { DIAGNOSIS_MCP_SERVER_NAME } from './diagnosis-tools.js';
  * THE GATE IS THIS FILE'S, not the user-token's (the caller is a CLI child holding no user token): a request from
  * anywhere but loopback is a 404; a diagnosis id not being served now is a 404; a bearer other than the secret minted
  * for that diagnosis is a 401. A diagnosis is served from `serveDiagnosisTools` until its `close`, which the agent
- * calls when its run ends. Stateless: each POST gets its own MCP server over the one tool list, so the read budget the
- * tools count is the diagnosis's, not the request's.
+ * calls when its run ends. Stateless: each POST gets its own MCP server over the one tool list, so what the tools hold
+ * (the one accepted submission) is the diagnosis's, not the request's.
  *
  * Mounted by `server/index.ts` at `MCP_MOUNT`, outside `authenticateToken`; consumed by `diagnosis-code-mode.ts`.
  */

@@ -3,19 +3,20 @@
 // `src/shared/cerberus-types.ts`, so the browser reads it at the same address. Imports nothing from `server/`.
 
 /**
- * How big the cure of a check's trouble is, as Asclepius sized it in a diagnosis (rulings 2 and 3, 2026-11-28).
- * `fixable` is one of four: `automation` — a live catalog entry of the check cures it (`entry` its id); `command` —
- * one command run once on the node cures it (the diagnosis's `proposal` is that command); `change` — a change one
- * builder makes and one reviewer checks in a sitting (`rootCause`, `fix`); `you` — only the operator's own hand
- * (`what` he does). `feature` is a large change: `too-big` when the cure is known and large, `design` when it
- * changes how a part is meant to work; `title` and `words` say what would be built and why a fix is not enough.
- * `why` is always one sentence saying why this size. On screen the sizes read "Fixable" and "Feature-size".
+ * How big the cure of a check's trouble is, as Asclepius sized it in a diagnosis (rulings 2 and 3, 2026-11-28; every swept
+ * check ends in a fix or a suggested feature, 2026-11-29). `fixable` is one of three: `automation` — a live catalog entry
+ * of the check cures it (`entry` its id); `command` — one command run once on the node cures it (the diagnosis's
+ * `proposal` is that command); `change` — a change one builder makes and one reviewer checks in a sitting (`rootCause`
+ * as far as it was found, `fix`, and `establish` when something the diagnoser could not read is the builder's first
+ * step). A check that is wrong while the system is healthy is a `change` to the check itself. `feature` is a large
+ * change: `too-big` when the cure is known and large, `design` when it changes how a part is meant to work; `title` and
+ * `words` say what would be built and why a fix is not enough. `why` is always one sentence saying why this size. On
+ * screen the sizes read "Fixable" and "Feature-size".
  */
 export type CerberusSizing =
   | { size: 'fixable'; by: 'automation'; entry: string; why: string }
   | { size: 'fixable'; by: 'command'; why: string }
-  | { size: 'fixable'; by: 'change'; why: string; rootCause: string; fix: string }
-  | { size: 'fixable'; by: 'you'; why: string; what: string }
+  | { size: 'fixable'; by: 'change'; why: string; rootCause: string; fix: string; establish?: string }
   | { size: 'feature'; kind: 'too-big' | 'design'; why: string; title: string; words: string };
 
 /**
@@ -40,7 +41,7 @@ export type CerberusFixStanding = {
 };
 
 /**
- * One problem of the Fixes page: a red check the watch counts, an open Cerberus ticket whose check is no longer red, or
+ * One problem of the Fixes page: a check that is not passing (a red the watch counts, a red under its hour, a warning), an open Cerberus ticket whose check is no longer red, or
  * an open Cerberus proposal. `since` is when its red began (center's clock), null for one no longer red. `ticket` is its
  * open ticket's card on its board; `entryId` the automation its diagnosis named.
  */

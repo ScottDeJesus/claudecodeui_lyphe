@@ -11,15 +11,17 @@ import { NOT_RUN_SAID, STANDING, TAKEN_UP_NOTE, cardWhy } from './fix-words.js';
  * where the problem stands. The first rule that holds decides:
  *
  * 1. an open ticket or an open proposal holds it — no act; the standing is its card's, or "suggested";
- * 2. not red past its hour — no act, watching;
+ * 2. not past its hour and not asked by a press (a warning, or a red under its hour, until a sweep or Start again asks)
+ *    — no act: a warning is not worked, a red is watching, and both offer Start again;
  * 3. a cure applied in this trouble that did not turn it green (a ticket ended fixed, a run that ended) with no
  *    diagnosis started since — the first such: diagnose; the second: not worked, "two cures did not turn it green";
  * 4. no sized diagnosis since the red began, or since that cure — one running: no act; the auto-diagnosis's own count of
  *    failures reached: not worked with the last failure's sentence; else diagnose;
  * 5. sized — an automation: run it while the entry is switched on and uncapped, asking `runOnItsOwn` at every plan (the
  *    auto-run rule decides each time; its last no is worded as offered), offered with no act while it is switched off or
- *    capped; a command or the operator's own hand: offered; a change: file, unless its ticket was withdrawn (ended not
- *    fixed, not by the restart) after the newest sized diagnosis; feature-size: propose; no cause found: not worked.
+ *    capped; a command: offered; a change, or no cause named (a ticket whose work is to find the cause and cure it):
+ *    file, unless its ticket was withdrawn (ended not fixed, not by the restart) after the newest sized diagnosis;
+ *    feature-size: propose. Every sized diagnosis ends in a fix or a feature.
  *
  * A diagnosis is started only for a trouble that holds no sized one, and once more after a cure that did not turn the
  * check green — a new fact about the trouble, never a second look at the same one ("A TROUBLE IS READ ONCE").
@@ -51,7 +53,10 @@ export type FixFacts = {
   check: { node: string; key: string; label: string };
   /** When the red began, on center's clock. */
   redSince: number;
+  /** Past its hour on the red watch, or asked by a press (a diagnosis by `you` in this trouble): the pipeline may act. */
   pastHour: boolean;
+  /** The check is amber, not red: only a press takes it up, never the red watch's hour. */
+  isWarning: boolean;
   /** The trouble's diagnoses, newest first. */
   diagnoses: FixDiagnosis[];
   openTicket: FixTicket | null;
@@ -85,6 +90,13 @@ export function isAtWork(state: DispatcherCardState): boolean {
   return AT_WORK.has(state);
 }
 
+/** The standing of a card at work on `boardName` — walked, asking, or waiting its turn — or null for a card that is not at work. */
+export function atWorkStanding(card: DispatcherCard, boardName: string): CerberusFixStanding | null {
+  if (card.state === 'walking') return STANDING.fixing(boardName);
+  if (card.state === 'asking') return STANDING.asking(boardName);
+  return isAtWork(card.state) ? STANDING.waiting(boardName, card.hold) : null;
+}
+
 /** The newest diagnosis of the trouble that was sized (a cause, or none found), or null. */
 export function newestSized(facts: FixFacts): FixDiagnosis | null {
   return facts.diagnoses.find((diagnosis) => diagnosis.status === 'done' && diagnosis.sized) ?? null;
@@ -93,7 +105,7 @@ export function newestSized(facts: FixFacts): FixDiagnosis | null {
 export function planFix(facts: FixFacts, now: number): FixPlan {
   const held = heldStanding(facts);
   if (held !== null) return none(held);
-  if (!facts.pastHour) return none(STANDING.watching((now - facts.redSince) / MINUTE_MS));
+  if (!facts.pastHour) return none(facts.isWarning ? STANDING.warning() : STANDING.watching((now - facts.redSince) / MINUTE_MS));
 
   const cures = curesOf(facts);
   const lastCure = cures.length > 0 ? cures[cures.length - 1] : null;
@@ -118,9 +130,8 @@ function heldStanding(facts: FixFacts): CerberusFixStanding | null {
 /** An open ticket's standing, read from its card: at work, or not worked with the card's own outcome as why. */
 function ticketStanding(ticket: FixTicket, card: DispatcherCard | null, board: FixBoard | null): CerberusFixStanding {
   if (ticket.boardId === null || board === null) return STANDING.unplaced();
-  if (card !== null && card.state === 'walking') return STANDING.fixing(board.name);
-  if (card !== null && card.state === 'asking') return STANDING.asking(board.name);
-  if (card !== null && isAtWork(card.state)) return STANDING.waiting(board.name, card.hold);
+  const atWork = card === null ? null : atWorkStanding(card, board.name);
+  if (atWork !== null) return atWork;
   // A ticket just placed on Cerberus's running board, before the dispatcher has its row, is waiting, not stranded.
   if (card === null && board.isCerberus && board.autonomy) return STANDING.waiting(board.name, null);
   return STANDING.notWorked(cardWhy({ cardState: card?.state ?? null, board, ticketWord: ticket.word }));
@@ -153,7 +164,7 @@ function actSince(facts: FixFacts, act: CerberusFixActKind, bound: number): FixL
 /** Rule 5: what the size says to do. */
 function sizedPlan(facts: FixFacts, sized: FixDiagnosis, bound: number): FixPlan {
   const { sizing } = sized;
-  if (sizing === null) return none(STANDING.noCause());
+  if (sizing === null) return filePlan(facts, sized, bound);
   if (sizing.size === 'feature') {
     const proposed = actSince(facts, 'propose', bound);
     if (proposed === null) return { act: { kind: 'propose' }, standing: STANDING.suggesting(sizing.title) };
@@ -165,18 +176,20 @@ function sizedPlan(facts: FixFacts, sized: FixDiagnosis, bound: number): FixPlan
       return automationPlan(facts, sizing.entry, bound);
     case 'command':
       return none(STANDING.offeredCommand(facts.check.node, sizing.why));
-    case 'you':
-      return none(STANDING.offeredYou(sizing.what));
-    case 'change': {
-      const withdrawn = withdrawnSince(facts, sized.startedAt);
-      if (withdrawn !== null) return none(STANDING.ticketWithdrawn(withdrawn.word));
-      const filed = actSince(facts, 'file', bound);
-      const standing = filed !== null && NOT_LANDED.test(filed.said) ? STANDING.filingFailed(filed.said) : STANDING.filing();
-      return { act: { kind: 'file' }, standing };
-    }
+    case 'change':
+      return filePlan(facts, sized, bound);
     default:
       return assertNever(sizing);
   }
+}
+
+/** A ticket on Cerberus's board: a change's fix, or — no cause named — the work of finding the cause and curing it. */
+function filePlan(facts: FixFacts, sized: FixDiagnosis, bound: number): FixPlan {
+  const withdrawn = withdrawnSince(facts, sized.startedAt);
+  if (withdrawn !== null) return none(STANDING.ticketWithdrawn(withdrawn.word));
+  const filed = actSince(facts, 'file', bound);
+  const standing = filed !== null && NOT_LANDED.test(filed.said) ? STANDING.filingFailed(filed.said) : STANDING.filing();
+  return { act: { kind: 'file' }, standing };
 }
 
 /**

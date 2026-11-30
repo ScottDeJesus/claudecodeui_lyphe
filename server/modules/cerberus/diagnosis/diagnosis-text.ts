@@ -6,7 +6,7 @@ import { maskedSizing } from './diagnosis-sizing.js';
  * How free text moves between the store and the diagnosing agent: masked, on one line, cut to size.
  *
  * Two doors lead stored text to the model — the system prompt (a check's value, its stored results, a
- * fix's command) and `history_read` (results, runs, diagnoses) — and the warden's three reads are a
+ * fix's command) and `history_read` (results, runs, diagnoses) — and the warden's four reads are a
  * third. The model can quote anything it is shown into `evidence` or a `proposal`, which are stored
  * for ever and drawn on the sheet, so every door masks the same way: `password=hunter2` reaches it as
  * `password=<masked>` whichever door the words came through. The warden masks what IT reads with

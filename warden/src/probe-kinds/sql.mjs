@@ -15,7 +15,7 @@ const MAX_TEXT_CHARS = 200;
 // refused before psql runs rather than scrubbed after: nothing is echoed, and the password is not
 // on psql's command line for `ps` to show. Over-refusing is the safe side: a dsn without a password
 // has at most one `@`, and nothing before it but the role (`postgresql://docstore@127.0.0.1:5433/db`).
-function dsnHoldsPassword(dsn) {
+export function dsnHoldsPassword(dsn) {
   if (/(^|[\s?&])password\s*=/i.test(dsn)) return true;
   const afterSlashes = /^[a-z][a-z0-9+.-]*:\/\/(.*)$/is.exec(dsn)?.[1];
   if (afterSlashes === undefined) return false;

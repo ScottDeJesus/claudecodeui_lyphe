@@ -8,10 +8,10 @@ import { diagnosisCodeModeLaunch } from '@/modules/settings/index.js';
 import { serveDiagnosisTools } from './diagnosis-mcp.js';
 
 /**
- * A diagnosis in Code Mode, when the house's `diagnoser` kind is on (ruling 5, 2026-11-28): its six tools served on the
+ * A diagnosis in Code Mode, when the house's `diagnoser` kind is on (ruling 5, 2026-11-28): its seven tools served on the
  * loopback route of `diagnosis-mcp.ts`, that servers map handed to the house, and the house's `cm` stanza, prompt and
  * env answered back. The `cm` search's one root is the diagnosis's own empty scratch folder, and its script has no
- * helper: it reaches the six tools and nothing else. Off, Haiku, not ready, or any fault answers null, and the launch is
+ * helper: it reaches the seven tools and nothing else. Off, Haiku, not ready, or any fault answers null, and the launch is
  * today's, unchanged (INV-78).
  *
  * Consumer: `runDiagnosisAgent`.
@@ -28,7 +28,7 @@ export type DiagnosisCodeMode = {
   allowedTools: string[];
   prompt: string;
   env: Record<string, string>;
-  /** Stops serving the six tools and removes the empty search root. Called once the run ends. */
+  /** Stops serving the seven tools and removes the empty search root. Called once the run ends. */
   close: () => void;
 };
 

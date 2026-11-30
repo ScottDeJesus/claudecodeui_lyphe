@@ -3134,11 +3134,11 @@
       "openBoardFailed": "Cerberus's board could not be opened",
       "sweep": {
         "label": "Sweep",
-        "helper": "One press takes up every red check nobody is working: its diagnosis starts again, or its ticket moves onto Cerberus's board. Muted checks are skipped, and so are checks already being diagnosed, tickets being worked and cures waiting on your one command.",
-        "press_one": "Sweep {{count}} problem",
-        "press_other": "Sweep {{count}} problems",
+        "helper": "One press takes up every check that is not passing, warnings included, that has no fix yet. Asclepius diagnoses each, and each ends in a ticket on Cerberus's board, a suggested feature, or a one-command cure offered to you. A ticket stranded on another board is stopped there and filed again on Cerberus's board. Muted checks are skipped, and so are checks already being diagnosed and tickets being worked.",
+        "press_one": "Sweep {{count}} check with no fix",
+        "press_other": "Sweep {{count}} checks with no fix",
         "sweeping": "Sweeping…",
-        "none": "Nothing to sweep: every red check is muted, being worked, waiting its turn behind a diagnosis on its node, or waiting on you.",
+        "none": "Nothing to sweep: every check that is not passing has a fix — a ticket, a suggested feature or a one-command cure — or is muted, is being diagnosed, or waits behind a diagnosis on its node.",
         "done_one": "Swept: {{count}} problem taken up",
         "done_other": "Swept: {{count}} problems taken up",
         "waiting_one": "{{count}} more waits for the diagnosis already running on its node, and is taken up when that one ends.",
@@ -3162,7 +3162,6 @@
         "noCause": "No cause found"
       },
       "where": "{{key}} on {{node}}",
-      "whatToDo": "What to do",
       "standingLabel": "Fix:",
       "act": {
         "openTicket": "Open its ticket",

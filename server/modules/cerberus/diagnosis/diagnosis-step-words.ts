@@ -65,6 +65,12 @@ const lastWindow = (minutes: number): string => `last ${durationText(minutes * 6
 const wholeNumberOr = (value: unknown, fallback: number): number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
 
+/** The database a dsn names, after its last `/` — never its role or host, which the step line has no use for. */
+const databaseOf = (dsn: unknown): string => (typeof dsn === 'string' ? (dsn.split('?')[0].split('/').at(-1) ?? '') || dsn : 'a database');
+
+/** A query's first line, cut so the step stays one line on the sheet. */
+const firstLineOf = (query: unknown): string => (typeof query === 'string' ? query.trim().split('\n')[0].slice(0, 120) : 'a query');
+
 /** The line for one read of the node, from the tool and the arguments as they went to the warden. */
 export function nodeReadStep(tool: CerberusDiagTool, args: Record<string, unknown>): string {
   if (tool === 'log.read') {
@@ -79,6 +85,7 @@ export function nodeReadStep(tool: CerberusDiagTool, args: Record<string, unknow
     return `Reading the end of ${quoted(args.path)} · ${filtered ?? `last ${lines} lines`}`;
   }
   if (tool === 'file.read') return `Reading ${quoted(args.path)}`;
+  if (tool === 'db.read') return `Querying ${quoted(databaseOf(args.dsn))} · ${quoted(firstLineOf(args.query))}`;
 
   switch (args.what) {
     case 'unit':

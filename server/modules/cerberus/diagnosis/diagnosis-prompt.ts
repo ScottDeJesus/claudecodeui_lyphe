@@ -14,7 +14,7 @@ import { oneMaskedLine } from './diagnosis-text.js';
  * what it is told here is all it knows about the check, the node and the house's rules.
  *
  * The reading scope is spelled out for a reason beyond courtesy: the agent is read-only by
- * CONSTRUCTION (no shell exists, the warden's three reads are a fixed menu), and a model that knows
+ * CONSTRUCTION (no shell exists; the warden's reads are a fixed menu and one query run READ ONLY), and a model that knows
  * that proposes instead of trying; one that did not would spend its turns asking for a tool that is
  * not there. The evidence rule is the spec's sentence verbatim (§3), because it is quoted back to the
  * operator on the sheet.
@@ -177,12 +177,11 @@ function scopeSection(node: string, nodeToolsOpen: boolean): string {
 }
 
 /**
- * Builds the system prompt for one diagnosis. `nodeToolsOpen` is whether the node's three reads exist
+ * Builds the system prompt for one diagnosis. `nodeToolsOpen` is whether the node's four reads exist
  * in this run (the warden is connected); `changes` are the check's last stored `change` rows, newest
  * first (no keep-alives); `measures` the lines saying what the check measures (`diagnosis-measurement.ts`:
  * the probe's target and the pass rule, which are where a read starts); `fixes` the catalog entries on the
- * check, `now` the moment the diagnosis starts, `maxTurns` the ceiling the agent is told about so it
- * submits before it is cut off and `readBudget` how many reads it may make. `reported` is the check's newest stored
+ * check, `now` the moment the diagnosis starts. `reported` is the check's newest stored
  * result's time and the lines of its fields (`diagnosis-reported.ts`) and `leads` the lines of where to look for its
  * service (`diagnosis-leads.ts`); each section is left out when it has no lines.
  */
@@ -196,10 +195,8 @@ export function buildDiagnosisSystemPrompt(input: {
   leads: string[] | null;
   fixes: CerberusCatalogEntryView[];
   now: number;
-  maxTurns: number;
-  readBudget: number;
 }): string {
-  const { check, node, nodeToolsOpen, changes, measures, reported, leads, fixes, now, maxTurns, readBudget } = input;
+  const { check, node, nodeToolsOpen, changes, measures, reported, leads, fixes, now } = input;
   return [
     `You are the diagnosing agent inside Cerberus, a fleet-health monitor. One check on the node "${node}" needs a person. Find out why, say it plainly, and propose at most one fix the operator may choose to run. You work alone, read-only, and you end by calling submit_diagnosis.`,
     checkSection(check, node, now),
@@ -211,7 +208,7 @@ export function buildDiagnosisSystemPrompt(input: {
     scopeSection(node, nodeToolsOpen),
     [
       'HOW TO WORK',
-      `Start from what the check says and what its history shows, then read the one or two places that explain it: the journal of the unit behind it, the file it names, the status of what it depends on. A few targeted reads beat many broad ones: you have ${readBudget} reads in all (the node's three and history together), plan on about ten, and do not repeat a read that already answered. Never browse the filesystem looking for something: read only a path this prompt, a journal line or a status has named — the check's own target above is where to start. You have ${maxTurns} turns in all, each round of tool calls is one of them, and a diagnosis not submitted by then is thrown away — submit what you have well before that.`,
+      `Start from what the check says and what its history shows, then read the one or two places that explain it: the journal of the unit behind it, the file it names, the status of what it depends on. There is no count of reads and no turn limit: read until you can say what is wrong — the row that is stuck, the call that failed, whether the work it did landed — and do not repeat a read that already answered. Read with a purpose: follow a path, a table or a unit that this prompt, a journal line, a status, a file or an earlier query has named; the check's own target above is where to start. The service's code and config are files you may read, and its database is a query away with db_read: when the answer is a row, query it and quote it. Never hand the operator a look you could have taken yourself.`,
     ].join('\n'),
     [
       'EVIDENCE',

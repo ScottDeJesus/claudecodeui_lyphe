@@ -36,8 +36,8 @@ export const SIZING_SCHEMA = z
       why: words(WHY_LIMIT),
       rootCause: words(PROSE_LIMIT),
       fix: words(PROSE_LIMIT),
+      establish: words(PROSE_LIMIT).optional(),
     }),
-    z.object({ size: z.literal('fixable'), by: z.literal('you'), why: words(WHY_LIMIT), what: words(PROSE_LIMIT) }),
     z.object({
       size: z.literal('feature'),
       kind: z.enum(['too-big', 'design']),
@@ -47,20 +47,21 @@ export const SIZING_SCHEMA = z
     }),
   ])
   .nullable()
-  .describe('How big the cure is — see SIZE IT in your instructions. null only when you found no cause, with an empty evidence list.');
+  .describe('How big the cure is — see SIZE IT in your instructions. null only when you could not name a cause, with an empty evidence list: a ticket is then filed whose work is to find it.');
 
 /** The prompt's rule for sizing, as the design states it. */
 export const SIZE_IT_SECTION = [
   'SIZE IT',
   'Say how big the cure is, in sizing. The size is yours to decide, and nothing after you changes it. A size rests on what you found: it goes beside a non-empty evidence list.',
-  'Fixable is one of four:',
+  'Every diagnosis ends in a fix or a feature. "Nothing needs to be done" is never an answer, and neither is a list of things for the operator to go and look at.',
+  'Fixable is one of three:',
   '  - an automation listed under the check\'s fixes cures it — name its id: { "size": "fixable", "by": "automation", "entry": "<its id>", "why": ... }.',
   '  - one command run once on this node cures it — give it as the proposal: { "size": "fixable", "by": "command", "why": ... }.',
-  '  - a change one builder makes and one reviewer checks in a sitting cures it — give the root cause and the fix: { "size": "fixable", "by": "change", "why": ..., "rootCause": ..., "fix": ... }.',
-  '  - only the operator\'s own hand cures it — say what he does: { "size": "fixable", "by": "you", "why": ..., "what": ... }.',
+  '  - a change one builder makes and one reviewer checks in a sitting cures it — give the root cause as far as you found it and the fix: { "size": "fixable", "by": "change", "why": ..., "rootCause": ..., "fix": ..., "establish": ... }. When the cure hangs on something you can read (a table, a log, a file, a backfill\'s state), read it yourself with your tools first. What you could not read goes in "establish": the builder\'s first step. Leave "establish" out when nothing is left to establish.',
+  '  - when the system is healthy and the CHECK is wrong (a stale threshold, a retired engine, a check that can never pass), the cure is the check\'s own: size a change that retunes or retires the check, so it stops being red or amber for nothing.',
   'Feature-size is a change that is large: it builds or redesigns something, spans parts of the system, or changes how a part is meant to work. Give it a title, and say in plain words what would be built and why a fix is not enough: { "size": "feature", "kind": "too-big" (the cure is known and large) or "design" (it changes how a part is meant to work), "why": ..., "title": ..., "words": ... }.',
   '"why" is one sentence saying why this size. Every field holds words; none is empty.',
-  'A diagnosis that found no cause submits sizing: null with an empty evidence list.',
+  'A diagnosis that could not name a cause submits sizing: null with an empty evidence list. A ticket is then filed whose work is to find the cause and cure it, carrying your summary.',
 ].join('\n');
 
 /**
@@ -72,7 +73,7 @@ export function sizingRefusal(submission: CerberusDiagnosisSubmission, liveEntry
   if (sizing === null) {
     return evidence.length === 0
       ? null
-      : 'You listed evidence but sized nothing. A diagnosis that found a cause says its size: Fixable (by automation, command, change or you) or Feature-size. Only a diagnosis that found no cause submits sizing: null, with an empty evidence list';
+      : 'You listed evidence but sized nothing. A diagnosis that found a cause says its size: Fixable (by automation, command or change) or Feature-size. Only a diagnosis that found no cause submits sizing: null, with an empty evidence list';
   }
   if (evidence.length === 0) {
     return 'A size rests on evidence and you listed none. If you found no cause, submit sizing: null with an empty evidence list and proposal: null; otherwise list what you found and submit again';
@@ -83,7 +84,7 @@ export function sizingRefusal(submission: CerberusDiagnosisSubmission, liveEntry
   }
   if (sizing.size === 'fixable' && sizing.by === 'automation' && !liveEntryIds.includes(sizing.entry)) {
     return liveEntryIds.length === 0
-      ? `sizing names the automation "${sizing.entry}", but this check has no automation in its catalog. Size it another way: one command (given as the proposal), a change, the operator's own hand, or Feature-size`
+      ? `sizing names the automation "${sizing.entry}", but this check has no automation in its catalog. Size it another way: one command (given as the proposal), a change, or Feature-size`
       : `sizing names the automation "${sizing.entry}", which is not one of this check's automations (${liveEntryIds.join(', ')}). Name one of those ids, or size it another way`;
   }
   if (sizing.size === 'fixable' && sizing.by === 'command' && proposal === null) {
@@ -113,9 +114,13 @@ export function maskedSizing(sizing: CerberusSizing | null, mask: (text: string)
     case 'command':
       return { ...sizing, why: mask(sizing.why) };
     case 'change':
-      return { ...sizing, why: mask(sizing.why), rootCause: mask(sizing.rootCause), fix: mask(sizing.fix) };
-    case 'you':
-      return { ...sizing, why: mask(sizing.why), what: mask(sizing.what) };
+      return {
+        ...sizing,
+        why: mask(sizing.why),
+        rootCause: mask(sizing.rootCause),
+        fix: mask(sizing.fix),
+        ...(sizing.establish === undefined ? {} : { establish: mask(sizing.establish) }),
+      };
     default: {
       const unhandled: never = sizing;
       return unhandled;

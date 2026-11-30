@@ -1,4 +1,5 @@
 import { cerberusDiagnosesDb } from '@/modules/database/index.js';
+import { kanbanBoardsService } from '@/modules/kanban/index.js';
 import type {
   CerberusFixProblem,
   CerberusFixSweep,
@@ -12,12 +13,13 @@ import { restartProblem } from './fix-restart.js';
 import { sweepVerdict, type SweepTake, type SweepUnderWay } from './fix-sweep-plan.js';
 
 /**
- * THE SWEEP (`POST /api/cerberus/fix/sweep`): every problem of the Fixes view nobody is working, taken up at one press.
+ * THE SWEEP (`POST /api/cerberus/fix/sweep`): every check that is not passing — failing and warn — with no fix yet, taken
+ * up at one press, so each ends in a ticket on Cerberus's board, a suggested feature, or a one-command cure offered.
  * It loops the acts that already exist and is no engine of its own: Start again (`restartProblem`) for a problem that
  * offers it, the pipeline's own plan (`replan`) for a diagnosis that did not start. `fix-sweep-plan.ts` judges each.
  *
  * ONE DIAGNOSIS PER NODE: a warden holds one diagnosis session, and nothing else bounds how many run at once. So the
- * take-ups run one after another, and a problem whose node already runs a diagnosis (one that was running, or one this
+ * take-ups run one after another, and a take-up that may start a diagnosis (`startsDiagnosis`) whose node already runs one (one that was running, or one this
  * sweep just started) is HELD, not started: when a diagnosis on that node ends (`onDiagnosisEnded`), the next one held
  * for it is taken up. After each take-up the sweep waits for the pipeline's chain, so a diagnosis the plan starts after
  * a closed ticket is seen before the next take-up on that node. Held take-ups live in memory: a restart of the server
@@ -42,6 +44,7 @@ const log = (line: string): void => console.log(`[fix] sweep: ${line}`);
 const describe = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 const slotOf = (check: { node: string; key: string }): string => `${check.node}/${check.key}`;
+const cerberusBoardId = (): string => kanbanBoardsService.detectorBoard('cerberus').id;
 
 /** Takes up every problem nobody is working, asked by `askedBy`, and answers what it did. */
 export function sweepFixes(
@@ -59,7 +62,8 @@ export function sweepFixes(
 /** How many of these problems a press would take up now: the view's `sweepable`. */
 export function sweepableCount(problems: CerberusFixProblem[]): number {
   const running = runningSlots();
-  return problems.filter((problem) => 'take' in sweepVerdict(problem, underWayOf(problem, running)))
+  const boardId = cerberusBoardId();
+  return problems.filter((problem) => 'take' in sweepVerdict(problem, underWayOf(problem, running), boardId))
     .length;
 }
 
@@ -76,15 +80,16 @@ async function sweep(
   };
   const running = runningSlots();
   const busyNodes = new Set(cerberusDiagnosesDb.running().map((row) => row.node));
+  const boardId = cerberusBoardId();
   for (const problem of problems) {
     const slot = slotOf(problem);
-    const verdict = sweepVerdict(problem, underWayOf(problem, running));
+    const verdict = sweepVerdict(problem, underWayOf(problem, running), boardId);
     if ('skip' in verdict) {
       answer.skipped[verdict.skip].push(slot);
       continue;
     }
     const take: HeldTake = { problem, how: verdict.take, askedBy };
-    if (busyNodes.has(problem.node)) {
+    if (busyNodes.has(problem.node) && startsDiagnosis(take)) {
       hold(take);
       answer.waiting.push(slot);
       continue;
@@ -115,6 +120,14 @@ async function takeUp(take: HeldTake, read: () => CerberusReadInputs): Promise<s
   } catch (error) {
     return describe(error);
   }
+}
+
+/**
+ * Whether a take-up may start a diagnosis — Start again on a trouble with no ticket, or a diagnosis that did not start —
+ * and so waits for its node's one session. Filing, suggesting and a stranded ticket's stop start none and go at once.
+ */
+function startsDiagnosis(take: HeldTake): boolean {
+  return take.problem.ticket === null && (take.how === 'restart' || take.problem.standing.kind === 'diagnosing');
 }
 
 function hold(take: HeldTake): void {

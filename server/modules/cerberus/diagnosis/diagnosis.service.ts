@@ -42,7 +42,7 @@ import { abandonCallsOf, closeNodeSession, openNodeSession, registerDiagnosisFra
  *
  * THE SESSION. A node with a warden linked gets `diag.open`; the warden's `diag.opened` receipt is what
  * makes the session real — only then does the first step say "Opened a read-only session on <node>" and
- * do the node's three reads exist for the agent. The hub (`center`) has no warden, a node that is not
+ * do the node's four reads exist for the agent. The hub (`center`) has no warden, a node that is not
  * linked has no link, a node another diagnosis already holds a session on is refused by its warden (which
  * still sends the receipt), a warden that never answers the open is one from before diagnoses, and a node
  * whose warden is updating (its update is the batch's active one, `cerberusUpdatesDb.activeNode()`) takes
@@ -56,7 +56,7 @@ import { abandonCallsOf, closeNodeSession, openNodeSession, registerDiagnosisFra
  *   - the agent submitted      → `done`; a proposal is published as the node's one-off — by the call that
  *     ended the row only: a row already ended out of band (a boot sweep) keeps that end and publishes nothing;
  *   - the agent ended without one, or could not run → `failed`, with the agent's own sentence;
- *   - the 3-minute ceiling     → `failed`; the agent is stopped;
+ *   - 30 minutes of silence    → `failed`; the agent is stopped (no tool call and no message: a hung run, never a slow one);
  *   - the link was lost        → `failed`. A session lives and dies with its link, so it ends on the
  *     node's link going down (`wardenLinks.onChange`) and — when a new link replaces a dead one without a
  *     down edge — on the next `hello`, which also answers any diagnosis it lists that center does not
@@ -64,7 +64,7 @@ import { abandonCallsOf, closeNodeSession, openNodeSession, registerDiagnosisFra
  *   - center restarted         → `failed`: a diagnosis's loop dies with the process, so `registerDiagnosisService`
  *     ends every row still `running` at boot, and `stopDiagnoses` ends the live ones on a clean shutdown.
  * Every wait is ended by an event (a frame, a link change, the agent's return) or is a deadline on work
- * in flight (the receipt, a read, the ceiling); nothing polls.
+ * in flight (the receipt, a read, the silence guard re-armed by every message); nothing polls.
  *
  * A diagnosis made for the hub never carries a proposal: it has no warden to run a fix on, so
  * `diagnosis-deps.ts` refuses one at `submit_diagnosis` and the agent resubmits without.
@@ -76,8 +76,13 @@ import { abandonCallsOf, closeNodeSession, openNodeSession, registerDiagnosisFra
  * (`registerDiagnosisService` at start, `stopDiagnoses` at stop).
  */
 
-/** A diagnosis is stopped this long after it started, answered or not. */
-const CEILING_MS = 3 * 60 * 1000;
+/**
+ * The silence guard: a diagnosis that has made no tool call and sent no message for this long is taken as hung and ended,
+ * so one dead run cannot hold its node's sweep queue for ever. It is no clock on the work (operator, 2026-11-29: "The
+ * limitations are unnecessary, as well as the strict time limit"): every message the session sends re-arms it, and no
+ * single call can sit this long — a node read is answered or dropped at 15 s, a Code Mode script ends at its wall.
+ */
+const SILENCE_LIMIT_MS = 30 * 60 * 1000;
 
 /** Whether a session is asked for on the node's link (`asked`: `diag.open` sent, no receipt yet) or open (`open`: the warden's receipt came). */
 type SessionState = 'none' | 'asked' | 'open';
@@ -89,11 +94,10 @@ type LiveDiagnosis = {
   /** The check's key. */
   check: string;
   steps: DiagnosisStepLog;
-  /** Fires on the ceiling, a lost link and a shutdown; the agent's signal follows it. */
+  /** Fires on the silence guard, a lost link and a shutdown; the agent's signal follows it. */
   controller: AbortController;
-  ceiling: NodeJS.Timeout;
-  /** When the ceiling fires (epoch ms). */
-  endsAt: number;
+  /** The silence guard, re-armed by `heardFrom` on every message of the session. */
+  silence: NodeJS.Timeout;
   session: SessionState;
   ended: boolean;
 };
@@ -109,7 +113,21 @@ const live = new Map<string, LiveDiagnosis>();
 export { onDiagnosisEnded } from './diagnosis-ended.js';
 
 
-const CEILING_SENTENCE = 'The diagnosis ran past its 3-minute limit and was stopped before it submitted an answer.';
+const SILENCE_SENTENCE = 'The diagnosis made no tool call and said nothing for 30 minutes, so it was taken as hung and stopped before it submitted an answer.';
+
+/** The silence guard's timer for `diag`; a deadline on work in flight, never a reason for a process to stay up. */
+function silenceClock(diag: () => LiveDiagnosis): NodeJS.Timeout {
+  const clock = setTimeout(() => conclude(diag(), { status: 'failed', error: SILENCE_SENTENCE }), SILENCE_LIMIT_MS);
+  clock.unref();
+  return clock;
+}
+
+/** The session said something: the silence guard starts over. */
+function heardFrom(diag: LiveDiagnosis): void {
+  if (diag.ended) return;
+  clearTimeout(diag.silence);
+  diag.silence = silenceClock(() => diag);
+}
 
 const lostLinkSentence = (node: string): string => `The link to ${node} was lost during the diagnosis, so it was stopped.`;
 
@@ -118,12 +136,12 @@ const describe = (error: unknown): string => (error instanceof Error ? error.mes
 /**
  * Ends the diagnosis — once. Closes the session first (so the closing step precedes the end), stores the
  * outcome, publishes a proposal's one-off, and tells the screens. A second call, from whichever of the
- * agent's return, the ceiling or a lost link comes second, does nothing.
+ * agent's return, the silence guard or a lost link comes second, does nothing.
  */
 function conclude(diag: LiveDiagnosis, outcome: Outcome): void {
   if (diag.ended) return;
   diag.ended = true;
-  clearTimeout(diag.ceiling);
+  clearTimeout(diag.silence);
   live.delete(diag.id);
 
   // Nobody is waiting for a read any more. A failed diagnosis also stops the agent, which may be mid-turn.
@@ -229,7 +247,7 @@ async function openSession(diag: LiveDiagnosis): Promise<boolean> {
 
   diag.session = 'asked';
   const opening = await openNodeSession(node, diag.id, diag.check);
-  // The ceiling or a lost link ended it while the receipt was awaited: nothing more to say.
+  // The silence guard or a lost link ended it while the receipt was awaited: nothing more to say.
   if (diag.ended) return false;
 
   if (opening === 'opened') {
@@ -264,7 +282,6 @@ async function runDiagnosis(diag: LiveDiagnosis, check: CerberusCheckView, sibli
         canRunFixes: diag.node !== HUB_NODE_ID,
         steps: diag.steps,
         isOver: () => diag.ended,
-        endsAt: diag.endsAt,
         signal: diag.controller.signal,
         told,
       })
@@ -278,6 +295,7 @@ async function runDiagnosis(diag: LiveDiagnosis, check: CerberusCheckView, sibli
       effort: launch.effort,
       tools,
       signal: diag.controller.signal,
+      onActivity: () => heardFrom(diag),
       onPrompt: (systemPrompt) => {
         told.prompt = systemPrompt;
         console.log(`[Cerberus] diagnosis ${diag.id} prompt opens: ${systemPrompt.slice(0, systemPrompt.indexOf('\n'))}`);
@@ -285,7 +303,7 @@ async function runDiagnosis(diag: LiveDiagnosis, check: CerberusCheckView, sibli
     });
     conclude(diag, { status: 'done', submission });
   } catch (error) {
-    // A no-op when the ceiling or a lost link ended it first: their sentence is the one stored.
+    // A no-op when the silence guard or a lost link ended it first: their sentence is the one stored.
     conclude(diag, { status: 'failed', error: failureSentence(error) });
   }
 }
@@ -322,13 +340,10 @@ export async function startDiagnosis(
     check: checkKey,
     steps: createDiagnosisStepLog(id, startedAt),
     controller: new AbortController(),
-    ceiling: setTimeout(() => conclude(diag, { status: 'failed', error: CEILING_SENTENCE }), CEILING_MS),
-    endsAt: startedAt + CEILING_MS,
+    silence: silenceClock(() => diag),
     session: 'none',
     ended: false,
   };
-  // The ceiling is a deadline on work in flight, never a reason for a process to stay up.
-  diag.ceiling.unref();
   live.set(id, diag);
   hintChanged({ nodes: [node], checks: [`${node}/${checkKey}`] });
 

@@ -8,15 +8,25 @@ import { AppError } from '@/shared/utils.js';
 
 import { buildOverview } from '../read-model/overview.js';
 
-import { boardOf, checkOfTicketKey, factsOf, readWorld, redChecks, type FixRed, type FixWorld } from './fix-facts.js';
-import { newestSized, planFix } from './fix-plan.js';
+import {
+  boardOf,
+  checkOfTicketKey,
+  factsOf,
+  isNotPassing,
+  readWorld,
+  redChecks,
+  troubleOf,
+  type FixTrouble,
+  type FixWorld, cardOf } from './fix-facts.js';
+import { newestSized, planFix, atWorkStanding } from './fix-plan.js';
 import { keepStanding } from './fix-standings.js';
 import { sweepableCount } from './fix-sweep.js';
 import { STANDING } from './fix-words.js';
 
 /**
  * The Fixes page's one read (`GET /api/cerberus/fix`): Cerberus's board, the diagnosed lane's width, and the problems —
- * every red check the watch counts (planned as the pipeline plans it, acting on nothing), every open Cerberus ticket
+ * every check that is not passing — each red the watch counts, then every other failing or warn check — planned as the
+ * pipeline plans it, acting on nothing; every open Cerberus ticket
  * whose check is no longer red (not worked, can close), and every open Cerberus proposal — then what turned green in the
  * last day. A card's state, hold and step are read from the dispatcher's document at each read, never stored.
  *
@@ -27,7 +37,8 @@ const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 const CONFIG_TIMEOUT_MS = 20_000;
 
-type CheckLook = { label: string; status: string };
+type CheckLook = { node: string; key: string; label: string; status: string };
+type TroubledCheck = { node: string; key: string; trouble: FixTrouble };
 
 export async function fixView(inputs: CerberusReadInputs): Promise<CerberusFixView> {
   const board = kanbanBoardsService.detectorBoard('cerberus');
@@ -36,7 +47,7 @@ export async function fixView(inputs: CerberusReadInputs): Promise<CerberusFixVi
     throw new AppError(`The house's tickets could not be read: ${world}`, { code: 'CERBERUS_FIX_HOUSE_UNREAD', statusCode: 502 });
   }
   const looks = checkLooks(inputs);
-  const red = redChecks().map((check) => redProblem(check, looks, world, inputs.now));
+  const red = troubledChecks(looks).map((check) => troubleProblem(check, looks, world, inputs.now));
   const redIds = new Set(red.map((problem) => `${problem.node}/${problem.key}`));
   const stale = staleTicketProblems(world, redIds, looks);
   const shown = new Set([...redIds, ...stale.map((problem) => `${problem.node}/${problem.key}`)]);
@@ -53,28 +64,41 @@ export async function fixView(inputs: CerberusReadInputs): Promise<CerberusFixVi
 /** Every check of the fleet by `<node>/<key>`: its label and status as the tab shows them. */
 function checkLooks(inputs: CerberusReadInputs): Map<string, CheckLook> {
   const checks = buildOverview(inputs).nodes.flatMap((node) => node.services.flatMap((service) => service.checks));
-  return new Map(checks.map((check) => [`${check.node}/${check.key}`, { label: check.label ?? check.key, status: check.status }]));
+  return new Map(
+    checks.map((check) => [`${check.node}/${check.key}`, { node: check.node, key: check.key, label: check.label ?? check.key, status: check.status }])
+  );
+}
+
+/** Every check with a trouble: each red the watch holds open, then every other check that is not passing. */
+function troubledChecks(looks: Map<string, CheckLook>): TroubledCheck[] {
+  const held = redChecks().map((red) => ({ node: red.node, key: red.key, status: lookOf(looks, red.node, red.key, 'failing').status }));
+  const heldIds = new Set(held.map((check) => `${check.node}/${check.key}`));
+  const others = [...looks.values()].filter((look) => isNotPassing(look.status) && !heldIds.has(`${look.node}/${look.key}`));
+  return [...held, ...others].flatMap((check) => {
+    const trouble = troubleOf(check.node, check.key, check.status);
+    return trouble === null ? [] : [{ node: check.node, key: check.key, trouble }];
+  });
 }
 
 function lookOf(looks: Map<string, CheckLook>, node: string, key: string, gone: string): CheckLook {
-  return looks.get(`${node}/${key}`) ?? { label: key, status: gone };
+  return looks.get(`${node}/${key}`) ?? { node, key, label: key, status: gone };
 }
 
 function blankProblem(node: string, key: string, look: CheckLook): Omit<CerberusFixProblem, 'standing'> {
   return { node, key, label: look.label, status: look.status, since: null, sizing: null, sized: false, diagnosisId: null, ticket: null, proposalId: null, entryId: null };
 }
 
-/** A red check the watch counts, planned as the pipeline would plan it now. */
-function redProblem(red: FixRed, looks: Map<string, CheckLook>, world: FixWorld, now: number): CerberusFixProblem {
+/** A check that is not passing, planned as the pipeline would plan it now. */
+function troubleProblem(red: TroubledCheck, looks: Map<string, CheckLook>, world: FixWorld, now: number): CerberusFixProblem {
   const look = lookOf(looks, red.node, red.key, 'failing');
-  const facts = factsOf({ node: red.node, key: red.key, label: look.label }, { redSince: red.redSince, pastHour: true }, world);
+  const facts = factsOf({ node: red.node, key: red.key, label: look.label }, red.trouble, world);
   const { standing } = planFix(facts, now);
   keepStanding(red.node, red.key, standing);
   const sizing = newestSized(facts)?.sizing ?? null;
   const ticket = facts.openTicket;
   return {
     ...blankProblem(red.node, red.key, look),
-    since: red.redSince,
+    since: red.trouble.redSince,
     standing,
     sizing,
     sized: newestSized(facts) !== null,
@@ -88,16 +112,18 @@ function redProblem(red: FixRed, looks: Map<string, CheckLook>, world: FixWorld,
   };
 }
 
-/** Each open Cerberus ticket whose check is no longer red: not worked, and it can be closed. */
+/** Each open Cerberus ticket whose check is no longer red: its card's standing while the card is at work, else not worked, and it can be closed. */
 function staleTicketProblems(world: FixWorld, redIds: Set<string>, looks: Map<string, CheckLook>): CerberusFixProblem[] {
   const problems: CerberusFixProblem[] = [];
   for (const ticket of world.tickets.filter((candidate) => candidate.endedAt === null)) {
     const check = ticket.keys.map(checkOfTicketKey).find((candidate) => candidate !== null) ?? null;
     if (check === null || redIds.has(`${check.node}/${check.key}`)) continue;
     const board = boardOf(ticket.board);
+    const card = cardOf(world, ticket);
+    const atWork = card === null ? null : atWorkStanding(card, board?.name ?? ticket.board ?? '');
     problems.push({
       ...blankProblem(check.node, check.key, lookOf(looks, check.node, check.key, 'gone')),
-      standing: STANDING.staleTicket(),
+      standing: atWork ?? STANDING.staleTicket(),
       ticket:
         ticket.board !== null && ticket.card !== null
           ? { id: ticket.id, boardId: ticket.board, boardName: board?.name ?? ticket.board, cardId: ticket.card }

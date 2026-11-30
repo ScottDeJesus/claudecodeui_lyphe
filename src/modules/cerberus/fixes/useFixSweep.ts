@@ -18,8 +18,8 @@ export type FixSweep = {
 type Translate = ReturnType<typeof useTranslation>['t'];
 
 /**
- * THE FIXES PAGE'S SWEEP: one press of `POST /api/cerberus/fix/sweep`, which takes up every red check nobody is working
- * through the pipeline's own acts. The toast says in counts what it did, a refusal says why it did not run, and the page
+ * THE FIXES PAGE'S SWEEP: one press of `POST /api/cerberus/fix/sweep`, which takes up every check that is not passing
+ * (failing and warn) with no fix yet, through the pipeline's own acts. The toast says in counts what it did, a refusal says why it did not run, and the page
  * re-reads either way.
  *
  * Used by FixesView.

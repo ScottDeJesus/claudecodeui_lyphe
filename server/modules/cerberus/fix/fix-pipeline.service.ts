@@ -8,13 +8,14 @@ import { hintChanged } from '../cerberus-broadcast.js';
 import { onDiagnosisEnded, startDiagnosis } from '../diagnosis/diagnosis.service.js';
 import { checkDetail } from '../read-model/check-detail.js';
 
-import { factsOf, readWorld, redCheckOf, redChecks, ticketKeyOf } from './fix-facts.js';
+import { factsOf, readWorld, redChecks, ticketKeyOf, troubleOf } from './fix-facts.js';
 import { newestSized, planFix, type FixAct, type FixFacts } from './fix-plan.js';
 import { keepStanding } from './fix-standings.js';
 import { NOT_RUN_SAID, proposalTitle, proposalWords, serviceOf, ticketTitle, ticketWords } from './fix-words.js';
 
 /**
- * The fix pipeline: what Cerberus does about a check red past its hour. The red watch hands it each tick it applied
+ * The fix pipeline: what Cerberus does about a check red past its hour, and about any check not passing (a warning, a red
+ * under its hour) once a press — the sweep, or Start again — asked (`troubleOf`). The red watch hands it each tick it applied
  * (`takeTick`, where it once filed every red check as it stood): each red check is planned (`fix-plan.ts`) and acted
  * on, one after another, in tick order across ticks, then each recovered check's ticket is cleared. A diagnosis that
  * ends for a trouble still past its hour plans and acts again (`onDiagnosisEnded`), so a size is acted on at once, and
@@ -106,8 +107,9 @@ function enqueue(work: () => Promise<void>): void {
 async function planAndAct(node: string, key: string): Promise<void> {
   const read = readInputs;
   if (read === null) return;
-  const red = redCheckOf(node, key);
-  if (red === null) {
+  const look = sheetLook(node, key, read);
+  const trouble = troubleOf(node, key, look.status);
+  if (trouble === null) {
     keepStanding(node, key, null);
     return;
   }
@@ -116,29 +118,34 @@ async function planAndAct(node: string, key: string): Promise<void> {
     log(`plan: ${checkId(node, key)} was not planned: ${world}`);
     return;
   }
-  const item = itemOf(node, key, red.redSince, read);
-  const facts = factsOf({ node, key, label: item.label }, { redSince: red.redSince, pastHour: true }, world);
+  const item = itemOf(node, key, trouble.redSince, look);
+  const facts = factsOf({ node, key, label: item.label }, trouble, world);
   const planned = planFix(facts, Date.now());
   keepStanding(node, key, planned.standing);
   if (planned.act === null) return;
 
   const said = await perform(planned.act, item, facts, read);
-  const at = recordFixAct(node, key, red.redSince, planned.act.kind, said);
+  const at = recordFixAct(node, key, trouble.redSince, planned.act.kind, said);
   keepStanding(node, key, planFix({ ...facts, lastAct: { act: planned.act.kind, at, said } }, at).standing);
 }
 
-/** The red item for a check: the one the watch last handed in, or one read from the sheet after a restart. */
-function itemOf(node: string, key: string, redSince: number, read: () => CerberusReadInputs): CerberusRedItem {
-  const minutes = Math.round((Date.now() - redSince) / MINUTE_MS);
-  const remembered = lastItems.get(checkId(node, key));
-  if (remembered !== undefined) return { ...remembered, minutes };
+/** The check's label and status as its sheet reads them now; a sheet that cannot be read names it by its key, failing. */
+function sheetLook(node: string, key: string, read: () => CerberusReadInputs): { label: string; status: CerberusRedItem['status'] } {
   try {
     const { check } = checkDetail(node, key, {}, read());
-    return { node, key, label: check.label ?? key, status: check.status, minutes, reason: '' };
+    return { label: check.label ?? key, status: check.status };
   } catch (error) {
     log(`plan: ${checkId(node, key)} is named by its key: its sheet could not be read: ${describe(error)}`);
-    return { node, key, label: key, status: 'failing', minutes, reason: '' };
+    return { label: key, status: 'failing' };
   }
+}
+
+/** The red item for a check: the one the watch last handed in, or one made from its sheet; its status is today's. */
+function itemOf(node: string, key: string, redSince: number, look: { label: string; status: CerberusRedItem['status'] }): CerberusRedItem {
+  const minutes = Math.round((Date.now() - redSince) / MINUTE_MS);
+  const remembered = lastItems.get(checkId(node, key));
+  if (remembered !== undefined) return { ...remembered, minutes, status: look.status };
+  return { node, key, label: look.label, status: look.status, minutes, reason: '' };
 }
 
 async function perform(act: FixAct, item: CerberusRedItem, facts: FixFacts, read: () => CerberusReadInputs): Promise<string> {
@@ -167,15 +174,19 @@ async function diagnose(item: CerberusRedItem, read: () => CerberusReadInputs): 
 
 async function file(item: CerberusRedItem, facts: FixFacts): Promise<string> {
   const sized = newestSized(facts);
-  if (sized === null || sized.sizing === null || sized.sizing.size !== 'fixable' || sized.sizing.by !== 'change') {
-    return `${checkId(item.node, item.key)} was not filed: its newest diagnosis is not sized a change`;
+  if (sized === null) return `${checkId(item.node, item.key)} was not filed: it has no sized diagnosis`;
+  const { sizing } = sized;
+  // A change files its fix; a diagnosis that named no cause files the work of finding it.
+  const change = sizing === null ? null : sizing.size === 'fixable' && sizing.by === 'change' ? sizing : undefined;
+  if (change === undefined) {
+    return `${checkId(item.node, item.key)} was not filed: its newest diagnosis is sized neither a change nor a cause still to find`;
   }
   return fileTicket({
     source: 'cerberus',
     key: ticketKeyOf(item.node, item.key),
     service: serviceOf(item.key),
     title: ticketTitle(item),
-    words: ticketWords(item, sized, sized.sizing),
+    words: ticketWords(item, sized, change),
     priority: 'high',
   });
 }

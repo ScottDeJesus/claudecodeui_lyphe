@@ -182,8 +182,19 @@
   .vv-datatable__row--pressable:hover { background: var(--accent-soft); }
 }
 .vv-datatable__row--open { background: var(--accent-soft); }
+/* The row's open state lives on a button wrapping its first cell (a plain table row may not carry aria-expanded). The
+ * button wears no face of its own, so the row looks as it did; its keyboard focus rings the whole row instead. */
+.vv-datatable__toggle {
+  appearance: none; margin: 0; padding: 0; border: 0; background: none;
+  font: inherit; color: inherit; text-align: inherit; cursor: pointer;
+}
+.vv-datatable__toggle:focus-visible { outline: none; }
+/* A finger's target, as the sortable heads have: the toggle covers only its text, so it is held at 44 x 44. */
+@media (pointer: coarse) {
+  .vv-datatable__toggle { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
+}
 /* The house ring, drawn inside the row: the frame clips an outline that sits outside it. */
-.vv-datatable__row:focus-visible { outline-offset: -2px; }
+.vv-datatable__row:has(.vv-datatable__toggle:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* THE NAME COLUMN HOLDS STILL. The first column is the row's name, and it stays at the frame's edge while the table
  * scrolls sideways under it, so a figure scrolled into view keeps the row it belongs to (the proving table shows 885 of
@@ -207,7 +218,7 @@
   .vv-datatable__row--pressable:hover > .vv-datatable__cell:first-child { background: var(--accent-soft); }
 }
 .vv-datatable__row--open > .vv-datatable__cell:first-child { background: var(--accent-soft); }
-.vv-datatable__row:focus-visible > .vv-datatable__cell:first-child {
+.vv-datatable__row:has(.vv-datatable__toggle:focus-visible) > .vv-datatable__cell:first-child {
   box-shadow: inset -1px 0 0 var(--border), inset 2px 0 0 var(--accent), inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent);
 }
 

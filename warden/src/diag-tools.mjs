@@ -2,13 +2,14 @@
 //
 //   diag.open { diagId, check }                       center → warden   a diagnosis begins on this node
 //   diag.opened { diagId }                            warden → center   heard, always
-//   diag.call { diagId, callId, tool, args }          center → warden   one read: log.read, file.read or status.read
+//   diag.call { diagId, callId, tool, args }          center → warden   one read: log.read, file.read, status.read or db.read
 //   diag.result { diagId, callId, ok, text, truncated } warden → center the read's answer, masked
 //   diag.close { diagId }                             center → warden   the diagnosis is over, however it ended
 //
-// READ-ONLY BY CONSTRUCTION. The tools are the three in `diag-reads.mjs` — a fixed menu of argv spawns and of reads
-// of paths `diag-guard.mjs` allowed. Nothing here, or reachable from here, runs a string, writes a file or takes an
-// argument it has not validated; there is no exec tool to misuse. The frames are center's and signed (the link has
+// READ-ONLY BY CONSTRUCTION. The tools are the four in `diag-reads.mjs` — a fixed menu of argv spawns, reads of paths
+// `diag-guard.mjs` allowed, and one SQL read statement run by psql inside a READ ONLY transaction (`diag-db.mjs`). Nothing
+// here, or reachable from here, runs a shell string, writes a file or takes an argument it has not validated; there is no
+// exec tool to misuse. The frames are center's and signed (the link has
 // verified them), and a call still opens nothing unless its diagnosis is the one open on this node.
 //
 // ONE AT A TIME. A node has one open diagnosis. A second `diag.open` is answered `diag.opened` like any other, and every

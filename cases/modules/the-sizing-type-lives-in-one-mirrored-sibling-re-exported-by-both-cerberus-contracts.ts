@@ -18,7 +18,6 @@ const SHAPES: Array<[string, RegExp]> = [
   ["automation with entry", /size:'fixable';by:'automation';entry:string;why:string/],
   ["command", /size:'fixable';by:'command';why:string/],
   ["change with rootCause and fix", /size:'fixable';by:'change';why:string;rootCause:string;fix:string/],
-  ["you with what", /size:'fixable';by:'you';why:string;what:string/],
   ["feature too-big or design with title and words", /size:'feature';kind:('too-big'\|'design'|'design'\|'too-big');why:string;title:string;words:string/],
 ];
 const typeBody = (text: string, name: string) => text.match(new RegExp("export type " + name + " = \\{([\\s\\S]*?)\\n\\};"))?.[1] ?? null;

@@ -22,15 +22,14 @@ import { withSoul } from './diagnosis-soul.js';
 import {
   DIAGNOSIS_MCP_SERVER_NAME,
   DIAGNOSIS_NODE_TOOL_NAMES,
-  DIAGNOSIS_READ_BUDGET,
   DIAGNOSIS_SUBMIT_TOOL_NAME,
 } from './diagnosis-tools.js';
 
 /**
- * The diagnosing agent: one `query()` that reads a failing check through the six tools of
+ * The diagnosing agent: one `query()` that reads a failing check through the seven tools of
  * `diagnosis-tools.ts` and ends by submitting a diagnosis. READ-ONLY IS TRUE BY CONSTRUCTION, and each
  * option below is one of the reasons:
- *   - `tools: []` — no built-in tool exists: no shell, no file edit, no web. The six MCP tools are
+ *   - `tools: []` — no built-in tool exists: no shell, no file edit, no web. The seven MCP tools are
  *     everything it has, and none of them changes anything.
  *   - `allowedTools` — exactly the MCP tools it was built with, so a tool is never one prompt away.
  *   - `settingSources: []` — no house hook, CLAUDE.md or skill runs inside it, and nothing on disk
@@ -41,12 +40,13 @@ import {
  *   - `strictMcpConfig` — the one MCP server is the one passed here; the operator's own MCP servers
  *     (`~/.claude.json`) are not loaded into a session whose whole point is a short list of reads.
  *   - Code Mode, when the house's `diagnoser` kind is on: the one server is the house's `cm`, whose script has no helper
- *     and reaches only these six tools, served on `diagnosis-mcp.ts`'s loopback route (`diagnosis-code-mode.ts`).
+ *     and reaches only these seven tools, served on `diagnosis-mcp.ts`'s loopback route (`diagnosis-code-mode.ts`).
  *   - `persistSession: false` — it never becomes a chat. A diagnosis's prompt is Cerberus's, not the
  *     operator's, and a transcript of it would be walked by the heal reading as if he had said it.
  *   - `cwd` under `~/.claude/state` — a hidden project root (`hidden-project-paths.ts`), so even a
  *     session that did register would never reach a project list. Nothing is read from it.
- *   - `maxTurns: 24`, and the caller's abort signal — a diagnosis cannot run on.
+ *   - the caller's abort signal: no turn cap and no clock (operator, 2026-11-29) — the service ends a run that has
+ *     gone silent, a lost link or a shutdown, and the agent stops with it.
  * And one check made at run time rather than trusted: the CLI's own `init` message lists every tool
  * the session has, and a list that holds anything but this agent's MCP tools ends the diagnosis before
  * the model sees a turn (`unexpected_tools`).
@@ -55,9 +55,6 @@ import {
  *
  * Consumers: the diagnosis service (`startDiagnosis` runs it and files what it answers).
  */
-
-/** The turn ceiling: enough for a dozen reads, a few notes and the submission, not enough to wander. */
-const DIAGNOSIS_MAX_TURNS = 24;
 
 /** How many of the check's last stored changes the prompt quotes. */
 const PROMPT_CHANGE_COUNT = 20;
@@ -77,15 +74,15 @@ function sentenceFrom(message: string): string {
 
 /**
  * Why a diagnosis agent ended without a submission, in the words the tab shows: `no_submission` (it
- * stopped talking without calling `submit_diagnosis`), `turn_ceiling` (24 turns and no submission),
- * `aborted` (the caller's signal fired — the 3-minute ceiling, a lost link, a shutdown),
+ * stopped talking without calling `submit_diagnosis`), `aborted` (the caller's signal fired — the silence
+ * guard, a lost link, a shutdown),
  * `unexpected_tools` (the session held a tool it should not have) or `error` (the CLI or the API
  * failed). `message` is one sentence for a person.
  *
  * Consumers: the diagnosis service, which stores `message` as the failed diagnosis's `error`.
  */
 export class DiagnosisAgentFailure extends Error {
-  readonly reason: 'no_submission' | 'turn_ceiling' | 'aborted' | 'unexpected_tools' | 'error';
+  readonly reason: 'no_submission' | 'aborted' | 'unexpected_tools' | 'error';
 
   constructor(reason: DiagnosisAgentFailure['reason'], message: string) {
     super(message);
@@ -155,17 +152,16 @@ export function diagnosisPromptOf(input: {
     leads: leadLines(check, siblings, nodeToolsOpen),
     fixes: fixesOfCheck(check.node, check.key),
     now,
-    maxTurns: DIAGNOSIS_MAX_TURNS,
-    readBudget: DIAGNOSIS_READ_BUDGET,
   }));
 }
 
 /**
  * Runs one diagnosis of `check` on `node` and answers what the agent submitted. `siblings` are the check's service's other
  * checks on the node, as the sheet reads them now (the prompt's leads name the ones a service leans on). `tools` come from
- * `buildDiagnosisTools` (without the node's three reads when the warden is not connected); `model` and `effort` are
+ * `buildDiagnosisTools` (without the node's four reads when the warden is not connected); `model` and `effort` are
  * `diagnosisLaunch`'s; `diagnosisId` names its Code Mode folder and route; `signal` ends it. Rejects with a `DiagnosisAgentFailure`
- * when the agent submits nothing, reaches the turn ceiling, is aborted or cannot run.
+ * when the agent submits nothing, is aborted or cannot run. `onActivity` is told of every message the session sends: the
+ * service's silence guard is re-armed by it.
  */
 export async function runDiagnosisAgent(input: {
   check: CerberusCheckView;
@@ -178,6 +174,7 @@ export async function runDiagnosisAgent(input: {
   signal: AbortSignal;
   /** Handed the system prompt once it is built, before the model sees a turn: what the agent may quote besides its reads. */
   onPrompt?: (systemPrompt: string) => void;
+  onActivity?: () => void;
 }): Promise<CerberusDiagnosisSubmission> {
   const { check, siblings, node, signal } = input;
   // A signal that has already fired spawns nothing: no CLI process, no model request.
@@ -237,7 +234,6 @@ export async function runDiagnosisAgent(input: {
       ...launchEffort.option,
       persistSession: false,
       cwd,
-      maxTurns: DIAGNOSIS_MAX_TURNS,
       abortController,
       env: { ...userFacingEnv(), ...account.env, ...codeMode?.env },
       ...(executable ? { pathToClaudeCodeExecutable: executable } : {}),
@@ -247,6 +243,7 @@ export async function runDiagnosisAgent(input: {
   try {
     for await (const message of conversation) {
       if (accepted.submission) break;
+      input.onActivity?.();
 
       if (message.type === 'system' && message.subtype === 'init') {
         const strangers = message.tools.filter((name) => !launchToolNames.includes(name));
@@ -257,12 +254,9 @@ export async function runDiagnosisAgent(input: {
           );
         }
       } else if (message.type === 'result' && message.subtype !== 'success') {
-        const ceiling = message.subtype === 'error_max_turns';
         throw new DiagnosisAgentFailure(
-          ceiling ? 'turn_ceiling' : 'error',
-          ceiling
-            ? `The diagnosis used its ${DIAGNOSIS_MAX_TURNS} turns without submitting an answer.`
-            : `The diagnosis agent stopped on an error: ${sentenceFrom(message.errors.join('; ') || message.subtype)}`
+          'error',
+          `The diagnosis agent stopped on an error: ${sentenceFrom(message.errors.join('; ') || message.subtype)}`
         );
       }
     }

@@ -16,7 +16,7 @@ import { oneWellFormedLine } from './diagnosis-text.js';
  *   - Printing the leaned-on checks as they read now is a script working out what a script can: the agent spends no read
  *     learning that postgres is red. It is the reading NOW; `history_read` still says when one of them moved.
  *
- * The three reads are named with the arguments `diagnosis-tools.ts` gives the tools (`log_read`'s unit, path and lines;
+ * The reads are named with the arguments `diagnosis-tools.ts` gives the tools (`log_read`'s unit, path and lines;
  * `status_read`'s what and name), so the agent does not guess them; they appear only when the node's reads exist in the run.
  * Every line passes `oneMaskedLine` (INV-7153), through `oneWellFormedLine`: a sibling's value is a service's own sentence, and a cut must not leave half a character in it.
  *
@@ -28,6 +28,8 @@ type ServiceLead = {
   unit: string;
   /** A git reflog on the node (one line per move of HEAD), or null when the service has none. */
   reflog: string | null;
+  /** The service's own PostgreSQL database as `db_read` takes it (no password: the node's `~/.pgpass` holds it), or null when it has none. */
+  database: string | null;
   /** The service's other checks the service's health rests on, each group with the reason it matters. `ids` are the second half of a check key. */
   leansOn: ReadonlyArray<{ why: string; ids: readonly string[] }>;
 };
@@ -36,6 +38,9 @@ export const SERVICE_LEADS: Readonly<Record<string, ServiceLead>> = {
   'shadow-connector': {
     unit: 'shadow-connector.service',
     reflog: '/opt/shadow-connector/.git/logs/HEAD',
+    // The service's database (PG_HOST, PG_PORT, PG_DB of its .env, which no read may open) as `cerberus_diag`, the read-only role
+    // `warden/sql/cerberus_diag_role.sql` sets up: no credential column, no schema but public; its password is in ~/.pgpass.
+    database: 'postgresql://cerberus_diag@192.168.1.95:5433/postgres',
     leansOn: [
       { why: 'upstream sign-in', ids: ['workcenter_token', 'xactimate_token', 'jfa_token', 'xactanalysis_session'] },
       { why: 'the database', ids: ['postgres', 'supabase'] },
@@ -51,7 +56,7 @@ const SIBLING_VALUE_LIMIT = 160;
 const SIBLING_LINE_LIMIT = 400;
 
 /**
- * The three reads a lead names, in the order a cause is usually found: the journal, the last start, a deploy. `sinceKnown` is whether THE CHECK
+ * The reads a lead names, in the order a cause is usually found: the journal, the last start, a deploy, the database. `sinceKnown` is whether THE CHECK
  * above names a "since": the journal's window reaches back past it, or as far as `log_read` goes when the check has none.
  */
 function readLines(lead: ServiceLead, sinceKnown: boolean): string[] {
@@ -63,6 +68,11 @@ function readLines(lead: ServiceLead, sinceKnown: boolean): string[] {
   if (lead.reflog !== null) {
     reads.push(
       `  - a deploy just before the red: log_read with path "${lead.reflog}", lines 20. Each line of that reflog is one move of HEAD: the two commit ids, the author, a unix time and its offset, then a tab and what moved it`
+    );
+  }
+  if (lead.database !== null) {
+    reads.push(
+      `  - its database: db_read with dsn "${lead.database}" — the service's own tables (its runs and their status, the uploads, the WorkCenter, Xactimate and Monday mirrors). Find a table with information_schema.tables, then read the rows the check is about. It connects as a read-only role that is granted no credential column, so name the columns you need rather than select *`
     );
   }
   return reads;

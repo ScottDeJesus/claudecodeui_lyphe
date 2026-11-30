@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { pillOf, problemId } from '@/modules/cerberus/fixes/fixModel';
 import type { FixEntry, FixPill } from '@/modules/cerberus/fixes/fixModel';
+import { STATUS_TABLE } from '@/modules/cerberus/utils/cerberusStatus';
 import type { CerberusFixProblem } from '@/shared/cerberus-types';
 import { Badge, Button, Switch } from '@/shared/ui';
 
@@ -26,8 +27,11 @@ type FixProblemRowProps = {
   onCloseTicket: (problem: CerberusFixProblem) => void;
 };
 
-/** Sized is a fact, not an alarm: only "No cause found" asks for a look. */
-const PILL_TONE: Record<FixPill, 'neutral' | 'info' | 'warn'> = { fixable: 'neutral', feature: 'info', noCause: 'warn' };
+/** The status a warning check carries: its row is painted as a warning. */
+const WARN_STATUS = 'warn';
+
+/** Sized is a fact, not an alarm: "No cause found" already has a ticket whose work is to find it, so it asks nothing of you. */
+const PILL_TONE: Record<FixPill, 'neutral' | 'info'> = { fixable: 'neutral', feature: 'info', noCause: 'neutral' };
 
 /**
  * ONE PROBLEM ON THE FIXES VIEW, read left to right: what it is (its label, its size as a pill, its check and node in the mono),
@@ -36,8 +40,10 @@ const PILL_TONE: Record<FixPill, 'neutral' | 'info' | 'warn'> = { fixable: 'neut
  * ONE ACTION, BY STANDING, and none where there is nothing to do, so a press on the page always means something waits:
  * a walk's question is "Answer" (the board's own card drawer, on its card); a suggested feature is "Review" (the proposal, with
  * Promote, Send back and Dismiss); a fix an automation offers is "Run it" beside that entry's own "Run it on its own" switch; one
- * a command offers is "Open the diagnosis" (the check's sheet, where it is run once or added to the catalog); one only a person
- * can make says what to do, in words, and has no press; a problem nobody is working is "Start again" or "Close the ticket".
+ * a command offers is "Open the diagnosis" (the check's sheet, where it is run once or added to the catalog); a problem nobody
+ * is working — a warning or a red no press has asked about among them — is "Start again" or "Close the ticket".
+ *
+ * A WARNING IS PAINTED AS ONE: a check whose status is warn wears the status table's warn badge beside its label.
  *
  * A ROW WITH A TICKET OPENS IT FROM ITS LABEL, whatever its standing, as a Needs-you card opens its check from its label.
  *
@@ -82,7 +88,7 @@ export function FixProblemRow({ problem, entry, busy, refusal, onOpenTicket, onO
         {t('cerberus.fixes.act.diagnosis')}
       </Button>
     );
-  } else if (standing.kind === 'not_worked' && standing.can === 'restart') {
+  } else if ((standing.kind === 'not_worked' || standing.kind === 'watching') && standing.can === 'restart') {
     action = (
       <Button variant="tonal" size="sm" className="finger:h-11" disabled={busy} onClick={() => onRestart(problem)}>
         {t('cerberus.fixes.act.restart')}
@@ -118,6 +124,11 @@ export function FixProblemRow({ problem, entry, busy, refusal, onOpenTicket, onO
               </button>
             ) : problem.label}
           </h4>
+          {problem.status === WARN_STATUS && (
+            <Badge as="span" tone={STATUS_TABLE.warn.tone}>
+              {t(STATUS_TABLE.warn.wordKey)}
+            </Badge>
+          )}
           {pill !== null && (
             <Badge as="span" tone={PILL_TONE[pill]} title={sizing === null ? undefined : sizing.why}>
               {t('cerberus.fixes.pill.' + pill)}
@@ -130,12 +141,6 @@ export function FixProblemRow({ problem, entry, busy, refusal, onOpenTicket, onO
       <div className="flex min-w-0 flex-col gap-0.5">
         <p className="text-[13.5px] font-medium">{standing.words}</p>
         {standing.why !== null && <p className="text-[12.5px] text-pretty text-muted-foreground">{standing.why}</p>}
-        {offered !== null && offered.by === 'you' && (
-          <p className="mt-1.5 text-[13px] text-pretty">
-            <span className="block text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{t('cerberus.fixes.whatToDo')}</span>
-            {offered.what}
-          </p>
-        )}
         {refusal !== null && (
           <p role="alert" data-tone="warn" className="mt-1 text-[12.5px] [overflow-wrap:anywhere] text-tone-ink">{refusal}</p>
         )}
