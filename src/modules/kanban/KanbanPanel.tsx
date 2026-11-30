@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { BugBoardOpening } from '@/modules/kanban/BugBoardOpening';
 import { BugFoot, type BugFace } from '@/modules/kanban/BugFoot';
+import { BugBoardPicker } from '@/modules/kanban/BugBoardPicker';
 import { BugHead } from '@/modules/kanban/BugHead';
 import { BugInstrument } from '@/modules/kanban/BugInstrument';
 import { KanbanBoardDialog, type KanbanBoardDialogMode, type KanbanBoardDraft } from '@/modules/kanban/KanbanBoardDialog';
@@ -27,10 +28,12 @@ import { bugHoop, bugStatusOf, groupOfMore, moreId } from '@/modules/kanban/util
 import { DONE_LANE_ID, kanbanGroups, kanbanLanes, laneOfStatus, newCardLane } from '@/modules/kanban/utils/lanePolicy';
 import { proposalHoop, proposalIdOf, proposalItemId, proposalMoreId } from '@/modules/kanban/utils/proposalHoop';
 import { stageRunning } from '@/modules/kanban/utils/walkModel';
+import { SCREEN_FRAME } from '@/shared/constants';
 import { PlaceStrip } from '@/shared/context/PlaceStripContext';
 import { useHoopView } from '@/shared/hooks/useHoopView';
 import type { AstrolabePoint, BugDashboardView, HoopHandle, HoopSlot, HoopView, InstrumentMeasure, ProposalsView } from '@/shared/types';
-import { AsleepMark, Button, EmptyState, HoopViewSwitch, IconWord, Opening, Select, Spinner } from '@/shared/ui';
+import { AsleepMark, Button, EmptyState, HoopViewSwitch, IconWord, Opening, Spinner } from '@/shared/ui';
+import { cn } from '@/shared/utils';
 
 /**
  * THE BUGS VIEW, drawn to the design system: a Scene. Its head is the way back, BUGS (`BugHead`). The board's name, which is its picker,
@@ -447,20 +450,16 @@ export function KanbanPanel({ projectId, menu, landingTicket, onTicketLanded }: 
       />
       {/* The Autopilot place's strip, under the head: Bugs is one of its faces. Nothing outside the workspace. */}
       <PlaceStrip />
-      <div className="flex-none px-3 pb-2 pt-1 sm:px-4">
-        <div className="w-full min-w-0 max-w-64">
-          <Select
-            options={boards.map((board) => ({ value: board.id, label: board.name }))}
-            value={currentBoardId ?? ''}
-            // Boards are GLOBAL: selecting one writes the one `current_board` setting, and the hoop
-            // repaints from the id the server answers with. Never scoped to the open project.
-            onChange={(boardId) => { void selectBoard(boardId); }}
-            placeholder={t('kanban.board.noBoard')}
-            ariaLabel={t('kanban.board.switcher')}
-            size="sm"
-            action={{ label: t('kanban.board.newBoard'), onSelect: () => setDialog('new') }}
-          />
-        </div>
+      {/* In the page's frame, so the picker starts where the strip over it and the head's way back do. */}
+      <div className={cn(SCREEN_FRAME, 'flex-none pb-2 pt-3')} data-bug-board-row="">
+        <BugBoardPicker
+          boards={boards}
+          currentId={currentBoardId}
+          // Boards are GLOBAL: choosing one writes the one `current_board` setting, and the hoop
+          // repaints from the id the server answers with. Never scoped to the open project.
+          onChoose={(boardId) => { void selectBoard(boardId); }}
+          onNew={() => setDialog('new')}
+        />
       </div>
 
       {/* THE SCENE: the instrument at home, or the face chosen as the work. Every Opening is drawn inside it and measures its room here. */}
