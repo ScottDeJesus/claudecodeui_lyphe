@@ -29,7 +29,8 @@ export class CodexSessionSynchronizer implements IProviderSessionSynchronizer {
    * Scans ~/.codex/sessions and upserts discovered sessions into DB.
    */
   async synchronize(since?: Date): Promise<number> {
-    const nameMap = await buildLookupMap(path.join(this.codexHome, 'session_index.jsonl'), 'id', 'thread_name');
+    const nameMap = await this.readSessionIndexNames();
+    const loadNameMap = async () => nameMap;
     const files = await findFilesRecursivelyCreatedAfter(
       path.join(this.codexHome, 'sessions'),
       '.jsonl',
@@ -38,7 +39,7 @@ export class CodexSessionSynchronizer implements IProviderSessionSynchronizer {
 
     let processed = 0;
     for (const filePath of files) {
-      const parsed = await this.processSessionFile(filePath, nameMap);
+      const parsed = await this.processSessionFile(filePath, loadNameMap);
       if (!parsed) {
         continue;
       }
@@ -76,8 +77,8 @@ export class CodexSessionSynchronizer implements IProviderSessionSynchronizer {
       return null;
     }
 
-    const nameMap = await buildLookupMap(path.join(this.codexHome, 'session_index.jsonl'), 'id', 'thread_name');
-    const parsed = await this.processSessionFile(filePath, nameMap);
+    // session_index.jsonl is a whole-file read; a watcher event pays it only for a session with no real stored name.
+    const parsed = await this.processSessionFile(filePath, () => this.readSessionIndexNames());
     if (!parsed) {
       return null;
     }
@@ -94,12 +95,17 @@ export class CodexSessionSynchronizer implements IProviderSessionSynchronizer {
     );
   }
 
+  /** session_index.jsonl's thread name per session id: a whole-file read, so only a caller that will use it pays it. */
+  private readSessionIndexNames(): Promise<Map<string, string>> {
+    return buildLookupMap(path.join(this.codexHome, 'session_index.jsonl'), 'id', 'thread_name');
+  }
+
   /**
    * Extracts session metadata from one Codex JSONL session file.
    */
   private async processSessionFile(
     filePath: string,
-    nameMap: Map<string, string>
+    loadNameMap: () => Promise<Map<string, string>>
   ): Promise<ParsedSession | null> {
     const parsed = await extractFirstValidJsonlData(filePath, (rawData) => {
       const data = rawData as Record<string, unknown>;
@@ -143,6 +149,7 @@ export class CodexSessionSynchronizer implements IProviderSessionSynchronizer {
       };
     }
 
+    const nameMap = await loadNameMap();
     let sessionName = nameMap.get(parsed.sessionId);
     if (!sessionName) {
       sessionName = await this.extractLastAgentMessageFromEnd(filePath);

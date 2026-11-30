@@ -167,7 +167,8 @@ function toSummaryText(customName: string | null, fallback: string | null | unde
 }
 
 /**
- * Finds visible sessions whose displayed title contains the query. Title
+ * Finds visible sessions whose displayed title holds the query by chat search's
+ * rule (createQueryRegex: no letter beside a letter edge of the query). Title
  * matches are resolved from the database before transcript scanning so the UI
  * can always present them first, including sessions without a transcript yet.
  */
@@ -176,17 +177,17 @@ function findSessionTitleResults(
   query: string,
   limit: number,
 ): SessionTitleSearchResult[] {
-  const normalizedQuery = query.toLocaleLowerCase().replace(/\s+/g, ' ');
+  const queryRegex = createQueryRegex(query.trim().split(/\s+/).filter(Boolean));
   const projectCache = new Map<string, ReturnType<typeof projectsDb.getProjectPath>>();
 
   return sessions
     .flatMap((session) => {
       const sessionTitle = toSummaryText(session.custom_name, session.session_id, session.session_id);
-      const normalizedTitle = sessionTitle.toLocaleLowerCase().replace(/\s+/g, ' ');
-      const matchIndex = normalizedTitle.indexOf(normalizedQuery);
-      if (matchIndex === -1) {
+      const titleMatch = queryRegex.exec(sessionTitle);
+      if (!titleMatch) {
         return [];
       }
+      const matchIndex = titleMatch.index;
 
       const projectPath = typeof session.project_path === 'string' && session.project_path.trim()
         ? session.project_path.trim()
@@ -236,37 +237,43 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/**
+ * A letter that bounds a word. Han, Hiragana, Katakana and Thai are written without spaces between words, so their
+ * letters are no boundary: a word of theirs is found inside running text. Scripts are read by Script_Extensions,
+ * so the prolonged sound mark 'ー' and the iteration marks count as Kana. Twin of BOUNDARY_LETTER in
+ * rust/transcript-engine/src/search/matcher.rs.
+ */
+const BOUNDARY_LETTER = '[^\\P{L}\\p{scx=Han}\\p{scx=Hiragana}\\p{scx=Katakana}\\p{scx=Thai}]';
+const BOUNDARY_LETTER_REGEX = new RegExp('^' + BOUNDARY_LETTER + '$', 'u');
+
+/**
+ * Chat search's query test: the words joined by any whitespace, case-insensitive under the default flags. An edge of
+ * the query that is a letter must have no letter beside it ('error' is not found in 'terror'); an edge that is not a
+ * letter is left unbounded, so '.env' still finds 'config.env'.
+ */
+function createQueryRegex(words: string[], flags = 'iu'): RegExp {
+  const phrasePattern = words.map((word) => escapeRegex(word)).join('\\s+');
+  const firstCharacter = Array.from(words[0] ?? '')[0] ?? '';
+  const lastCharacter = Array.from(words[words.length - 1] ?? '').pop() ?? '';
+  const startBound = BOUNDARY_LETTER_REGEX.test(firstCharacter) ? '(?<!' + BOUNDARY_LETTER + ')' : '';
+  const endBound = BOUNDARY_LETTER_REGEX.test(lastCharacter) ? '(?!' + BOUNDARY_LETTER + ')' : '';
+  return new RegExp(startBound + phrasePattern + endBound, flags);
+}
+
 function createWordMatcher(
   rawQuery: string,
   words: string[],
 ): Pick<SearchRuntime, 'matchesQuery' | 'buildSnippet'> {
   const normalizedQuery = rawQuery.trim().replace(/\s+/g, ' ');
   const requireExactPhrase = words.length > 1 && normalizedQuery.length > 0;
-  const wordPatterns = words.map((word) => new RegExp(`(?<!\\p{L})${escapeRegex(word)}(?!\\p{L})`, 'u'));
-  const phrasePattern = words.map((word) => escapeRegex(word)).join('\\s+');
-  const phraseRegex = new RegExp(phrasePattern, 'iu');
-
-  const allWordsMatch = (textLower: string): boolean =>
-    wordPatterns.every((pattern) => pattern.test(textLower));
+  const phraseRegex = createQueryRegex(words);
 
   const matchesQuery = (text: string): boolean => {
     if (typeof text !== 'string' || text.length === 0) {
       return false;
     }
 
-    if (requireExactPhrase) {
-      return phraseRegex.test(text);
-    }
-
-    if (phraseRegex.test(text)) {
-      return true;
-    }
-
-    if (words.length === 1) {
-      return allWordsMatch(text.toLowerCase());
-    }
-
-    return allWordsMatch(text.toLowerCase());
+    return phraseRegex.test(text);
   };
 
   const buildSnippet = (
@@ -289,7 +296,7 @@ function createWordMatcher(
 
     if (firstIndex === -1) {
       for (const word of words) {
-        const regex = new RegExp(`(?<!\\p{L})${escapeRegex(word)}(?!\\p{L})`, 'u');
+        const regex = createQueryRegex([word], 'u');
         const match = regex.exec(textLower);
         if (match && (firstIndex === -1 || match.index < firstIndex)) {
           firstIndex = match.index;
@@ -323,7 +330,7 @@ function createWordMatcher(
 
     if (!requireExactPhrase) {
       for (const word of words) {
-        const regex = new RegExp(`(?<!\\p{L})${escapeRegex(word)}(?!\\p{L})`, 'gu');
+        const regex = createQueryRegex([word], 'gu');
         let match = regex.exec(snippetLower);
         while (match) {
           highlights.push({ start: match.index, end: match.index + word.length });
