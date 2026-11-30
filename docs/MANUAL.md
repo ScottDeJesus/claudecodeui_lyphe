@@ -14479,3 +14479,107 @@ Every entry: node `eis1`, `when: failing`, `limit: { runs: 3, per: 3600 }`, `rec
 `GET /api/cerberus/checks/eis1/<key>` carries the check, its `fixes` and its last `run` (by `auto` or `you`, `result`, `lines`). Measured 2026-11-26 on eis1: `eis-app-dev.service` stopped by hand at 14:19:01; the check failed ("Connection refused"), the auto run restarted the unit ("restarting eis-app-dev.service (http://localhost:5190/src/main.jsx answered nothing, wanted 200)", "eis-app-dev.service answers again after 2s", exit 0) and the check read ok 37 s after the stop.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/deploy/heal/bridge-drop.sh, /home/lyphe/.claude/claudecodeui_lyphe/deploy/heal/dev-unit.sh
+
+## MAN-10529 — The sunset probe harness
+
+```bash
+set -e
+export SUNSET_SLOT=3        # optional: a slot of your own, set once, before the trap
+source scripts/sunset-probe.sh
+trap stop_probe_server EXIT
+probe_db
+boot_probe_server
+TOK=$(mint_token)
+# curl against "$SUNSET_API" (http://127.0.0.1:7893 with the slot unset) with "$TOK"
+```
+
+`scripts/sunset-probe.sh` is the harness the sunset work is proven with, and it is four SOURCEABLE
+functions and the helpers they share, with no top-level side effects of their own — it sets no shell
+option and boots nothing on source, so a probe sources it, calls what it needs and traps its own
+teardown.
+
+**The claim.** A slot is claimed before anything of it is touched, and the claim is what tells a
+probe's own boot from another plan's. `probe_db` claims the slot with `mkdir "<prefix>claim"`, which
+is atomic: of two probes starting together exactly one succeeds. The winner holds `SUNSET_CLAIMED=yes` with `SUNSET_CLAIMED_PREFIX` (the prefix it claimed)
+in its OWN shell (never exported, so a child never inherits a claim it did not make) until
+`stop_probe_server` ends it. The loser's `probe_db` prints "slot <N> is held by another probe"
+(`the default slot` for the unset slot), names the claim's path, returns 1 and touches nothing — not
+the database, not a journal, not the holder's server. A listener bound on the slot's API or gateway
+port with no claim (an older harness's probe, one started by hand, an orphan) is the holder too,
+whatever it answers — a 404, a wedge, nothing within 2 s: `probe_db` gives its claim back and refuses
+before it copies anything ("Port <api> or <gateway> of slot <N> is already listening and no claim
+holds it"). A leftover FILE with nothing listening is a crashed run's, and is overwritten. A shell
+holds ONE claim: `probe_db` for a second slot in a shell that holds another refuses. A probe whose claim was refused still exits through its own trap
+(set before `probe_db`), because `stop_probe_server` acts only on a claim its shell holds and answers
+0 for any other. A probe SIGKILLed past its trap leaves its claim: once nothing of it still runs, kill
+its server by hand and `rmdir` the claim the refusal names. The claim lives until
+`stop_probe_server`, not until the server stops, so a probe that stops its server by hand and boots
+again (`boot_probe_server --keep-store`) keeps it across the restart. Call `probe_db`,
+`boot_probe_server` and `stop_probe_server` in the probe's own shell, never inside `$( )`, a pipeline or
+`( … )`: the claim is the shell's. A subshell's stop removes the roots and the claim but cannot clear
+its parent's flag, so the parent's later trap would remove a successor's claim and roots; the claim
+carries no owner token to tell them apart.
+
+**The slot.** Plans run side by side and several of their phases boot a scratch center at the same
+moment, so every function reads `SUNSET_SLOT`. Unset, it is the default slot: API on **7893**, warden
+gateway on **7894**, scratch paths beginning `/tmp/sunset-`. `SUNSET_SLOT=N`, one digit 1 to 9, moves
+the API to `7893 + 2N`, the gateway to `7894 + 2N` and every scratch path to `/tmp/sunset<N>-`
+(`/tmp/sunset3-probe.db`, `/tmp/sunset3-state`, …). Any other value — an empty one too — makes the
+function print one sentence and return 2. **Export the slot once, before the trap, and never prefix a
+single call** (`SUNSET_SLOT=1 boot_probe_server`): the prefix is gone when the call returns, and the
+bare `stop_probe_server` the trap then runs names the DEFAULT slot, which this shell never claimed, so
+it stops nothing (and says so when the shell holds a claim on another slot). The
+helper `sunset_paths`, called first by each function, exports `SUNSET_API`
+(`http://127.0.0.1:<api port>`), `SUNSET_GATEWAY` (`127.0.0.1:<gateway port>`), `SUNSET_PREFIX`
+(`/tmp/sunset-` or `/tmp/sunset<N>-`) and `SUNSET_SLOT_NAME` (`slot <N>` or `the default slot`), which a
+probe reads after any function has run.
+
+- **`probe_db`** first CLAIMS the slot (above), then copies the live `~/.cloudcli/auth.db` to `<prefix>probe.db` and then DISARMS it
+  (`update kanban_boards set autonomy=0`), so no board on the scratch copy runs autonomously while a probe drives it. It COPIES the live file; nothing here opens it. A `-journal`, `-wal` or `-shm`
+  a killed run left beside the old copy is removed first, so it is never replayed onto the new one.
+- **`mint_token`** reads the JWT secret out of the SCRATCH database and prints a bearer for its first
+  user, so the token is valid only against the probe server it was minted alongside. With no scratch
+  database at the slot's path it says so and returns 1 — it creates nothing.
+- **`boot_probe_server`** boots a SECOND server on the slot's API port against the scratch database
+  and scratch roots — `DISPATCH_SOULS_STATE_DIR` and `UNIVERSE_STATE_DIR` (the caller's exported value when it set one, as a harness that seeds runs there does; else `<prefix>state/dispatch-souls` and `<prefix>state/universe`),
+  `KANBAN_ATTACHMENTS_ROOT`, `CLOUDCLI_SPILL_ROOT`, `CLOUDCLI_SESSIONS_DIR`,
+  `CLOUDCLI_LOCAL_SERVER_MARKER` and the three Cerberus roots — `CERBERUS_DB_PATH`
+  (`<prefix>cerberus.db`), `CERBERUS_KEY_PATH` (`<prefix>cerberus.key`) and `CERBERUS_LISTEN`
+  (`127.0.0.1:<gateway port>`), all under `/tmp` — and waits for `/api/auth/status` before returning.
+  It REFUSES a shell that holds no claim (a sentence on stderr, return 1, nothing started) and
+  records the pid it starts in the shell (`SUNSET_BOOTED_PID`) as well as in `<prefix>server.pid`.
+  The roots named here are the ones redirected; other roots the server reads (`DISPATCHER_HOME`, the heal and Jev ledgers, `CLAUDE_CONFIG_DIR`, `WORKSPACES_ROOT`, …) are not, so a probe that exercises them redirects them itself; the operator's own
+  server on 3011 never sees the scratch copy, no probe ever opens `~/.cloudcli/cerberus.db` or binds
+  3012, and the probe server is started with `tsx` directly rather than through `npm run dev`. The
+  roots are cleared before the boot, so a crashed run's leftovers never reach the next one (`boot_probe_server --keep-store` spares the Cerberus store and key, for a probe that stops its server and boots it again to see what a restart does to the nodes already enrolled) — but a
+  slot whose port already answers is REFUSED first (a sentence on stderr, return 1, nothing cleared):
+  another server holds it, and booting over it would delete its roots (`scripts/apps-probe-env.sh`
+  defaults `PROBE_PORT` to 7893, so its server there refuses a default-slot boot). Its pid and log are
+  `<prefix>server.pid` and `<prefix>server.log`. Two of the redirects protect the operator's server
+  rather than its data: `CLOUDCLI_SESSIONS_DIR`, because a server booted without a supervisor claims
+  the keepalive whenever the operator's server is not holding it (`readopt.ts`'s `.owner` claim fails
+  closed only while it is held, not across the restart every `server/` save causes) and then
+  re-adopts every host in the directory — retiring each one whose session row its scratch database
+  lacks, taking the socket of each one it finds; and `CLOUDCLI_LOCAL_SERVER_MARKER`, because a probe
+  that writes the real `~/.cloudcli/local-server.json` deletes it again at shutdown (measured
+  2026-09-18).
+- **`stop_probe_server`** acts only when THIS shell holds the claim. It kills the probe server its
+  own boot recorded (`SUNSET_BOOTED_PID`, never whatever `<prefix>server.pid` names), waits for it to
+  exit (SIGKILL after 10 s), deletes every scratch root — the Cerberus store with its `-wal` and `-shm`,
+  the key, the probe database's sidecars, the pid and the log among them (read `<prefix>server.log`
+  before the stop when a boot fails) — and last of all `rmdir`s the claim and unsets
+  `SUNSET_CLAIMED`. Each removal passes
+  `case "$path" in /tmp/sunset-*|/tmp/sunset[1-9]-*) rm -rf -- "$path" ;; esac`. It signals a pid only
+  when it holds plain digits (never `0`, `1` or a `-1`, which would reach every process the
+  user owns — measured 2026-10-05) AND `/proc/<pid>/cmdline` names `server/index.ts`, so a recycled
+  pid is never killed. That read is `tr … 2>/dev/null < /proc/<pid>/cmdline` — the `2>/dev/null` BEFORE the
+  `<`: bash opens the file first and writes its own "No such file or directory" for a server that already
+  exited to the stderr in force at that moment, so a `2>/dev/null` written after the `<` cannot swallow it. It runs on EVERY exit path, the aborted one included.
+
+**The rule is that no probe ever touches the live ones.** The live database, the live dispatch-souls and universe state roots and
+the live attachments root are never opened by a probe, and a probe's scratch database is disarmed
+before anything runs against it; a probe's own boards are named `probe-sunset<N>` so nothing it
+creates can be mistaken for the operator's. Nothing is left behind on a bad day: the teardown deletes
+the scratch database, every scratch root, and the Cerberus store and key.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/scripts/sunset-probe.sh
