@@ -11,7 +11,8 @@
 # HoopList's rows (the bug board's and the other boards'): data-hoop-row reads a row's id, data-hoop-row-state its state
 # (working, ...), so {mark = "working"} or {mark = "<a ticket id>"} finds a row by name.
 # The places rail's buttons: data-place reads a place's id (PlaceId), so {mark = "roadmap"} finds its button.
-mark = ["data-hoop-row", "data-hoop-row-state", "data-place"]
+# The station's shell: data-station-shell reads "The station" (StationShell.tsx), drawn in every state and at every size.
+mark = ["data-hoop-row", "data-hoop-row-state", "data-place", "data-station-shell"]
 theme = "light"
 
 [screen.home]
@@ -22,7 +23,8 @@ landmark = { role = "heading", name = "Home" }
 [screen.station]
 says = "The station: the companion's page, with what is in flight."
 path = "/station"
-landmark = { role = "slider", name = "In flight" }
+# Not the In flight slider: the roadmap stack stands (and is a slider) only while nothing is staged and never on a phone.
+landmark = { mark = "The station" }
 
 [screen.session]
 says = "One chat, by its session id."

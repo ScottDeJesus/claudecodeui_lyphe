@@ -10006,7 +10006,7 @@ Kaylee Station's layout: `StationShellView` (a pure view) and `StationShell` (it
 | `onBackToCloudcli` | `() => void` | the bar's "CloudCLI" press |
 
 ## The root box — the phone's frame
-`<div data-station-shell data-station-arrangement=<arrangement>>` = the workspace frame's own box: `pwa-status-clear fixed inset-0 flex flex-col bg-background`, `style={{ bottom: 'var(--keyboard-height, 0px)' }}`. In the home-screen app it clears the status bar and the notch (`pwa-status-clear`) and lifts over the on-screen keyboard (`--keyboard-height`); `<main data-station-body>` pads `pb-[var(--safe-area-inset-bottom)]` to clear the home indicator (not at `phone`: its bar pads itself). Hooks and variables: MAN-9258.
+`<div data-station-shell="The station" data-station-arrangement=<arrangement>>` = the workspace frame's own box (`data-station-shell` carries the name as the walk's station landmark, `walk/screens.toml`, INV-11928): `pwa-status-clear fixed inset-0 flex flex-col bg-background`, `style={{ bottom: 'var(--keyboard-height, 0px)' }}`. In the home-screen app it clears the status bar and the notch (`pwa-status-clear`) and lifts over the on-screen keyboard (`--keyboard-height`); `<main data-station-body>` pads `pb-[var(--safe-area-inset-bottom)]` to clear the home indicator (not at `phone`: its bar pads itself). Hooks and variables: MAN-9258.
 - The page never scrolls as a document; regions scroll inside it.
 - A sheet, dialog or menu the station opens never takes `pwa-status-clear`: an overlay covers the screen and pads its own content.
 
