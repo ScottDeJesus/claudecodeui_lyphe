@@ -4,7 +4,7 @@
 // from it, a walk opens the first child with who=AAA, then the second with who=BBB, and reads the seeded value after
 // each. Only the scratch folder is written; told is answered by a stand-in python3, so no walk is recorded.
 //
-// protects: /home/lyphe/.claude/hooks/web_walk/node/, /home/lyphe/.claude/hooks/web_walk/apps.toml
+// protects: /home/lyphe/.claude/hooks/web_walk/node/, /home/lyphe/.claude/hooks/web_walk/apps.toml, src/modules/project-workspace/places/PlacesRail.tsx
 // writes: none
 
 import { spawnSync } from "node:child_process";
@@ -19,25 +19,26 @@ const WEB_WALK = "/home/lyphe/.claude/scripts/web-walk";
 const REGISTRY = "/home/lyphe/.claude/hooks/web_walk/apps.toml";
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DICTIONARY = path.join(REPO, "walk", "screens.toml");
-const MENU = '{ role = "button", name = "Menu", exact = true }';
+// The rail's Home place stands on every page of the shell; the scratch screens wait on it.
+const LANDMARK = '{ role = "button", name = "Home", exact = true }';
 const EXTRA = `
 [screen.case-parent]
 says = "a parent screen seeded from a parameter"
 seed = { local = { "case-who" = "{who}" } }
 needs = ["who"]
-landmark = ${MENU}
+landmark = ${LANDMARK}
 
 [screen.case-one]
 says = "the first screen reached from the parent"
 from = "case-parent"
-steps = [{ wait = ${MENU} }]
-landmark = ${MENU}
+steps = [{ wait = ${LANDMARK} }]
+landmark = ${LANDMARK}
 
 [screen.case-two]
 says = "the second screen reached from the parent"
 from = "case-parent"
-steps = [{ wait = ${MENU} }]
-landmark = ${MENU}
+steps = [{ wait = ${LANDMARK} }]
+landmark = ${LANDMARK}
 `;
 const READ = "async ({page}) => page.evaluate(() => localStorage.getItem('case-who'))";
 const parse = (line) => { try { return JSON.parse(line); } catch { return null; } };
