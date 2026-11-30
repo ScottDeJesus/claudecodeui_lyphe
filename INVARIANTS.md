@@ -6459,43 +6459,6 @@ probe-key: 3b2ca4e099ad72cf02279383bb42ce324930dd53
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/migrations.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/repositories/session-compactions.db.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/schema.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/types.ts
 
-## INV-7573 — probe — a comment in the runtime says `full` counts "to within ~300"; the row it sits under, and 9 of 9 measurements, say otherwise
-
-a comment in the runtime says `full` counts "to within ~300"; the row it sits under, and 9 of 9 measurements, say otherwise
-
-```probe
-D=$(mktemp -d /tmp/athena-p.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-echo "comment says 'counts it to within ~300': $(grep -c 'counts it to within ~300' server/modules/providers/list/claude/claude-runtime.provider.js)"
-E=/tmp/compaction-handover-whole.RmHm0M
-[ -f "$E/whole/whole.txt" ] || { echo "evidence directory gone"; exit 0; }
-python3 -I - "$E" <<'PY'
-import json, re, sys
-base = sys.argv[1] + "/whole/"
-posts = [int(x) for x in re.findall(r"post_tokens=(\d+)", open(base + "whole.txt").read())[:2]]
-def first_request(path):
-    for line in open(path):
-        try: r = json.loads(line)
-        except ValueError: continue
-        u = (r.get("message") or {}).get("usage") if r.get("type") == "assistant" else None
-        if u and r["message"].get("model") != "<synthetic>":
-            return u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0)
-for name, post in zip(["stretch-2.jsonl", "stretch-3.jsonl"], posts):
-    first = first_request(base + name)
-    print(name, "post_tokens", post, "first request", first, "gap", post - first)
-PY
-EOF
-bash "$D/p.sh"
-cd /tmp; case "$D" in /tmp/athena-p.??????) rm -r "$D";; esac
-expect: `comment says … : 1` and gaps 2075 and 2141 while the comment says ~300; cured when the comment names the measured offset (count 0) — `evidence directory gone` means /tmp was swept, re-measure on a fresh whole run
-```
-
-measured 2026-10-09 by chain chain-compaction-handover--docs-20261009-165748-35f0, finding L2, LOW
-probe-key: 76f8639a8315ad3934e306bfa88f8208f5594039
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/
-
 ## INV-7576 — probe — two same-named projects in the same parent folder get the SAME hint
 
 two same-named projects in the same parent folder get the SAME hint
@@ -7745,7 +7708,7 @@ expect: while the defect stands the seams file prints `INV-8445 INV-8446 INV-844
 measured 2026-10-16 by chain chain-toolset-skeleton--docs-20261016-092338-5af2, finding M1, MEDIUM
 probe-key: e9897634edc005783765ab5ebad0b8e0091eac47
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/
+governs: /home/lyphe/.claude/claudecodeui_lyphe/bin/toolset.mjs, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/chat-process.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-toolset-seams.ts
 
 ## INV-8474 — probe — `src/shared/api.ts:865` points at the wrong file for MAN-8490 (outside TARGET; from the menu-fill phase)
 
@@ -8018,20 +7981,6 @@ probe-key: 3cb83b06247521d690c82ed1ae10ba6b77ad6115
 
 governs: /opt/shadow-connector/core/estimator/fire_smoke_breakdown.py
 
-## INV-8671 — probe — LOW — two of the five seam runs the brief asked for are not in the report, and the required search does not print two of its three subjects
-
-LOW — two of the five seam runs the brief asked for are not in the report, and the required search does not print two of its three subjects
-
-```probe
-cd /opt/shadow-connector && docstore search "affected rooms marked areas preliminary estimator authority" --text | cut -c1-60
-expect: two lines (MAN-8574, MAN-8573) while the Architecture row and the Tours-view room-list row are not findable by the brief's own words; four once MAN-3035 and MAN-8578 carry them in their titles
-```
-
-measured 2026-10-17 by chain chain-tour-affected-areas--rooms--docs-20261017-151147-c858, finding L7, LOW
-probe-key: a67a6cb79a3c89a42d0addefb4d99d5900d04af5
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/
-
 ## INV-8673 — probe — (LOW) — still open (builder-acknowledged): the tour screen fetches every cut pano's photo, not the 24 it draws
 
 (LOW) — still open (builder-acknowledged): the tour screen fetches every cut pano's photo, not the 24 it draws
@@ -8116,25 +8065,6 @@ measured 2026-10-17 by chain chain-tour-affected-areas--marking--docs-20261017-2
 probe-key: 58ab8943b27ec1be62b9c8d97d1521213ca98c18
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/affected-areas-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts
-
-## INV-8691 — probe — LOW — The intent's one required search does not print the Tables row
-
-LOW — The intent's one required search does not print the Tables row
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX)
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-printf 'intent search : '; docstore search "affected areas marking mark screen tables SegmentedControl DataTable" --text | cut -d' ' -f1 | tr '\n' ' '; echo
-EOF
-bash "$D/p.sh"
-expect: today "intent search : MAN-8580 MAN-8582 MAN-8574"; cured: MAN-8581 is printed and no row of another package (MAN-8574) is
-```
-
-measured 2026-10-17 by chain chain-tour-affected-areas--marking--docs-20261017-212539-905c, finding L1, LOW
-probe-key: 2e792927f2b8fe5ce5970d65f4f97f50a4fc00a1
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/
 
 ## INV-8692 — probe — LOW — The package the intent names does not exist; the rows sit in `cloudcli:.` and the report does not say why
 
@@ -8635,32 +8565,6 @@ measured 2026-10-18 by chain chain-tour-affected-areas--judgment--docs-20261018-
 probe-key: 4a3e83b618d7407f0b5cc8034130de14e34f7518
 
 governs: /opt/shadow-connector/core/affected_areas/context/rooms.py, /opt/shadow-connector/core/affected_areas/context/sources.py
-
-## INV-8795 — probe — the report's "every file has a row saying what landed" is false for two files seams edited
-
-the report's "every file has a row saying what landed" is false for two files seams edited
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /opt/shadow-connector || exit 1
-S=~/.claude/scripts/docstore
-for f in cerberus/codex_review.html core/preliminary_estimator/line_item_generator.py; do
-  printf '%s: rows governing it that name the landed change: ' "$f"
-  for t in $($S govern "$f" --touch write --limit 200 --text | cut -d' ' -f1 | grep -E '^(MAN|INV)-[0-9]+$'); do
-    $S get "$t" --text | grep -q -E 'qty fixed|satisfied_by|PHOTO_REASON|READING_MEASURE' && printf '%s ' "$t"
-  done
-  echo
-done
-EOF
-bash "$D/p.sh"
-expect: both lines end after the colon (empty) while the gap stands; cured: MAN-8534 on the first line, MAN-8574 on the second
-```
-
-measured 2026-10-18 by chain chain-tour-affected-areas--judgment--docs-20261018-075948-ef11, finding L3, LOW
-probe-key: 514e72fcd79a91ee4c5418316f984f6a81e9ce95
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/
 
 ## INV-8819 — capRefusals measures a blank shelf as empty; a heading-carrying restore is accepted only onto a blank shelf
 
@@ -13548,27 +13452,6 @@ Detail: MAN-9098 (settings, key, routes), MAN-9099 (the transcribing call), MAN-
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/companion-press.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/companion-speech.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-errors.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-key.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-read-aloud.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-speech.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-transcribe.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-usage-read.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-wire.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/speech-transcriber.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/voice-provider.ts
 
-## INV-9914 — probe — MEDIUM — the hook does not serve the rows that say what landed, for 12 of the 21 code files this phase documents
-
-MEDIUM — the hook does not serve the rows that say what landed, for 12 of the 21 code files this phase documents
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-R=/home/lyphe/.claude/claudecodeui_lyphe
-for f in server/modules/voice/gemini-transcribe.ts server/modules/companion/companion-press.ts src/shared/hooks/useMicRecorder.ts; do
-  echo "$f: $(docstore govern $R/$f --touch write --text | cut -d' ' -f1 | tr '\n' ' ')"
-done
-EOF
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe.??????) cd /tmp && rm -r "$D" ;; esac
-```
-
-measured 2026-10-27 by chain chain-kaylee--talk--docs-20261027-130001-122c, finding M1, MEDIUM
-probe-key: 2d0d50d678260e2a8981bb9d7a778ab4f507a906
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/
-
 ## INV-9915 — probe — MEDIUM — MAN-9099 and MAN-9098 present `[no speech]` as the cure for silence; it is not, and no row names INV-9876
 
 MEDIUM — MAN-9099 and MAN-9098 present `[no speech]` as the cure for silence; it is not, and no row names INV-9876
@@ -13666,26 +13549,6 @@ measured 2026-10-27 by chain chain-kaylee--talk--docs-20261027-130001-122c, find
 probe-key: a6f51d65e4bc3af1ba15ae00f480ab7ef063313e
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-key.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/voice.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/voice-provider.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/voice.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/voice.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/voice-settings.ts
-
-## INV-9919 — probe — LOW — INV-9888's probe prints "cured" while the scaffold's live leg still fails
-
-LOW — INV-9888's probe prints "cured" while the scaffold's live leg still fails
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-echo "INV-9888's own probe prints: $(grep -n 'picker === 0 && facts.gemini === 0' .verify/lib/talk-live.mjs || echo none)"
-grep -n 'facts.binding === 0' .verify/lib/talk-live.mjs | cut -c1-60 || echo none
-EOF
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe.??????) cd /tmp && rm -r "$D" ;; esac
-```
-
-measured 2026-10-27 by chain chain-kaylee--talk--docs-20261027-130001-122c, finding L4, LOW
-probe-key: 61c1bf4ed0810727cab68518e008e4695d4b0988
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/
 
 ## INV-9935 — probe — the "no gap" demonstration is not met, and nothing in the proof asserts a gap (a decision for the caller, as the builder said)
 
@@ -13788,20 +13651,6 @@ The page's side: MAN-9113 (pull, switch, cut), MAN-9134 (state), MAN-9112 (playe
 | `companion_resync` makes the provider read the picture again, and is never folded into it | the server took over from the one that was serving, whose frames went to sockets that are gone |
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useCompanionVoice.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useTalkPress.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/mouthPieces.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/pcmPlayer.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/speechPull.ts
-
-## INV-9941 — probe — MEDIUM — the first touch of `useCompanionVoice.ts` serves three probe notes and no row that says what landed
-
-MEDIUM — the first touch of `useCompanionVoice.ts` serves three probe notes and no row that says what landed
-
-```probe
-~/.claude/scripts/docstore govern /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useCompanionVoice.ts --touch read --limit 3 --text | cut -d' ' -f1 | tr '\n' ' '; echo
-# expect: INV-9933, INV-9934 and INV-9935 (in any order) — three probe notes and neither INV-9940 nor MAN-9113 (cured: INV-9940 is among the three)
-```
-
-measured 2026-10-27 by chain chain-kaylee--voice--docs-20261027-161540-497c, finding M1, MEDIUM
-probe-key: a4dc58051c873736115d981eb9003ea6f3b3238f
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/
 
 ## INV-9942 — probe — LOW — MAN-9110 names a stderr line the door does not write for a stream that fails after its first byte
 
@@ -17608,7 +17457,7 @@ cd /tmp && case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
 measured 2026-10-30 by chain chain-kaylee-station--memory-corner--docs-20261030-080930-ab65, finding L1, LOW
 probe-key: eb7b16a78d642b6dfc863e364ac2f136c167e791
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/memory/memory-verbs.ts
 
 ## INV-10334 — probe — (LOW). MAN-9243's heading says every frame goes to the account's pages with `sendToUser`; `companion_memory` goes to every socket and uses none
 
@@ -17845,7 +17694,7 @@ echo "[probe exit $?]"
 measured 2026-10-30 by chain chain-kaylee-station--what-needs-you--docs-20261030-085942-ff2d, finding L3, LOW
 probe-key: c8bbbc56f5c607367c7ed1d13cae455dfde1cd74
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/station/station-needs.ts
 
 ## INV-10349 — probe — the builder's flag about `src/shared/api.ts` is wrong in its cause, and the row it means is never served
 
@@ -21224,52 +21073,6 @@ measured 2026-11-01 by chain chain-animate-kaylee--judgment--docs-20261101-06080
 probe-key: c808120c4d8fda10c79a4e6965316045ceeffa65
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-face-replay.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/face-replay-blinks.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/face-replay-kit.ts
-
-## INV-10620 — probe — LOW — stale probe row INV-10617: the defect it names is cured, its fence prints a line in both states, and it still reads as a standing defect
-
-LOW — stale probe row INV-10617: the defect it names is cured, its fence prints a line in both states, and it still reads as a standing defect
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-echo "the page's giggle line guards Math.min(...lifted) with lifted.length > 0: $(grep -c 'lifted.length > 0 ? `' .verify/kaylee-head-page.mjs); INV-10617 stands: $(~/.claude/scripts/docstore get INV-10617 --text 2>&1 | head -1 | grep -c -E '^INV-10617 ')"
-EOF
-bash "$D/p.sh"
-cd /tmp; case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-# expect: `...: 1; INV-10617 stands: 1` while the row is stale (the page is guarded, the row still says it prints Infinity%); the row is retired or rewritten once its second count is 0
-```
-
-measured 2026-11-01 by chain chain-animate-kaylee--judgment--docs-20261101-060804-2d4c, finding L3, LOW
-probe-key: ba26746b822da845627cae7ece78839c9ade7a36
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/
-
-## INV-10621 — probe — LOW — INV-10610's retirement reason names no plan; the brief asked each of the four to name this plan
-
-LOW — INV-10610's retirement reason names no plan; the brief asked each of the four to name this plan
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-~/.claude/scripts/docstore history INV-10610 --json | python3 -I -c '
-import json, sys
-e = [x for x in json.load(sys.stdin)["rows"] if x["verb"] == "retire"][0]
-print("INV-10610 retired by", e["actor"], "| reason names the plan:", "animate-kaylee--judgment" in e["after"]["reason"])'
-for t in INV-10599 INV-10603 INV-10606; do ~/.claude/scripts/docstore history "$t" --json | python3 -I -c '
-import json, sys
-e = [x for x in json.load(sys.stdin)["rows"] if x["verb"] == "retire"][0]
-print(e["before"]["body"].split(chr(10))[0][:20], "| names the plan:", "animate-kaylee--judgment" in e["after"]["reason"])'; done
-EOF
-bash "$D/p.sh"
-cd /tmp; case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-# expect: INV-10610 prints `reason names the plan: False` while its reason names no plan; the other three print True
-```
-
-measured 2026-11-01 by chain chain-animate-kaylee--judgment--docs-20261101-060804-2d4c, finding L4, LOW
-probe-key: 894831869fe5a8f9afbebb6ccf73e34760a1d293
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/
 
 ## INV-10622 — server/modules/voice — the vocabulary is one list read fresh per call: the net runs inside cleanTranscript whatever the switch says, the respelling touches only the synthesis text
 
