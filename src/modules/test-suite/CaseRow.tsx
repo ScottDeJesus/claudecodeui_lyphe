@@ -66,7 +66,7 @@ export function CaseRow({ item, lead = 'word', onOpen, children }: CaseRowProps)
               <CaseWordBadge word={item.word} />
               {writesLive}
             </div>
-            <div className="min-w-0 [&_button[aria-expanded]]:hidden" data-cut="intended">
+            <div className="min-w-0 [&_button[aria-expanded]]:hidden">
               <CaseSentence sentence={item.sentence} />
             </div>
             <p className="text-xs break-words text-muted-foreground">
@@ -87,7 +87,7 @@ export function CaseRow({ item, lead = 'word', onOpen, children }: CaseRowProps)
               )}
             </div>
             {saw}
-            <div className="min-w-0 [&_button[aria-expanded]]:hidden" data-cut="intended">
+            <div className="min-w-0 [&_button[aria-expanded]]:hidden">
               <CaseSentence sentence={item.sentence} />
             </div>
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">

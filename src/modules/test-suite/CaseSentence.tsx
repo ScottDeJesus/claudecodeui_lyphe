@@ -14,6 +14,9 @@ import { cn, resizeObserverIn } from '@/shared/utils';
  * THE PRESS IS DRAWN ONLY WHERE SOMETHING IS CUT. Whether three lines hold the sentence depends on the column's width,
  * so it is measured (the sentence's own box, again whenever that box changes) and never guessed from a count of
  * characters: a press that opens nothing is a control that lies. 44 px under a finger.
+ *
+ * THE CUT IS MARKED MEANT where it is made: the clamped paragraph carries data-cut="intended" while shut, the mark
+ * web-walk's cutoff check reads, so no caller has to wrap the piece to say so.
  */
 
 type CaseSentenceProps = {
@@ -44,7 +47,7 @@ export function CaseSentence({ sentence }: CaseSentenceProps) {
 
   return (
     <div className="flex min-w-0 flex-col items-start" data-case-sentence={whole ? 'whole' : cut ? 'cut' : 'fits'}>
-      <p id={textId} ref={textRef} className={cn('break-words text-sm leading-snug text-foreground', !whole && 'line-clamp-3')}>
+      <p id={textId} ref={textRef} className={cn('break-words text-sm leading-snug text-foreground', !whole && 'line-clamp-3')} data-cut={whole ? undefined : 'intended'}>
         {sentence}
       </p>
       {(cut || whole) && (
