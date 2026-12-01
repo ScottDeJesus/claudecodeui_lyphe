@@ -16784,9 +16784,26 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.
 | catch-up | `start()` tells `board-on` for every live To Do card of every self-running board (`teller.tellSelfRunningTodo('cloudcli')`, `kanban-dispatch.todo.ts`) and logs `start: board-on told for N To Do card(s)`: cards that entered To Do while the board was off are approved work; the dispatcher queues only a `withdrawn` or unknown card, so every later start queues 0 |
 | board listener | a second `onKanbanWrite` listener pokes `pokeWithUnplaced` for `board.created` and a `board.updated` whose `fields` hold `repos` or `archived` (MAN-10050) |
 | `stop()` | unsubscribes both listeners, detaches, then stops the applier |
+| refusal | the router is built first, then `laneRefusal(env)` (`kanban-dispatch.pairing.ts`) runs; a reason means the module mounts the routes only: no teller listener, no `storeWatch.attach`, no applier, placer or `board-on` catch-up, and one `[kanban-dispatch]` journal line says why |
+
+## Lane refusal — `kanban-dispatch.pairing.ts` (`laneRefusal`)
+Pure check of the environment (`dispatcherHome(env)` from `server/shared/dispatcher-command.ts`, `LIVE_DISPATCHER_HOME` its exported constant).
+| when | result |
+|---|---|
+| `KANBAN_DISPATCH_LANE=off` | refused, whatever stores are named |
+| `DATABASE_PATH` is not the live `~/.cloudcli/auth.db` AND the dispatcher home (`DISPATCHER_HOME`, or its fallback when unset) is the live `~/.claude/state/dispatcher` | refused |
+| any other pairing (live+live, scratch+scratch, live auth.db with a scratch home) | the lane runs |
+- Paths compare after symlinks are followed (`realpath`; an unresolvable path compares as written).
+- why: a server over a COPY of auth.db with the live store applied live notes into its copy and stamped them applied; the live board never got them (2026-12-01, six notes on two cards).
+- A rig or probe that wants the lane over a scratch auth.db sets its own scratch `DISPATCHER_HOME` (`placingRig` in `cases/lib/board_placing.mjs` does); a launcher that does not want it sets `KANBAN_DISPATCH_LANE=off`.
+- The live auth.db path is a copy of `load-env.ts`'s default (load-env runs side effects, so it is not imported).
 | timeouts | `card told` and `bug placed` 180 s (each sorts first: Jev, then maybe one tool-less Haiku); `notes`, `applied`, `config`, `bug pending` 20 s |
 
-## Tell — `kanban-dispatch.tell.ts` (`tellEventOf`, `createCardTeller`)
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.apply.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.cards.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.fields.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.fixers.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.notes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.tell.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.todo.ts
+
+## MAN-10565 — server/modules/kanban-dispatch — the board tells the dispatcher what a person — Tell — `kanban-dispatch.tell.ts` (`tellEventOf`, `createCardTeller`)
+section: server/modules/kanban-dispatch — the board tells the dispatcher what a person did to a card and applies the notes it writes back/001 Tell — `kanban-dispatch.tell.ts` (`tellEventOf`, `createCardTeller`)
+
 One `TELLS` table, first match wins; `write.actor === 'dispatcher'` (`DISPATCHER_ACTOR`), a write with no board, and a `card.created` whose actor is a ticket source (`chat`, `soul`, `nightly`, `cerberus`, `hunter`: `TICKET_SOURCES`, `isPlacedTicketCreation`) are never told; the placing stamp already wrote that card's row.
 | write | event |
 |---|---|
@@ -16813,7 +16830,11 @@ One `TELLS` table, first match wins; `write.actor === 'dispatcher'` (`DISPATCHER
 | `card.updated` | `{ fields: [...] }` the patch fields the write set |
 `PATCH /api/kanban/boards/:id` `{ autonomy: true }` on an archived board is 409 `KANBAN_BOARD_ARCHIVED` (inside the repos-check transaction); `archived: false` in the same patch lifts it.
 
-## Apply — `kanban-dispatch.apply.ts` (`createNoteApplier`)
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.apply.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.cards.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.fields.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.fixers.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.notes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.tell.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.todo.ts
+
+## MAN-10566 — server/modules/kanban-dispatch — the board tells the dispatcher what a person — Apply — `kanban-dispatch.apply.ts` (`createNoteApplier`)
+section: server/modules/kanban-dispatch — the board tells the dispatcher what a person did to a card and applies the notes it writes back/002 Apply — `kanban-dispatch.apply.ts` (`createNoteApplier`)
+
 0. PLACE: the placing pass (`kanban-dispatch.tickets.ts`, MAN-10050) runs first in every pass; its failures are logged and never stop the notes.
 1. `dispatcher card notes --json` → `readNotes` (`kanban-dispatch.notes.ts`, readers in `kanban-dispatch.fields.ts`); a note that does not read costs only itself (logged, skipped); a printout that is not a JSON list is refused whole.
 2. Notes apply in id order through the kanban services as actor `dispatcher` (`AS_DISPATCHER`).
@@ -16846,7 +16867,11 @@ One `TELLS` table, first match wins; `write.actor === 'dispatcher'` (`DISPATCHER
 
 `/api/kanban-dispatch/hunts` (`createHuntsRouter`: the hunters' settings, `night`, `stop`, `reopen`) and `/api/kanban-dispatch/proposals` (`createProposalsRouter`: the proposed features' listing and its promote, send-back, dismiss and priority) are mounted with `router.use`; their contract is MAN-10066.
 
-## Settings: diagnosedWidth
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.apply.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.cards.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.fields.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.fixers.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.notes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.tell.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.todo.ts
+
+## MAN-10567 — server/modules/kanban-dispatch — the board tells the dispatcher what a person — Settings: diagnosedWidth
+section: server/modules/kanban-dispatch — the board tells the dispatcher what a person did to a card and applies the notes it writes back/003 Settings: diagnosedWidth
+
 `GET` and `PUT /api/kanban-dispatch/settings` carry `diagnosedWidth`: how many diagnosed cards (Cerberus's board) are walked at once, a whole number from 1 to 4, relayed as `dispatcher card config --diagnosed-width N` and read back from the printed `diagnosed_width` (null while the dispatcher prints none). A value out of range is a 400 `diagnosedWidth must be a whole number from 1 to 4` and never reaches the dispatcher.
 - EACH BOARD'S OWN FIXERS AT ONCE (`kanban-dispatch.fixers.ts`, mounted at `/boards` by the router): `GET` / `PUT /api/kanban-dispatch/boards/:boardId/fixers` relay `dispatcher card config --board <id> [--width N] --json` and answer `{board, width}` read back off the file (400 for an id outside `card_told.ID_RE`'s shape or a width outside 1–4, the dispatcher's refusal as a 400, anything else a 502 naming the exit). `PUT /settings` refuses a `width` with a 400 naming this route: no number is shared by every board. Only a board CloudCLI holds and has not archived is answered: any other id is a 404, so a tab left open on a gone board cannot write its entry back. A `board.archived` write, and a `board.deleted` write (its payload carries the id the board had, `{name, board}`), run `--board <id> --forget` (`forgetBoardFixers` via `goneBoardOf`, subscribed in `kanban-dispatch.module.ts`), so the file holds no archived or deleted board; a failure is one logged line.
 

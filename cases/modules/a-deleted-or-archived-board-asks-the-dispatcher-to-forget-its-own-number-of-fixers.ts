@@ -30,6 +30,8 @@ let input = ""; process.stdin.on("data", (c) => (input += c)); process.stdin.on(
 runCase(async (t: { defer: (cleanup: () => unknown) => void }) => {
   const folder: string = await scratchDir(t, "board-gone-forgets");
   process.env.DATABASE_PATH = path.join(folder, "auth.db");
+  // The board-dispatch lane refuses a scratch auth.db beside the live dispatcher store, so the rig names its own.
+  process.env.DISPATCHER_HOME = path.join(folder, "state", "dispatcher");
   process.env.KANBAN_ATTACHMENTS_ROOT = path.join(folder, "attachments");
   const bin = path.join(folder, "dispatcher");
   await writeFile(bin, STAND_IN);

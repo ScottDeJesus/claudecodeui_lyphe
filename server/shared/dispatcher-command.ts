@@ -56,10 +56,13 @@ export function dispatcherBin(env: NodeJS.ProcessEnv = process.env): string {
   return expandHome(env.DISPATCHER_BIN || DEFAULT_DISPATCHER_BIN);
 }
 
+/** The live dispatcher store, where `store.home()` falls back when `$DISPATCHER_HOME` is unset. */
+export const LIVE_DISPATCHER_HOME = path.join(os.homedir(), '.claude', 'state', 'dispatcher');
+
 /** The dispatcher's home as its own code finds it (`store.home()`): `$DISPATCHER_HOME` when set, else the live store. */
 export function dispatcherHome(env: NodeJS.ProcessEnv = process.env): string {
   const explicit = env.DISPATCHER_HOME;
-  return explicit && explicit.trim() ? explicit : path.join(os.homedir(), '.claude', 'state', 'dispatcher');
+  return explicit && explicit.trim() ? explicit : LIVE_DISPATCHER_HOME;
 }
 
 /**

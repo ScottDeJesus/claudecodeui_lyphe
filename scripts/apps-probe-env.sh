@@ -67,6 +67,9 @@ APPS_STATUS_URL="http://127.0.0.1:${PROBE_PORT}/api/auth/status"
 # checklists, and a probe server on the live file let its card-dispatch, talking to a throwaway dispatcher,
 # write a second flow's steps onto a live card (c-1432, 2026-11-30). The first boot after a stop takes a SQLite
 # backup of the live file, so the copy carries the live `jwt_secret` and users and `mint_token`'s token still signs in.
+# The board-dispatch lane is off (`KANBAN_DISPATCH_LANE=off`): over the copy with the live dispatcher store it applied live
+# notes to the copy and stamped them applied, so the live board never got them (2026-12-01). A probe of the lane sets its
+# own scratch DISPATCHER_HOME and KANBAN_DISPATCH_LANE=on; the server refuses the lane over a copy with the live store anyway.
 # The Cerberus roots ARE redirected (`APPS_CERBERUS_*` below): `.env` carries `CERBERUS_LISTEN`, which
 # every server booted from this repo reads, and the store defaults to "beside the auth database" — so
 # without them this server would open the live `cerberus.db`, try to bind the live tailnet address
@@ -134,6 +137,7 @@ boot_probe_server() {
     export CLOUDCLI_LOCAL_SERVER_MARKER="$APPS_MARKER"
     export CLOUDCLI_SESSIONS_DIR="$APPS_SESSIONS_DIR"
     export DATABASE_PATH="$APPS_AUTH_DB"
+    export KANBAN_DISPATCH_LANE="${KANBAN_DISPATCH_LANE:-off}"
     export CERBERUS_DB_PATH="$APPS_CERBERUS_DB"
     export CERBERUS_KEY_PATH="$APPS_CERBERUS_KEY"
     export CERBERUS_LISTEN="127.0.0.1:0"

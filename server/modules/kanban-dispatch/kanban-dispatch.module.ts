@@ -8,6 +8,7 @@ import type { DispatcherStoreWatch } from '@/shared/dispatcher-store-watch.servi
 
 import { createNoteApplier } from './kanban-dispatch.apply.js';
 import { forgetBoardFixers } from './kanban-dispatch.fixers.js';
+import { laneRefusal } from './kanban-dispatch.pairing.js';
 import { createKanbanDispatchRouter } from './kanban-dispatch.routes.js';
 import { createCardTeller } from './kanban-dispatch.tell.js';
 
@@ -63,12 +64,23 @@ export type KanbanDispatchModule = { router: Router; start(): void; stop(): void
  * applier writes back the notes the dispatcher's card walks owe the board.
  * The applier also places the bug tickets the house files (`dispatcher bug pending`, then `dispatcher bug placed`) on the board whose folders hold each ticket's path.
  * The server never opens a file under the dispatcher's home: it runs the
- * `dispatcher card ...` verbs and reads what they print.
+ * `dispatcher card ...` verbs and reads what they print. A server over a copy of auth.db with the live dispatcher
+ * store (`laneRefusal`) mounts the routes only.
  */
 export function createKanbanDispatchModule(
   storeWatch: DispatcherStoreWatch,
 ): KanbanDispatchModule {
   const commands = { bin: dispatcherBin(), timeoutMs: VERB_TIMEOUT_MS, env: sessionlessEnv() };
+  // The dashboard's cases part runs through the cases door, its own binary, with the module's timeout and child environment; a failure's sentence leads with `cases`.
+  const casesCommands = { ...commands, bin: casesBin(), door: 'cases' };
+  const router = createKanbanDispatchRouter({ commands, dashboard: { dispatcher: commands, cases: casesCommands } });
+  // A server whose stores do not pair (a copy of auth.db, the live dispatcher store) keeps its routes, a person's own
+  // requests, but never starts the lane that acts on the store by itself: no subscription, no watch, no pass. It says why once.
+  const refusal = laneRefusal();
+  if (refusal !== null) {
+    console.warn(`[kanban-dispatch] ${refusal}`);
+    return { router, start: () => {}, stop: () => {} };
+  }
   const teller = createCardTeller({
     commands: { ...commands, timeoutMs: TELL_TIMEOUT_MS },
     log: (line) => console.log(line),
@@ -89,9 +101,6 @@ export function createKanbanDispatchModule(
     const gone = goneBoardOf(write);
     if (gone !== null) void forgetBoardFixers(commands, gone, (line) => console.error(line));
   });
-  // The dashboard's cases part runs through the cases door, its own binary, with the module's timeout and child environment; a failure's sentence leads with `cases`.
-  const casesCommands = { ...commands, bin: casesBin(), door: 'cases' };
-  const router = createKanbanDispatchRouter({ commands, dashboard: { dispatcher: commands, cases: casesCommands } });
   let detach: (() => void) | null = null;
 
   /**

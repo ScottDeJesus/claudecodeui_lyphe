@@ -4,8 +4,8 @@
 // Usage (cases/shell/<name>.mjs):
 //   import { answerCardConfig, answerLaunchTable, openAgents, openAgentChains } from "../lib/agents_settings.mjs";
 //   const page = await withPage(t);
-//   const config = await answerCardConfig(page, { get: () => ({ status: 200, body: { width: 3, threshold: 0.91 } }) });
-//   await openAgents(page);                       // the Settings window on its Agents tab, the two board-card rows drawn
+//   const config = await answerCardConfig(page, { get: () => ({ status: 200, body: { threshold: 0.91, ageDays: 3 } }) });
+//   await openAgents(page);                       // the Settings window on its Agents tab, the Sort confidence row drawn
 //   config.requests                               // every /api/kanban-dispatch/settings request, { method, body }, oldest first
 //
 // NOTHING IS WRITTEN. `/api/kanban-dispatch/settings` is answered here, reads and writes alike, so the dispatcher's
@@ -19,13 +19,13 @@
 
 const WAIT_MS = 30000;
 // Read off src/ and the live page 2026-11-19: the rail's Settings view, the home's Menu and its Settings entry, the
-// Settings window, its Agents tab, the two rows' own data attributes and the Agent Chains window.
+// Settings window, its Agents tab, the board-card rows' own data attributes and the Agent Chains window.
 const RAIL_SETTINGS = ':is(nav[aria-label="Views"] button[aria-label="Settings"], [data-places-rail-nav] button[data-place="settings"])';
 const HOME_MENU = 'button[aria-label="Menu"]';
 const SETTINGS_WINDOW = ".modal-backdrop";
-export const WIDTH_ROW = "[data-runner-bug-board-width]";
 export const THRESHOLD_ROW = "[data-runner-bug-board-threshold]";
 export const THRESHOLD_FIELD = "#runner-bug-board-threshold";
+export const AGE_DAYS_ROW = "[data-runner-bug-board-age-days]";
 const CARD_CONFIG = /\/api\/kanban-dispatch\/settings(\?|$)/;
 const LAUNCH = /\/api\/agent-launch(\/|\?|$)/;
 export const LAUNCH_PANEL = '[role="dialog"] [data-agent-launch-panel]';
@@ -83,7 +83,7 @@ export async function answerLaunchTable(page, { census, afterWrite = (_name, _bo
   return { requests };
 }
 
-/** Open the Settings window from the rail or the home's Menu, press its Agents tab, and wait for the board-card rows. */
+/** Open the Settings window from the rail or the home's Menu, press its Agents tab, and wait for the Sort confidence row. */
 export async function openAgents(page) {
   await page.locator(`${RAIL_SETTINGS}:visible, ${HOME_MENU}:visible`).first().waitFor({ timeout: WAIT_MS });
   if ((await page.locator(`${RAIL_SETTINGS}:visible`).count()) > 0) {
