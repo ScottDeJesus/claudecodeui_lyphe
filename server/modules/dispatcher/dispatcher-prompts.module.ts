@@ -1,6 +1,6 @@
 import { appConfigDb, sessionsDb, userDb } from '@/modules/database/index.js';
 import { createNotificationEvent, forgetPendingAction, notifyUserIfEnabled } from '@/modules/notifications/index.js';
-import { registerPermissionGateway } from '@/modules/providers/index.js';
+import type { registerPermissionGateway } from '@/modules/providers/index.js';
 import type { DispatcherAsk, DispatcherCardAnswer, DispatcherPlan, DispatcherStateEvent, ProviderPermissionDecision } from '@/shared/types.js';
 
 import { carryReply } from './dispatcher-answer.service.js';
@@ -52,11 +52,16 @@ const buildPromptEvent = createNotificationEvent as unknown as (input: {
   dedupeKey: string;
 }) => object;
 
+/** The providers' registrar, handed in: importing the providers barrel here closed a runtime import loop through cerberus and kanban. */
+export type PermissionGatewayRegistrar = typeof registerPermissionGateway;
+
 export type DispatcherPromptsDependencies = {
   /** The dispatcher command as every verb of the lane runs it: its binary, its ceiling, its environment. */
   commands: { bin: string; timeoutMs: number; env: NodeJS.ProcessEnv };
   /** The lane's once-per-message journal (`dispatcher.module.ts`). */
   log: (message: string) => void;
+  /** Where the asks' gateway is registered (`registerPermissionGateway` of the providers module), handed in by the entrypoint. */
+  registerPermissionGateway: PermissionGatewayRegistrar;
 };
 
 // Used by `dispatcher.module.ts`, which hands it every picture the lane broadcasts, mounts its answer
@@ -169,7 +174,7 @@ export function createDispatcherPrompts(dependencies: DispatcherPromptsDependenc
     read: () => readDispatcherState(commands),
     log,
   });
-  const unregisterAsks = registerPermissionGateway(asks.gateway);
+  const unregisterAsks = dependencies.registerPermissionGateway(asks.gateway);
 
   const raiser = createDispatcherRaiser({
     readMarks: raisedMarks.read,

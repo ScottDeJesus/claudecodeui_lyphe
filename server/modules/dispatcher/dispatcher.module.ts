@@ -15,7 +15,7 @@ import { createDispatcherEndingsNotifier } from './dispatcher-endings.service.js
 import type { DispatcherEnding } from './dispatcher-endings.service.js';
 import { createDispatcherFollowups, type DispatcherFollowupsDoors } from './dispatcher-followups.module.js';
 import { createOffpeakClock } from './dispatcher-offpeak.service.js';
-import { createDispatcherPrompts } from './dispatcher-prompts.module.js';
+import { createDispatcherPrompts, type PermissionGatewayRegistrar } from './dispatcher-prompts.module.js';
 import { isLockOrder, relayAnswerOf, relayOrder, replyOfLockOrder } from './dispatcher-relay.service.js';
 import { createDispatcherRouter } from './dispatcher.routes.js';
 import { lanePictureOf, readDispatcherStore, type DispatcherPicture } from './dispatcher-state.service.js';
@@ -182,9 +182,14 @@ export type DispatcherModule = {
 /**
  * `storeWatch` is the one watch both dispatcher lanes share; the server entrypoint builds it and starts it before either lane.
  * `followupsDoors` are the followups lane's own exports, handed in by the entrypoint rather than imported: an import here closed
- * an import loop through the followups service (`dispatcher-followups.module.ts`).
+ * an import loop through the followups service (`dispatcher-followups.module.ts`). `registerPermissionGateway` is the providers
+ * module's, handed in for the same reason: the prompts' import of the providers barrel closed a loop through cerberus and kanban.
  */
-export function createDispatcherModule(storeWatch: DispatcherStoreWatch, followupsDoors: DispatcherFollowupsDoors): DispatcherModule {
+export function createDispatcherModule(
+  storeWatch: DispatcherStoreWatch,
+  followupsDoors: DispatcherFollowupsDoors,
+  registerPermissionGateway: PermissionGatewayRegistrar,
+): DispatcherModule {
   const bin = dispatcherBin();
   // The lane's child environment: the server's own, minus the names that say whose Claude session a verb runs in.
   const env = sessionlessEnv();
@@ -239,7 +244,7 @@ export function createDispatcherModule(storeWatch: DispatcherStoreWatch, followu
   let storeArcs: DispatcherArc[] = [];
 
   const commands = { bin, timeoutMs: VERB_TIMEOUT_MS, env };
-  const prompts = createDispatcherPrompts({ commands, log: logErrorOnce });
+  const prompts = createDispatcherPrompts({ commands, log: logErrorOnce, registerPermissionGateway });
 
   const followups = createDispatcherFollowups(followupsDoors, logErrorOnce);
 

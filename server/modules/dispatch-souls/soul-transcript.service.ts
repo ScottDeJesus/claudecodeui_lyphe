@@ -1,7 +1,7 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
-import { readClaudeTranscriptBySessionId } from '@/modules/providers/index.js';
+import type { readClaudeTranscriptBySessionId } from '@/modules/providers/index.js';
 import type { SubagentTranscriptResult } from '@/shared/types.js';
 
 /**
@@ -77,7 +77,14 @@ export function soulRecordDirectory(stateDir: string, launchId: string): string 
   return path.join(stateDir, launchId);
 }
 
-export async function readSoulTranscript(stateDir: string, launchId: string): Promise<SubagentTranscriptResult> {
+/** The providers' transcript reader, handed in by whoever composes the reader: importing the providers barrel closed a runtime import loop. */
+export type ClaudeTranscriptReader = typeof readClaudeTranscriptBySessionId;
+
+export async function readSoulTranscript(
+  stateDir: string,
+  launchId: string,
+  readTranscript: ClaudeTranscriptReader,
+): Promise<SubagentTranscriptResult> {
   try {
     const launchDir = soulRecordDirectory(stateDir, launchId);
     const sessionId = await readSessionIdFromReceipt(launchDir) ?? await readSessionIdFromChildLog(launchDir);
@@ -85,7 +92,7 @@ export async function readSoulTranscript(stateDir: string, launchId: string): Pr
       return NOT_FOUND_SOUL_TRANSCRIPT;
     }
 
-    const result = await readClaudeTranscriptBySessionId(sessionId);
+    const result = await readTranscript(sessionId);
     return result.found ? result : NOT_FOUND_SOUL_TRANSCRIPT;
   } catch {
     return NOT_FOUND_SOUL_TRANSCRIPT;

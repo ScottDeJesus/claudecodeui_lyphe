@@ -640,9 +640,11 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/comm
 `boundaries/include` covers every `server/**/*.ts`, but a file directly in `server/shared/` is a known element only when `.oxlintrc.json` names it: `types`, `interfaces`, `index.ts` and the `backend-shared-utils` `pattern` array hold the list. A file outside it is an unknown element; every importer errors `boundaries(no-unknown)`.
 
 - symptom: `npx oxlint server/` reports `error boundaries(no-unknown): Dependencies to unknown elements are not allowed` on the import line of each importer, not on the new file.
-- fix: add the file's path to the `backend-shared-utils` `pattern` array in the same change that creates it. `server/shared/roadmap-types.ts`, `dispatcher-command.ts` and `document-fields.ts` are listed this way.
+- fix: add the file's path to the `backend-shared-utils` `pattern` array in the same change that creates it. `server/shared/roadmap-types.ts`, `dispatcher-command.ts`, `document-fields.ts`, `api-compression.ts` and `project-display-name.ts` are listed this way.
 - a folder under `server/shared/` is the same: add a glob to the `backend-shared-utils` `pattern` array (`"server/shared/spawn-helper/*.{js,ts}"` covers `index.ts` and its siblings, imports between them included).
 - measured 2026-10-03: `server/shared/roadmap-types.ts` removed from a copy of the config → `server/modules/roadmap/roadmap-write.service.ts:1:46: error boundaries(no-unknown)`, exit 1; with the entry, exit 0.
+- measured 2026-12-01: `server/shared/project-display-name.ts` unlisted → `boundaries(no-unknown)` errors in `projects-with-sessions-fetch.service.ts` and `session-upsert-broadcast.service.ts`; the pre-commit oxlint hook exited non-zero and the automatic save was refused. `api-compression.ts` was unlisted too, with no importer across the boundary yet, so it had not failed.
+- check the whole directory: compare every top-level `server/shared/*.ts` against the `backend-shared-utils` `pattern` array (`index.ts`, `types.ts`, `interfaces.ts` and `utils.ts` have their own elements).
 - measure with the scratch copy beside `.oxlintrc.json` and remove it by its literal name: 2026-10-03, the same copy under a `mktemp -d` directory exited 0 with and without the entry.
 - frontend counterpart: INV-5890.
 
@@ -3925,7 +3927,7 @@ W=$(mktemp -d /tmp/athena-pin2.XXXXXX) || exit 1
 mkdir -p "$W/myfolder" && echo '{"name":"pkg-display-name"}' > "$W/myfolder/package.json"
 cat > "$W/n.mjs" <<JS
 const m = await import("@/modules/database/index.js"); await m.initializeDatabase(); const p = m.projectsDb;
-const { generateDisplayName } = await import("@/modules/projects/services/projects-with-sessions-fetch.service.js");
+const { generateDisplayName } = await import("@/shared/project-display-name.js");
 const dir = "$W/myfolder";
 const id = p.createProjectPath(dir, null).project.project_id; p.setNode(id, "eis1");
 p.updateCustomProjectNameById(id, null);
@@ -25024,3 +25026,19 @@ measured 2026-11-30 by chain chain-an-open-page-says-when-production-has-a-newer
 probe-key: 0b489bedf1b4733827bd00925251bd7c5d2f5dae
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/cases/prodclient/every-chunk-the-live-build-made-is-named-up-to-the-entry-the-open-page-compares.mjs, /home/lyphe/.claude/claudecodeui_lyphe/public/sw.js, /home/lyphe/.claude/claudecodeui_lyphe/scripts/prod-client-build.sh, /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/App.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/hooks/useServedBuildIsNewer.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/NewBuildNotice.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/utils/buildIdentity.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/de/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/es/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/fr/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/it/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/ja/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/ko/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/ru/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/tr/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/zh-CN/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/zh-TW/common.json
+
+## INV-12033 — server/shared/project-display-name.ts — generateDisplayName lives below projects and websocket
+
+`generateDisplayName(projectName, actualProjectDir = null): Promise<string>` — the name a sidebar shows for a project folder.
+
+| item | value |
+|---|---|
+| order | `name` of `<dir>/package.json`; else the last folder of an absolute path; else the path |
+| I/O | one `fs.readFile`; a missing or unreadable `package.json` falls through, never throws |
+| importers | `projects-with-sessions-fetch.service.ts` (projects list), `session-upsert-broadcast.service.ts` (websocket `session_upserted`) |
+
+Rule: both importers take it from `@/shared/project-display-name.js`, never through the `projects` barrel.
+why: the websocket importing the projects barrel closed a runtime import loop (websocket → projects → websocket).
+A new shared file here joins `backend-shared-utils` in `.oxlintrc.json`: INV-6548.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/project-display-name.ts

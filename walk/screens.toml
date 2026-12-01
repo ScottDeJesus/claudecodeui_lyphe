@@ -47,7 +47,7 @@ landmark = { role = "tablist", name = "Insights" }
 
 [screen.roadmap]
 says = "The roadmap: the house's plans and their phases."
-steps = [{ click = { mark = "roadmap" } }]
+steps = [{ click = { mark = "roadmap" } }, { wait = { role = "tab", name = "Roadmap", exact = false } }, { click = { role = "tab", name = "Roadmap", exact = false } }]
 landmark = { role = "heading", name = "Roadmap" }
 
 [screen.bugs]
@@ -79,7 +79,7 @@ landmark = { role = "heading", name = "Her tickets", exact = false }
 
 [screen.cerberus]
 says = "Cerberus: the fleet's health."
-steps = [{ click = { mark = "cerberus" } }]
+steps = [{ click = { mark = "cerberus" } }, { wait = { role = "tab", name = "Cerberus", exact = false } }, { click = { role = "tab", name = "Cerberus", exact = false } }]
 landmark = { role = "heading", name = "Cerberus" }
 
 [screen.analytics]

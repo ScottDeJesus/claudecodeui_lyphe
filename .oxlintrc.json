@@ -123,6 +123,8 @@
           "server/shared/cerberus-fix-types.ts",
           "server/shared/cases-door.ts",
           "server/shared/cases-stats.ts",
+          "server/shared/api-compression.ts",
+          "server/shared/project-display-name.ts",
           "server/shared/spawn-helper/*.{js,ts}"
         ],
         "mode": "file"

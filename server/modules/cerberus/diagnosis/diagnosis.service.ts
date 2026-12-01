@@ -16,7 +16,7 @@ import { checkDetail } from '../read-model/check-detail.js';
 import { diagnosisViewById } from '../read-model/diagnosis-views.js';
 import { wardenLinks } from '../warden-links.js';
 
-import { DiagnosisAgentFailure, runDiagnosisAgent } from './diagnosis-agent.js';
+import { DiagnosisAgentFailure, runDiagnosisAgent, type LaunchAccountDoor } from './diagnosis-agent.js';
 import { tellEnded } from './diagnosis-ended.js';
 import { buildDiagnosisToolDeps } from './diagnosis-deps.js';
 import { RESTART_SENTENCE } from './diagnosis-endings.js';
@@ -276,6 +276,7 @@ async function runDiagnosis(diag: LiveDiagnosis, check: CerberusCheckView, sibli
     const told = { prompt: '' };
     const tools = buildDiagnosisTools(
       buildDiagnosisToolDeps({
+        launchAccount: registeredLaunchAccount(),
         diagId: diag.id,
         node: diag.node,
         linked,
@@ -287,6 +288,7 @@ async function runDiagnosis(diag: LiveDiagnosis, check: CerberusCheckView, sibli
       })
     );
     const submission = await runDiagnosisAgent({
+      launchAccount: registeredLaunchAccount(),
       check,
       siblings,
       node: diag.node,
@@ -373,12 +375,28 @@ export function stopDiagnoses(): void {
 }
 
 /**
+ * The launch-account door `registerDiagnosisService` was handed. `createCerberusModule` registers the service at its start, before
+ * the gateway binds and the server listens, so a diagnosis — which only a route or the auto-diagnosis of that module can start — always finds it; a run that does not is a
+ * wiring fault and says so instead of launching on an unchosen account.
+ */
+let launchAccountDoor: LaunchAccountDoor | null = null;
+
+function registeredLaunchAccount(): LaunchAccountDoor {
+  if (launchAccountDoor === null) {
+    throw new Error('The diagnosis service is not registered: createCerberusModule hands registerDiagnosisService the launch-account door before any diagnosis starts.');
+  }
+  return launchAccountDoor;
+}
+
+/**
  * Arms the diagnosis service: the two frames a warden answers with, the two events that end a session
  * (the node's link going down, and a hello — see the file header), and the sweep of what a restart left
  * behind. Called once at the module's start, before the gateway binds: a second registration of the
- * frames throws, a mistake to hear about at boot.
+ * frames throws, a mistake to hear about at boot. `launchAccount` is the providers' `launchAccountEnv`, which `createCerberusModule`
+ * hands in from the entrypoint; every diagnosis launches on the account it answers.
  */
-export function registerDiagnosisService(): void {
+export function registerDiagnosisService(launchAccount: LaunchAccountDoor): void {
+  launchAccountDoor = launchAccount;
   registerDiagnosisFrames();
   wardenLinks.onChange((node, state) => {
     if (!state.linked) failSessionsOf(node);

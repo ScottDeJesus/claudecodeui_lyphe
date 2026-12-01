@@ -31,7 +31,7 @@ runCase(async (t: any) => {
     return cannotRun("the scratch dispatcher would not load: " + firstLine(error));
   }
   const sid = h.session("case-timer-session");
-  disp.initializeScheduledMessageDispatcher(h.runtime);
+  disp.initializeScheduledMessageDispatcher(h.runtime, (await import(SERVER + "/modules/user/index.ts")).tellDraftsChanged);
   t.defer(() => disp.closeScheduledMessageDispatcher());
   await sleep(500);
   const status = (id: string) => h.conn.prepare("SELECT status FROM scheduled_messages WHERE id = ?").get(id)?.status;

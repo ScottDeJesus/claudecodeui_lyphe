@@ -10,7 +10,7 @@ import {
   setAuto,
   useAccount,
 } from './account-door.js';
-import { readUsage } from './usage.service.js';
+import { readUsage, type LoginRenewer } from './usage.service.js';
 
 /**
  * The account lane's routes, mounted at `/api` by `accounts.module.ts`: the picture at
@@ -103,7 +103,7 @@ async function sendDoorWrite(
 }
 
 /** Creates the lane's router for `accounts.module.ts`, which the server entrypoint mounts. */
-export function createAccountsRoutes(): express.Router {
+export function createAccountsRoutes(renewLogin: LoginRenewer): express.Router {
   const router = express.Router();
 
   router.get('/accounts', async (_request, response) => {
@@ -118,7 +118,7 @@ export function createAccountsRoutes(): express.Router {
     // Computed BEFORE anything is sent, so a fault cannot arrive after the headers are out.
     let usage: Awaited<ReturnType<typeof readUsage>>;
     try {
-      usage = await readUsage();
+      usage = await readUsage(renewLogin);
     } catch {
       usage = notComputed();
     }

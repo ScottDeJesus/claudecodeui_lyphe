@@ -16,11 +16,14 @@ import {
 } from '@/modules/scheduled-messages/services/scheduled-messages.service.js';
 import { chatRunRegistry, runDetachedChatTurn } from '@/modules/websocket/index.js';
 import type { ProviderRuntimeGateway } from '@/modules/websocket/index.js';
-import { tellDraftsChanged } from '@/modules/user/index.js';
 import { readQueuedChatMessage } from '@/shared/utils.js';
+import { providerModelsService } from '@/modules/providers/index.js';
 
 // Set while the dispatcher is initialized; the passes and `requestQueuedPass` do nothing without it.
 let dispatchRuntime: ProviderRuntimeGateway | null = null;
+// The user module's drafts hint, handed in with the runtime: importing the user barrel closed a runtime import loop (the user
+// module asks this one for a queued pass). Set and cleared with `dispatchRuntime`, whose passes are the only callers.
+let tellDraftsChanged: (() => void) | null = null;
 // The scheduled pass awaits each due turn to the end (two due messages for one session must land
 // in order), so it is guarded on its own. The queued pass never waits on a turn and runs beside it:
 // a long scheduled turn must not hold every queued message back.
@@ -56,7 +59,7 @@ async function sendClaimedQueuedMessage(
   const message = readQueuedChatMessage(candidate.queuedMessage);
   if (!message) {
     sessionDraftsDb.deleteEmptyDraft(candidate.userId, candidate.sessionId);
-    tellDraftsChanged();
+    tellDraftsChanged?.();
     return;
   }
 
@@ -70,7 +73,7 @@ async function sendClaimedQueuedMessage(
       // history's retirement of it matches a row's images and files too.
       echoUserMessage: message.attachments.length === 0,
     },
-    { runtime },
+    { models: providerModelsService, runtime },
   );
 
   // A turn that did not start is put back, whatever stopped it: a run that won the race between the
@@ -84,7 +87,7 @@ async function sendClaimedQueuedMessage(
       error: result.error,
     });
     sessionDraftsDb.restoreQueuedMessage(candidate);
-    tellDraftsChanged();
+    tellDraftsChanged?.();
     holdQueued(candidate.sessionId, Date.now() + QUEUED_RETRY_MS);
     return;
   }
@@ -97,7 +100,7 @@ async function sendClaimedQueuedMessage(
     });
   }
   sessionDraftsDb.deleteEmptyDraft(candidate.userId, candidate.sessionId);
-  tellDraftsChanged();
+  tellDraftsChanged?.();
 }
 
 /** Sends every persisted queued turn whose session is idle and not held (`holdQueued`). */
@@ -117,7 +120,7 @@ export async function dispatchQueuedMessages(runtime: ProviderRuntimeGateway): P
     if (!sessionDraftsDb.claimQueuedMessage(candidate)) {
       continue;
     }
-    tellDraftsChanged();
+    tellDraftsChanged?.();
     claimed += 1;
     // Not awaited: the send resolves only when its whole turn ends, and a pass held open that long
     // kept every other session's queued turn (and every due scheduled message) waiting behind it.
@@ -157,7 +160,7 @@ async function sendClaimedMessage(
         // His words stand in every open tab as the run starts, not when the turn ends.
         echoUserMessage: true,
       },
-      { runtime },
+      { models: providerModelsService, runtime },
     );
 
     // Recorded rather than retried, and recorded whether the run never started
@@ -273,11 +276,12 @@ function runScheduledPass(): void {
  * The schedule lives in the database, so a message stays scheduled across a restart, and one that came
  * due while the server was down is sent by the catch-up pass here rather than being skipped.
  */
-export function initializeScheduledMessageDispatcher(runtime: ProviderRuntimeGateway): void {
+export function initializeScheduledMessageDispatcher(runtime: ProviderRuntimeGateway, draftsChanged: () => void): void {
   if (dispatchRuntime) {
     return;
   }
   dispatchRuntime = runtime;
+  tellDraftsChanged = draftsChanged;
   startScheduledMessageClock({ onNextDue: runScheduledPass, onQueuedDue: requestQueuedPass });
 
   // Catch up on anything that came due while the server was not running. The claim is synchronous,
@@ -309,4 +313,5 @@ export function closeScheduledMessageDispatcher(): void {
   unsubscribeScheduleChanged = null;
   stopScheduledMessageClock();
   dispatchRuntime = null;
+  tellDraftsChanged = null;
 }

@@ -361,7 +361,7 @@ In order, once it runs:
 
 A node's hosts are not in this list: their warden links after this step (the gateway opens in `listen`'s callback), so they are re-adopted at the node's link-up, in the claim-holding process only — `watchNodeLinks` is registered after the claim is taken and the gate is on, never by a process that took no claim (§"Node hosts come back — re-adoption at link-up"). The running-sessions hold above waits for them.
 
-It composes `runDetachedChatTurn` rather than re-implementing `dispatchRun` (`readopt-host.ts`): the session row
+It composes `runDetachedChatTurn` rather than re-implementing `dispatchRun` (`readopt-host.ts`, whose `ReadoptDeps` are `{ runtime, supervised, models }`): the session row
 lookup, the busy check and the run-completion safety net stay in one place. Anything addressed to
 a host — a note, a kill, an `end_input` — goes through that run's own handle, never through the
 app session id, because a supersede overlap would address the wrong host.

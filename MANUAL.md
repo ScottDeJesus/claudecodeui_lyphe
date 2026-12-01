@@ -7736,7 +7736,7 @@ The queued pass runs when it is told, never on a clock:
 - a run completes un-aborted (on the next turn of the event loop: completion is recorded inside the run's own event handling);
 - `appendQueuedMessage` saved a queued message: `user.service.ts` calls `requestQueuedPass()` (wired in `user.module.ts`);
 - a session's hold ends: the clock's second timer is armed at the earliest hold;
-- boot: `initializeScheduledMessageDispatcher` runs one catch-up pass.
+- boot: `initializeScheduledMessageDispatcher(runtime, tellDraftsChanged)` runs one catch-up pass; `tellDraftsChanged` is the drafts-changed notice `server/index.ts` hands in, kept beside the runtime and cleared on close.
 
 Holds — `holdQueued(sessionId, until)` / `mayStartQueued(sessionId, now)`, one not-before instant per session, kept in memory (a restart drops them; the boot pass then sends):
 | Cause | Hold | Why |

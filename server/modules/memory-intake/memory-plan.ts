@@ -2,10 +2,10 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { MEMORY_CAPS, type Caps } from './memory-caps.js';
-// The allowlist has ONE home — `memory.service.ts`, beside the door that validates against it. This
+// The allowlist has ONE home — `memory-targets.ts`, which the door in `memory.service.ts` validates against. This
 // module reads it and never re-declares it: a second copy is a copy that can drift, and the drift
 // would be a target the door accepted and the writer has no branch for.
-import { MEMORY_TARGETS } from './memory.service.js';
+import { MEMORY_TARGETS } from './memory-targets.js';
 
 /**
  * The memory-intake WRITE PLAN — where an approved candidate's bytes go, with no disk touched.

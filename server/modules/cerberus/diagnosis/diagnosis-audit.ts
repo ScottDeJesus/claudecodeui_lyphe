@@ -1,11 +1,10 @@
 import { query } from '@anthropic-ai/claude-agent-sdk';
 
-import { launchAccountEnv } from '@/modules/providers/index.js';
 import { userFacingEnv } from '@/shared/child-env.js';
 import { resolveClaudeCodeExecutablePath } from '@/shared/claude-cli-path.js';
 import type { CerberusDiagnosisSubmission } from '@/shared/cerberus-types.js';
 
-import { diagnosisWorkingDirectory } from './diagnosis-agent.js';
+import { diagnosisWorkingDirectory, type LaunchAccountDoor } from './diagnosis-agent.js';
 
 /**
  * The summary audit: a second, cheap model reads a diagnosis's SUMMARY against the EVIDENCE lines it quotes and names every
@@ -70,7 +69,8 @@ function clausesIn(reply: string): string[] | null {
 export async function unsupportedClauses(
   submission: Pick<CerberusDiagnosisSubmission, 'summary' | 'evidence'>,
   given: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  launchAccount: LaunchAccountDoor
 ): Promise<string[] | null> {
   if (signal.aborted) return null;
   const abortController = new AbortController();
@@ -81,7 +81,7 @@ export async function unsupportedClauses(
     const executable = resolveClaudeCodeExecutablePath(process.env.CLAUDE_CLI_PATH);
     // The audit is a Claude launch too: it starts on the account the house chose. It cannot throw
     // (a door that cannot answer yields no environment), so the audit's own bound is unaffected.
-    const account = await launchAccountEnv();
+    const account = await launchAccount();
     const evidence = submission.evidence.length > 0 ? submission.evidence.map((line) => `- ${line}`).join('\n') : '(none)';
     const conversation = query({
       prompt: `GIVEN FACTS:\n${given === '' ? '(none)' : given}\n\nSUMMARY:\n${submission.summary}\n\nEVIDENCE:\n${evidence}`,

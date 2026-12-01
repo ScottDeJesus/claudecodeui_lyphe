@@ -6,7 +6,7 @@ import { projectsDb, sessionUserStateDb, sessionsDb } from '@/modules/database/i
 // Presence is recorded here and read by the notification channels, so a push is
 // never sent about the session the user is looking at right now.
 import { clearPresence, markPresence } from '@/modules/notifications/index.js';
-import { providerModelsService, sessionHostLivenessSnapshot, sessionsService } from '@/modules/providers/index.js';
+import type { providerModelsService, sessionHostLivenessSnapshot, sessionsService } from '@/modules/providers/index.js';
 import { restartHold } from '@/modules/restart-hold/index.js';
 import { chatRunRegistry } from '@/modules/websocket/services/chat-run-registry.service.js';
 import { abortChatRun, answerChatPermission, steerChatTurn } from '@/modules/websocket/services/chat-run-verbs.service.js';
@@ -72,8 +72,25 @@ export type ChatWebSocketDependencies = {
  * passed — the same hold the running-sessions read waits behind. The host-liveness snapshot waits for it: a
  * handover boot serves before its takeover, and a snapshot taken then would name no host while tmux holds them all.
  */
-type ChatConnectionDependencies = ChatWebSocketDependencies & {
+/**
+ * The providers' doors a turn and a socket reach, handed in by the server entrypoint rather than imported: an import of the
+ * providers barrel here closed a runtime import loop (providers -> websocket -> providers), so whichever side loaded first ran
+ * the other's top-level code before its own exports existed.
+ */
+export type SessionChoiceRecorder = Pick<typeof providerModelsService, 'setSessionModel' | 'setSessionEffort' | 'setSessionPermissionMode'>;
+type ChatEditDoors = Pick<typeof sessionsService, 'resolveEditAnchor' | 'providerRewindsForEdit' | 'rewindSessionForEdit'>;
+
+/** What a turn needs beyond the runtime: where it records the model, effort and permission mode it runs with. */
+export type DetachedTurnDependencies = ChatWebSocketDependencies & {
+  models: SessionChoiceRecorder;
+};
+
+type ChatConnectionDependencies = DetachedTurnDependencies & {
   whenHostsReadopted: () => Promise<void>;
+  /** The edit-send's rewind doors (`handleChatEditSend`). */
+  sessions: ChatEditDoors;
+  /** Which chats have a live session host, built at the moment it is sent. */
+  hostLivenessSnapshot: typeof sessionHostLivenessSnapshot;
 };
 
 /**
@@ -144,7 +161,7 @@ async function handleChatSend(
   ws: WebSocket,
   userId: string | number | null,
   data: AnyRecord,
-  dependencies: ChatWebSocketDependencies
+  dependencies: DetachedTurnDependencies
 ): Promise<void> {
   const resolved = resolveSendTarget(ws, data, dependencies, 'chat.send');
   if (!resolved) {
@@ -230,7 +247,7 @@ async function dispatchRun(
   sessionId: string,
   session: NonNullable<ReturnType<typeof sessionsDb.getSessionById>>,
   data: AnyRecord,
-  dependencies: ChatWebSocketDependencies,
+  dependencies: DetachedTurnDependencies,
   extraRuntimeOptions: AnyRecord = {},
   beforeRun?: (run: NonNullable<ReturnType<typeof chatRunRegistry.startRun>>) => void | Promise<void>,
 ): Promise<{ started: boolean; error: string | null }> {
@@ -263,15 +280,15 @@ async function dispatchRun(
   // same model and reasoning effort, and so the resume path has a
   // session-scoped model answer to use.
   if (typeof clientOptions.model === 'string' && clientOptions.model.trim()) {
-    providerModelsService.setSessionModel(provider, sessionId, clientOptions.model);
+    dependencies.models.setSessionModel(provider, sessionId, clientOptions.model);
   }
   if (typeof clientOptions.effort === 'string' && clientOptions.effort.trim()) {
-    providerModelsService.setSessionEffort(provider, sessionId, clientOptions.effort);
+    dependencies.models.setSessionEffort(provider, sessionId, clientOptions.effort);
   }
   // The permission mode rides beside them: a send the companion relays reads the chat's recorded
   // mode instead of launching in `default`, which on a live process would flip a bypass chat.
   if (typeof clientOptions.permissionMode === 'string' && clientOptions.permissionMode.trim()) {
-    providerModelsService.setSessionPermissionMode(provider, sessionId, clientOptions.permissionMode);
+    dependencies.models.setSessionPermissionMode(provider, sessionId, clientOptions.permissionMode);
   }
 
   const uniqueAttachments = readVerifiedAttachments(clientOptions);
@@ -341,7 +358,7 @@ async function handleChatEditSend(
   ws: WebSocket,
   userId: string | number | null,
   data: AnyRecord,
-  dependencies: ChatWebSocketDependencies
+  dependencies: ChatConnectionDependencies
 ): Promise<void> {
   const resolved = resolveSendTarget(ws, data, dependencies, 'chat.edit-send');
   if (!resolved) {
@@ -357,7 +374,7 @@ async function handleChatEditSend(
 
   let resumeThroughId: string | null;
   try {
-    const anchor = await sessionsService.resolveEditAnchor(sessionId, anchorId);
+    const anchor = await dependencies.sessions.resolveEditAnchor(sessionId, anchorId);
     if (!anchor) {
       sendProtocolError(
         ws,
@@ -384,7 +401,7 @@ async function handleChatEditSend(
   // the run that follows is an ordinary resume of whatever the session then
   // points at. Which of the two applies is decided here; the rewind itself
   // waits until the run has actually been admitted.
-  const rewinds = sessionsService.providerRewindsForEdit(sessionId);
+  const rewinds = dependencies.sessions.providerRewindsForEdit(sessionId);
 
   await dispatchRun(
     ws,
@@ -420,7 +437,7 @@ async function handleChatEditSend(
 
       if (rewinds) {
         try {
-          await sessionsService.rewindSessionForEdit(sessionId, resumeThroughId);
+          await dependencies.sessions.rewindSessionForEdit(sessionId, resumeThroughId);
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           sendProtocolError(ws, 'EDIT_REWIND_FAILED', `Could not rewind the conversation: ${message}`, sessionId);
@@ -738,7 +755,7 @@ export async function runDetachedChatTurn(
      */
     messageUuid?: string;
   },
-  dependencies: ChatWebSocketDependencies,
+  dependencies: DetachedTurnDependencies,
 ): Promise<{ started: boolean; error: string | null }> {
   const session = sessionsDb.getSessionById(input.sessionId);
   if (!session) {
@@ -793,7 +810,7 @@ export function handleChatConnection(
   // handover boot serves before its takeover) and is built at the moment it is sent, so whatever landed
   // while it waited is in it; the page ignores the pushes that reach it first, and a page that already
   // holds a set keeps it until this replaces it. A socket that closed while it waited is not written to.
-  void dependencies.whenHostsReadopted().then(() => sendJson(ws, sessionHostLivenessSnapshot()));
+  void dependencies.whenHostsReadopted().then(() => sendJson(ws, dependencies.hostLivenessSnapshot()));
 
   const userId = readRequestUserId(request);
   if (userId !== null) {

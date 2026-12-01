@@ -32,3 +32,4 @@ export { runDetachedChatTurn } from './services/chat-websocket.service.js';
 // so the check for one that has gone silent lives beside it.
 export { startRunStallWatchdog } from './services/run-stall-watchdog.service.js';
 export type { ProviderRuntimeGateway } from './services/chat-websocket.service.js';
+export type { SessionChoiceRecorder } from './services/chat-websocket.service.js';

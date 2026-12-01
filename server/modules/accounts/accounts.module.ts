@@ -1,6 +1,7 @@
 import type { Router } from 'express';
 
 import { createAccountsRoutes } from './accounts.routes.js';
+import { type LoginRenewer } from './usage.service.js';
 
 /**
  * Builds the accounts module's router for the server entrypoint, which mounts it at `/api` behind
@@ -20,6 +21,6 @@ import { createAccountsRoutes } from './accounts.routes.js';
  * injected `fetch` here to bind, so a composition root would have nothing to hold and the routes
  * are constructed as they are.
  */
-export function createAccountsModule(): Router {
-  return createAccountsRoutes();
+export function createAccountsModule(renewLogin: LoginRenewer): Router {
+  return createAccountsRoutes(renewLogin);
 }
