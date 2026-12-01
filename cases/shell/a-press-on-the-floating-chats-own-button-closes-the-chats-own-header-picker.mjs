@@ -7,11 +7,11 @@
 // button are two keeps-opening regions, the list stays on the page alone (measured 2026-11-25).
 
 import { execFile } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import os from "node:os";
+import { writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { broken, cannotRun, held, runCase } from "../lib/case.mjs";
+import { scratchDir } from "../lib/scratch.mjs";
 
 const WEB_WALK = "/home/lyphe/.claude/scripts/web-walk";
 const SID = "d47bf532-baa5-4d29-b38c-af943a9b4573";
@@ -36,8 +36,8 @@ const run = (file) => new Promise((done) => {
   execFile(WEB_WALK, ["run", file], { timeout: 170000, maxBuffer: 1 << 22 }, (error, stdout, stderr) => done({ error, out: String(stdout) + String(stderr) }));
 });
 
-runCase(async () => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "case-chat-fab-picker-"));
+runCase(async (t) => {
+  const dir = await scratchDir(t, "chat-fab-picker");
   const file = path.join(dir, "walk.json");
   writeFileSync(file, JSON.stringify(walk));
   const { out } = await run(file);
