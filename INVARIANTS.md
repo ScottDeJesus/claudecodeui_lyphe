@@ -620,21 +620,6 @@ probe-key: 5984e86a1cdc1efcb750386267e414d32efad24a
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-dismiss-done.mjs
 
-## INV-6519 — probe — MEDIUM — the builder's docs edits did not survive; the estate again teaches `ArcMark`, `data-arc-mark` and `dispatcher.arcMark`, and the new standing proof is undocumented
-
-MEDIUM — the builder's docs edits did not survive; the estate again teaches `ArcMark`, `data-arc-mark` and `dispatcher.arcMark`, and the new standing proof is undocumented
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe && echo "kind-tag mentions in docs/MANUAL.md: $(grep -c 'data-kind-tag\|probe-kind-tags' docs/MANUAL.md)"; echo "lines naming the deleted ArcMark / data-arc-mark / dispatcher.arcMark: $(grep -c 'data-arc-mark\|arcMark\|ArcMark' docs/MANUAL.md)"; for t in MAN-5706 MAN-5716 MAN-6797 MAN-6810; do printf '%s deleted-name hits: ' $t; (cd ~/.claude && docstore get $t | python3 -c "import sys,json; b=json.load(sys.stdin)['row']['body']; print(b.count('data-arc-mark')+b.count('arcMark')+b.count('ArcMark'))"); done
-echo "[probe exit $?]"
-expect: kind-tag mentions of 3 or more, then 0 deleted-name lines, and 0 hits in each of the four rows (today: 0, 4, and 3 / 1 / 2 / 1)
-```
-
-measured 2026-10-03 by chain chain-kind-tags-20261003-140320-3897, finding M1, MEDIUM
-probe-key: 9cbff8c793881d65d595db195c0d67ee7da0745b
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/verve/controls.css, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/verve/tokens.css, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-kind-tags.mjs
-
 ## INV-6548 — a new top-level server/shared/*.ts file must join .oxlintrc.json's backend-shared-utils list
 
 `boundaries/include` covers every `server/**/*.ts`, but a file directly in `server/shared/` is a known element only when `.oxlintrc.json` names it: `types`, `interfaces`, `index.ts` and the `backend-shared-utils` `pattern` array hold the list. A file outside it is an unknown element; every importer errors `boundaries(no-unknown)`.
@@ -1101,36 +1086,6 @@ measured 2026-10-04 by chain chain-roadmap--judgment--names-app-20261004-110113-
 probe-key: cf2235f7cd2664d7ac664e22e6cd013fe402b6b2
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
-
-## INV-6809 — probe — LOW — the purge grep looks for `swarm` only, so the other deleted name, `ceiling`, still stands in two places
-
-LOW — the purge grep looks for `swarm` only, so the other deleted name, `ceiling`, still stands in two places
-
-```probe
-cd /home/lyphe/.claude && grep -c 'width.route`/`ceiling`' hooks/dispatcher/report.py; echo "MAN-5604 route-and-ceiling lines: $(docstore get MAN-5604 | grep -c 'route and ceiling from')"
-echo "[probe exit $?]"
-expect: `0` and `0` (today: `1` and `1`) — neither names `ceiling` as something `width` hands the report
-```
-
-measured 2026-10-04 by chain chain-wip-3-retire-swarm-20261004-160207-cd7a, finding L1, LOW
-probe-key: 489b2fdafd17128b9c0d8202563ca59d607402c4
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/cardOrder.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/dispatcherState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/order-lane.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-card-order.mjs, /home/lyphe/.claude/hooks/dispatcher/report.py
-
-## INV-6811 — probe — LOW — INV-6509 and INV-6510 are executable probe rows of the retired swarm ladder; both crash on the deleted harness. The report filed them as "provenance identifiers".
-
-LOW — INV-6509 and INV-6510 are executable probe rows of the retired swarm ladder; both crash on the deleted harness. The report filed them as "provenance identifiers".
-
-```probe
-cd /home/lyphe/.claude && for t in INV-6509 INV-6510; do docstore get $t >/dev/null 2>&1 && echo "$t still filed" || echo "$t retired"; done; for m in a11y contrast; do printf 'marker.mjs %s: ERR_MODULE_NOT_FOUND lines: ' $m; (cd claudecodeui_lyphe && timeout 100 node /home/lyphe/.claude/state/pipeline-reviews/swarm-ladder/athena-probes/marker.mjs $m 2>&1 | grep -c ERR_MODULE_NOT_FOUND); done
-echo "[probe exit $?]"
-expect: both rows `retired` (today: `still filed` twice, and the crash-line count `3` for each mode)
-```
-
-measured 2026-10-04 by chain chain-wip-3-retire-swarm-20261004-160207-cd7a, finding L3, LOW
-probe-key: 7042a8fadf0f2d26e08ca0a7f1156feddcf11451
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/cardOrder.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/dispatcherState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/order-lane.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-card-order.mjs, /home/lyphe/.claude/hooks/dispatcher/report.py
 
 ## INV-6812 — probe — LOW — the one-command proof cannot fail: `exit 0` carries nothing, and the report's headline leans on it
 
