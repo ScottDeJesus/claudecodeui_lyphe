@@ -236,8 +236,16 @@ export function CerberusPanel({ projectChoices }: CerberusPanelProps) {
         </HeadTools>
       )}
       <ProjectChoicesContext.Provider value={projectChoices}>
+        {/* The views bar, at the top of the panel, under the app's own tabs. */}
+        <CerberusFoot
+          face={view}
+          onFace={onView}
+          needs={overview?.counts.needsYou ?? 0}
+          onEnroll={overview === null ? undefined : onEnroll}
+          docked={view !== 'fleet' && overview !== null ? instrument(true) : null}
+        />
         {/* THE SCENE: the instrument at home, or the face chosen as the work. Every Opening is drawn inside it and measures its room here. */}
-        <div className="relative flex min-h-0 flex-1 flex-col">
+        <div className="relative flex min-h-0 flex-1 flex-col pb-safe-area-inset-bottom">
           {overview === null ? (
             <div className={FACE_FRAME}>
               {unreachable ? (
@@ -368,14 +376,6 @@ export function CerberusPanel({ projectChoices }: CerberusPanelProps) {
             </>
           )}
         </div>
-
-        <CerberusFoot
-          face={view}
-          onFace={onView}
-          needs={overview?.counts.needsYou ?? 0}
-          onEnroll={overview === null ? undefined : onEnroll}
-          docked={view !== 'fleet' && overview !== null ? instrument(true) : null}
-        />
       </ProjectChoicesContext.Provider>
 
       {/* The hosts, each portalled over the screen while it is open. The Mute dialog opened from the sheet lands in front of it. */}
