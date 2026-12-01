@@ -4,7 +4,8 @@
 // A waiting task's NOW line at phone width (gaps-finish-in-the-feature, phase cloudcli-wait): the line is named by the
 // task's title, so beside the neutral "waiting until ..." Badge and the builder's reason the title keeps a readable share
 // of the line, at least a quarter of it, on a 390 px phone; the reason gives way first. PlanNow is rendered to static
-// markup in node over en/common.json, and its waiting line is laid into a real NOW list of the running dev app's roadmap
+// markup in node over en/common.json, and its waiting line is laid into the running dev app's roadmap NOW list (a complete plan draws none, so with
+// no plan moving it is laid in a NOW list of its own inside the widest plan card)
 // at phone width through the house's walk command (web-walk run -), where the title's box is measured, then removed.
 
 import { spawnSync } from "node:child_process";
@@ -68,18 +69,23 @@ runCase(async () => {
   const at = html.indexOf('data-now-phase="nightly"');
   if (at < 0) return broken("the waiting phase has no line");
   const li = html.slice(html.lastIndexOf("<li", at), html.indexOf("</li>", at) + 5);
-  const run = `async ({page}) => { await page.waitForSelector('[data-plan-now]', { timeout: 20000 }); return page.evaluate(({ li, title }) => {
-    const ul = document.querySelector('[data-plan-now]'); ul.insertAdjacentHTML('beforeend', li); const line = ul.lastElementChild;
+  const run = `async ({page}) => { await page.waitForSelector('[data-plan-now], [data-plan-name]', { timeout: 20000 }); return page.evaluate(({ li, ul, title }) => {
+    let list = document.querySelector('[data-plan-now]'); let made = null; let where = 'the roadmap NOW list';
+    if (list) list.insertAdjacentHTML('beforeend', li);
+    else { const cards = Array.from(document.querySelectorAll('[data-plan-name]')).filter((e) => e.offsetParent !== null).sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width);
+      if (!cards.length) return { noHost: true }; cards[0].insertAdjacentHTML('beforeend', ul); made = cards[0].lastElementChild; list = made; where = 'a NOW list laid in plan card ' + cards[0].getAttribute('data-plan-name'); }
+    const line = list.lastElementChild;
     const named = Array.from(line.querySelectorAll('[title]')).find((e) => e.getAttribute('title') === title && e.textContent === title);
-    const out = { vw: innerWidth, lineW: Math.round(line.getBoundingClientRect().width), titleW: named ? Math.round(named.getBoundingClientRect().width) : -1 };
-    line.remove(); return out; }, ${JSON.stringify({ li, title: TITLE })}); }`;
+    const out = { vw: innerWidth, lineW: Math.round(line.getBoundingClientRect().width), titleW: named ? Math.round(named.getBoundingClientRect().width) : -1, where };
+    made ? made.remove() : line.remove(); return out; }, ${JSON.stringify({ li, ul: html, title: TITLE })}); }`;
   const walk = { app: "cloudcli", sizes: ["phone"], themes: ["dark"], steps: [{ open: "roadmap" }, { step: "title", run }] };
   const ran = spawnSync(WALK, ["run", "-"], { input: JSON.stringify(walk), encoding: "utf8", timeout: 240000, env: process.env });
   const text = (ran.stdout ?? "") + "\n";
   let reading: any = null;
   try { reading = findReading(JSON.parse(text)); } catch { for (const line of text.split("\n").reverse()) { try { reading = findReading(JSON.parse(line)); } catch { continue; } if (reading) break; } }
+  if (!reading && text.includes('"noHost":true')) return cannotRun("the roadmap at phone width drew neither a NOW list nor a plan card to lay one in");
   if (!reading) return cannotRun("the walk gave no reading (exit " + ran.status + "): " + (text + (ran.stderr ?? "")).trim().split("\n").slice(-2).join(" ").slice(0, 300));
   if (reading.titleW < 0) return broken("the waiting line draws no element holding the task's title");
   if (reading.titleW < reading.lineW / 4) return broken("at phone width (" + reading.vw + " px) the waiting line's title is " + reading.titleW + " px of a " + reading.lineW + " px line, under a quarter: the badge and the reason take the line");
-  return held("at phone width (" + reading.vw + " px) the waiting line's title keeps " + reading.titleW + " px of a " + reading.lineW + " px line");
+  return held("at phone width (" + reading.vw + " px) the waiting line's title keeps " + reading.titleW + " px of a " + reading.lineW + " px line, in " + reading.where);
 });
