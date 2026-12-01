@@ -282,6 +282,21 @@ export const kanbanCardsDb = {
   },
 
   /**
+   * Puts one card on another board, at the bottom of that board's order. Its lane, its archived flag and every row
+   * hung on it (tags, steps, questions, attachments) stay as they are: those are keyed by the card, not the board.
+   */
+  setBoard(input: { id: string; boardId: string }): void {
+    getConnection()
+      .prepare(
+        `UPDATE kanban_cards SET board_id = ?, updated_at = ?,
+           sort_order = (SELECT COALESCE(MAX(sort_order), 0) + ${KANBAN_SORT_ORDER_GAP} FROM kanban_cards
+                         WHERE board_id = ? AND archived = 0)
+         WHERE id = ?`
+      )
+      .run(input.boardId, new Date().toISOString(), input.boardId, input.id);
+  },
+
+  /**
    * Moves one card to a status at a given sort_order, and stamps or clears `done_at` with it.
    *
    * It lives in this one UPDATE because every move goes through it, so no verb can forget the stamp.

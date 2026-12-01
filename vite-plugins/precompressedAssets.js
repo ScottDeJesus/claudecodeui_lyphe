@@ -2,7 +2,7 @@
 //
 // Build: when `CLOUDCLI_PRECOMPRESS=1` (set by scripts/prod-client-build.sh, and only there, so a
 // plain `npm run build` into dist/ is unchanged), every compressible file the bundle writes gets a
-// `.br` (quality 11) beside it — the preview server streams files off disk and compresses nothing.
+// `.br` (quality 10) beside it — the preview server streams files off disk and compresses nothing.
 // `CLOUDCLI_PRECOMPRESS_PREVIOUS` names the build being replaced: a file whose bytes equal that
 // build's file at the same path, and whose twin there still decompresses to those bytes, takes that
 // twin instead of a fresh compression, but only when that build's stamp (`<build>.brotli-twins`, beside
@@ -21,7 +21,7 @@ import path from 'node:path'
 import { brotliCompressSync, brotliDecompressSync, constants } from 'node:zlib'
 
 const MIN_BYTES = 1024
-const BROTLI_QUALITY = 11
+const BROTLI_QUALITY = 10
 // Each build records how it made its twins. A previous build's twins are reused only when its record
 // matches, so a settings change reaches every file on the next build, not only the files that changed.
 // The stamp sits beside the build folder, never in it: the preview serves every file inside it.

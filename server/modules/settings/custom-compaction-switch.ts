@@ -18,8 +18,13 @@ import { readFlagFile, writeFlagFile } from './deepseek-flash-switch.js';
  * the settings barrel), so a flip reaches each chat at its next message with nothing restarted.
  * Nothing queues on this switch, so a flip kicks no dispatcher.
  *
- * THE FILE IS THE OPERATOR'S. CloudCLI writes it through the two routes in `settings.routes.ts`; no
- * soul writes it by hand. The row and the transport under it live in `RunnerCompactionRow.tsx`,
+ * A SECOND FILE, `compaction_call_lines.flag`, is the row's second switch: on, a compaction asks the
+ * verb for `--call-lines` (each tool call kept as a line of intent, the call, and a line of what it
+ * brought back) with a seed calls budget of a tenth of the chat's window. It is read the same way, at
+ * each compaction (`readCallLinesSwitch`), and answered inside the same state.
+ *
+ * THE FILE IS THE OPERATOR'S. CloudCLI writes them through the three routes in `settings.routes.ts`;
+ * no soul writes either by hand. The row and the transport under it live in `RunnerCompactionRow.tsx`,
  * `src/shared/hooks/useCustomCompactionSwitch.ts` and `src/shared/api.ts`.
  *
  * THE POSITION AND THE READINESS ARE TWO FACTS. The position is the file. The readiness is the
@@ -34,6 +39,9 @@ const execFileAsync = promisify(execFile);
 
 /** Where the file lives, absent any override. */
 const SWITCH_PATH = path.join(os.homedir(), '.claude', 'state', 'custom_compaction.flag');
+
+/** Where the call-lines switch's file lives, absent any override. */
+const CALL_LINES_SWITCH_PATH = path.join(os.homedir(), '.claude', 'state', 'compaction_call_lines.flag');
 
 /** The verb whose `--status` answers the words and the readiness. Absolute, so `PATH` is not consulted. */
 const SUMMARIZE_VERB = path.join(os.homedir(), '.claude', 'scripts', 'summarize');
@@ -64,6 +72,22 @@ async function writeCustomCompactionSwitch(enabled: boolean): Promise<void> {
   return writeFlagFile(customCompactionSwitchPath(), enabled);
 }
 
+/** The call-lines file's path, this call: `COMPACTION_CALL_LINES_FLAG_PATH` when set, made absolute as `customCompactionSwitchPath` makes its own. */
+function callLinesSwitchPath(): string {
+  const override = process.env.COMPACTION_CALL_LINES_FLAG_PATH;
+  if (override) return path.resolve(expandHome(override));
+  return CALL_LINES_SWITCH_PATH;
+}
+
+/**
+ * The call-lines switch, read: whether a compaction asks the verb for `--call-lines`. OFF when the file is
+ * absent, oversized, or holds anything but the one word. `modules/compaction` reads it at step 5 of every
+ * compaction, through the settings barrel, so a flip reaches the next compaction with nothing restarted.
+ */
+export async function readCallLinesSwitch(): Promise<boolean> {
+  return readFlagFile(callLinesSwitchPath());
+}
+
 /** Is `value` a finite number? `typeof` alone admits `NaN`, which JSON cannot carry but a typo can. */
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
@@ -76,7 +100,7 @@ function isFiniteNumber(value: unknown): value is number {
  */
 function parseSummarizerStatus(parsed: unknown): SummarizerStatus | null {
   if (typeof parsed !== 'object' || parsed === null) return null;
-  const { model, effort, ready, why, cli } = parsed as Record<string, unknown>;
+  const { model, effort, ready, why, cli, lines_effort: linesEffort } = parsed as Record<string, unknown>;
   if (typeof cli !== 'object' || cli === null) return null;
   const { path: cliPath, size, mtime_ns: mtimeNs, version } = cli as Record<string, unknown>;
   if (
@@ -87,7 +111,9 @@ function parseSummarizerStatus(parsed: unknown): SummarizerStatus | null {
   ) {
     return null;
   }
-  return { model, effort, ready, why, cli: { path: cliPath, size, mtime_ns: mtimeNs, version } };
+  // `lines_effort` is optional: a verb that predates the call lines does not print it, and its status still reads.
+  const lines = typeof linesEffort === 'string' ? { lines_effort: linesEffort } : {};
+  return { model, effort, ready, why, cli: { path: cliPath, size, mtime_ns: mtimeNs, version }, ...lines };
 }
 
 /**
@@ -119,11 +145,13 @@ export async function summarizerStatus(): Promise<SummarizerStatus | null> {
   }
 }
 
-/** The shape both routes answer with: the file's position, and the four details (`null` = could not ask). */
+/** The shape the three routes answer with: the two files' positions, and the five details (`null` = could not ask). */
 type CustomCompactionState = {
   enabled: boolean;
+  callLines: boolean;
   model: string | null;
   effort: string | null;
+  linesEffort: string | null;
   ready: boolean | null;
   why: string | null;
 };
@@ -131,14 +159,16 @@ type CustomCompactionState = {
 /**
  * The switch in the shape the two routes answer with — `settings.service.ts`'s `getCustomCompaction`
  * and `setCustomCompaction` delegate to these verbatim, because that file is over its ceiling and
- * takes call-in lines only. `enabled` is the file's position; the four details are the status's.
+ * takes call-in lines only. `enabled` and `callLines` are the two files' positions; the five details are the status's.
  */
 export async function getCustomCompactionState(): Promise<CustomCompactionState> {
-  const [enabled, status] = await Promise.all([readCustomCompactionSwitch(), summarizerStatus()]);
+  const [enabled, callLines, status] = await Promise.all([readCustomCompactionSwitch(), readCallLinesSwitch(), summarizerStatus()]);
   return {
     enabled,
+    callLines,
     model: status?.model ?? null,
     effort: status?.effort ?? null,
+    linesEffort: status?.lines_effort ?? null,
     ready: status?.ready ?? null,
     why: status?.why ?? null,
   };
@@ -157,5 +187,20 @@ export async function setCustomCompactionState(enabledInput: unknown): Promise<C
     });
   }
   await writeCustomCompactionSwitch(enabledInput);
+  return getCustomCompactionState();
+}
+
+/**
+ * Set the call-lines switch, and answer with the whole state read back, as its twin above does: the
+ * position drawn is the one on disk, and a non-boolean is the same 400.
+ */
+export async function setCallLinesState(enabledInput: unknown): Promise<CustomCompactionState> {
+  if (typeof enabledInput !== 'boolean') {
+    throw new AppError('enabled must be a boolean', {
+      code: 'INVALID_COMPACTION_CALL_LINES_STATE',
+      statusCode: 400,
+    });
+  }
+  await writeFlagFile(callLinesSwitchPath(), enabledInput);
   return getCustomCompactionState();
 }

@@ -52,6 +52,11 @@ export function markerOf(facts: CompactionFacts, postTokens: number | null, at: 
     summarizerTokensIn: facts.summarizerTokensIn,
     summarizerTokensOut: facts.summarizerTokensOut,
     chunks: facts.chunks,
+    callLinesCalls: facts.callLinesCalls,
+    callLinesWritten: facts.callLinesWritten,
+    callLinesCarried: facts.callLinesCarried,
+    callLinesCarriedTokens: facts.callLinesCarriedTokens,
+    callLinesMs: facts.callLinesMs,
     at,
   };
 }

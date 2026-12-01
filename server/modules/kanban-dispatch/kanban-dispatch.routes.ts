@@ -3,15 +3,14 @@ import express from 'express';
 import { firstLine, runDispatcherCommand, type CommandDependencies } from '@/modules/dispatcher/index.js';
 
 import { createDashboardHandler, type DashboardDependencies } from './kanban-dispatch.dashboard.js';
+import { createBoardFixersRouter, isWidth } from './kanban-dispatch.fixers.js';
 import { createHuntsRouter } from './kanban-dispatch.hunts.js';
 import { createProposalsRouter } from './kanban-dispatch.proposals.js';
 
 /** The dispatcher's command and the dashboard's two house doors, composed once by the module root (`kanban-dispatch.module.ts`), so this router reads no environment. */
 export type KanbanDispatchRouterDependencies = { commands: CommandDependencies; dashboard: DashboardDependencies };
 
-/** Bounds `card_config` holds the three numbers to; checked here too so a bad request is a 400 and never reaches the dispatcher. */
-const WIDTH_MIN = 1;
-const WIDTH_MAX = 4;
+/** Bounds `card_config` holds the shared numbers to; checked here too so a bad request is a 400 and never reaches the dispatcher. A board's own width is `kanban-dispatch.fixers.ts`'s. */
 const THRESHOLD_MIN = 0.5;
 const THRESHOLD_MAX = 0.99;
 const AGE_DAYS_MIN = 0;
@@ -25,7 +24,7 @@ const STATUS_BAD_REQUEST = 400;
 const STATUS_BAD_GATEWAY = 502;
 
 /** `diagnosedWidth` is the diagnosed lane's own width (Cerberus's board); null while the dispatcher prints none. */
-type CardConfig = { width: number; threshold: number; ageDays: number | null; diagnosedWidth: number | null };
+type CardConfig = { threshold: number; ageDays: number | null; diagnosedWidth: number | null };
 type CommandOutput = { exit: number | null; stdout: string; stderr: string };
 
 /** Only plain JSON objects can carry the named fields; arrays and null cannot. */
@@ -38,17 +37,16 @@ function isAgeDays(value: unknown): boolean {
   return typeof value === 'number' && Number.isInteger(value) && value >= AGE_DAYS_MIN && value <= AGE_DAYS_MAX;
 }
 
-/** Width and threshold must be finite numbers to count as a config; anything else is unreadable and must never reach the settings screen. `age_days` is read apart. */
+/** The threshold must be a finite number to count as a config; anything else is unreadable and must never reach the settings screen. `age_days` is read apart. */
 function configOf(printed: string): CardConfig | null {
   try {
     const parsed: unknown = JSON.parse(printed);
     if (!isRecord(parsed)) return null;
-    const { width, threshold, age_days: agePrinted, diagnosed_width: diagnosedPrinted } = parsed;
-    if (typeof width !== 'number' || typeof threshold !== 'number') return null;
-    if (!Number.isFinite(width) || !Number.isFinite(threshold)) return null;
+    const { threshold, age_days: agePrinted, diagnosed_width: diagnosedPrinted } = parsed;
+    if (typeof threshold !== 'number' || !Number.isFinite(threshold)) return null;
     const ageDays = typeof agePrinted === 'number' && isAgeDays(agePrinted) ? agePrinted : null;
     const diagnosedWidth = isWidth(diagnosedPrinted) ? diagnosedPrinted : null;
-    return { width, threshold, ageDays, diagnosedWidth };
+    return { threshold, ageDays, diagnosedWidth };
   } catch (error) {
     console.error(`kanban-dispatch: card config reply was not JSON: ${String(error)}`);
     return null;
@@ -79,11 +77,6 @@ async function relay(dependencies: KanbanDispatchRouterDependencies, args: strin
   response.status(STATUS_BAD_GATEWAY).json({ error: dispatcherFailure(result) });
 }
 
-/** The dispatcher refuses any width outside these bounds, so the router checks first and the refusal becomes this request's 400. */
-function isWidth(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= WIDTH_MIN && value <= WIDTH_MAX;
-}
-
 /** Same reasoning as the width check: out-of-bounds thresholds are rejected here, not by the dispatcher. */
 function isThreshold(value: unknown): boolean {
   return typeof value === 'number' && Number.isFinite(value) && value >= THRESHOLD_MIN && value <= THRESHOLD_MAX;
@@ -92,10 +85,11 @@ function isThreshold(value: unknown): boolean {
 /** A field left out is not a fault, so one request may change just one number; a field sent with a bad value is. */
 function settingsProblem(body: Record<string, unknown>): string | null {
   const { width, threshold, ageDays, diagnosedWidth } = body;
-  if (width === undefined && threshold === undefined && ageDays === undefined && diagnosedWidth === undefined) {
-    return 'name width, diagnosedWidth, threshold or ageDays';
+  // No number is shared by every board any more: a board's own is set on that board.
+  if (width !== undefined) return 'width is each board\'s own: PUT /api/kanban-dispatch/boards/:boardId/fixers';
+  if (threshold === undefined && ageDays === undefined && diagnosedWidth === undefined) {
+    return 'name diagnosedWidth, threshold or ageDays';
   }
-  if (width !== undefined && !isWidth(width)) return 'width must be a whole number from 1 to 4';
   if (diagnosedWidth !== undefined && !isWidth(diagnosedWidth)) return 'diagnosedWidth must be a whole number from 1 to 4';
   if (threshold !== undefined && !isThreshold(threshold)) return 'threshold must be a number from 0.50 to 0.99';
   if (ageDays !== undefined && !isAgeDays(ageDays)) return 'ageDays must be a whole number from 0 to 30';
@@ -104,9 +98,8 @@ function settingsProblem(body: Record<string, unknown>): string | null {
 
 /** Only fields the caller sent become flags; the rest of the config stays as the dispatcher holds it. */
 function flagsFor(body: Record<string, unknown>): string[] {
-  const { width, threshold, ageDays, diagnosedWidth } = body;
+  const { threshold, ageDays, diagnosedWidth } = body;
   const flags: string[] = [];
-  if (typeof width === 'number') flags.push('--width', String(width));
   if (typeof diagnosedWidth === 'number') flags.push('--diagnosed-width', String(diagnosedWidth));
   if (typeof threshold === 'number') flags.push('--threshold', String(threshold));
   if (typeof ageDays === 'number') flags.push('--age-days', String(ageDays));
@@ -144,6 +137,9 @@ export function createKanbanDispatchRouter(dependencies: KanbanDispatchRouterDep
       next(error);
     }
   });
+
+  // Each board's own number of fixers at once (`dispatcher card config --board`).
+  router.use('/boards', createBoardFixersRouter(dependencies.commands));
 
   // The Bugs view's dashboard: the board's numbers and the two house parts, read only.
   router.get('/dashboard', createDashboardHandler(dependencies.dashboard));

@@ -181,6 +181,7 @@ function setDefaultsArgv(change: AgentLaunchDefaultsChange): string[] {
   if (change.dactyl_effort !== undefined) argv.push('--dactyl-effort', change.dactyl_effort);
   if (change.summarizer_model !== undefined) argv.push('--summarizer-model', change.summarizer_model);
   if (change.summarizer_effort !== undefined) argv.push('--summarizer-effort', change.summarizer_effort);
+  if (change.summarizer_lines_effort !== undefined) argv.push('--summarizer-lines-effort', change.summarizer_lines_effort);
   return argv;
 }
 

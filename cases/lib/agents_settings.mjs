@@ -83,7 +83,7 @@ export async function answerLaunchTable(page, { census, afterWrite = (_name, _bo
   return { requests };
 }
 
-/** Open the Settings window from the rail or the home's Menu, press its Agents tab, and wait for the two board-card rows. */
+/** Open the Settings window from the rail or the home's Menu, press its Agents tab, and wait for the board-card rows. */
 export async function openAgents(page) {
   await page.locator(`${RAIL_SETTINGS}:visible, ${HOME_MENU}:visible`).first().waitFor({ timeout: WAIT_MS });
   if ((await page.locator(`${RAIL_SETTINGS}:visible`).count()) > 0) {
@@ -93,7 +93,7 @@ export async function openAgents(page) {
     await page.getByRole("menuitem", { name: "Settings", exact: true }).click({ timeout: WAIT_MS });
   }
   await page.locator(SETTINGS_WINDOW).getByRole("button", { name: "Agents", exact: true }).first().click({ timeout: WAIT_MS });
-  await page.locator(WIDTH_ROW).first().waitFor({ timeout: WAIT_MS });
+  await page.locator(THRESHOLD_ROW).first().waitFor({ timeout: WAIT_MS });
 }
 
 /** From the Agents tab, press Edit Agent Chains and wait until its panel is ready or says the table could not be read. */

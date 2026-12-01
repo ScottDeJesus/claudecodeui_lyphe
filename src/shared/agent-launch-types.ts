@@ -40,6 +40,7 @@ export type AgentLaunchChoices = {
  * two words every dactyl launches at; both are always set, because neither can be cleared.
  * `summarizer_model` (one of `choices.summarizer_models`) and `summarizer_effort` (one of `choices.efforts`) are the
  * two words that write a chat's compaction while Custom compaction is on; both are always set, for the same reason.
+ * `summarizer_lines_effort` (one of `choices.efforts`) is the effort Tool calls in brief writes its lines at, always set.
  */
 export type AgentLaunchDefaults = {
   model: string;
@@ -49,6 +50,7 @@ export type AgentLaunchDefaults = {
   dactyl_effort: string;
   summarizer_model: string;
   summarizer_effort: string;
+  summarizer_lines_effort: string;
 };
 
 /**
@@ -182,4 +184,5 @@ export type AgentLaunchDefaultsChange = {
   dactyl_effort?: string;
   summarizer_model?: string;
   summarizer_effort?: string;
+  summarizer_lines_effort?: string;
 };

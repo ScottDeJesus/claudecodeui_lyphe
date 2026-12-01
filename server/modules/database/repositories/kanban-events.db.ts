@@ -148,4 +148,17 @@ export const kanbanEventsDb = {
 
     return row?.actor ?? null;
   },
+
+  /**
+   * Hands one card's whole history to the board it moved to, so that board's log reads the card's past with it.
+   * Called inside the move's own write-seam transaction; it re-points rows and never inserts one.
+   */
+  moveCardEvents(cardId: string, boardId: string): void {
+    getConnection().prepare('UPDATE kanban_events SET board_id = ? WHERE card_id = ?').run(boardId, cardId);
+  },
+
+  /** Forgets the log rows of a board being deleted; called inside the delete's own write-seam transaction. */
+  forgetBoard(boardId: string): void {
+    getConnection().prepare('DELETE FROM kanban_events WHERE board_id = ?').run(boardId);
+  },
 };

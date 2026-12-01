@@ -27,7 +27,7 @@ function released(held: ReadonlySet<string>, candidate: string): ReadonlySet<str
 }
 
 /**
- * The Memory door's two presses for the Rules section's cards — `file it` and `discard` on a rule waiting under a
+ * The Memory door's two presses for the proposed rules' cards — `file it` and `discard` on a rule waiting under a
  * candidate — and the heal summary re-read the cards are drawn from. Used by HealRuleList, which hands the result to
  * every card.
  *

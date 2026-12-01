@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { api } from '@/shared/api';
-import { CARD_WIDTH_MAX, CARD_WIDTH_MIN } from '@/shared/constants';
-
-/**
- * How many board cards the dispatcher may work at the same time: every whole number `~/.claude/charters/cards.toml` accepts for `width`, lowest
- * first. Used by `RunnerBugBoardRow`, which builds its dropdown from it.
- */
-export const BUG_BOARD_WIDTH_CHOICES: readonly number[] = Array.from({ length: CARD_WIDTH_MAX - CARD_WIDTH_MIN + 1 }, (_, index) => CARD_WIDTH_MIN + index);
 
 /** The bounds the dispatcher holds the sort's confidence to (`card_config`'s `threshold`). The row prints them over its field. */
 export const BUG_BOARD_THRESHOLD_MIN = 0.5;
@@ -24,8 +17,6 @@ export const BUG_BOARD_AGE_DAYS_MAX = 30;
 const THRESHOLD_DECIMALS = 2;
 
 type BugBoardSettings = {
-  /** Card walks allowed at once, as the dispatcher last answered, or `null` while no read has succeeded. */
-  width: number | null;
   /** How sure a voice must be for its sort to be taken, as the dispatcher last answered, or `null` while no read has succeeded. */
   threshold: number | null;
   /**
@@ -47,8 +38,6 @@ type BugBoardSettings = {
    * says "not saved" under the field while it holds. A blank draft is not one: it sends nothing and says nothing.
    */
   thresholdOutOfBounds: boolean;
-  /** Move the number of cards walked at once. */
-  setWidth: (next: number) => Promise<void>;
   /** Move the days a waiting card waits per priority; `0` turns ageing off. */
   setAgeDays: (next: number) => Promise<void>;
   /** Keep what the operator typed into the confidence field as a draft; nothing is written, and `thresholdOutOfBounds` falls. */
@@ -64,25 +53,24 @@ type BugBoardSettings = {
 
 /**
  * The numbers as the dispatcher reads them off the file, each inside its bounds. `ageDays` is `null` when the answer carried none: a
- * dispatcher older than the number answers the other two alone, and they are still a reading.
+ * dispatcher older than the number answers the threshold alone, and it is still a reading.
  */
-type BugBoardReading = { width: number; threshold: number; ageDays: number | null };
+type BugBoardReading = { threshold: number; ageDays: number | null };
 
-/** A change to any of the three numbers; a write sends only the fields it moves. */
-type BugBoardChange = { width?: number; threshold?: number; ageDays?: number };
+/** A change to either number; a write sends only the fields it moves. */
+type BugBoardChange = { threshold?: number; ageDays?: number };
 
-/** An envelope like `{success:false,error:{…}}` parses as JSON too, so only a body with both numbers in range is an answer, never a default. */
+/** An envelope like `{success:false,error:{…}}` parses as JSON too, so only a body with the threshold in range is an answer, never a default. */
 function readingOf(body: unknown): BugBoardReading | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { width, threshold, ageDays } = body as { width?: unknown; threshold?: unknown; ageDays?: unknown };
-  if (typeof width !== 'number' || !BUG_BOARD_WIDTH_CHOICES.includes(width)) return null;
+  const { threshold, ageDays } = body as { threshold?: unknown; ageDays?: unknown };
   // `NaN` passes both range checks below, so finiteness is its own test.
   if (typeof threshold !== 'number' || !Number.isFinite(threshold)) return null;
   if (threshold < BUG_BOARD_THRESHOLD_MIN || threshold > BUG_BOARD_THRESHOLD_MAX) return null;
-  // The third number is read apart: none, or one that is no whole number of days inside its bounds, is "not reported", never a
-  // default and never a reason to drop the two numbers beside it.
+  // The age is read apart: none, or one that is no whole number of days inside its bounds, is "not reported", never a
+  // default and never a reason to drop the threshold beside it.
   const reported = typeof ageDays === 'number' && Number.isInteger(ageDays) && ageDays >= BUG_BOARD_AGE_DAYS_MIN && ageDays <= BUG_BOARD_AGE_DAYS_MAX;
-  return { width, threshold, ageDays: reported ? ageDays : null };
+  return { threshold, ageDays: reported ? ageDays : null };
 }
 
 /** The settings as the server reads them off disk, or `null` when they could not be asked. */
@@ -117,7 +105,7 @@ async function load(isStale: () => boolean, apply: (truth: BugBoardReading | nul
 }
 
 /**
- * The one reader and writer of the dispatcher's three card numbers in `src/`: how many board cards it works at once, how sure the sort
+ * The one reader and writer of the dispatcher's two card numbers every board shares, in `src/`: how sure the sort
  * must be, and how many days a waiting card waits per priority it moves up. Used by the settings module's `RunnerBugBoardRow`, which composes it.
  *
  * The numbers are NOT client preferences: they are `~/.claude/charters/cards.toml`, which the dispatcher reads at every take-up and every
@@ -125,7 +113,7 @@ async function load(isStale: () => boolean, apply: (truth: BugBoardReading | nul
  *
  * ONE FILE, SO ONE ORDER OF ANSWERS, as `useCpuLimit` keeps it: every write retires the reads asked before it (`generation`), and a read is not
  * asked at all while a write is in flight — that write's own answer is already coming, and it is read back off the file. A pick made during a
- * write is folded into the next write (`pending`), field by field, so a width and a threshold that leave together are both written.
+ * write is folded into the next write (`pending`), field by field, so an age and a threshold that leave together are both written.
  */
 export function useBugBoardSettings(): BugBoardSettings {
   // The two numbers as the dispatcher last read them off disk. State, because the rows draw them; `null` until a read answers.
@@ -180,7 +168,7 @@ export function useBugBoardSettings(): BugBoardSettings {
     setReading((held) => (held === null ? held : { ...held, ...change }));
     setUnreadable(false);
     if (writing.current) {
-      // Merged field by field, so a width pick and a threshold that leave during one write are both written.
+      // Merged field by field, so an age pick and a threshold that leave during one write are both written.
       pending.current = { ...pending.current, ...change };
       return;
     }
@@ -207,11 +195,6 @@ export function useBugBoardSettings(): BugBoardSettings {
     writing.current = false;
     setSaving(false);
   }, []);
-
-  const setWidth = useCallback(async (next: number) => {
-    if (!BUG_BOARD_WIDTH_CHOICES.includes(next)) return;
-    await write({ width: next });
-  }, [write]);
 
   const setAgeDays = useCallback(async (next: number) => {
     if (!Number.isInteger(next) || next < BUG_BOARD_AGE_DAYS_MIN || next > BUG_BOARD_AGE_DAYS_MAX) return;
@@ -253,14 +236,12 @@ export function useBugBoardSettings(): BugBoardSettings {
   const thresholdText = draft ?? (reading === null ? '' : reading.threshold.toFixed(THRESHOLD_DECIMALS));
 
   return {
-    width: reading === null ? null : reading.width,
     threshold: reading === null ? null : reading.threshold,
     ageDays: reading === null ? null : reading.ageDays,
     unreadable,
     saving,
     thresholdText,
     thresholdOutOfBounds,
-    setWidth,
     setAgeDays,
     typeThreshold,
     leaveThreshold,

@@ -18,7 +18,7 @@ const EXIT_REFUSED = 2;
 /** The card fields whose change the dispatcher is told about. */
 const TOLD_FIELDS: readonly string[] = ['title', 'description', 'body', 'priority'];
 
-export type TellEvent = 'created' | 'queued' | 'updated' | 'answered' | 'stopped' | 'board-off' | 'board-on';
+export type TellEvent = 'created' | 'queued' | 'updated' | 'answered' | 'stopped' | 'board-off' | 'board-on' | 'moved';
 
 /**
  * The five tells that start or change work (board-on among them) need the switch on both at the write and at the send, so a
@@ -31,7 +31,8 @@ const NEEDS_AUTONOMY_AT_SEND: ReadonlySet<TellEvent> = new Set(['created', 'queu
 /** A tell to send. Only board-off concerns the board alone; every other tell names its card too. */
 type Tell =
   | { event: 'board-off'; boardId: string; actor: string }
-  | { event: Exclude<TellEvent, 'board-off'>; boardId: string; cardId: string; actor: string };
+  | { event: 'moved'; boardId: string; cardId: string; fromBoardId: string; actor: string }
+  | { event: Exclude<TellEvent, 'board-off' | 'moved'>; boardId: string; cardId: string; actor: string };
 
 type CardTell = Extract<Tell, { cardId: string }>;
 type CommandResult = Awaited<ReturnType<typeof runDispatcherCommand>>;
@@ -49,8 +50,9 @@ type CardRecord = {
 };
 type AnswerRecord = { question: string; selected: string[]; other: string };
 
-/** The JSON the dispatcher reads on stdin. `card` and `answers` appear only on card tells. */
-type TellRecord = { board: BoardRecord; card?: CardRecord; answers?: AnswerRecord[] };
+/** The JSON the dispatcher reads on stdin. `card` and `answers` appear only on card tells; `from`, and the board's `autonomy`
+ * (whether the board joined runs itself, read at the send), only on `moved`. */
+type TellRecord = { board: BoardRecord & { autonomy?: boolean }; card?: CardRecord; answers?: AnswerRecord[]; from?: { id: string } };
 
 /**
  * Whether a card.updated write changed a field the dispatcher reads. A write that touched only
@@ -65,7 +67,10 @@ function touchesToldField(payload: Record<string, unknown>): boolean {
  * THE SEAM'S TABLE — the one place the seven mappings live. Each row quotes the seam line it mirrors,
  * so a change to the seam is a change to exactly one row here.
  */
-const TELLS: readonly { event: TellEvent; when: (write: KanbanWriteEvent) => boolean }[] = [
+/** The events the table names: `moved` is not one, since a move between boards is told before the table is read (`boardMoveTells`). */
+type TableEvent = Exclude<TellEvent, 'moved'>;
+
+const TELLS: readonly { event: TableEvent; when: (write: KanbanWriteEvent) => boolean }[] = [
   {
     event: 'created',
     when: (write) => write.kind === 'card.created',
@@ -102,7 +107,7 @@ const TELLS: readonly { event: TellEvent; when: (write: KanbanWriteEvent) => boo
  * The tell a write earns, or null when no row of the seam's table names one. The first matching row
  * wins, so the table's order is the precedence if two rows ever both hold.
  */
-export function tellEventOf(write: KanbanWriteEvent): TellEvent | null {
+export function tellEventOf(write: KanbanWriteEvent): TableEvent | null {
   return TELLS.find((row) => row.when(write))?.event ?? null;
 }
 
@@ -158,6 +163,10 @@ function tellsFor(write: KanbanWriteEvent): Tell[] {
   if (write.actor === DISPATCHER_ACTOR || write.boardId === null || isPlacedTicketCreation(write)) {
     return [];
   }
+  const fromBoardId = boardLeftBy(write);
+  if (fromBoardId !== null) {
+    return boardMoveTells(write, write.boardId, fromBoardId);
+  }
   const event = tellEventOf(write);
   if (event === null) {
     return [];
@@ -176,6 +185,28 @@ function tellsFor(write: KanbanWriteEvent): Tell[] {
     return [];
   }
   return [{ event, boardId: write.boardId, cardId: write.cardId, actor: write.actor }];
+}
+
+/** The board a card.moved write took its card off, or null for a move within one board. */
+function boardLeftBy(write: KanbanWriteEvent): string | null {
+  const from: unknown = write.payload.fromBoard;
+  return write.kind === 'card.moved' && typeof from === 'string' ? from : null;
+}
+
+/**
+ * A card moved to another board. `moved` is told whatever either switch reads, so the dispatcher's card row and the
+ * tickets placed on it follow the card. When the card lands live in the To Do of a board that runs itself, `queued`
+ * follows on the same card's chain, as a person's drag into To Do earns: the operator's own To Do card, queued in its turn.
+ */
+function boardMoveTells(write: KanbanWriteEvent, boardId: string, fromBoardId: string): Tell[] {
+  if (write.cardId === null) {
+    return [];
+  }
+  const moved: Tell = { event: 'moved', boardId, cardId: write.cardId, fromBoardId, actor: write.actor };
+  const board = kanbanBoardsService.getBoard(boardId);
+  const card = write.card;
+  const landsAsWork = board !== null && board.autonomy && card !== null && card.status === 'todo' && !card.archived;
+  return landsAsWork ? [moved, { event: 'queued', boardId, cardId: write.cardId, actor: write.actor }] : [moved];
 }
 
 /** One board-on tell per live card in the board's To Do, in the lane's order: each is work a person approved by putting it there. */
@@ -247,6 +278,9 @@ function recordOf(board: KanbanBoard, tell: CardTell): TellRecord | null {
     return null;
   }
   const base = { board: boardOf(board), card: cardOf(card) };
+  if (tell.event === 'moved') {
+    return { ...base, board: { ...base.board, autonomy: board.autonomy }, from: { id: tell.fromBoardId } };
+  }
   return tell.event === 'answered' ? { ...base, answers: answersOf(card) } : base;
 }
 

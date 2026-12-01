@@ -515,6 +515,7 @@
     "read": "read {{tokens}}",
     "wrote": "wrote {{tokens}}",
     "parts_one": "in {{count}} part",
-    "parts_other": "in {{count}} parts"
+    "parts_other": "in {{count}} parts",
+    "callLines": "{{written}} of {{calls}} tool calls in brief, {{carried}} carried into this session ({{carriedTokens}}), lines written in {{seconds}} s"
   }
 }

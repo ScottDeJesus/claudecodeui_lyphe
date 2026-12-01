@@ -34,8 +34,8 @@ type AccountWeekRingProps = {
  * core's own press is the core's; this one lies under it, so only the band outside the core reaches it.
  *
  * It centres itself on the box it is put in, which must be positioned (`relative`) and is the core's own. Used, through the accounts
- * barrel, by the chat module's `ChatCore` (outside the hairline that reads the context), the project-workspace module's `WorkspaceHome`
- * and the station module's `StationKaylee` (round Kaylee's core). It reads `AccountsProvider` and starts no read of its own.
+ * barrel, by the chat module's `ChatCore` (outside the hairline that reads the context), and the companion module's
+ * `CompanionCore` (round Kaylee's core, where it is layered). It reads `AccountsProvider` and starts no read of its own.
  */
 export function AccountWeekRing({ radius, pressable = true, drawn = true, className }: AccountWeekRingProps) {
   const { switcher, toggleSwitcher } = useAccountsContext();

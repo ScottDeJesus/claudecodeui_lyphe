@@ -9,6 +9,10 @@ import { api } from '@/shared/api';
  */
 type CustomCompactionReading = {
   enabled: boolean;
+  /** Tool calls in brief: the second flag's position, or `null` when the answer did not carry it. */
+  callLines: boolean | null;
+  /** The `[summarizer] lines_effort` word the call lines are written at, or `null`: could not ask. */
+  linesEffort: string | null;
   model: string | null;
   effort: string | null;
   ready: boolean | null;
@@ -17,7 +21,9 @@ type CustomCompactionReading = {
 
 /** What a surface holds: a reading, or nothing yet. `UNREAD` is the nothing — every field "could not ask". */
 type HeldReading = Omit<CustomCompactionReading, 'enabled'> & { enabled: boolean | null };
-const UNREAD: HeldReading = { enabled: null, model: null, effort: null, ready: null, why: null };
+const UNREAD: HeldReading = { enabled: null, model: null, effort: null, ready: null, why: null,
+  callLines: null,
+  linesEffort: null };
 
 type CustomCompactionSwitch = {
   /** The switch as the server last read it off disk, or `null` while no read has succeeded. */
@@ -32,10 +38,16 @@ type CustomCompactionSwitch = {
   ready: boolean | null;
   /** The sentence behind a `ready: false` (empty when ready), or `null`: could not ask. */
   why: string | null;
+  /** Tool calls in brief, as the server last read its flag; `null` while unread. */
+  callLines: boolean | null;
+  /** The effort the call lines are written at, `[summarizer] lines_effort`, or `null`: could not ask. */
+  linesEffort: string | null;
   /** True while a write is in flight, so a caller can refuse a second flip until the server answers. */
   saving: boolean;
   /** Flip the switch. Resolves once the server has answered, or once a failed write has been re-read. */
   setEnabled: (next: boolean) => Promise<void>;
+  /** Flip Tool calls in brief, on the same terms as `setEnabled`: one write at a time, the answer announced to every reader. */
+  setCallLines: (next: boolean) => Promise<void>;
   /** Ask the server again — the way out of an unreadable switch, and the only press a control with
    * no position can honour. */
   refresh: () => Promise<void>;
@@ -56,6 +68,8 @@ function toReading(ok: boolean, body: Record<string, unknown> | null): CustomCom
     effort: typeof body.effort === 'string' ? body.effort : null,
     ready: typeof body.ready === 'boolean' ? body.ready : null,
     why: typeof body.why === 'string' ? body.why : null,
+    callLines: typeof body.callLines === 'boolean' ? body.callLines : null,
+    linesEffort: typeof body.linesEffort === 'string' ? body.linesEffort : null,
   };
 }
 
@@ -70,15 +84,20 @@ async function readSwitch(): Promise<CustomCompactionReading | null> {
   }
 }
 
+/** Which of the two flags a write moves. Both answer the whole state, so one reading follows either. */
+type SwitchFlag = 'compaction' | 'callLines';
+
 /** The write, returning the reading the server gave back after it, or `null` if it failed. */
-async function writeSwitch(next: boolean): Promise<CustomCompactionReading | null> {
+async function writeSwitch(flag: SwitchFlag, next: boolean): Promise<CustomCompactionReading | null> {
   try {
-    const response = await api.settings.saveCustomCompactionSwitch({ enabled: next });
+    const response = flag === 'compaction'
+      ? await api.settings.saveCustomCompactionSwitch({ enabled: next })
+      : await api.settings.saveCompactionCallLines({ enabled: next });
     // A refused write is not a position either, and this is the direction that PERSISTS an invented
     // side: null here is what reaches `forgetPosition`.
     return toReading(response.ok, (await response.json()) as Record<string, unknown> | null);
   } catch (error) {
-    console.error('Error saving the Custom compaction switch:', error);
+    console.error(`Error saving the ${flag === 'compaction' ? 'Custom compaction' : 'Tool calls in brief'} switch:`, error);
     return null;
   }
 }
@@ -188,7 +207,7 @@ async function ask(): Promise<void> {
  * Nothing here touches a component: the reading reaches every surface, the writer's included, through
  * `announce`, so there is one delivery path and no second setState able to disagree with it.
  */
-async function write(next: boolean): Promise<void> {
+async function write(flag: SwitchFlag, next: boolean): Promise<void> {
   // Dropped rather than queued, module-wide because the file is one file: two flips racing onto it
   // would leave whichever answer lands last to decide.
   if (writing) return;
@@ -198,7 +217,7 @@ async function write(next: boolean): Promise<void> {
   // back by `ask` while `writing` is set. Between them, no read can draw the side the file is leaving.
   epoch += 1;
 
-  const settled = await writeSwitch(next);
+  const settled = await writeSwitch(flag, next);
   // Re-READ on failure, never `!next`: the switch is host-wide, so a failed write can perfectly well
   // land on a file another operator just set to `next` anyway. And when that question goes unanswered
   // too, the positions on screen are RETRACTED rather than kept.
@@ -222,7 +241,8 @@ async function write(next: boolean): Promise<void> {
  * this tab is told. The re-ask on `focus` and `visibilitychange`, and the read on mount, are how the row
  * learns that "Waiting" is over; there is no timer and no poll.
  *
- * Used by `RunnerCompactionRow` in the settings module, which draws it under the DeepSeek row.
+ * Used by `RunnerCompactionRow` in the settings module, which draws it under the DeepSeek row, and by
+ * `RunnerCallLinesRow` under it, which reads and flips the second flag, Tool calls in brief.
  */
 export function useCustomCompactionSwitch(): CustomCompactionSwitch {
   // The reading lives on disk and in the CLI, in another process's world; until it answers there is no
@@ -294,9 +314,21 @@ export function useCustomCompactionSwitch(): CustomCompactionSwitch {
     // position moves here; the details are the status call's and are left as last read.
     setReading((last) => ({ ...last, enabled: next }));
     setUnreadable(false);
-    await write(next);
+    await write('compaction', next);
     setSaving(false);
   }, []);
 
-  return { ...reading, unreadable, saving, setEnabled, refresh };
+  // The second flag, on the first one's terms: the same module-wide write guard (the answer is the one
+  // whole state, so two writes racing would let the later answer decide both), the same optimistic
+  // position corrected by `announce`.
+  const setCallLines = useCallback(async (next: boolean) => {
+    if (writing) return;
+    setSaving(true);
+    setReading((last) => ({ ...last, callLines: next }));
+    setUnreadable(false);
+    await write('callLines', next);
+    setSaving(false);
+  }, []);
+
+  return { ...reading, unreadable, saving, setEnabled, setCallLines, refresh };
 }

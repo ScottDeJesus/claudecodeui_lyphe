@@ -17,9 +17,15 @@ export type VerbSuccess = {
   chunks: number;
   tokensIn: number;
   tokensOut: number;
+  /** The call-lines pass's facts (`json.lines`), or null when the verb ran none or said them in a shape that cannot be read. */
+  callLines: CallLinesFacts | null;
 };
 
+/** What the call-lines pass did: the calls it saw, the lines it kept, the calls carried into the seed and their tokens, its wall time. */
+export type CallLinesFacts = { calls: number; written: number; carried: number; carriedTokens: number; ms: number };
+
 const isNonEmptyString = (value: unknown): value is string => typeof value === 'string' && value !== '';
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const asCount = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.round(value) : null;
 
@@ -38,7 +44,19 @@ export function readVerbSuccess(json: Record<string, unknown> | null): VerbSucce
   ) {
     return null;
   }
-  return { seed: [...seed], model, served: served as string[], effort, chunks, tokensIn, tokensOut };
+  return { seed: [...seed], model, served: served as string[], effort, chunks, tokensIn, tokensOut, callLines: readCallLines(json.lines) };
+}
+
+/** `json.lines` narrowed, or null when it is absent or any of its five is not a count: an unreadable `lines` never makes a success unreadable. */
+function readCallLines(lines: unknown): CallLinesFacts | null {
+  if (!isRecord(lines)) return null;
+  const calls = asCount(lines.calls);
+  const written = asCount(lines.written);
+  const carried = asCount(lines.carried);
+  const carriedTokens = asCount(lines.carried_tokens);
+  const ms = asCount(lines.duration_ms);
+  if (calls === null || written === null || carried === null || carriedTokens === null || ms === null) return null;
+  return { calls, written, carried, carriedTokens, ms };
 }
 
 /**
@@ -68,5 +86,10 @@ export function factsOf(success: VerbSuccess, trigger: CompactionFacts['trigger'
     summarizerTokensIn: success.tokensIn,
     summarizerTokensOut: success.tokensOut,
     chunks: success.chunks,
+    callLinesCalls: success.callLines?.calls ?? null,
+    callLinesWritten: success.callLines?.written ?? null,
+    callLinesCarried: success.callLines?.carried ?? null,
+    callLinesCarriedTokens: success.callLines?.carriedTokens ?? null,
+    callLinesMs: success.callLines?.ms ?? null,
   };
 }

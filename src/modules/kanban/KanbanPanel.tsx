@@ -94,6 +94,7 @@ export function KanbanPanel({ projectId, menu, landingTicket, onTicketLanded }: 
     selectBoard,
     createBoard,
     updateBoard,
+    deleteBoard,
   } = useKanbanBoards(projectId);
 
   // The ONE place the board's shape is decided, asked once per autonomy setting.
@@ -217,6 +218,7 @@ export function KanbanPanel({ projectId, menu, landingTicket, onTicketLanded }: 
     setDialog(null);
     if (mode === 'rename' && currentBoardId) void updateBoard(currentBoardId, { name });
     else if (mode === 'archive' && currentBoardId) void updateBoard(currentBoardId, { archived: true });
+    else if (mode === 'delete' && currentBoardId) void deleteBoard(currentBoardId);
   };
 
   const currentBoard = boards.find((candidate) => candidate.id === currentBoardId);
@@ -513,9 +515,9 @@ export function KanbanPanel({ projectId, menu, landingTicket, onTicketLanded }: 
             marks={{ 'data-bug-board-opening': '' }}
           >
             <BugBoardOpening
+              key={currentBoard.id}
               board={currentBoard}
               open={other?.kind === 'board'}
-              shared={boards.filter((each) => !each.archived).length > 1}
               onAutonomy={(next) => {
                 // It changes what the board SHOWS only: no write is skipped and nothing is hidden on the
                 // server, which is why the lanes are recomposed from the same setting the faces read.

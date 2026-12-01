@@ -7,6 +7,7 @@ import { dispatcherBin } from '@/shared/dispatcher-command.js';
 import type { DispatcherStoreWatch } from '@/shared/dispatcher-store-watch.service.js';
 
 import { createNoteApplier } from './kanban-dispatch.apply.js';
+import { forgetBoardFixers } from './kanban-dispatch.fixers.js';
 import { createKanbanDispatchRouter } from './kanban-dispatch.routes.js';
 import { createCardTeller } from './kanban-dispatch.tell.js';
 
@@ -43,6 +44,13 @@ function mayPlaceWaitingTickets(write: KanbanWriteEvent): boolean {
   return Array.isArray(fields) && fields.some((field: unknown) => field === 'repos' || field === 'archived');
 }
 
+/** The board a write takes away (archived, or deleted with its id in the payload), or null for any other write. */
+function goneBoardOf(write: KanbanWriteEvent): string | null {
+  if (write.kind === 'board.archived') return write.boardId;
+  if (write.kind === 'board.deleted' && typeof write.payload.board === 'string') return write.payload.board;
+  return null;
+}
+
 /**
  * What the server mounts and drives: the router for the board's dispatch API,
  * and the start/stop pair the server calls around its listen lifecycle.
@@ -74,6 +82,12 @@ export function createKanbanDispatchModule(
   // The placing pass's wake for a ticket waiting on a board (an event, never a sweep).
   let unsubscribeBoards: (() => void) | null = onKanbanWrite((write) => {
     if (mayPlaceWaitingTickets(write)) applier.pokeWithUnplaced();
+  });
+  // An archived or deleted board's own number of fixers is dropped from the dispatcher's file as the write lands (an event,
+  // never a sweep). A delete's row belongs to no board, so its payload carries the id the board had.
+  let unsubscribeArchive: (() => void) | null = onKanbanWrite((write) => {
+    const gone = goneBoardOf(write);
+    if (gone !== null) void forgetBoardFixers(commands, gone, (line) => console.error(line));
   });
   // The dashboard's cases part runs through the cases door, its own binary, with the module's timeout and child environment; a failure's sentence leads with `cases`.
   const casesCommands = { ...commands, bin: casesBin(), door: 'cases' };
@@ -115,6 +129,8 @@ export function createKanbanDispatchModule(
     unsubscribe = null;
     unsubscribeBoards?.();
     unsubscribeBoards = null;
+    unsubscribeArchive?.();
+    unsubscribeArchive = null;
     detach?.();
     detach = null;
     applier.stop();

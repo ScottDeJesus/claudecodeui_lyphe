@@ -24,7 +24,7 @@ const SWITCH_KEYS = ['master', 'daily_cap', 'model', 'cycle'] as const;
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
- * Whether the summary's optional `rules` and `rules_more` are what the Rules section can walk without a guard of its
+ * Whether the summary's optional `rules` and `rules_more` are what the Rules place's Proposed face can walk without a guard of its
  * own. An ABSENT key reads as none — an older worker never breaks the tab — but a key that is there is walked by the
  * cards: `rules.map`, `rule.rows.map`, each row's time, `decision.decided_at`. A wrong shape throws inside the panel and
  * the workspace's boundary answers by blanking the whole main region, kinds and heals with it, so it is refused here,
@@ -65,7 +65,7 @@ function summaryOf(body: unknown): HealSummary {
     && SUMMARY_ARRAYS.every((key) => Array.isArray(summary[key]))
     // The Cycle pill prints `cycle_state.text` on its first render: an absent state is a refusal too.
     && typeof summary.cycle_state === 'object' && summary.cycle_state !== null
-    // The Rules section walks `rules` unguarded whenever the key is there, so a wrong shape is a refusal too.
+    // The Proposed face walks `rules` unguarded whenever the key is there, so a wrong shape is a refusal too.
     && rulesAreWalkable(summary.rules, summary.rules_more);
   if (!drawn) throw new Error('the heal worker did not answer with a summary');
   return summary as HealSummary;

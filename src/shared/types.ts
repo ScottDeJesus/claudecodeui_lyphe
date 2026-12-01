@@ -755,6 +755,12 @@ export type ChatCompactionMarker = {
   summarizerTokensOut: number;
   /** How many calls the transcript was summarized in: 1, or more when it passed one call's window. */
   chunks: number;
+  /** The call-lines pass's facts, all five null when no pass ran: the tool calls it saw, the lines it kept, the calls carried into the new session, their tokens, the pass's milliseconds. */
+  callLinesCalls: number | null;
+  callLinesWritten: number | null;
+  callLinesCarried: number | null;
+  callLinesCarriedTokens: number | null;
+  callLinesMs: number | null;
   /** ISO time of the swap. */
   at: string;
 };
@@ -3838,7 +3844,8 @@ export type HuntStatus = {
   turns: 'project' | 'hunter' | 'nightly';
   night: HuntNight | null;
   sitting: { hunt: string; soul: string; project: string; started_at: string; deadline: string } | null;
-  next: { hunt: string; project: string; rehunt: boolean } | null;
+  /** `held` is the sweep's hold on this turn in the dispatcher's words (`queue: Pause all is on`), "" when nothing holds it. */
+  next: { hunt: string; project: string; rehunt: boolean; held: string } | null;
   hunts: HuntHunter[];
   skipped: HuntSkippedUnit[];
   sittings: HuntSittingRow[];

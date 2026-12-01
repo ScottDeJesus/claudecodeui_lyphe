@@ -695,7 +695,10 @@ export const api = {
     // routes relay `dispatcher card config` and both answer the numbers read back off the file (`ageDays` null from a
     // dispatcher that does not report it); the PUT takes any of the fields.
     bugBoard: () => get('/api/kanban-dispatch/settings'),
-    saveBugBoard: (state: { width?: number; diagnosedWidth?: number; threshold?: number; ageDays?: number }) => put('/api/kanban-dispatch/settings', state),
+    saveBugBoard: (state: { diagnosedWidth?: number; threshold?: number; ageDays?: number }) => put('/api/kanban-dispatch/settings', state),
+    // One board's own number of fixers at once (`dispatcher card config --board`): both answer `{ board, width }` read back off the file.
+    boardFixers: (boardId: string) => get(`/api/kanban-dispatch/boards/${encodeURIComponent(boardId)}/fixers`),
+    saveBoardFixers: (boardId: string, width: number) => put(`/api/kanban-dispatch/boards/${encodeURIComponent(boardId)}/fixers`, { width }),
 
     // The bug hunters' settings, `~/.claude/charters/hunts.toml` — the nightly switch, its start, minutes and tickets a night,
     // the hunters' turn order, the projects' order, and how turns are taken; host-wide, not a per-user preference. The
@@ -740,6 +743,9 @@ export const api = {
     customCompactionSwitch: () => get('/api/settings/custom-compaction'),
     saveCustomCompactionSwitch: (state: { enabled: boolean }) =>
       put('/api/settings/custom-compaction', state),
+    // Tool calls in brief, the second compaction flag: answers the whole widened state, as its twin does.
+    saveCompactionCallLines: (state: { enabled: boolean }) =>
+      put('/api/settings/custom-compaction/call-lines', state),
 
     // The Dactyls-for-the-main-session switch — the seventh flag file in this shape: whether a main session
     // changes a repository file only through a dactyl. The GET answers the position read off the file beside
@@ -1551,6 +1557,7 @@ export const api = {
     createBoard: (body: { name: string; projectId?: string | null; repos?: string[] }) => post('/api/kanban/boards', body),
     updateBoard: (id: string, body: Record<string, unknown>) =>
       patch(`/api/kanban/boards/${encodeURIComponent(id)}`, body),
+    deleteBoard: (id: string) => del(`/api/kanban/boards/${encodeURIComponent(id)}`, {}),
     selectBoard: (id: string) => post(`/api/kanban/boards/${encodeURIComponent(id)}/select`, {}),
     lanes: (id: string) => get(`/api/kanban/boards/${encodeURIComponent(id)}/lanes`),
     // The header's five registers in one request — three of this board, two of the whole estate.

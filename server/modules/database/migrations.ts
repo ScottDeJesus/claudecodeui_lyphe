@@ -451,6 +451,11 @@ const SUPERSEDED_COMPACTION_COLUMNS: ReadonlyArray<readonly [name: string, type:
   ['summarizer_tokens_in', 'INTEGER'],
   ['summarizer_tokens_out', 'INTEGER'],
   ['summarizer_chunks', 'INTEGER'],
+  ['call_lines_calls', 'INTEGER'],
+  ['call_lines_written', 'INTEGER'],
+  ['call_lines_carried', 'INTEGER'],
+  ['call_lines_carried_tokens', 'INTEGER'],
+  ['call_lines_ms', 'INTEGER'],
   ['seed', 'TEXT'],
 ];
 

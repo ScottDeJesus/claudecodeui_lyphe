@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Select } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 
-/** What the field hands its save: one of the summarizer's two words, keyed as the census and the CLI spell them. */
-type SummarizerFieldChange = { summarizer_model: string } | { summarizer_effort: string };
+/** What the field hands its save: one of the summarizer's three words, keyed as the census and the CLI spell them. */
+type SummarizerFieldChange = { summarizer_model: string } | { summarizer_effort: string } | { summarizer_lines_effort: string };
 
 type AgentLaunchSummarizerFieldProps = {
   /** The summarizer's model words, `census.choices.summarizer_models`. The field never spells one itself. */
@@ -15,6 +15,8 @@ type AgentLaunchSummarizerFieldProps = {
   model: string;
   /** The table's `[summarizer] effort`, the word in force. */
   effort: string;
+  /** The table's `[summarizer] lines_effort`: the effort the call lines are written at before the summary. */
+  linesEffort: string;
   /** True while a change to the defaults is in flight: the field's lists are held, never disabled. */
   held: boolean;
   /** The Defaults block's own save, handed one word at a time. */
@@ -26,7 +28,8 @@ type AgentLaunchSummarizerFieldProps = {
  * compaction while Custom compaction is on. These are the launch table's `[summarizer]` words, and this
  * is the one place they are chosen.
  *
- * THE DACTYL FIELD'S TWIN, NOT A SHARED PAIR FIELD: the same two lists, each labelled beside it in one
+ * THE DACTYL FIELD'S TWIN, NOT A SHARED PAIR FIELD: the same two lists, and a third, Lines effort (the
+ * effort Tool calls in brief writes its lines at), each labelled beside it in one
  * grid on the Default effort column's 4.5rem, so both lists start at one edge. From 48rem it sits in that
  * column, its lists on the Default effort lists' edge and on the same lines as the Dactyl field's beside
  * it; stacked on a phone, all three line up. Merging the two into one pair field waits until both have
@@ -44,7 +47,7 @@ type AgentLaunchSummarizerFieldProps = {
 export function AgentLaunchSummarizerField(props: AgentLaunchSummarizerFieldProps) {
   const { t } = useTranslation();
   // `onSave` stays on `props`: the save below is its one reader.
-  const { models, efforts, model, effort, held } = props;
+  const { models, efforts, model, effort, linesEffort, held } = props;
 
   // ── The wire: the one line that acts. Everything around it is composition. ──
   const save = (change: SummarizerFieldChange): void => {
@@ -77,6 +80,14 @@ export function AgentLaunchSummarizerField(props: AgentLaunchSummarizerFieldProp
           options={efforts.map((word) => ({ value: word, label: word }))}
           value={effort}
           onChange={(next) => next !== effort && save({ summarizer_effort: next })}
+        />
+        <span className="text-sm text-muted-foreground">{t('agentLaunch.defaults.summarizerLinesEffort')}</span>
+        <Select
+          size="sm"
+          ariaLabel={t('agentLaunch.defaults.summarizerLinesEffortLabel')}
+          options={efforts.map((word) => ({ value: word, label: word }))}
+          value={linesEffort}
+          onChange={(next) => next !== linesEffort && save({ summarizer_lines_effort: next })}
         />
       </div>
       <p className="text-pretty text-xs text-muted-foreground">{t('agentLaunch.defaults.summarizerHint')}</p>

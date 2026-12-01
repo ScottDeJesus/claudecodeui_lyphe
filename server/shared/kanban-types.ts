@@ -139,6 +139,7 @@ export type KanbanEventKind =
   | 'board.updated'
   | 'board.selected'
   | 'board.archived'
+  | 'board.deleted'
   | 'card.created'
   | 'card.updated'
   | 'card.moved'

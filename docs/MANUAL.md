@@ -4986,8 +4986,8 @@ section: hosting/001 What runs
 |---|---|---|
 | `cloudcli-server-dev.service` | `/usr/bin/node deploy/dev-supervisor/supervisor.mjs` — the handover supervisor: it boots each edited server beside the running one and retires the old one only when the new one reports READY, and a builder's save waits until the running server says it is quiet (MAN-9553; his **Restart server** press, a reboot request and `systemctl restart` are never held); the API process — the HTTP API, the browser's WebSocket gateway and the warden gateway — is its child | `127.0.0.1:3011` (the API, loopback only) and `100.103.222.79:3012` (`CERBERUS_LISTEN`, tailnet-bound: the warden gateway — see below) |
 | `cloudcli-client-dev.service` | `node_modules/.bin/vite --host 0.0.0.0 --port 5183 --strictPort`, started plainly by its unit (template `deploy/systemd/cloudcli-client-dev.service`) — Vite 8.4.0's dev server, the client with HMR (resident memory 120 s after a restart and one full browser load, `ps -o rss=,etimes=`, 2026-11-28: 441 MB on Vite 8.4.0 against Vite 7.1.8's 349 MB; the long-run marks it is held against are 827 MB at ten days and 1,007 MB at 10.7 days), its responses compressed by `vite-plugins/compressResponses.js` (see Rules) | `0.0.0.0:5183`, minus the Docker bridges (see below) |
-| `cloudcli-client-prod.service` | `node_modules/.bin/vite preview --host 0.0.0.0 --port 5184 --strictPort --outDir .prod-client/current`, started plainly by its unit (a preview gets a cacheDir of its own in `vite.config.js`, so Vite 8's command lock never sets it against a scratch preview of this config) — the BUILT client, built by the same Vite 8.4.0 (`scripts/prod-client-build.sh`, `node_modules/.bin/vite build`, run with `NODE_ENV=production` pinned: an inherited `development` once shipped React's dev bundle): no modulepreload and no manual chunks, one entry chunk instead of ~700 unbundled modules (a forced build, `/usr/bin/time -v`, 2026-11-28: 1,630 MB max RSS in 71.4 s on Vite 8.4.0, against Vite 7.1.8's 2,408 MB in 91.1 s), Brotli-precompressed at build time (the page document included; a file whose bytes equal the previous build's file at the same path takes that build's `.br` when it still decompresses to those bytes and the previous build's stamp `.prod-client/builds/<id>.brotli-twins`, kept beside its folder so the preview never serves it, reads the same `quality 11`; the build prints `brotli twins: N reused from the previous build, M compressed`), every `/assets/*` file cached for a year and everything else revalidated by ETag, by `vite-plugins/precompressedAssets.js`. Same `.env`, so it proxies `/api`, `/ws`, `/shell` and `/plugin-ws` to :3011 exactly as :5183 does. No HMR: an edit reaches it through the rebuild below | `0.0.0.0:5184`, minus the Docker bridges |
-| `cloudcli-client-prod-build-watch.service` | `/usr/bin/node deploy/prod-client-watch/watch-build.mjs` — the build watcher: it reads the build inputs from `scripts/prod-client-build.sh --inputs` (`src`, `public`, `shared`, `index.html`, `vite.config.js`, `vite-plugins`, `tsconfig.json`, `.env`, `package.json`, `package-lock.json`) and the paths under them the bundle never reads from `--not-bundled` (`NOT_BUNDLED`: every `*.md` under `src`, `shared` and `vite-plugins`, so a manual-page save neither starts a build nor passes the script's changed-check; public/'s `.md` stay inputs, being copied whole), watches each directory input as a tree (`deploy/tree-watch/tree-watch.mjs`: one inotify watch per directory) and the repo root for every input's name, and runs the script once at its own start and then once per burst of saves: 20 s (`QUIET_MS`) after the burst's last event, never later than 2 min (`MAX_WAIT_MS`) after its first. One build at a time; a burst that settles during a build runs the script once more when it ends. The script builds only when an input changed since the last build's START (~70 s when every Brotli twin is compressed fresh, 3.3 s forced with no source change and all 230 twins reused, `/usr/bin/time -v`, 2026-11-28; `Nice=10`; one build at a time under `flock`: a manual run skips while one builds, the watcher's `--wait-lock` run waits for it; a failed build leaves nothing behind), into `.prod-client/builds/<id>`, re-points the `.prod-client/current` symlink in one rename and prints `prod client built: <id>`. The previous build's hashed assets are carried forward for two days, so a tab opened before a swap can still load its lazy chunks. `--force` builds regardless. `Restart=always`; a stop (`KillMode=mixed`, `TimeoutStopSec=600`) waits for a running build to end | — |
+| `cloudcli-client-prod.service` | `node_modules/.bin/vite preview --host 0.0.0.0 --port 5184 --strictPort --outDir .prod-client/current`, started plainly by its unit (a preview gets a cacheDir of its own in `vite.config.js`, so Vite 8's command lock never sets it against a scratch preview of this config) — the BUILT client, built by the same Vite 8.4.0 (`scripts/prod-client-build.sh`, `node_modules/.bin/vite build`, run with `NODE_ENV=production` pinned: an inherited `development` once shipped React's dev bundle): no modulepreload and no manual chunks, one entry chunk instead of ~700 unbundled modules (a forced build, `/usr/bin/time -v`, 2026-11-28: 1,630 MB max RSS in 71.4 s on Vite 8.4.0, against Vite 7.1.8's 2,408 MB in 91.1 s), Brotli-precompressed at build time (the page document included; a file whose bytes equal the previous build's file at the same path takes that build's `.br` when it still decompresses to those bytes and the previous build's stamp `.prod-client/builds/<id>.brotli-twins`, kept beside its folder so the preview never serves it, reads the same `quality 10`; the build prints `brotli twins: N reused from the previous build, M compressed`), every `/assets/*` file cached for a year and everything else revalidated by ETag, by `vite-plugins/precompressedAssets.js`. Same `.env`, so it proxies `/api`, `/ws`, `/shell` and `/plugin-ws` to :3011 exactly as :5183 does. No HMR: an edit reaches it through the rebuild below | `0.0.0.0:5184`, minus the Docker bridges |
+| `cloudcli-client-prod-build-watch.service` | `/usr/bin/node deploy/prod-client-watch/watch-build.mjs` — the build watcher: it reads the build inputs from `scripts/prod-client-build.sh --inputs` (`src`, `public`, `shared`, `index.html`, `vite.config.js`, `vite-plugins`, `tsconfig.json`, `.env`, `package.json`, `package-lock.json`) and the paths under them the bundle never reads from `--not-bundled` (`NOT_BUNDLED`: every `*.md` under `src`, `shared` and `vite-plugins`, so a manual-page save neither starts a build nor passes the script's changed-check; public/'s `.md` stay inputs, being copied whole), watches each directory input as a tree (`deploy/tree-watch/tree-watch.mjs`: one inotify watch per directory) and the repo root for every input's name, and runs the script once at its own start and then once per burst of saves: 20 s (`QUIET_MS`) after the burst's last event, never later than 2 min (`MAX_WAIT_MS`) after its first. One build at a time; a burst that settles during a build runs the script once more when it ends. The script builds only when an input changed since the last build's START (~44 s when every Brotli twin is compressed fresh at quality 10, journal 2026-12-01 07:17:44 to 07:18:28, 3.3 s forced with no source change and all 230 twins reused, `/usr/bin/time -v`, 2026-11-28; `Nice=10`; one build at a time under `flock`: a manual run skips while one builds, the watcher's `--wait-lock` run waits for it; a failed build leaves nothing behind), into `.prod-client/builds/<id>`, re-points the `.prod-client/current` symlink in one rename and prints `prod client built: <id>`. The previous build's hashed assets are carried forward for two days, so a tab opened before a swap can still load its lazy chunks. `--force` builds regardless. `Restart=always`; a stop (`KillMode=mixed`, `TimeoutStopSec=600`) waits for a running build to end | — |
 | Cerberus's keepers on eis1 | four checks (`cloudcli/dev-client.compiles`, `cloudcli/prod-client.ok`, `cloudcli/bridge.dropped`, `eis-app/dev.compiles`) whose auto-run entries run `deploy/heal/dev-unit.sh` to restart a client whose fresh module stops compiling — Vite's transform can wedge while systemd still reads `active` — and `deploy/heal/bridge-drop.sh` to put missing bridge drops back (MAN-10290); the API is kept by its supervisor (`deploy/dev-supervisor/README.md`) | — |
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/deploy/dev-supervisor/supervisor.mjs, /home/lyphe/.claude/claudecodeui_lyphe/deploy/systemd/install.sh, /home/lyphe/.claude/claudecodeui_lyphe/scripts/prod-client-build.sh, /home/lyphe/.claude/claudecodeui_lyphe/vite-plugins/compressResponses.js, /home/lyphe/.claude/claudecodeui_lyphe/vite-plugins/precompressedAssets.js, /home/lyphe/.claude/claudecodeui_lyphe/warden/enroll.sh, /home/lyphe/.claude/claudecodeui_lyphe/warden/systemd/cerberus-warden.service, /home/lyphe/.claude/claudecodeui_lyphe/warden/systemd/cerberus-warden-sessions.service
@@ -5496,6 +5496,8 @@ board that runs itself comes first, then the oldest (`createdAt`, then `id`). A 
 answers null rather than being resolved against the server's cwd. A read: no seam, no frame.
 
 `selectBoard` is a write to `kanban_settings.current_board` and takes the seam like any other.
+
+**Between boards** (`kanban-board-moves.service.ts`, spread into `kanbanBoardsService`). `moveCardToBoard(cardId, { boardId }, context?) -> KanbanCardSummary` puts a card on another live board in the same lane, at the bottom of its order, its history (`kanban_events.board_id`), steps, questions, tags and attachments with it; it writes `card.moved` with `fromBoard`/`toBoard`, which the board-dispatch module tells the dispatcher as `moved`. 409 `KANBAN_CARD_ALREADY_ON_BOARD`, `KANBAN_BOARD_ARCHIVED`, `KANBAN_CARD_MOVED_MEANWHILE`. `deleteBoard(boardId, context?) -> KanbanBoard` removes an EMPTY board with its log rows and any setting naming it; 409 `KANBAN_BOARD_NOT_EMPTY` while it holds any card (archived and finished ones included: `kanban_cards` cascades; the refusal offers archiving instead) and `KANBAN_BOARD_IS_DETECTORS`; its `board.deleted` audit row has no board (`board_id` null) and carries `{name, board}`, from which the board-dispatch module drops the board's fixers line. Routes: `POST /api/kanban/cards/:cardId/board {boardId}`, `DELETE /api/kanban/boards/:boardId`; the board menu's Delete board asks first.
 `laneCounts` and `listEvents` are the only two reads the whole module exposes
 at board level. Nothing in this module spawns a session; the board-dispatch module (MAN-10022) is what joins a self-running board to work.
 
@@ -5904,7 +5906,7 @@ cannot announce.
 
 **Where they are drawn.** `BugBoardOpening.tsx` lists them in one fixed order as label and value (`KeyValueList`): Building (`building`), Asking (`awaitingAnswer`), Waiting to start (`queued`, the To Do count — the operator's ruled words, never "Queued"; key `kanban.ring.vitals.queued`), then Lessons and Memories, each said "· every board" beside its number. The vitals strip that once drew them in the board header was deleted by the bug screen's redraw (689bdd2b); the case the-board-strips-to-do-count-reads-waiting-to-start keeps the To Do words.
 
-**The first row: Fixers at once, beside the board's switch.** Left: the caption (`kanban.board.fixersLabel`), the number as a figure, and the kit's `Slider` (MAN-10238) with a stop for each number from `CARD_WIDTH_MIN` to `CARD_WIDTH_MAX`. Right: the word On or Off and the switch, the word in the switch's own cell (the case the-board-headers-one-switch-reads-runs-itself-in-word-and-name-at-both-widths reads it there). The number is the dispatcher's one `width` for every board (`useFixerWidth`, MAN-10239), so the slider is named `fixersName`, or `fixersNameShared` ("…, shared by all boards") when `KanbanPanel` passes `shared`: a second unarchived board exists. It saves when the knob is let go (`onCommit`), never on a move, and it does not wait on the switch: off, it sets what applies when the board is turned on. A refused save draws the old number and `fixersRefused` with the server's sentence in a `role="alert"` line under the row (`data-bug-fixers-problem="refused"`). A number that could not be read draws a dash, the slider empty and disabled and said as `fixersUnknown`, `fixersUnread` and Retry (`data-bug-fixers-problem="unread"`). `data-bug-fixers` on the cell carries the drawn number for scripts. `KanbanPanel` also passes `open`, so the number is asked for each time the Opening opens.
+**The first row: Fixers at once, beside the board's switch.** Left: the caption (`kanban.board.fixersLabel`), the number as a figure, and the kit's `Slider` (MAN-10238) with a stop for each number from `CARD_WIDTH_MIN` to `CARD_WIDTH_MAX`. Right: the word On or Off and the switch, the word in the switch's own cell (the case the-board-headers-one-switch-reads-runs-itself-in-word-and-name-at-both-widths reads it there). The number is the board's own (`useFixerWidth`, MAN-10239): how many of its cards walk at once whatever the other boards are doing, and the slider is named `fixersName` ("Bug fixers running at once on this board"). `KanbanPanel` keys the Opening by board id, so another board mounts a fresh number. It saves when the knob is let go (`onCommit`), never on a move, and it does not wait on the switch: off, it sets what applies when the board is turned on. A refused save draws the old number and `fixersRefused` with the server's sentence in a `role="alert"` line under the row (`data-bug-fixers-problem="refused"`). A number that could not be read draws a dash, the slider empty and disabled and said as `fixersUnknown`, `fixersUnread` and Retry (`data-bug-fixers-problem="unread"`). `data-bug-fixers` on the cell carries the drawn number for scripts. `KanbanPanel` also passes `open`, so the number is asked for each time the Opening opens.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban/kanban-vitals.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/BugBoardOpening.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/utils/lanePolicy.ts
 
@@ -10139,7 +10141,11 @@ The data path, the hook and the rules that bite: MAN-7420. The window, its stand
 | saved tab | a stored `activeTab` of `'agents'` fails `isValidTab` (`useProjectsState.ts`) and lands on `'chat'` |
 | locales | `agentLaunch.*` (title "Agent Chains") in `en/common.json` only; other locales fall back to English |
 
-## what the panel shows
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchChoice.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchDactylField.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchDefaults.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchLanes.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchNotices.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchRowItem.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchSummarizerField.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/hooks/useAgentLaunch.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/command-palette/CommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useProjectsState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectCommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceMain.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/agent-launch-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
+
+## MAN-10560 — Agent Chains — what the panel shows, its states and layout, and the doors that — what the panel shows
+section: Agent Chains — what the panel shows, its states and layout, and the doors that are gone/001 what the panel shows
+
 Every choice list is `census.choices`; the panel spells no model or effort word.
 
 | block | shows | a change sends |
@@ -10150,10 +10156,16 @@ Every choice list is `census.choices`; the panel spells no model or effort word.
 | Defaults · DeepSeek effort | one list over `choices.efforts`; hint "DeepSeek maps xhigh to high; only max raises it" (INV-4899) | `{deepseek_effort}` |
 | Defaults · Dactyls | `AgentLaunchDactylField`: the runner's Dactyls switch at its head (`~/.claude/state/dactyls.flag`, Hephaestus alone — MAN-8059; its own hook `useDactylsSwitch`, never the census's save; Try again in the switch's slot while the position is unknown; a warn Waiting line when the next Hephaestus launch would not carry dactyls — the installed Claude Code cannot serve the model chosen, or he does not launch on Opus — re-asked when a save of the words lands or his model word changes: `AgentLaunchDefaults` passes it down from his soul row as `hephaestusModel`), then two lists: the model over `choices.dactyl_models` (no Default, no `none`: neither word can be cleared) and the effort over `choices.efforts`; hint "A model id runs only once the installed Claude Code knows it; haiku is the CLI’s own alias and always runs. The same words serve Dactyls for the main session, on the Settings → Agents card" (the words serve both switches: MAN-8149) | the switch: `PUT /api/settings/dactyls`; the words: `{dactyl_model}` / `{dactyl_effort}`, one word at a time; the word already in force writes nothing |
 | Defaults · Summarizer | the Dactyls field's twin, `AgentLaunchSummarizerField`: the model over `choices.summarizer_models` (no Default, no `none`) and the effort over `choices.efforts`; hint "The model that writes a chat’s compaction while Custom compaction is on; a model id runs only once the installed Claude Code knows it, and the Custom compaction row in Settings → Agents says whether this one does" | `{summarizer_model}` / `{summarizer_effort}`, one word at a time; the word already in force writes nothing |
+| Defaults · summarizer lines effort | a third list, “Lines effort”, in the Summarizer field's grid (`AgentLaunchSummarizerField`, under Effort), over `choices.efforts`; `defaults.summarizer_lines_effort` selected, handed in by `AgentLaunchDefaults`. It is the effort Tool calls in brief writes its call lines at, the table's `[summarizer] lines_effort` (Settings → Agents → Tool calls in brief names it). Choosing the word in force writes nothing | `{summarizer_lines_effort}` |
 | Souls | one row per `kind: "soul"`, census order (by name); count badge and "N pinned" | — |
 | Board cards | section `agent-cards`, title `agentLaunch.cards.title` ("Board cards"), after Souls: the `sorter` and `tweak` rows through `AgentLaunchRowItem` with `models` / `required` / `effortFollows` (below); drawn only when `cardRows` is non-empty | sorter `{model}` / `{effort}`, tweak `{model}` alone, never `null` (`onSaveCardRow` drops `null` and the tweak's effort, then calls the panel's `onSaveRow`) |
 
 | Bug hunters | section `agent-hunts`, title `agentLaunch.hunts.title`, after Board cards: the five `kind: "hunt"` rows (`hunt.<kind>`) in census order, through `AgentLaunchRowItem` with `souls` and `effortFollows`; drawn only when the census holds hunt rows (a table older than the hunts draws no section) | `{soul}` (never `null`) or `{model}` (a word, or `null` to clear the pin); never an effort (`onSaveHuntRow` drops it, then calls `onSaveRow`) |
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchChoice.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchDactylField.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchDefaults.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchLanes.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchNotices.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchRowItem.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchSummarizerField.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/hooks/useAgentLaunch.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/command-palette/CommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useProjectsState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectCommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceMain.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/agent-launch-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
+
+## MAN-10561 — Agent Chains — what the panel shows, its states and layout, and the doors that — Bug hunters — data.
+section: Agent Chains — what the panel shows, its states and layout, and the doors that are gone/002 Bug hunters — data.
 
 **Bug hunters — data.** `AgentLaunchPanel.tsx` derives `censusHunts` from `census.rows` (`kind: "hunt"`) and the soul list from `census.choices.hunt_souls ?? []`; no stand-in values. Settings → Agents' own hunters rows (when, how long, the turn order) are MAN-10068.
 
@@ -10194,7 +10206,11 @@ Every choice list is `census.choices`; the panel spells no model or effort word.
 | a save is in flight | that row, or the Defaults block, is held: dimmed, pointer off, `aria-busy`, "Saving…"; every other control stays live |
 | a save is refused | banner outside the scroll (`data-agent-refused`): a lead line and the server's sentence; the row wears `not saved`; the held census is unchanged |
 
-## draw order and layout
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchChoice.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchDactylField.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchDefaults.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchLanes.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchNotices.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchRowItem.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchSummarizerField.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/hooks/useAgentLaunch.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/command-palette/CommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useProjectsState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectCommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceMain.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/agent-launch-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
+
+## MAN-10562 — Agent Chains — what the panel shows, its states and layout, and the doors that — draw order and layout
+section: Agent Chains — what the panel shows, its states and layout, and the doors that are gone/003 draw order and layout
+
 1. Header: mark, title "Agent Chains" (the `<h2>` carries `titleId` when the window gives one), `census.file` (≥ 48rem), reload button (`data-agent-reload`; a native `title`, no `Tooltip`), and — only when the window gives `onClose` — a close button (`data-agent-close`, `autoFocus`).
 2. Refusal banner, outside the scroll.
 3. Body: warnings, reach notice, Defaults, Souls, Board cards, Bug hunters, Cerberus (MAN-10339). The scroll body carries 16rem bottom padding for the last row's open list.
@@ -10219,7 +10235,7 @@ Mount: `app.use('/api/agent-launch', authenticateToken, createAgentLaunchModule(
 |---|---|---|
 | `GET /api/agent-launch` | — | `launch-table show` |
 | `PUT /api/agent-launch/rows/:name` | `{model?: string\|null, effort?: string\|null, soul?: string}`; at least one field | `set <name> [--model M] [--effort E] [--soul S]`; `null` → `default`; `soul` (never `null`) is a hunt row's alone: the CLI refuses it on any other row, and refuses `effort` on a hunt row, each in its own sentence |
-| `PUT /api/agent-launch/defaults` | `{model?: string, effort?: {<model>: string\|null}, deepseek_effort?: string, dactyl_model?: string, dactyl_effort?: string, summarizer_model?: string, summarizer_effort?: string}`; at least one field | `defaults [--model M] [--effort <model>=<E\|none>]... [--deepseek-effort E] [--dactyl-model W] [--dactyl-effort E] [--summarizer-model W] [--summarizer-effort E]`; `null` → `none`; the dactyl's two and the summarizer's two cannot be cleared, and the CLI says so in a sentence |
+| `PUT /api/agent-launch/defaults` | `{model?: string, effort?: {<model>: string\|null}, deepseek_effort?: string, dactyl_model?: string, dactyl_effort?: string, summarizer_model?: string, summarizer_effort?: string, summarizer_lines_effort?: string}`; at least one field | `defaults [--model M] [--effort <model>=<E\|none>]... [--deepseek-effort E] [--dactyl-model W] [--dactyl-effort E] [--summarizer-model W] [--summarizer-effort E] [--summarizer-lines-effort E]`; `null` → `none`; the dactyl's two and the summarizer's three cannot be cleared, and the CLI says so in a sentence |
 
 - A 200 body is the census the CLI printed, whole. A PUT answers the census read back AFTER the write, never the input (MAN-628).
 - `:name` matches `^(?:(?:hunt|rnd|arete)\.)?[a-z][a-z0-9_]{0,63}$`: a soul's slug, `sorter`, `tweak`, one of the five hunt rows `hunt.<kind>` (`security`, `behaviour`, `ui`, `data`, `code`), one of the R&D rows `rnd.scout`, `rnd.spike` and `rnd.adopt`, or one of Arete's two rows `arete.scout` and `arete.judge`. The census carries each hunt row (`kind: "hunt"`, its `soul`) and `choices.hunt_souls`. The routes check transport shape only; the vocabulary is Python's, so `PUT /rows/hermes` with `{"effort":"loud"}` answers 400 carrying the CLI's sentence.
@@ -10258,7 +10274,7 @@ The Agent Chains panel's data path, its hook and the rules a change to either mu
 | panel | `src/modules/agent-launch/AgentLaunchPanel.tsx`, re-exported lazily by `index.ts`, rendered only by `AgentChainsContent` (MAN-7427) |
 | barrel | `index.ts` exports two names: `AgentLaunchPanel` (lazy) and `AgentLaunchChoice`, the slot imported whole; `RndSettingsSheet` (`src/modules/rnd`) draws the scout's and the spike's model and effort slots with it |
 | panel props | `onClose?: () => void` (draws the header's close button) · `titleId?: string` (the id the `<h2>` carries, so the window is named by it) |
-| parts | `AgentLaunchNotices` (warnings, reach notice) · `AgentLaunchDefaults` (mounts `AgentLaunchDactylField` and `AgentLaunchSummarizerField`, twins: a model list and an effort list each) · `AgentLaunchRowItem` · `AgentLaunchLanes` · `AgentLaunchChoice` (a slot is a list, or `said` words with no list, as the tweak's effort) |
+| parts | `AgentLaunchNotices` (warnings, reach notice) · `AgentLaunchDefaults` (mounts `AgentLaunchDactylField`, a model list and an effort list, and `AgentLaunchSummarizerField`, those two plus a third list, "Lines effort", saving `{summarizer_lines_effort}` from `defaults.summarizer_lines_effort`) · `AgentLaunchRowItem` · `AgentLaunchLanes` · `AgentLaunchChoice` (a slot is a list, or `said` words with no list, as the tweak's effort) |
 | hook | `useAgentLaunch()` → `{ census, error, saving, refresh, saveRow, saveDefaults }` |
 | types | `src/shared/agent-launch-types.ts`: the census key for key in the CLI's snake_case, plus `AgentLaunchRowChange` and `AgentLaunchDefaultsChange`; a rename there is a field the panel stops reading. Row `kind` is `'soul' \| 'sorter' \| 'tweak' \| 'hunt' \| 'rnd' \| 'diagnoser' \| 'arete'` (an `arete` row, `arete.scout` / `arete.judge`, carries `soul` and `model` and is changed by `launch-table set` only: the relay's row-name shape refuses it; MAN-10355; a hunt row carries `soul`; an `rnd` row, `rnd.scout` and `rnd.spike`, carries model and effort only and is edited by the R&D settings sheet, MAN-10115, never listed here); lane `'agent' \| 'dispatcher' \| 'chain' \| 'sorter' \| 'hunt'`; `choices.sorter_models` / `choices.tweak_models` are the two board-card model lists; `choices.hunt_souls` (optional: a table older than the hunts lacks it) is every soul that may wear a hunt |
 
@@ -13326,7 +13342,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/dactyls-
 
 ## MAN-8061 — The Custom compaction switch — the flag, the summarizer's readiness beside it, the client and the row
 
-`~/.claude/state/custom_compaction.flag` is the operator's switch for having a CloudCLI chat's compaction written by the launch table's `[summarizer]` words instead of the CLI's. CloudCLI writes it; no soul does. `modules/compaction` reads it at every message through the settings barrel (`readCustomCompactionSwitch`), so a flip reaches each chat at its next message with nothing restarted. Built in the Dactyls switch's shape (MAN-8059): same mechanism, another path.
+`~/.claude/state/custom_compaction.flag` is the operator's switch for having a CloudCLI chat's compaction written by the launch table's `[summarizer]` words instead of the CLI's. CloudCLI writes it; no soul does. `modules/compaction` reads it at every message through the settings barrel (`readCustomCompactionSwitch`), so a flip reaches each chat at its next message with nothing restarted. Built in the Dactyls switch's shape (MAN-8059): same mechanism, another path. A second file, `~/.claude/state/compaction_call_lines.flag`, is the row's call-lines switch (§"The call-lines file").
 
 ## The file
 | fact | value |
@@ -13336,9 +13352,21 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/dactyls-
 | path seam | `CUSTOM_COMPACTION_FLAG_PATH`, read at every call, made absolute with `path.resolve(expandHome(..))` |
 | default path | `~/.claude/state/custom_compaction.flag` |
 
+## The call-lines file
+| fact | value |
+|---|---|
+| writer / reader | same module: `setCallLinesState` / `readCallLinesSwitch` (exported through the settings barrel), on the same `readFlagFile` / `writeFlagFile` and predicate |
+| path seam | `COMPACTION_CALL_LINES_FLAG_PATH`, read at every call, made absolute the same way (`callLinesSwitchPath()`) |
+| default path | `~/.claude/state/compaction_call_lines.flag` |
+| read by | `modules/compaction` step 5 (MAN-8065), at each compaction: on = the verb is called with `--call-lines` |
+| owner | the operator, as the first file: CloudCLI writes it through its route; no soul writes it by hand |
+
+On while Custom compaction is off it does nothing: the CLI compacts and the verb is not called.
+
 ## The route
 - `GET /api/settings/custom-compaction` and `PUT /api/settings/custom-compaction` (`settings.routes.ts`); body `{"enabled": boolean}`.
-- Both answer `{enabled, model, effort, ready, why}`. `enabled` is READ BACK off the file, never the input.
+- `PUT /api/settings/custom-compaction/call-lines`, body `{"enabled": boolean}`, writes the call-lines file; a non-boolean `enabled` = 400 `INVALID_COMPACTION_CALL_LINES_STATE`, `enabled must be a boolean`, the file untouched. `settings.service.ts` `setCompactionCallLines` delegates verbatim to `setCallLinesState`.
+- All three answer `{enabled, callLines, model, effort, linesEffort, ready, why}`. `enabled` and `callLines` are READ BACK off their files, never the input.
 - Non-boolean `enabled` = 400 `INVALID_CUSTOM_COMPACTION_STATE`, `enabled must be a boolean`; the file is untouched.
 - `settings.service.ts` `getCustomCompaction` / `setCustomCompaction` delegate verbatim to `getCustomCompactionState` / `setCustomCompactionState`.
 - No `dispatcher kick` on a flip: nothing queues on this switch.
@@ -13346,19 +13374,19 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/dactyls-
 ## Position and readiness are two facts
 | fact | owner | source |
 |---|---|---|
-| `enabled` | the operator | the flag file |
-| `model`, `effort`, `ready`, `why` | the installed Claude Code | `~/.claude/scripts/summarize --status`, asked on every GET and every PUT |
+| `enabled`, `callLines` | the operator | the two flag files |
+| `model`, `effort`, `linesEffort`, `ready`, `why` | the installed Claude Code | `~/.claude/scripts/summarize --status`, asked on every GET and every PUT |
 
 - Readiness is never re-derived here (INV-5703: CloudCLI parses no launch table).
 - `summarizerStatus()` (also exported through the settings barrel for `modules/compaction`): `execFile` of the absolute verb path, `cwd` = home, 15 s bound, env = `userFacingEnv()` whole.
-- Takes the last stdout line as JSON; `model`, `effort`, `why` strings, `ready` boolean, `cli` object `{path, size, mtime_ns, version}` — any field missing or mistyped = `null` whole, logged `summarize --status failed: <cause>`.
+- Takes the last stdout line as JSON; `model`, `effort`, `why` strings, `ready` boolean, `cli` object `{path, size, mtime_ns, version}`; `lines_effort` (answered as `linesEffort`) is kept when it is a string and never required, so a verb that predates it still reads — any other field missing or mistyped = `null` whole, logged `summarize --status failed: <cause>`.
 - `null` = "could not ask": never off, never `ready: false`.
 - On while `ready` is false = armed, not broken: chats compact as before until the CLI can serve the summarizer's model.
 - The companion's fresh-start handover (MAN-9211) reads neither the switch nor the readiness cache: it calls the verb itself, and a verb that is not ready (exit 3) is a failed handover.
 
 ## The client
-- `api.settings.customCompactionSwitch()` / `saveCustomCompactionSwitch({ enabled })` (`src/shared/api.ts`), after the Dactyls pair.
-- `src/shared/hooks/useCustomCompactionSwitch.ts` is the one reader and writer in `src/`: `{enabled, unreadable, model, effort, ready, why, saving, setEnabled, refresh}`. Same contract as `useDactylsSwitch` (MAN-8059 §"The client"): module-level `epoch`, one read at a time (`inFlight`/`waiting`), `writing` drops a second flip, a failed read retried once after 1200 ms, a failed write re-read and never inverted, a failed re-read = `forgetPosition`.
+- `api.settings.customCompactionSwitch()` / `saveCustomCompactionSwitch({ enabled })` / `saveCompactionCallLines({ enabled })` (`PUT /api/settings/custom-compaction/call-lines`) (`src/shared/api.ts`), after the Dactyls pair.
+- `src/shared/hooks/useCustomCompactionSwitch.ts` is the one reader and writer in `src/` for both switches: `{enabled, callLines, unreadable, model, effort, linesEffort, ready, why, saving, setEnabled, setCallLines, refresh}`. `callLines` and `linesEffort` are `null` by themselves like the other details; `callLines: null` is no position, never OFF. Both setters share the one `writing` guard: a flip of either is dropped while the other saves (both routes answer the whole state). Same contract as `useDactylsSwitch` (MAN-8059 §"The client"): module-level `epoch`, one read at a time (`inFlight`/`waiting`), `writing` drops a second flip, a failed read retried once after 1200 ms, a failed write re-read and never inverted, a failed re-read = `forgetPosition`.
 - `enabled: null` = no read has succeeded; `unreadable` = a read came back with nothing. Neither is OFF.
 - A detail the body leaves out or mistypes is `null` by itself; a body whose `enabled` is not a boolean is no reading at all.
 - A reading is delivered only if `epoch` did not move, no newer ask is queued, AND no write is out (`!writing`; INV-7367's cure).
@@ -13379,10 +13407,23 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/dactyls-
 | `ready !== true` and no waiting line | plus a `data-compaction-unread` line, plain words; never drawn as waiting |
 | `ready === true` | nothing added |
 
+## The call-lines row
+- `RunnerCallLinesRow.tsx`, drawn by `RunnerModelContent.tsx` directly under `RunnerCompactionRow`, on the same hook reading. Wears lucide `ListChecks`. Handle `data-runner-call-lines="unknown|on|off"`.
+- Strings under `agents.runnerCallLines` in `en/settings.json`: `label` (Tool calls in brief), `description`, `lines` (`effort` interpolated), `linesBare` (when `linesEffort` is `null`), `waitsForCompaction`, `notGiven`, `unreadable`.
+
+| state | drawn |
+|---|---|
+| `callLines === null`, `unreadable` | the `unreadable` sentence, Try again in the control slot |
+| `callLines === null`, not `unreadable`, `enabled !== null` | the `notGiven` sentence (server answered without `callLines`: an older build), Try again in the slot |
+| `callLines === null`, `enabled === null` | `Loading...`, Try again in the slot |
+| `callLines` known | the toggle (never `disabled` mid-write), `description`, `lines`/`linesBare` |
+| `callLines` known and `enabled === false` | plus a plain-tone `data-call-lines-waits` line (`waitsForCompaction`); the toggle still moves |
+
 ## Probe seams
 | seam | use |
 |---|---|
 | `CUSTOM_COMPACTION_FLAG_PATH` | a scratch flag; a probe never presses the live row |
+| `COMPACTION_CALL_LINES_FLAG_PATH` | a scratch call-lines flag, set beside the first on every probe server |
 | `LAUNCH_TABLE_PATH` | a table copy whose `[summarizer]` words differ |
 | `PLAN_RUNNER_CLAUDE_BIN` | a scratch Claude Code tree, to draw the Waiting line on a box whose CLI is ready |
 
@@ -13982,7 +14023,7 @@ The Inbox is everything waiting on the operator, in three sections behind one st
 | fact | value |
 |---|---|
 | view | `inbox` (`AppTab`), group `foot`, lucide `Inbox`, label `tabs.inbox` = `Inbox`, keywords `inbox memory heal roadmap waiting asks proposals friction` (`useWorkspaceViews.ts`, MAN-8999) |
-| gate | none. why: an Inbox that hid on a quiet day could never say that nothing waits. `WorkspaceMain` mounts `<InboxPanel projectChoices={projectChoices} />` on `activeTab === 'inbox'` alone, with or without a selected project (MAN-9002); the choices are only handed on to the Heal section, which names a rule's project with them (the Inbox cannot import the workspace that mounts it) |
+| gate | none. why: an Inbox that hid on a quiet day could never say that nothing waits. `WorkspaceMain` mounts `<InboxPanel projectChoices={projectChoices} />` on `activeTab === 'inbox'` alone, with or without a selected project (MAN-9002); the Inbox does not read them (the Inbox cannot import the workspace that mounts it) |
 | palette | `Go to Inbox`; there is no `Go to Memory` and no `Go to Heal` (MAN-8999) |
 | badge | `useRailBadges` draws `useInboxWaiting().total` on the Inbox button, words `rail.badge.inbox` = `{{count}} waiting on you` (MAN-9005) |
 | stored ids | `AppTab` and `VALID_TABS` hold `inbox`; a stored `memory` or `heal` reads back as `inbox` (`readPersistedTab`, MAN-9011) |
@@ -14002,7 +14043,7 @@ A reading not yet landed counts as zero.
 
 ## `InboxPanel` — `InboxPanel.tsx`
 - Strip: the kit `Tabs` in its default segmented register, as the Roadmap view's faces draw it (`ariaLabel` `inbox.sections.label`). Three word tabs in the operator's order: Memory, Heal, Roadmap (`inbox.sections.*`). A tab carries `count` while its section's figure is above zero, `tone: 'warn'`, and `attention` = `inbox.sections.waiting` (`{{count}} waiting on you`), which the kit speaks as the tab's description. A section with nothing waiting stays on the strip, quiet. On a phone the tray is `equal`, the bar `px-3`.
-- Body: `role="tabpanel"` in its own `Suspense`, one section at a time: `MemoryIntakePanel` (MAN-603), `HealPanel` (its Rules section: MAN-9688), `WaitingAsks`. Each is a full-height panel with scrollers of its own, so they mount whole under the strip, never stacked.
+- Body: `role="tabpanel"` in its own `Suspense`, one section at a time: `MemoryIntakePanel` (MAN-603), `WaitingAsks`. Each is a full-height panel with scrollers of its own, so they mount whole under the strip, never stacked.
 - Handle: `data-inbox-panel=<memory|heal|roadmap>`, `deciding` until the entry is decided.
 - Held section: localStorage `inbox.section`, written only by a pick on the strip; a value that is not a section reads as Memory.
 - Entry rule (`entrySection(held, counts, landed)`): the held section if something waits in it, else the first section in strip order that has something waiting, else the held one. It answers `null` while a reading it rests on has not landed: no tab lit, the body a spinner. It answers the moment the answer is settled (the held section as soon as it has landed and waits).
@@ -14252,37 +14293,35 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatch-souls/cp
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-intake/
 
-## MAN-10000 — Board cards settings — the three Settings → Agents rows: files, handles, hook contract
+## MAN-10000 — Board cards settings — the two Settings → Agents rows: files, handles, hook contract
 
-`RunnerBugBoardRow.tsx` (Settings → Agents, drawn by `RunnerModelContent.tsx` directly under `RunnerCpuLimitRow`) is the operator's view of the dispatcher's three board-card numbers in `~/.claude/charters/cards.toml`. The launch rows a card walk uses: MAN-7417.
+`RunnerBugBoardRow.tsx` (Settings → Agents, drawn by `RunnerModelContent.tsx` directly under `RunnerCpuLimitRow`) is the operator's view of the dispatcher's two board-card numbers every board shares in `~/.claude/charters/cards.toml`. How many cards walk at once is each board's own number, set by the slider beside the board's switch (`useFixerWidth`, MAN-10239), and has no row here. The launch rows a card walk uses: MAN-7417.
 
 ## Data
-- `useBugBoardSettings` reads and writes `api.settings.bugBoard()` / `api.settings.saveBugBoard({width?, threshold?, ageDays?})` → `GET` / `PUT /api/kanban-dispatch/settings` (`dispatcher card config`).
-- `ageDays` is read from the same answer; `readingOf` takes it apart from the other two: absent, non-integer or outside `BUG_BOARD_AGE_DAYS_MIN` 0 / `BUG_BOARD_AGE_DAYS_MAX` 30 = `null` ("not reported"), never a default and never a reason to drop `width` / `threshold`.
+- `useBugBoardSettings` reads and writes `api.settings.bugBoard()` / `api.settings.saveBugBoard({threshold?, ageDays?})` (the route answers a `width` with a 400 naming the per-board route) → `GET` / `PUT /api/kanban-dispatch/settings` (`dispatcher card config`).
+- `ageDays` is read from the same answer; `readingOf` takes it apart from the threshold: absent, non-integer or outside `BUG_BOARD_AGE_DAYS_MIN` 0 / `BUG_BOARD_AGE_DAYS_MAX` 30 = `null` ("not reported"), never a default and never a reason to drop `threshold`.
 
 ## Rows
-Three `SettingRow`s in one file, one hook; each has its own sentence and control. Strings: `agents.bugBoard.*` in `en/settings.json` (`fr` too), each call with a `defaultValue`.
+Two `SettingRow`s in one file, one hook; each has its own sentence and control. Strings: `agents.bugBoard.*` in `en/settings.json` (`fr` too), each call with a `defaultValue`.
 | row | handle | control | icon |
 |---|---|---|---|
-| Cards walked at once | `data-runner-bug-board-width="unknown\|<n>"` | `Select`, `BUG_BOARD_WIDTH_CHOICES` = 1–4, each said with its noun (`option_one` / `option_other`) | `KanbanSquare` |
 | Sort confidence | `data-runner-bug-board-threshold="unknown\|<n>"` | number `Input` `#runner-bug-board-threshold`, step 0.01, `min`/`max` = `BUG_BOARD_THRESHOLD_MIN` 0.5 / `BUG_BOARD_THRESHOLD_MAX` 0.99, shown at two decimals (the notation of a card's Sort step), bounds as the `Field` caption | `Tags` |
 | Days before a waiting card moves up a priority | `data-runner-bug-board-age-days="unknown\|<n>"` | `Select` of every whole value 0–30, each said with its noun (`agents.bugBoard.ageDays.option_one` / `_other`); `0` reads `Off` (`ageDays.off`) and its sentence is `ageDays.descriptionOff`. No out-of-bounds state: every pick is in range | `Hourglass` |
 
-- All three controls sit in a `w-44` block wrapper (the CPU limit's width). why: at `w-32` they stayed beside the text on a phone and squeezed it to a nine-line column.
-- A dispatcher that answers `width` and `threshold` but no `ageDays` draws the other two rows and says `agents.bugBoard.ageDays.unreported` on the third, with the retry (`ageDays` `null`, `unreadable` false).
+- Both controls sit in a `w-44` block wrapper (the CPU limit's width). why: at `w-32` they stayed beside the text on a phone and squeezed it to a nine-line column.
+- A dispatcher that answers `threshold` but no `ageDays` draws the confidence row and says `agents.bugBoard.ageDays.unreported` on the second, with the retry (`ageDays` `null`, `unreadable` false).
 - Under a finger (`finger:`) the field is `h-11` and the retry 44×44; the shared `Input` is 36 px at every width and the shared kit's list options are 31–39 px: both are the kit's to change.
 - The confidence description is `#runner-bug-board-threshold-about`, the field's `aria-describedby`.
-- Unknown is never the default: while `width` / `threshold` / `ageDays` is `null` the description says loading, `agents.bugBoard.unreadable` or (third row) `ageDays.unreported`, and the control slot holds a retry.
+- Unknown is never the default: while `threshold` / `ageDays` is `null` the description says loading, `agents.bugBoard.unreadable` or (second row) `ageDays.unreported`, and the control slot holds a retry.
 - A number outside the bounds snaps back and says `agents.bugBoard.threshold.outOfBounds` under the field until it is typed in again; a blank draft sends and says nothing.
 - No control is `disabled` mid-write; the wrapper carries `aria-busy`.
 - The copy says "self-running board" and never quotes the switch's label.
 
 ## Hook contract — `useBugBoardSettings()`
-Returns `{width, threshold, ageDays, unreadable, saving, thresholdText, thresholdOutOfBounds, setWidth, setAgeDays, typeThreshold, leaveThreshold, refresh}`; the shape is the row's contract. `setAgeDays(next)` writes a whole number 0–30 as `PUT {ageDays}` (anything else is dropped unsent), folded into an in-flight write like `setWidth`'s and corrected by the read-back; the route relays it as `dispatcher card config --age-days` (MAN-10022). The hook owns the confidence draft, so the row holds no state.
-- `width` / `threshold` `null` = no read has succeeded; a body that is not the two numbers inside their bounds (width in `BUG_BOARD_WIDTH_CHOICES`, threshold finite) is `unreadable`, never a default; a refused write is no reading either.
+Returns `{threshold, ageDays, unreadable, saving, thresholdText, thresholdOutOfBounds, setAgeDays, typeThreshold, leaveThreshold, refresh}`; the shape is the row's contract. `setAgeDays(next)` writes a whole number 0–30 as `PUT {ageDays}` (anything else is dropped unsent), folded into an in-flight write and corrected by the read-back; the route relays it as `dispatcher card config --age-days` (MAN-10022). The hook owns the confidence draft, so the row holds no state.
+- `threshold` `null` = no read has succeeded; a body without a finite threshold inside its bounds is `unreadable`, never a default; a refused write is no reading either.
 - `thresholdText`: the draft while one is open, else `threshold.toFixed(2)`; a read never overwrites a draft.
 - `leaveThreshold`: no draft sends nothing; blank drops the draft; a non-number or out-of-bounds drops it and raises `thresholdOutOfBounds`; else `PUT {threshold}` rounded to two decimals.
-- `setWidth`: `PUT {width}`, corrected by the read-back; a pick during a write folds into the next write.
 - Reads at mount and when the page regains focus or becomes visible (`useCpuLimit`'s shape); nothing polls.
 
 ## Verify
@@ -14417,18 +14456,20 @@ All through `t()` under `dispatcher.decided.*` in `en/common.json`: `title`, `fr
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/PlanDecided.tsx
 
-## MAN-10239 — `useFixerWidth` — the bug board's Fixers-at-once number: the dispatcher's one width, one file, one order of answers
+## MAN-10239 — `useFixerWidth` — one board's Fixers-at-once number: the board's own width, one file, one order of answers
 
 `src/modules/kanban/hooks/useFixerWidth.ts`: how many bug fixers run at once, for the slider in the board Opening's first row (`BugBoardOpening.tsx`, MAN-10002; the kit's `Slider`, MAN-10238).
 
 ## What the number is
-- The dispatcher's `width` in `~/.claude/charters/cards.toml` (MAN-10005): ONE number for every board that runs itself, the same one Settings → Agents draws as cards walked at once (`useBugBoardSettings`, MAN-10000). No per-board number exists.
-- Read and written through `api.settings.bugBoard()` / `saveBugBoard({width})`: `GET` / `PUT /api/kanban-dispatch/settings`, which run `dispatcher card config` (MAN-10009). A raise wakes the daemon in the verb, so waiting cards start without the board's switch being touched; a lower number stops no fixer at work.
-- Its bounds are `CARD_WIDTH_MIN` / `CARD_WIDTH_MAX` in `src/shared/constants.ts` (source: `WIDTH_MIN` / `WIDTH_MAX` in `hooks/dispatcher/card_config.py`). An answer outside them is no answer (`widthOf`), never a default.
+- THE BOARD'S OWN number: `[boards]` in `~/.claude/charters/cards.toml` (MAN-10005), keyed by the board's id. The dispatcher walks up to this many of the board's cards at once whatever the other boards are doing; a board with no number of its own reads 1. No number is shared by every board, and Settings → Agents draws none.
+- Read and written through `api.settings.boardFixers(boardId)` / `saveBoardFixers(boardId, width)`: `GET` / `PUT /api/kanban-dispatch/boards/:boardId/fixers` (`kanban-dispatch.fixers.ts`, MAN-10022), which run `dispatcher card config --board` (MAN-10009). A raise wakes the daemon in the verb, so the board's waiting cards start without its switch being touched; a lower number stops no fixer at work.
+- The panel keys the Opening by board (`key={currentBoard.id}` in `KanbanPanel`), so another board mounts a fresh hook and nothing of one board's number is drawn on another.
+- Its bounds are `CARD_WIDTH_MIN` / `CARD_WIDTH_MAX` in `src/shared/constants.ts` (source: `BOARD_WIDTH_MIN` / `BOARD_WIDTH_MAX` in `hooks/dispatcher/card_config.py`). An answer outside them is no answer (`widthOf`), never a default.
 
-## `useFixerWidth(watching)` answers `{saved, shown, saving, problem, move, keep, refresh}`
+## `useFixerWidth(boardId, watching)` answers `{saved, shown, saving, problem, move, keep, refresh}`
 | name | what |
 |---|---|
+| `boardId` | the open board, whose own number is read and written |
 | `watching` | the Opening is open: the number is read when it turns true, and on window `focus` / `visibilitychange` while it is |
 | `saved` | the number the server last read off the file; `null` until a read answers, and again after a read that answered none |
 | `shown` | the draft, else `saved`: the knob's place while it is held or while its save is out |

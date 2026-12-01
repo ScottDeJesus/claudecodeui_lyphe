@@ -94,23 +94,40 @@ export type VerbAnswer = {
   stderr: string;
 };
 
+/** What the verb is asked: the transcript, its session, the operator's instructions (on stdin), and the call-lines pass. */
+export type SummarizeVerbArguments = {
+  transcriptPath: string;
+  providerSessionId: string;
+  instructions: string | null;
+  /** `--call-lines`: the verb writes one line per tool call before the summary (the call-lines switch, read at the compaction). */
+  callLines?: boolean;
+  /** `--calls-tokens <n>`: the budget of the seed's calls block, a whole number above 0; sent only beside `callLines`, because the verb refuses it alone. */
+  callsTokens?: number;
+};
+
+/** The verb's argv for one call: `--transcript <path> --session <id> [--instructions -] [--call-lines [--calls-tokens <n>]]`. */
+export function summarizeVerbArgs(input: SummarizeVerbArguments): string[] {
+  const args = ['--transcript', input.transcriptPath, '--session', input.providerSessionId];
+  if (input.instructions !== null) args.push('--instructions', '-');
+  if (!input.callLines) return args;
+  args.push('--call-lines');
+  if (input.callsTokens !== undefined) args.push('--calls-tokens', String(input.callsTokens));
+  return args;
+}
+
 /**
- * Runs `summarize --transcript <path> --session <id> [--instructions -]` and resolves with what it said.
+ * Runs `summarize` with `summarizeVerbArgs` and resolves with what it said.
  * Never rejects: a verb that cannot be started is an answer with a null exit code and the cause on
  * stderr. `onChild` receives the process handle the moment it is spawned, so the caller can wire Stop to
  * it; the 60-minute ceiling is applied here.
  */
-export function runSummarizeVerb(input: {
-  transcriptPath: string;
-  providerSessionId: string;
-  instructions: string | null;
+export function runSummarizeVerb(input: SummarizeVerbArguments & {
   /** Variables set for this one call beside the house's user-facing environment (the verb's own seams, `SUMMARIZE_TAIL_TOKENS`). */
   env?: Record<string, string>;
   onChild: (stop: () => void) => void;
 }): Promise<VerbAnswer> {
   return new Promise<VerbAnswer>((resolve) => {
-    const args = ['--transcript', input.transcriptPath, '--session', input.providerSessionId];
-    if (input.instructions !== null) args.push('--instructions', '-');
+    const args = summarizeVerbArgs(input);
 
     const stdout: Buffer[] = [];
     let stdoutBytes = 0;

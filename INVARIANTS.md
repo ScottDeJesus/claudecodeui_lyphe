@@ -23565,7 +23565,7 @@ why: `useMemoryReview`'s `busyId` is ONE id and ends when the MEMORY queue is re
 
 Measured 2026-11-07, chain heal-returning-corrections--heal-page-fill, finding M-1, MEDIUM: the first build held one settling id (`busyId ?? settling`), and two cards pressed within about a second gave the earlier card its presses for one summary read. The set cured it. One card with the summary held 1.5 s: presses off within 62 ms of the click and off for the 4,368 ms until the summary landed.
 
-The Memory panel differs on purpose: every row goes quiet during any write (MAN-605). A card holds only its own. A fixture that draws `HealRuleListView` passes `isBusy`; there is no `busyId` on `RuleReview`. The section: MAN-9688, MAN-9689.
+The Memory panel differs on purpose: every row goes quiet during any write (MAN-605). A card holds only its own. A fixture that draws `HealRuleListView` passes `isBusy`; there is no `busyId` on `RuleReview`. The face: MAN-9688, MAN-9689.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/heal/HealRuleList.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/heal/hooks/useRuleReview.ts
 

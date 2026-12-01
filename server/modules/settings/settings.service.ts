@@ -1,6 +1,6 @@
 import { AppError } from '@/shared/utils.js';
 
-import { getCustomCompactionState, setCustomCompactionState } from './custom-compaction-switch.js';
+import { getCustomCompactionState, setCallLinesState, setCustomCompactionState } from './custom-compaction-switch.js';
 import { getDactylsState, setDactylsState } from './dactyls-switch.js';
 import { getMainSessionDactylsState, setMainSessionDactylsState } from './main-session-dactyls-switch.js';
 import { getCodeModeState, setCodeModeState } from './code-mode.js';
@@ -290,6 +290,9 @@ export function createSettingsService(dependencies: SettingsDependencies) {
     },
     async setCustomCompaction(enabledInput: unknown) {
       return setCustomCompactionState(enabledInput);
+    },
+    async setCompactionCallLines(enabledInput: unknown) {
+      return setCallLinesState(enabledInput);
     },
     /**
      * The Dactyls-for-the-main-session switch. Bodies in `main-session-dactyls-switch.ts`, delegated

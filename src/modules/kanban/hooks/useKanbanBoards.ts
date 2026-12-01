@@ -47,6 +47,8 @@ export type KanbanBoards = {
   createBoard: (name: string, repos: string[]) => Promise<boolean>;
   /** Resolves `true` once the server took the write, `false` when it did not (the refusal already said, in a toast or in the board dialog). */
   updateBoard: (boardId: string, patch: KanbanBoardPatch) => Promise<boolean>;
+  /** Resolves `true` once the board is gone; a refusal (it still holds cards, it is a detector's) is said in a toast. */
+  deleteBoard: (boardId: string) => Promise<boolean>;
 };
 
 /** The message an `Error` carries, for a toast that must say what the server said. */
@@ -223,14 +225,14 @@ export function useKanbanBoards(projectId: string | null): KanbanBoards {
   );
 
   const refuseBoardWrite = useCallback(
-    (attempt: { sentence: string | null; code: string | null }, carriedRepos: boolean) => {
+    (attempt: { sentence: string | null; code: string | null }, carriedRepos: boolean, titleKey = 'kanban.toast.boardNotSaved') => {
       const said = dialogRefusalOf(attempt, carriedRepos);
       if (said) {
         sayBoardReposRefusal(said);
         return;
       }
       console.warn('[useKanbanBoards] the board write was refused:', attempt.code, attempt.sentence);
-      toast({ tone: 'warn', title: t('kanban.toast.boardNotSaved'), message: attempt.sentence ?? undefined });
+      toast({ tone: 'warn', title: t(titleKey), message: attempt.sentence ?? undefined });
     },
     [t, toast]
   );
@@ -297,6 +299,20 @@ export function useKanbanBoards(projectId: string | null): KanbanBoards {
     [read, refuseBoardWrite, t, toast]
   );
 
+  const deleteBoard = useCallback(
+    async (boardId: string): Promise<boolean> => {
+      const attempt = await attemptWrite(() => api.kanban.deleteBoard(boardId));
+      if (!attempt.landed) {
+        refuseBoardWrite(attempt, false, 'kanban.toast.boardNotDeleted');
+        return false;
+      }
+      await read();
+      if (mountedRef.current) toast({ tone: 'positive', title: t('kanban.toast.boardDeleted') });
+      return true;
+    },
+    [read, refuseBoardWrite, t, toast]
+  );
+
   const autonomy = useMemo(
     () => boards.find((board) => board.id === currentBoardId)?.autonomy ?? false,
     [boards, currentBoardId]
@@ -312,5 +328,6 @@ export function useKanbanBoards(projectId: string | null): KanbanBoards {
     selectBoard,
     createBoard,
     updateBoard,
+    deleteBoard,
   };
 }

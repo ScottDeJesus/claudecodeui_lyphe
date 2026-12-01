@@ -51,20 +51,21 @@ async function ask(request: () => Promise<Response>): Promise<Answer> {
 }
 
 /** One read, handed to apply unless isStale says a save has overtaken it; outside the hook so the effect that asks sets no state itself. */
-async function load(isStale: () => boolean, apply: (answer: Answer) => void): Promise<void> {
-  const answer = await ask(() => api.settings.bugBoard());
+async function load(boardId: string, isStale: () => boolean, apply: (answer: Answer) => void): Promise<void> {
+  const answer = await ask(() => api.settings.boardFixers(boardId));
   if (!isStale()) apply(answer);
 }
 
 /**
- * HOW MANY BUG FIXERS RUN AT ONCE, for the slider beside the board's switch.
+ * HOW MANY BUG FIXERS RUN AT ONCE ON ONE BOARD, for the slider beside that board's switch.
  *
- * THE NUMBER IS THE DISPATCHER'S, NOT THE BOARD'S: width in ~/.claude/charters/cards.toml, one number for every board that runs itself,
- * the same one Settings > Agents draws as "cards walked at once". Both ask the same relay (GET / PUT /api/kanban-dispatch/settings, which
- * runs dispatcher card config), so the two controls can never hold different numbers for long: each draws what the file holds.
+ * THE NUMBER IS THE BOARD'S OWN: the dispatcher walks up to this many of the board's cards at once, whatever the other boards are
+ * doing. It lives in ~/.claude/charters/cards.toml under [boards], keyed by the board's id, and its one writer is the dispatcher
+ * (GET / PUT /api/kanban-dispatch/boards/:boardId/fixers, which run dispatcher card config --board), so each draw is what the file holds.
+ * The panel keys the Opening by board, so another board is another hook with nothing of this one's carried over.
  *
  * IT IS READ WHEN THE OPENING OPENS (watching), and again when the window is come back to, because the number can have moved from
- * Settings, a terminal or a phone while the Opening stayed mounted.
+ * another window, a terminal or a phone while the Opening stayed mounted.
  *
  * ONE FILE, SO ONE ORDER OF ANSWERS. Saves go one at a time: a release that lands while a save is out waits and is sent next, so two
  * writes never race for the file. A save retires every read asked before it.
@@ -72,7 +73,7 @@ async function load(isStale: () => boolean, apply: (answer: Answer) => void): Pr
  * A REFUSED SAVE PUTS THE OLD NUMBER BACK AND SAYS WHY, in the server's own sentence, then asks the file again: a save whose answer was
  * lost may have landed.
  */
-export function useFixerWidth(watching: boolean): FixerWidth {
+export function useFixerWidth(boardId: string, watching: boolean): FixerWidth {
   // The number as the dispatcher last read it off the file. State, because the slider and its figure draw it; null until a read answers.
   const [saved, setSaved] = useState<number | null>(null);
   // The knob's place while it is held or its save is out, so the slider follows the hand and not the file; null otherwise.
@@ -101,8 +102,8 @@ export function useFixerWidth(watching: boolean): FixerWidth {
   const refresh = useCallback(async () => {
     if (writing.current) return;
     const asked = generation.current;
-    await load(() => generation.current !== asked || writing.current, apply);
-  }, [apply]);
+    await load(boardId, () => generation.current !== asked || writing.current, apply);
+  }, [boardId, apply]);
 
   useEffect(() => {
     if (!watching) return undefined;
@@ -147,7 +148,7 @@ export function useFixerWidth(watching: boolean): FixerWidth {
     while (target !== null) {
       generation.current += 1;
       const sending: number = target;
-      answer = await ask(() => api.settings.saveBugBoard({ width: sending }));
+      answer = await ask(() => api.settings.saveBoardFixers(boardId, sending));
       target = pending.current;
       pending.current = null;
       // A release that asked for the number the file now holds has nothing left to write.
@@ -163,8 +164,8 @@ export function useFixerWidth(watching: boolean): FixerWidth {
       return;
     }
     setProblem({ kind: 'refused', sentence: answer.sentence });
-    await load(() => writing.current, apply);
-  }, [apply]);
+    await load(boardId, () => writing.current, apply);
+  }, [boardId, apply]);
 
   return { saved, shown: draft ?? saved, saving, problem, move, keep, refresh };
 }

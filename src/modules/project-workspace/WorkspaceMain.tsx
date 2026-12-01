@@ -596,7 +596,7 @@ function WorkspaceMain({
           {activeTab === 'rules' && (
             <div className="h-full overflow-hidden">
               <Suspense fallback={null}>
-                <RulesTab />
+                <RulesTab projectChoices={projectChoices} />
               </Suspense>
             </div>
           )}
@@ -615,7 +615,7 @@ function WorkspaceMain({
           {activeTab === 'rnd' && (
             <div className="h-full overflow-hidden">
               <Suspense fallback={null}>
-                <RndTab projectPath={selectedProject?.fullPath || selectedProject?.path || null} heal={isLoading ? <WorkspaceStateView mode="loading" /> : <HealPanel projectChoices={projectChoices} />} />
+                <RndTab projectPath={selectedProject?.fullPath || selectedProject?.path || null} heal={isLoading ? <WorkspaceStateView mode="loading" /> : <HealPanel />} />
               </Suspense>
             </div>
           )}

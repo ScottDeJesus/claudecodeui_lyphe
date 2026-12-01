@@ -972,9 +972,9 @@ export const SUBAGENT_DOT_FILL: Record<CompanionMaterial, string> = {
 // ---------------------------
 
 //----------------- BOARD CARDS WORKED AT ONCE ------------
-/** The fewest board cards the dispatcher works at once on every lane but the diagnosed one (Cerberus's fixes walk in a lane of their own). The source is WIDTH_MIN in ~/.claude/hooks/dispatcher/card_config.py; the server's relay (server/modules/kanban-dispatch/kanban-dispatch.routes.ts) checks a write by the same two bounds. */
+/** The fewest cards one board lets the dispatcher work at once (its own number, the slider beside its switch). The source is BOARD_WIDTH_MIN in ~/.claude/hooks/dispatcher/card_config.py; the server's relay (server/modules/kanban-dispatch/kanban-dispatch.fixers.ts) checks the same bounds. */
 export const CARD_WIDTH_MIN = 1;
-/** The most board cards the dispatcher works at once on every lane but the diagnosed one: WIDTH_MAX in the same file. Settings and the bug board both draw their choices from these two. */
+/** The most cards one board lets the dispatcher work at once: BOARD_WIDTH_MAX in the same file. The bug board's slider draws its stops from these two. */
 export const CARD_WIDTH_MAX = 4;
 
 // ---------------------------

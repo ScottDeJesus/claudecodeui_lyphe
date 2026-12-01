@@ -17,7 +17,7 @@ export { kickDispatcher } from './dispatcher-kick.js';
  * (cached there by the binary's identity) whether the summarizer can be served. It reaches them
  * through this barrel and never by deep-importing `custom-compaction-switch.js`.
  */
-export { readCustomCompactionSwitch, summarizerStatus } from './custom-compaction-switch.js';
+export { readCallLinesSwitch, readCustomCompactionSwitch, summarizerStatus } from './custom-compaction-switch.js';
 export type { SummarizerStatus } from '@/shared/types.js';
 // diagnosisCodeModeLaunch: used by Cerberus's diagnoser (`cerberus/diagnosis/diagnosis-code-mode.ts`) to ask the house whether a diagnosis launches in Code Mode.
 export { diagnosisCodeModeLaunch } from './code-mode.js';
