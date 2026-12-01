@@ -2637,7 +2637,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/compaction/compac
 ## MAN-9216 — modules/compaction procedure — one run, the steps with the seed append (step 7) — The whole run — `.verify/custom-compaction-whole.sh`
 section: modules/compaction procedure — one run, the steps with the seed append (step 7), Stop by phase, automatic refusals and the failure push/002 The whole run — `.verify/custom-compaction-whole.sh`
 
-`bash .verify/custom-compaction-whole.sh` (gitignored): one scratch flag reading `on` (the operator's flag is never written), a scratch Vite on :5291, four probe-server boots with `SUMMARIZE_TAIL_TOKENS=50`, evidence in `/tmp/custom-compaction-whole.*`. Exit 0 = every gate held. A held :7893 or :5291 (another run, `compaction-handover-whole.sh` uses both) exits 1 with nothing started. why: the exit trap stops the server by pid file and would stop the other run's.
+`bash .verify/custom-compaction-whole.sh` (gitignored): one scratch flag reading `on` (the operator's flag is never written), a scratch Vite on :5291, four probe-server boots with `SUMMARIZE_TAIL_TOKENS=50`, evidence in `/tmp/custom-compaction-whole.*`. Every read of the chat's rows is `"$APPS_AUTH_DB"` (the probe server's database copy, never the live `auth.db`); each stop deletes that copy, so `end_leg` saves it with `keep_probe_auth_db` to `carried-auth.db` and the next leg boots from it (`APPS_AUTH_DB_SOURCE`). Exit 0 = every gate held. A held :7893 or :5291 (another run, `compaction-handover-whole.sh` uses both) exits 1 with nothing started. why: the exit trap stops the server by pid file and would stop the other run's.
 
 | leg | boot env | proves |
 |---|---|---|

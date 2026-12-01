@@ -1245,24 +1245,31 @@ One tracked helper and one probe, both run against a REAL server and REAL applic
 a test runner, and neither writes anything back into the repo.
 
 **`scripts/apps-probe-env.sh`** is sourced by every verify in the build, never executed as a
-program, and imported by no application code. It is a library of three functions: `mint_token`
+program, and imported by no application code. Its public functions: `mint_token`
 builds an HS256 JWT for the first user from the live database's own `jwt_secret`, so the token is
 one the running `authenticateToken` accepts; `boot_probe_server` boots a SECOND server on
 `$PROBE_PORT` (`7893` by default) and reuses one only when this script started it, because a phase
 that changed server code must not be verified against a process another phase left running;
-`stop_probe_server` kills that server and deletes its pid file, log, marker, sessions directory and Cerberus store (a caller that wants the log copies it BEFORE the stop). The probe writes its marker to a scratch path
+`stop_probe_server` kills that server and deletes its pid file, log, marker, sessions directory, Cerberus store and auth database copy (a caller that wants the log copies it BEFORE the stop). The probe writes its marker to a scratch path
 (`CLOUDCLI_LOCAL_SERVER_MARKER`) and keeps its chat hosts in a scratch sessions directory
 (`CLOUDCLI_SESSIONS_DIR`), so neither the operator's marker nor the operator's running chats are
-ever touched. It still runs against the live auth database; neither redirect isolates that. Cerberus's three roots are scratch values too (`CERBERUS_DB_PATH` and `CERBERUS_KEY_PATH` under `/tmp/apps-cerberus*`, `CERBERUS_LISTEN` on any free loopback port): `.env` carries the live `CERBERUS_LISTEN`, and without them this server would open the live Cerberus store and try the live tailnet address.
+ever touched. Its auth database is a copy too (`DATABASE_PATH` = `$APPS_AUTH_DB`): the boards, cards and checklists a probe server writes never reach `~/.cloudcli/auth.db`. why: a probe server on the live file let its card-dispatch write a second flow's steps onto live card c-1432 (2026-11-30). Cerberus's three roots are scratch values too (`CERBERUS_DB_PATH` and `CERBERUS_KEY_PATH` under `/tmp/apps-cerberus*`, `CERBERUS_LISTEN` on any free loopback port): `.env` carries the live `CERBERUS_LISTEN`, and without them this server would open the live Cerberus store and try the live tailnet address.
 
 **The probe server's environment.** `boot_probe_server` unsets the marks the plan runner stamps on a child (`PLAN_RUNNER_CHILD`, `PLAN_RUNNER_RUN_ID`, `PLAN_RUNNER_DACTYLS_MODE`, `PLAN_RUNNER_DEEPSEEK`, `MAIN_SHELVES_LOADER_DISABLE`, `JEV_*`, `PG_POOL_MAX`, `EIS_PG_POOL_*`) so the probe's chats are not taken for runner children; a seam a caller sets on purpose (`PLAN_RUNNER_CLAUDE_BIN`) is kept.
 
-**`PROBE_PORT` and the paths.** The six per-server paths (`APPS_PID_FILE`, `APPS_LOG`, `APPS_MARKER`, `APPS_SESSIONS_DIR`, `APPS_CERBERUS_DB`, `APPS_CERBERUS_KEY`) follow `PROBE_PORT`, so a second server on another port runs beside the first and neither `stop_probe_server` reaches the other's files:
+**`PROBE_PORT` and the paths.** The seven per-server paths (`APPS_PID_FILE`, `APPS_LOG`, `APPS_MARKER`, `APPS_SESSIONS_DIR`, `APPS_AUTH_DB`, `APPS_CERBERUS_DB`, `APPS_CERBERUS_KEY`) follow `PROBE_PORT`, so a second server on another port runs beside the first and neither `stop_probe_server` reaches the other's files:
 
 | `PROBE_PORT` | paths |
 | --- | --- |
-| unset or `7893` | bare: `/tmp/apps-server.pid`, `/tmp/apps-server.log`, `/tmp/apps-marker.json`, `/tmp/apps-sessions`, `/tmp/apps-cerberus.db`, `/tmp/apps-cerberus.key` |
+| unset or `7893` | bare: `/tmp/apps-server.pid`, `/tmp/apps-server.log`, `/tmp/apps-marker.json`, `/tmp/apps-sessions`, `/tmp/apps-auth.db`, `/tmp/apps-cerberus.db`, `/tmp/apps-cerberus.key` |
 | any other port, e.g. `7894` | `-<port>` before the extension: `/tmp/apps-server-7894.pid`, `/tmp/apps-sessions-7894`, … |
+
+**The auth database copy.**
+
+- `copy_live_auth_db` (run by `boot_probe_server`) makes `$APPS_AUTH_DB` only when the port has none, so a caller that kills its server and boots again (`chat-idle-restore.sh`) keeps the chats its first server wrote; the stop removes it (`remove_auth_db_copy`: the file, `-wal`, `-shm`, behind the same guarded `case` as the Cerberus store).
+- The copy is SQLite's backup API (`backup_sqlite_db`), never `cp`, owner-only (`umask 077`: it holds `jwt_secret`); the source opens read-only (`mode=ro`), so a missing source fails the boot and creates no empty database.
+- `APPS_AUTH_DB_SOURCE=<file>` makes the first copy from that file instead of the live one; `keep_probe_auth_db <file>` copies this port's database to `<file>`, which outlives the stop. why: a probe whose chat must outlive a stop or reach a second port's server (`.verify/custom-compaction-whole.sh`, `.verify/compaction-opening-history.sh`).
+- A verify that reads rows the probe server writes reads `"$APPS_AUTH_DB"`, never `~/.cloudcli/auth.db`.
 
 - Refused at source time (message on stderr, nothing derived, no function defined, the source returns 1): a value that is not ASCII digits, a leading zero, `3011` (the operator's own API: a server that cannot bind it dies unseen while the API answers the status check). The caller's next `boot_probe_server` then fails as "command not found".
 - Each removal in `stop_probe_server` sits in a `case` on that path's two literal shapes (bare, `-<digits>`) and turns away a second slash or a `..`; a path that drifted from them is left alone.
@@ -1293,7 +1300,7 @@ floating and a dock reading would pass by there being no dock on the page at all
 
 `CHROME_HEADLESS_SHELL` points the probe at a different browser; it defaults to playwright's own
 download, already on this box. A full invocation is the whole recipe: mint a token with the
-helper, boot a server against the real database, open the app in the browser, probe, stop.
+helper, boot a server on its copy of the real database, open the app in the browser, probe, stop.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/scripts/apps-probe-env.sh, /home/lyphe/.claude/claudecodeui_lyphe/scripts/apps-ui-probe.mjs
 
