@@ -102,6 +102,7 @@ import { createDispatcherStoreWatch } from './shared/dispatcher-store-watch.serv
 import { endOpenEventStreams } from './shared/shadow-connector-lane-stream.js';
 import { createRoadmapModule } from './modules/roadmap/index.js';
 import { createRndModule } from './modules/rnd/rnd.module.js';
+import { createTestSuiteModule } from './modules/test-suite/index.js';
 import { createAreteModule } from './modules/arete/arete.module.js';
 import { createUniverseModule } from './modules/universe/index.js';
 import { fileTreeRoutes } from './modules/file-tree/index.js';
@@ -418,6 +419,10 @@ app.use('/api/roadmap', authenticateToken, roadmap.router);
 // R&D — the roadmap lane's twin behind the `rnd_state` frame, and the relay for the place's writes (protected).
 const rnd = createRndModule(dispatcherStoreWatch);
 app.use('/api/rnd', authenticateToken, rnd.router);
+// The test suite — the house's regression cases, read when a page asks for a reading the store watch's cases lane made stale,
+// and the test_suite_changed hint (protected). Started after `listen` for the dispatcher's reason.
+const testSuite = createTestSuiteModule(dispatcherStoreWatch);
+app.use('/api/test-suite', authenticateToken, testSuite.router);
 
 // Arete — R&D's twin behind the `arete_state` frame, and the relay for her station's writes (protected).
 const arete = createAreteModule(dispatcherStoreWatch);
@@ -924,6 +929,7 @@ async function startServer() {
             dispatcher.start();
             roadmap.start();
             rnd.start();
+            testSuite.start();
             arete.start();
             kanbanDispatch.start();
 
@@ -995,6 +1001,7 @@ async function startServer() {
             dispatcher.stop();
             roadmap.stop();
             rnd.stop();
+            testSuite.stop();
             arete.stop();
             kanbanDispatch.stop();
             dispatcherStoreWatch.stop();

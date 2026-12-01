@@ -1,4 +1,4 @@
-// protects: src/modules/rules/hooks/useWrittenRules.ts, src/modules/rules/hooks/useDocstoreRules.ts, src/modules/rules/hooks/useHookRows.ts, src/modules/rules/hooks/useRulesRead.ts
+// protects: src/modules/rules/hooks/useWrittenRules.ts, src/modules/rules/hooks/useDocstoreRules.ts, src/modules/rules/hooks/useHookRows.ts, src/modules/rules/hooks/useRuleLinks.ts, src/modules/rules/hooks/useRulesRead.ts
 // writes: none
 //
 // The Rules faces read as useSchedules does (rules-screen phase 5, interface 6 and constraint 9): one read on mount, never on a
@@ -66,7 +66,7 @@ function frameKinds(text) {
   }
   return Array.from(list.matchAll(/['"]([\w-]+)['"]/g), (m) => m[1]).sort();
 }
-const DOORS = { useWrittenRules: "written", useDocstoreRules: "docstore", useHookRows: "hooks" };
+const DOORS = { useWrittenRules: "written", useDocstoreRules: "docstore", useHookRows: "hooks", useRuleLinks: "links" };
 const FRAMES = { useWrittenRules: ["memory_changed", "rules_changed"], useDocstoreRules: ["rules_changed"] };
 
 runCase(async () => {

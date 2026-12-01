@@ -8,11 +8,12 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
 import { kanbanStatsService, type KanbanChangelogEntry, type KanbanStats } from '@/modules/kanban/index.js';
+import { readCasesStats, type CasesStats } from '@/shared/cases-stats.js';
 import { readDispatcherJson, type DispatcherCommandDependencies } from '@/shared/dispatcher-command.js';
 import type { HuntStatus } from '@/shared/hunt-types.js';
 import { KANBAN_STATS_DAYS_DEFAULT, KANBAN_STATS_DAYS_MAX } from '@/shared/kanban-types.js';
 
-import { readCasesStats, readTicketStats, type CasesStats, type TicketStats } from './kanban-dispatch.dashboard-parts.js';
+import { readTicketStats, type TicketStats } from './kanban-dispatch.dashboard-parts.js';
 import { readHuntStatus } from './kanban-dispatch.dashboard-hunts.js';
 
 /** The scope word for the whole install. Spelled out so a link that says `board=all` reads as what it does. */

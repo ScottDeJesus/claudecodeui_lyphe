@@ -6283,7 +6283,7 @@ The views are MAN-9062. This row is the state they draw from and the places the 
 | `CompanionDock` | `WorkspaceRail`'s foot: after `UsageRings`, before the foot views (the Inbox) and Settings (her cell; it draws her door while the disc is out: MAN-9125) |
 | palette row | `ProjectCommandPalette` builds `companionGroup` and passes it to `CommandPalette` (prop `companionGroup`), drawn between the Applications and Navigate groups when actions show and the group has rows. Two rows. `companion`: label `t('companion.palette.talk', { name })` ("Talk to Kaylee"), icon `AudioLines`, `run: setOpen(true)`. `station`: label `t('companion.palette.station')` ("Open Kaylee Station"), keywords `companion.palette.stationKeywords`, icon `LayoutDashboard`, `run: openStation(navigate)` (`openStation` is `src/shared/cloudcliDoors.ts`, MAN-9247: the station comes forward over the workspace in this tab, on every device). Her panel's head carries the same door (`CompanionPanel`'s wrapper, `CompanionHeader`'s `onOpenStation`). `name` = `picture?.settings.name`, else `t('companion.defaultName')` |
 | Settings section | `VoiceSettingsTab`, after its voice section, NOT gated by `voiceEnabled`; the section fetches and saves for itself (`useCompanionSettings`: `GET /api/companion` for her settings and `picture.face`, `PUT /api/companion/settings`); the face goes to "Her face" (`CompanionFaceSettings`, MAN-9220), which follows the `companion_face` frames itself and never reads the provider |
-- Opening for her: `CompanionProvider`'s prop `onOpen(target: CompanionOpenTarget, label: string)`, called by the provider only for a `companion_open` whose `floor` is this page's client id. `label` is the frame's spoken name the door resolved (`''` from a server that sends none). `CompanionHost.openOnThisPage(target, label)` first asks `openOnStage` (MAN-9426): while the station is on screen it takes the open. The workspace's own answers ignore the label. The station answers in `StageOpensForHer` (`station/StationRoute.tsx`): `chat` → `setFocus({ kind: 'chat', sessionId, label })`, `card` → `{ kind: 'card', plan, label }`, `page` → `{ kind: 'page', pageId, blockId, label }`, `check` → `{ kind: 'check', node, key, label }`, each `label` falling back to the id (a check's, to its key); the thing lands on the stage and the page does not move (MAN-9250). The workspace's answers, per target: `chat`: `setActiveTab('chat')`, `navigate('/session/<id>')`, and when an application covers the main region (`useCurrentApplication() !== null`) the chat host's `open()` floats the chat over it. `card`: when an application covers the workspace, `useBackToWorkspace()` first; then `setActiveTab('runner')` and `useRevealCard()` (a `navigate` to the current path with `?runner=<plan>`, which `useRunnerLanding` takes and strips; the Roadmap tab's In flight face scrolls to the plan's card, or to an epic's deck by its name). The face draws only what is live: a hidden or shipped plan has no card there, so an open of one brings the tab forward with nothing to scroll to. `page`: `useShowApplication()('archpulse', '/#page=<id>' + (blockId ? '&block=<id>' : ''))`, which puts ArchPulse up at the page or, when it is up, moves that pane there (MAN-491). `check`: when an application covers the workspace, `useBackToWorkspace()` first; then `setActiveTab('cerberus')` (the tab opens whole; it singles out no check). `isOpenTarget` (the reducer) accepts a `check` with a `node` and a `key` that are words. The callback changes identity as applications come and go and the route moves; the provider reads the newest at the moment a frame arrives.
+- Opening for her: `CompanionProvider`'s prop `onOpen(target: CompanionOpenTarget, label: string)`, called by the provider only for a `companion_open` whose `floor` is this page's client id. `label` is the frame's spoken name the door resolved (`''` from a server that sends none). `CompanionHost.openOnThisPage(target, label)` first asks `openOnStage` (MAN-9426): while the station is on screen it takes the open. The workspace's own answers ignore the label. The station answers in `StageOpensForHer` (`station/StationRoute.tsx`): `chat` → `setFocus({ kind: 'chat', sessionId, label })`, `card` → `{ kind: 'card', plan, label }`, `page` → `{ kind: 'page', pageId, blockId, label }`, `check` → `{ kind: 'check', node, key, label }`, each `label` falling back to the id (a check's, to its key); the thing lands on the stage and the page does not move (MAN-9250). The workspace's answers, per target: `chat`: while his chat floats (`useChatHost().placement !== 'home'`: panel open or folded, or its own window) nothing: no tab, no route, no float (the chat she opened stays at its `/session/<id>` link, his chats, her panel's focus, the station); with the chat home, `setActiveTab('chat')`, `navigate('/session/<id>')`, and when an application covers the main region (`useCurrentApplication() !== null`) the chat host's `open()` floats the chat over it. `card`: when an application covers the workspace, `useBackToWorkspace()` first; then `setActiveTab('runner')` and `useRevealCard()` (a `navigate` to the current path with `?runner=<plan>`, which `useRunnerLanding` takes and strips; the Roadmap tab's In flight face scrolls to the plan's card, or to an epic's deck by its name). The face draws only what is live: a hidden or shipped plan has no card there, so an open of one brings the tab forward with nothing to scroll to. `page`: `useShowApplication()('archpulse', '/#page=<id>' + (blockId ? '&block=<id>' : ''))`, which puts ArchPulse up at the page or, when it is up, moves that pane there (MAN-491). `check`: when an application covers the workspace, `useBackToWorkspace()` first; then `setActiveTab('cerberus')` (the tab opens whole; it singles out no check). `isOpenTarget` (the reducer) accepts a `check` with a `node` and a `key` that are words. The callback changes identity as applications come and go and the route moves; the provider reads the newest at the moment a frame arrives.
 - Proof of the action card's lapse and ×, and of the three opens: `node .verify/companion-card-live.mjs` on :5183 against :3011 as account 1 (`open` runs the open legs alone). Frames are handed to the page's real socket handler; the only writes are `DELETE /api/companion/action` and the floor take; the × legs refuse to run while a real action stands on the account. Legs 5 and 6 open whichever plan card the lane draws. The `check` open has its own probes (MAN-9280).
 - Text: `t('companion.*')` in `en/common.json`; the Settings section reads `voiceSettings.companion.*` in `en/settings.json`.
 
@@ -8894,7 +8894,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/a
 | `answer` | `house.relay` | `{ verb: 'answers', ask, brief, press }` |
 | `show`, `recut`, `stop`, `resume`, `kick` | `house.relay` | `{ verb: <action>, name, press }` |
 | `resume_run` | `house.resumeRun` | `{ chainId, rulingsFile, press }` |
-| `open` | `openOnFloor(deps, open, spoken)` → `deps.openOnFloor(open, spoken)` | `companion_open { target, floor, label: spoken }` to the page that holds the floor; answers `took` `<spoken> is up on the screen he is using.` At no floor: refused `No page of his holds the floor; he must open your panel first.` |
+| `open` | `openOnFloor(deps, open, spoken)` → `deps.openOnFloor(open, spoken)` | `companion_open { target, floor, label: spoken }` to the page that holds the floor; answers `took` `<spoken> is sent to the screen he is using. If his chat is floating there it stays on the chat he put there, and <spoken> waits in his chats.` At no floor: refused `No page of his holds the floor; he must open your panel first.` |
 | `close_followup` | `closeFollowup(deps, id)`: `findFollowupForAccount` (MAN-9145), then `closeFollowupForAccount(userId, id)` | his own tick: `took` `Follow-up #<id> is ticked off as his own.`; one of his that is already closed is `already`, `Follow-up #<id> was already closed.`; an id that is not his is refused `#<id> is not one of his follow-ups.` |
 | `clear_memory` | `clearMemory({ kind: 'word', account, line })` (`memory/memory-verbs.ts`: MAN-9193), the firing line as each retire's reason | `took` `She forgot <n thing(s)>. The docstore's history keeps them.`; an emptied bank is `already`, `Her memory was already empty.`; a door that stopped is `refused` with its sentence. No relay record, no dispatcher: MAN-9194 |
 - `name` is the card target's `name`: the plan's name, or `<name>.arc` for an epic.
@@ -9596,7 +9596,7 @@ Ruling 2026-10-29: "no prepare, no yes, no lapse. When I ask for it in any natur
 1. `findOpenTarget`: not found, or several fit → the resolver's own sentence is the answer (`deps.refuse`); no row written.
 2. `store.readState().floor === null` → refused `No page of his holds the floor; he must open your panel first.` (`NO_FLOOR`); no row written.
 3. `goDirectly` with `openOnFloor(deps, open, target.spoken)` (MAN-9173).
-4. Answers the door's sentence `<spoken> is up on the screen he is using.`; a refused door is the error `Not done: <door's line>`.
+4. Answers the door's sentence `<spoken> is sent to the screen he is using. If his chat is floating there it stays on the chat he put there, and <spoken> waits in his chats.`; a refused door is the error `Not done: <door's line>`.
 
 ## `close_followup`, in order
 1. `findFollowup`: not `#<id>` → `A follow-up is named by its number, #<id>, as list_followups prints it.`; an id that is not his (another account's, or none) → `#<id> is not one of his follow-ups; list_followups lists them.`; no row written. A follow-up of his that is already closed resolves.
@@ -15917,6 +15917,7 @@ Handles for a probe: on the card `data-heal-rule=<id>` and `data-heal-rule-state
 | `queuedByChat` | `pending`, `state` `shelf` | info |
 | `filed` | `approved` | positive |
 | `discarded` | `rejected` | neutral |
+| `withdrawn` | `withdrawn` (a session took it back before his press; `withdrawn <date> by the session that queued it`, locale `heal.rules.state.withdrawn` / `withdrawnUndated`) | neutral |
 | `unstaged` | `unstaged` | neutral |
 | `refused` | `refused` | warn |
 | `missing` | `missing` | warn |
@@ -16913,7 +16914,7 @@ The Bugs view has three faces, chosen at its foot (`BugFoot.tsx`, `kanban.faces.
 | `DashboardFlow.tsx` | `DayBars`: opened and fixed per day, and the `Day by day` table |
 | `DashboardOldest.tsx` | the ten oldest open cards; the title button opens the card on its board |
 | `DashboardWaysIn.tsx` | cards opened by source (`DataTable`) and the tickets' `came_back` |
-| `DashboardCases.tsx`, `DashboardCaseSentence.tsx` | per suite one row, the open regressions with their sentence, the operator's cases |
+| `DashboardCases.tsx` | per suite one row, the open regressions with their sentence, the operator's cases. The sentence (`CaseSentence`) and the cure badge (`CaseCureBadge`) are the test-suite module's, imported from its barrel `@/modules/test-suite` |
 | `DashboardChangelog.tsx` | the changelog lines; the Copy press only while there are lines |
 - After the sections, only while `tickets.value.unplaced` is not empty: a warn `Banner` naming each ticket no board could take, with its folder.
 - `DashboardHunters.tsx` (tonight's line, the two night presses, per-hunter groups), `DashboardHunterSkips.tsx`, `DashboardHunterNights.tsx`: the Hunters section, after the regression cases; see "Hunters section".
@@ -16975,12 +16976,12 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/dashboard/, /
 |---|---|
 | `stats` | `kanbanStatsService.stats(scope, days)` through `@/modules/kanban/index.js` |
 | `changelog` | `kanbanStatsService.changelog(scope)`: newest 50, no `since` (the window does not cut it) |
-| `cases` | `cases stats --days <n> --json` through the cases door: `expandHome(CASES_BIN || ~/.claude/scripts/cases)`, `door: 'cases'`, composed in `kanban-dispatch.module.ts` as the roadmap module composes it |
+| `cases` | `cases stats --days <n> --json` through the cases door: `casesBin()` (`server/shared/cases-door.ts`: `expandHome(CASES_BIN || ~/.claude/scripts/cases)`, the one binary every cases reader composes), `door: 'cases'`, composed in `kanban-dispatch.module.ts` |
 | `tickets` | `dispatcher bug stats --days <n> --json` through the module's dispatcher command |
 | `hunts` | `dispatcher hunt status --json` (no window: every hunter's newest pass) through the module's dispatcher command, read by `readHuntStatus` (`kanban-dispatch.dashboard-hunts.ts`) into `HuntStatus` (`server/shared/hunt-types.ts`, MAN-10066) |
 
 - The board's two parts are read FIRST and synchronously, so an unknown board is 404 before a house command runs.
-- `cases`, `tickets` and `hunts` run in parallel, each `readDispatcherJson(argv, door, 4 MiB)` (`@/shared/dispatcher-command.js`), then read field by field by `readCasesStats` / `readTicketStats` (`kanban-dispatch.dashboard-parts.ts`, which also holds their types). Each is `{ ok: true, value } | { ok: false, error }`: a door that failed (`cases stats exited 1`) or a body this build cannot read (`cases stats --days 30 --json answered no suites[1].night.held`) blanks its own section only, and logs `[kanban-dispatch] dashboard: <sentence>` once.
+- `cases`, `tickets` and `hunts` run in parallel, each `readDispatcherJson(argv, door, 4 MiB)` (`@/shared/dispatcher-command.js`), then read field by field by `readCasesStats` (`server/shared/cases-stats.ts`, with `CasesStats` and its parts) and `readTicketStats` (`kanban-dispatch.dashboard-parts.ts`, with `TicketStats`). Each is `{ ok: true, value } | { ok: false, error }`: a door that failed (`cases stats exited 1`) or a body this build cannot read (`cases stats --days 30 --json answered no suites[1].night.held`) blanks its own section only, and logs `[kanban-dispatch] dashboard: <sentence>` once.
 - All three house reads are pure store reads under `VERB_TIMEOUT_MS` (20 s); measured 2026-11-19: `cases stats` 0.9 s, `bug stats` 0.2 s, `hunt status` 0.2 s.
 
 ## Verify
@@ -17458,7 +17459,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/api-compression.ts
 
 ## MAN-10458 — Arete's station — the R&D place's second face, its foot, its live read and writes, files and the rules that bite
 
-Arete's station: the second face of the R&D place, live. It reads `GET /api/arete` (`AretePicture`, the relay MAN-10457) through `hooks/useArete.ts`, and every press is one call: a `dispatcher arete` verb through `api.arete`, the kanban board's own PATCH (Work on its own), `api.kanban.selectBoard` (Open Arete's board) or the launch table's row save. Composed from the kit (`src/shared/ui`), `AgentLaunchChoice` (MAN-7420) and the kanban barrel's `ProposalOpening`; no component kind of its own. Shape types: `src/shared/arete-types.ts` (written from `arete show --json`'s keys; `AreteSuggestion` is `BugProposal` less `boardName`, kind widened with `epic`).
+Arete's station: the second face of the R&D place, live. It reads `GET /api/arete` (`AretePicture`, the relay MAN-10457) through `hooks/useArete.ts`, and every press is one call: a `dispatcher arete` verb through `api.arete`, the kanban board's own PATCH (Work on its own), `api.kanban.selectBoard` (Open the Optimizations board) or the launch table's row save. Composed from the kit (`src/shared/ui`), `AgentLaunchChoice` (MAN-7420) and the kanban barrel's `ProposalOpening`; no component kind of its own. Shape types: `src/shared/arete-types.ts` (written from `arete show --json`'s keys; `AreteSuggestion` is `BugProposal` less `boardName`, kind widened with `epic`).
 
 ## the place — `src/modules/rnd/`
 | file | role |
@@ -17472,12 +17473,12 @@ Arete's station: the second face of the R&D place, live. It reads `GET /api/aret
 | file | role |
 |---|---|
 | `index.ts` | the barrel: `AreteStation` (lazy, takes `live`), `useArete`, `AreteLiveRead`, `suggestedOf`; their one consumer is `RndPlace` |
-| `AreteStation.tsx` | the face: head line and when she next goes out (`headLine`, `scheduleLine`); Go (the one filled press) or Stop in its place, Settings in HeadTools; three Readouts (Waiting for Athena large, To do, Won't do); Open Arete's board; tickets newest first; Suggested features and epics; Where she left off. States: not read yet, not answering + Try again, stale under a line, nothing yet. The scroller stands 12 px under the head (and under the stale or refusal banner) |
-| `AreteRows.tsx` | `TicketRow` (standing, first line of Athena's reasoning; Judge again only on an unjudged row), `SuggestionRow`, `GroundRow` |
+| `AreteStation.tsx` | the face: head line and when she next goes out (`headLine`, `scheduleLine`); Go (the one filled press) or Stop in its place, Settings in HeadTools; three Readouts (Waiting for Athena large, To do, Won't do); Open the Optimizations board (`arete.openBoard`); tickets newest first; Suggested features and epics; What costs the most: the expense list her newest run worked, its top entries with cost, how often, repo and where each stands (`picture.expense`; `picture.ground`, the file sweep's, is still read and not drawn, kept for the housekeeping tab). States: not read yet, not answering + Try again, stale under a line, nothing yet. The scroller stands 12 px under the head (and under the stale or refusal banner) |
+| `AreteRows.tsx` | `TicketRow` (standing, first line of Athena's reasoning; Judge again only on an unjudged row), `SuggestionRow`, `ExpenseRow` (one entry of the expense list: title, standing word, cost · how often · repo, and once studied when and the first line of what she found) |
 | `AreteOpenings.tsx` | `AreteOpenings`: a ticket's card (`board`, `card` of the ticket; none before her board took it) in the board's drawer through `useCardOpening`; a suggestion in the kanban `ProposalOpening`, the proposal being the kanban barrel's `useProposals('all', 'open')` found by the suggestion's id, its acts the board's own proposal routes (FixOpenings' shape) |
 | `AreteSettingsSheet.tsx` | How often (`RndScheduleSection` with its `about` prop, `arete.settings.frequencyAbout`), three typed fields with the refusal under its own field, the two launch slots (`arete.scout`, `arete.judge`), Work on its own, Projects (switch, up/down) |
 | `areteModel.ts` | `AreteRead` (loading / unreachable / ready+failure), `AreteWhere`, `AreteBusy`, `AreteRefusal`, `AreteWrites`, `AreteLaunch`, `AreteOpen`; `totalOf`, `firstLine`, `projectNameOf` |
-| `areteWords.ts` | `headLine`, `scheduleLine`, `STANDING_TONE`, `reasoningOf`, `groundLine` |
+| `areteWords.ts` | `headLine`, `scheduleLine`, `STANDING_TONE`, `reasoningOf`, `expenseLine` |
 | `hooks/useArete.ts` | the one read, useCerberusFix's shape: on mount, on every `arete_state` frame and on a reconnect (useServerFrame); a burst during a read is one owed read; no interval, no timer. A first read that fails is `unreachable` with its sentence; a later one keeps the drawn picture with `failure` set, said over it with the picture's age (`generated_at`) |
 | `hooks/useAreteWrites.ts` | every press, one call each: `go`, `stop`, `judge`, `settings(where, change)` (one `PUT /api/arete/settings`; Projects sends the whole order), `autonomy` (`api.kanban.updateBoard(board.id, {autonomy})`), `openBoard` (`api.kanban.selectBoard`, then `setActiveTab('kanban')`), `saveLaunch`. `busy {where, ticket}` and `refusal {where, ticket, sentence}` in the dispatcher's own words; a landed line is a toast; nothing optimistic: a landed write re-reads and the frame redraws |
 | `hooks/useAreteLaunch.ts` | the census rows `arete.scout` and `arete.judge` as the sheet's slots, useRndLaunch's shape; saves through `api.agentLaunch.saveRow`; a census without them says `arete.launchMissing` |
@@ -17583,7 +17584,8 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/design-system/astrolabe/componen
 
 - `changed` answers: unknown id, shelf missing, shelf bytes moved since the read. Caller re-reads.
 - Types: `RuleSourceId` = `'claude'|'rules'|'requirements'`; `WrittenRule` = `{id, title, text, lines}`; `WrittenRuleSource` = `{id, path, missing, rules}`.
-- `rules-types.ts` also holds `DocstoreRule`, `DocstoreRuleBody`, `HookRow`, `HookEvent`: MAN-10534.
+- `rules-types.ts` also holds `DocstoreRule`, `DocstoreRuleBody`, `HookRow`, `HookEvent`: MAN-10534; `HookRuleLink`, `HookListEntry`, `HookLinks`: MAN-10541.
+- `RULE_SOURCE_IDS` is exported: the routes' source check and the shelf names a hook link may use (MAN-10541) read it.
 - Routes must check `:source` against the three ids before calling: `shelfPath` throws `TypeError` otherwise.
 - Known gap: a resend of a removed duplicate's id (same text, earlier-count suffix) removes its twin. No duplicate on the real shelves 2026-11-30. Cure is an id grammar change (e.g. whole-shelf hash).
 - Importing the service loads the memory-intake barrel; `readWrittenRules` does nothing at import.
@@ -17592,7 +17594,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/rule-units.
 
 ## MAN-10534 — rules screen readers — docstore rule rows (CLI door) and hook manifest (HOOKS.toml)
 
-Read services of the Rules screen lane; routes: see the `/api/rules` routes row. Types in `server/shared/rules-types.ts` (camelCase wire), mirrored byte-identical in `src/shared/rules-types.ts`. Written-rules half: MAN-10532.
+Read services of the Rules screen lane; routes: see the `/api/rules` routes row. Types in `server/shared/rules-types.ts` (camelCase wire), mirrored byte-identical in `src/shared/rules-types.ts`. Written-rules half: MAN-10532. Hook-to-rule links (`HOOK_RULES.toml`, `hook-links.service.ts`): MAN-10541.
 
 ## docstore-rules.service.ts — the store's rule rows through its CLI
 Door: `execFile` with an argument array (no shell), 30 s timeout, 64 MB buffer. Program = `DOCSTORE_BIN` (read at each call) else `~/.claude/scripts/docstore`. Kind = `CITED_KIND = 'rule'`; every verb is of that kind alone.
@@ -17622,7 +17624,7 @@ Mount: `app.use('/api/rules', authenticateToken, createRulesModule())` in `serve
 | file | holds |
 |---|---|
 | `rules.routes.ts` | `createRulesRouter(deps)` — transport only; one service call per handler; deps injected (`RulesRouterDependencies`) |
-| `rules.module.ts` | `createRulesModule()` — wires the real services; no start()/stop(), nothing on a cadence |
+| `rules.module.ts` | `createRulesModule()` — wires the real services (readers, `readHookLinks`, removals); no start()/stop(), nothing on a cadence |
 | `index.ts` | barrel |
 
 ## routes
@@ -17634,8 +17636,9 @@ Mount: `app.use('/api/rules', authenticateToken, createRulesModule())` in `serve
 | `GET /docstore/:token` | `{row: DocstoreRuleBody}`; 404 `RULE_NOT_FOUND` when `readDocstoreRule` is `null` |
 | `DELETE /docstore/:token` | `{retired: token}`; 404 `RULE_NOT_FOUND` when `retireDocstoreRule` is `false` |
 | `GET /hooks` | `{events: HookEvent[]}` |
+| `GET /links` | `{hooks: HookLinks[]}` — `readHookLinks()`, rules each hook enforces + held list: MAN-10541 |
 
-- Hooks are read only: `HOOKS.toml` is written by `scripts/wire-hook` alone. No handler for another verb on `/hooks`: POST/DELETE fall to Express's 404, not 405.
+- Hooks are read only: `HOOKS.toml` is written by `scripts/wire-hook` alone, `HOOK_RULES.toml` by hand. No handler for another verb on `/hooks` or `/links`: POST/DELETE fall to Express's 404, not 405.
 - Refusals are `AppError`s handed to `next`; global handler shape `{success:false, error:{code,message}}`.
 - `DocstoreDoorError` → 502 `DOCSTORE_DOOR_FAILED` carrying the door's own sentence.
 - `paramOf(request, name)`: a non-string path param (Express 5 types it `string | string[]`) reads as `''`, matching no source, rule or token.
@@ -17721,16 +17724,22 @@ Rules place wire contract: `server/shared/rules-types.ts`, mirrored byte for byt
 | `RuleSourceId` | `'claude'`, `'rules'` or `'requirements'` |
 | `WrittenRule` | removable shelf entry: `id`, `title`, `text`, `lines` |
 | `WrittenRuleSource` | `{ id, path, missing, rules: WrittenRule[] }` |
+| `HookRuleLink` | `{kind:'written', source, title, ruleId: string\|null}` or `{kind:'docstore', token, title: string\|null}`; null = broken link |
+| `HookListEntry` | `{ entry, instead: string\|null }` (null: leave it out) |
+| `HookLinks` | `{ hook, rules: HookRuleLink[], list: HookListEntry[]\|null, listError: string\|null }`; `hook` = `HookRow.hook`; semantics MAN-10541 |
 
 ## src/modules/rules — the Rules place
 - Public surface: `RulesTab` (barrel `index.ts`), a `lazy()` door defined once in `lazyRulesTab.ts`; it loads `RulesPlace`.
-- `RulesPlace.tsx` = three faces in `Tabs`, drawn with no props: `WrittenRulesFace`, `DocstoreRulesFace`, `HooksFace`; only the active face is mounted, so a face reads each time its tab opens.
+- `RulesPlace.tsx` = three faces in `Tabs` (`RULES_FACES`: written, docstore, hooks), each drawn with `RulesFaceProps` = `{landOn, onGo}`; only the active face is mounted, so a face reads each time its tab opens.
+- `ruleAnchors.ts` = the row ids a link aims at and a row wears: `hookAnchor(hook)` (`rules-hook-<file>`), `writtenAnchor(source, title)` (shelf + URL-encoded title, never the rule id: the id moves with every text edit), `docstoreAnchor(token)`, `ruleLinkTarget(link)` (`null` for a broken link), `landHere` ref (scrollIntoView, focus, once). `RuleLanding` = `{face, anchor}`; `onGo(landing)` opens that face and the row there is highlighted. Two rules with one title on a shelf share an anchor.
+- `HookMarks.tsx` = per rule, one ghost `Button` per enforcing hook (`IconWord`: icon + hook file at desk width, icon alone under a finger; label `rules.links.toHook`) landing on the hook's first line; a rule no hook enforces wears nothing. Used by `WrittenRulesFace` and `DocstoreRulesFace`.
+- `HooksFace` per registration: `EnforcedRules` back links (`rules.links.toRule`, label also names the hook; a broken link is plain text `rules.links.brokenWritten`/`brokenStore`), and on the hook's first registration only: the held list (`HeldList`, read-only) or a warn `Badge` `rules.links.listBroken` (reason on hover). A failed links read shows a warn `Banner` `rules.links.readFailed`.
 - `RemoveRuleDialog.tsx` = the one remove question (`ConfirmDialog`: Remove / Keep); both messages end with the hooks sentence.
-- `HooksFace` has no press of any kind: hooks are not removed here; a failed read says `rules.hooks.openAgain`.
+- `HooksFace` offers no removal: hooks are not removed here (a sentence says so); its only presses are the back links to rules; a failed read says `rules.hooks.openAgain`.
 - Written and DocStore faces keep a Read again press.
 - Locale: `rules` block and `tabs.rules` in `src/modules/i18n/locales/en/common.json` (en only).
-- `api.rules` (`src/shared/api.ts`): `written()`, `removeWritten(source, id)`, `docstore()`, `docstoreRow(token)`, `retire(token)`, `hooks()`; routes in MAN-10536.
-- Hooks (`hooks/`): `useWrittenRules`, `useDocstoreRules`, `useHookRows` over `useRulesRead` (`rulesAnswer`); `useRuleBody` reads a DocStore row's body on first open.
+- `api.rules` (`src/shared/api.ts`): `written()`, `removeWritten(source, id)`, `docstore()`, `docstoreRow(token)`, `retire(token)`, `hooks()`, `links()`; routes in MAN-10536.
+- Hooks (`hooks/`): `useWrittenRules`, `useDocstoreRules`, `useHookRows`, `useRuleLinks` over `useRulesRead` (`rulesAnswer`); `useRuleBody` reads a DocStore row's body on first open. `useRuleLinks` returns `{byHook, hooksByRule, error}` (`hooksByRule` keyed by rule anchor); read once per face open.
   - Each reads once on mount, no timer; a failed read keeps the last good rows and shows the server's sentence (`error`).
   - `useWrittenRules` re-reads on `rules_changed` and `memory_changed`; `useDocstoreRules` on `rules_changed` only (`useServerFrame`).
 - Remove, Written: 200 draws the shelf the DELETE answers; 409 re-reads and says the rule had already changed; other answers show the server's sentence.
@@ -17739,3 +17748,105 @@ Rules place wire contract: `server/shared/rules-types.ts`, mirrored byte for byt
 - Walk: `[screen.rules]` in `walk/screens.toml`, landmark region "Rules" (exact).
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/rules-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rules/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rules/RulesPlace.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/rules-types.ts
+
+## MAN-10541 — hook-to-rule links — HOOK_RULES.toml and hook-links.service
+
+Which stated rule each hook enforces. Link file `~/.claude/hooks/HOOK_RULES.toml` (kept by hand), service `server/modules/rules/hook-links.service.ts`, route `GET /api/rules/links` (MAN-10536), screen marks in the Rules place (MAN-10538).
+why: `scripts/wire-hook` rewrites `HOOKS.toml` whole, so a rule field there would be lost.
+
+## HOOK_RULES.toml — one `[[hook]]` per hook FILE
+| key | holds |
+|---|---|
+| `file` | hook file as `HOOKS.toml` rows name it (relative to `~/.claude/hooks`); equals `HookRow.hook` |
+| `written` | `[{ shelf, title }]`; `shelf` = `claude` \| `rules` \| `requirements` (`RULE_SOURCE_IDS`); `title` = the rule's title as the Rules screen shows it. Never a line number |
+| `docstore` | `["INV-n", …]`; only rows of kind `rule` resolve (the DocStore tab lists no other kind) |
+| `list` | optional `{ file, table, entry, instead }`: operator-owned list the hook holds, shown read-only |
+
+- A hook that enforces no stated rule has no row. Link only where the hook refuses, redirects or corrects on that rule.
+- Missing file → `[]` (no hook names a rule). A row without `file`, a non-list `written`/`docstore`, a name that is not text, an unknown shelf → `Error` naming file and row; the route fails, `HooksFace` shows `rules.links.readFailed`.
+- 2026-11-30: 8 hooks, 12 rules (4 written, 8 DocStore).
+
+## list — held list
+- `file` must sit in the same folder as the link file (`path.dirname` check); no other file on the box is read.
+- `table` = the list file's `[[array]]`; `entry` = the field naming an entry (text); `instead` = the field holding what is said in its place.
+- `instead = ""` → `HookListEntry.instead = null` (leave it out). A missing `instead` field or a non-text value is a fault, not "leave it out".
+- Any list that cannot be read (spec not a table, field missing, file missing/unreadable/not TOML, no table, row not a table) throws `HeldListFault`; `readListOrFault` turns it into that hook's `listError` (`list` null). Every other hook's links stand. Anything else thrown is not caught.
+- Live: `operator_words.py` → `operator_words.toml`, table `word`, entry `retired`, instead `say`.
+
+## hook-links.service.ts
+| fn | does |
+|---|---|
+| `readHookLinks()` | reads the link file, `readWrittenRules()`, `listDocstoreRules()` → `HookLinks[]` |
+| `readHookLinkFile(path)` | rows → `HookLinkEntry[]` (`hook, written, docstore, list, listError`); exported so the stale-link case reads a scratch copy |
+| `resolveHookLinks(entries, written, docstore)` | pure; written name → `ruleId` by shelf + title (first match), docstore token → row title |
+
+- A name that no longer resolves stays: `written` → `ruleId: null`, `docstore` → `title: null`. Screen shows a broken link on the hook.
+- Reads only; no verb writes either file.
+- Wire: `HookRuleLink`, `HookListEntry`, `HookLinks = {hook, rules, list, listError}` (`rules-types.ts`, MAN-10538).
+
+## stale-link case
+`cases/modules/hook-rule-links-name-only-hooks-on-the-manifest-and-rules-that-exist.ts` (run with `cloudcli-tsx`; takes a path to run on a scratch copy): HELD when every hook named is on `HOOKS.toml` and every rule resolves; BROKEN on a stale heading, a retired token, an unreadable list or an unparsable link file. Mend the name in `HOOK_RULES.toml`.
+
+## adding a link
+1. Add a `[[hook]]` (or a name in its `written`/`docstore`) to `HOOK_RULES.toml`; `file` as `HOOKS.toml` names it.
+2. Run the case above; it must read HELD.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/hook-links.service.ts, /home/lyphe/.claude/hooks/HOOK_RULES.toml
+
+## MAN-10545 — src/modules/test-suite — the Test Suite screen's client: its views, the three shared case pieces and who imports them, its live reads
+
+`src/modules/test-suite/` — the Test Suite screen's client, a face of Autopilot (second on its strip, after Bugs): every regression case of the house, read live from the relay (server side: MAN-10544). Wire types: `src/shared/test-suite-types.ts` (listed in `.oxlintrc.json`'s frontend-shared-file list, INV-5890); `CasesStats` comes from `src/shared/types.ts`.
+
+## Barrel `@/modules/test-suite` (index.ts)
+| Export | Used by |
+| --- | --- |
+| `TestSuiteTab` | `WorkspaceMain`'s `suite` pane — lazy (`lazyTestSuiteTab.ts`, the lazyRulesTab pattern) |
+| `CaseWordBadge` | roadmap `FeatureCases`, the screen |
+| `CaseCureBadge` | kanban `DashboardCases`, the screen |
+| `CaseSentence` | kanban `DashboardCases`, the screen |
+| `caseWordTone` | `CaseWordBadge` and callers that tone by word |
+
+- Roadmap and Bugs import the pieces from the barrel only (INV-12014); no copy stays in `roadmap/` or `kanban/dashboard/`. They keep their locale keys (`roadmap.cases.word.*`, `kanban.dashboard.cases.cure.*`, `kanban.dashboard.cases.sentenceWhole`/`sentenceLess`); draft says `testSuite.word.draft`.
+- Word tones: holding, not run and draft are neutral; broken, regressed and can't run are amber, filled, never red (`suiteWords.ts`). The screen prints the word the door printed and derives none.
+
+## Views
+| File | Owns |
+| --- | --- |
+| `TestSuiteTab.tsx` | the head (`SuiteFigures`, when it was read, a quiet Refresh), the Broken / Cases / Checks tray (opens on Broken every time), the one `CaseSheet`. A summary that did not answer is a warn Banner in the screen's place; a later failure keeps the last reading under its banner; Shimmer while the first is out |
+| `views/BrokenView.tsx` | Waiting on you (regressed rows in `stats.regressions.theirs`), Regressed, Broken, Can't run — three reads (word regressed / broken / can't run, order checked); a regressed row joined by suite and name to `stats.regressions.open` adds when it broke, its `CaseCureBadge` and its ticket's title or No card yet; EmptyState "Every case is holding" |
+| `views/CasesView.tsx` | the suites DataTable (a suite's name narrows to it), Select suite / area (once a suite is chosen; the no-file area is "No area", held as the sentinel `/`, sent as `area=`, and `api.testSuite.cases` appends `&area=` itself when area is empty) / word, the search Input (`maxLength` 200 = the relay's Q_MAX_CHARS; q sent 300 ms after the last key, `useSettledText`), shown of total, Show more |
+| `views/ChecksView.tsx` | each suite's last night, DayBars of `stats.by_day`, Select run word and trigger, the rows by newest check |
+| `CaseRow.tsx` | one case as ONE press (≥ 44 px) that opens its sheet |
+| `CaseSheet.tsx` | one case whole: facts, Protects, the runs as a Timeline newest first, triage with its note folded |
+| `SuiteFigures.tsx` | the head's counts; only Regressed wears amber |
+| `suiteWords.ts` | `caseWordTone`, run-word and trigger key tables, `CaseKey`, `caseKey` (suite + '/' + name, the join key) |
+
+Words: the `testSuite` block of `en/common.json`; the tab is `tabs.suite` ("Test Suite").
+
+## Reads (hooks/)
+| Hook | Reads |
+| --- | --- |
+| `useTestSuite()` | `GET /api/test-suite` on mount, on each `test_suite_changed` frame and on `websocket_reconnected` (`useWebSocket().subscribe`, as RndFeed). A frame while the host window's page is hidden is remembered and read once at the next visibilitychange to visible. `turn` moves when a summary lands with a new `at`; `refresh()` asks `fresh=1`. Newest read wins |
+| `useSuiteCases(query, turn)` | `GET /api/test-suite/cases`: 50 rows on a new query, `more()` appends 50 (a second press while one is out, or while a turn's replacing read is out, is ignored), and on a turn re-reads from 0 as many rows as are shown, 200 a request, replacing them only when all arrived. `query` must keep its identity (module constant or useMemo) |
+| `useSuiteCase(key, turn)` | `GET /api/test-suite/case` when key is set and again on a turn; another case blanks first; a closed sheet reads nothing |
+| `useSettledText(text, ms)` | the search's settle |
+
+- `testSuiteWire.ts` reads the three bodies (`readSummary`, `readCasesPage`, `readCaseWhole`): a non-2xx says the server's sentence (`refusalSentence`); a body whose shape or vocabulary this build cannot read is refused in one sentence. `api.testSuite` (`src/shared/api.ts`, beside rnd) builds the three URLs.
+- Only the open face reads: nothing is mounted in App.tsx and nothing goes on the live bus; no timer but the search's settle.
+
+## Registration (as Rules was)
+`AppTab` 'suite' after 'kanban', `PlaceId` 'suite' after 'bugs' (`src/shared/types.ts`); `PLACE_GROUPS.autopilot.faces` after bugs (`constants.ts`); `VALID_TABS`; `PLACE_VIEWS`; `SCREEN_PLACES` and `pick('suite')` before rnd (`PlacesContext.tsx`); `PlacesDial` SLOT suite 0 (rnd's outer slot, the faces of one group share it); `PLAN_VIEWS` after kanban with `ListChecks` (`useWorkspaceViews.ts`); `FRAMED_VIEWS` and the ungated pane after rules (`WorkspaceMain.tsx`); `[screen.suite]` in `walk/screens.toml` (landmark: the tray's Broken radio).
+
+## Rules that bite
+| Rule | why |
+| --- | --- |
+| `CaseRow` hides `CaseSentence`'s fold (`[&_button]:hidden`); the sheet carries the sentence whole | the fold lay over the row's press |
+| `CaseRow`'s press reaches 12 px past the words each side (`-inset-x-3`): the pane's gutter stays at 12 px or more wherever rows are drawn | else the press leaves the frame |
+| a probe comparing a row to its press compares heights, not widths | the press is 24 px wider |
+| Regressed is drawn when it has a row or a count (`drawOthers`); its Show more stands alone when neither regressed group is drawn | a read row is always reachable |
+| the suite's name is a link Button in its `DataTable` cell; the search Input is set `h-12` | kit gaps: DataTable has no row press, Input is 36 px, Select 48 px |
+| a failed re-read keeps the last reading (and the last rows) under its banner | no blank screen on a blip |
+| `CaseSheet` sorts the runs with `[...runs].sort`, not `toSorted` | the tsconfig lib has no ES2023 array methods |
+| `CaseWhole.reason` is carried and not drawn | — |
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/CaseCureBadge.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/CaseRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/CaseSentence.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/CaseSheet.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/CaseWordBadge.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/hooks/useSettledText.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/hooks/useSuiteCases.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/hooks/useSuiteCase.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/hooks/useTestSuite.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/lazyTestSuiteTab.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/SuiteFigures.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/suiteWords.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/TestSuiteTab.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/testSuiteWire.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/views/BrokenView.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/views/CasesView.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/views/ChecksView.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/test-suite-types.ts

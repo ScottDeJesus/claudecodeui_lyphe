@@ -22,6 +22,7 @@ import { TaskMasterPanel, useTaskMasterProjectSync } from '@/modules/task-master
 import { UniversePanel } from '@/modules/universe';
 import { SchedulesPanel } from '@/modules/schedules';
 import { RulesTab } from '@/modules/rules';
+import { TestSuiteTab } from '@/modules/test-suite';
 import { RndTab } from '@/modules/rnd';
 import { NotesPanel } from '@/modules/notes';
 import type { AppTab, CompanionPresence, FileOpenRequest, FilesRoot, GitRepository, Project, ProjectChoice, ProjectSession, SessionEstablishedContext, SessionNavigationOptions, SettingsMainTab } from '@/shared/types';
@@ -90,7 +91,7 @@ const MAX_PREVIEW_CACHE_BYTES = 150 * 1024 * 1024;
  * (`BugHead`), which keeps to the same frame. The rest fill the window: the sky, the files, the terminal, git, the browser, the tasks and
  * a plugin's own pane.
  */
-const FRAMED_VIEWS: ReadonlySet<AppTab> = new Set<AppTab>(['rnd', 'analytics', 'schedules', 'rules', 'api', 'inbox', 'notes', 'runner', 'cerberus']);
+const FRAMED_VIEWS: ReadonlySet<AppTab> = new Set<AppTab>(['rnd', 'analytics', 'schedules', 'rules', 'suite', 'api', 'inbox', 'notes', 'runner', 'cerberus']);
 
 /**
  * A response's body, refused once it passes `cap` bytes. For a response with no `Content-Length` —
@@ -596,6 +597,15 @@ function WorkspaceMain({
             <div className="h-full overflow-hidden">
               <Suspense fallback={null}>
                 <RulesTab />
+              </Suspense>
+            </div>
+          )}
+
+          {/* No gate: the suites are the house's, not the open project's. Lazy, so the face loads on its first open. */}
+          {activeTab === 'suite' && (
+            <div className="h-full overflow-hidden">
+              <Suspense fallback={null}>
+                <TestSuiteTab />
               </Suspense>
             </div>
           )}

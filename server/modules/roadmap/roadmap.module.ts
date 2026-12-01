@@ -1,12 +1,12 @@
 import type { Router } from 'express';
 
 import { WS_OPEN_STATE, connectedClients } from '@/modules/websocket/index.js';
+import { casesBin } from '@/shared/cases-door.js';
 import { sessionlessEnv } from '@/shared/child-env.js';
 import { dispatcherBin } from '@/shared/dispatcher-command.js';
 import type { DispatcherStoreWatch } from '@/shared/dispatcher-store-watch.service.js';
 import { createPolledLane } from '@/shared/polled-lane.service.js';
 import type { RoadmapAct, RoadmapPicture, RoadmapStateEvent } from '@/shared/roadmap-types.js';
-import { expandHome } from '@/shared/utils.js';
 
 import { readFeatureCases } from './roadmap-cases.service.js';
 import { relayRoadmapWrite } from './roadmap-relay.service.js';
@@ -35,8 +35,6 @@ import { createRoadmapRouter } from './roadmap.routes.js';
  * a socket; the services under it spawn the process, and take what they need as an argument.
  */
 
-/** The regression cases' one door, unless the operator moved it (`CASES_BIN`). */
-const DEFAULT_CASES_BIN = '~/.claude/scripts/cases';
 
 /**
  * How long the lane goes without reading when nothing has poked it — the dispatcher lane's own
@@ -87,7 +85,7 @@ export function createRoadmapModule(storeWatch: DispatcherStoreWatch): RoadmapMo
   // dialog's read of one plan's cases runs through it, never through the dispatcher.
   const casesDependencies = {
     ...dependencies,
-    bin: expandHome(process.env.CASES_BIN || DEFAULT_CASES_BIN),
+    bin: casesBin(),
     // A failure's sentence leads with this door's own name, not the dispatcher's.
     door: 'cases',
   };

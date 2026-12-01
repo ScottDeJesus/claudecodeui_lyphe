@@ -17,7 +17,7 @@ import type { AppTab, ChatDoor, PaletteGroup, PaletteNavRow } from '@/shared/typ
  * The views that are places of the navigation's, listed with the places: the rest of the views follow them. None of them reads the open
  * project, so WorkspaceMain also draws these at once while the startup projects read is still out.
  */
-export const PLACE_VIEWS: ReadonlySet<AppTab> = new Set<AppTab>(['runner', 'kanban', 'cerberus', 'analytics', 'inbox', 'api', 'universe', 'schedules', 'rules', 'rnd']);
+export const PLACE_VIEWS: ReadonlySet<AppTab> = new Set<AppTab>(['runner', 'kanban', 'cerberus', 'analytics', 'inbox', 'api', 'universe', 'schedules', 'rules', 'suite', 'rnd']);
 
 /**
  * Rendered by WorkspaceFrame to bind this module's project state, and the chat's door, to the

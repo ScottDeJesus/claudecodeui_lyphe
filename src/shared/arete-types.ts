@@ -45,7 +45,7 @@ export type AreteRun = {
   sitting: AreteSitting | null;
 };
 
-/** Where she left off in one project: the pass she is on and how far through it she is. open is what she has not reached. */
+/** The file sweep in one project: the pass it is on and how far through it is. Kept for the housekeeping tab; the station no longer draws it. */
 export type AreteGround = {
   project: string;
   path: string;
@@ -59,6 +59,31 @@ export type AreteGround = {
   last_unit: string | null;
   last_marked_at: string | null;
 };
+
+/** Where an entry of her expense list stands: studied and sound, studied into a ticket, still hers to study, or in a repo she does not scout. */
+export type AreteExpenseStanding = 'sound' | 'ticket' | 'owed' | 'outside';
+
+/** One entry of the expense list: what costs this machine CPU, measured from its own records. how_often, source and system are the dispatcher's words. */
+export type AreteExpenseEntry = {
+  place: number;
+  key: string;
+  title: string;
+  /** The project whose folder holds it, or null where none does. */
+  repo: string | null;
+  /** CPU seconds over the list's window. */
+  cost_s: number;
+  runs: number;
+  how_often: string;
+  source: string;
+  system: string;
+  standing: AreteExpenseStanding;
+  studied_at: string | null;
+  /** The first line of what she recorded once she studied it, else null. */
+  why: string | null;
+};
+
+/** The list her newest run worked, ranked when it opened. night is a key, never shown. entries are its top, most expensive first. */
+export type AreteExpense = { night: string; measured_at: string; window_days: number; total: number; owed: number; studied: number; entries: AreteExpenseEntry[] };
 
 /** Where a ticket of hers stands: with Athena (awaiting, judging), decided (todo, wont_do), not judged after her tries, or moved by hand. */
 export type AreteStanding = 'awaiting' | 'judging' | 'todo' | 'wont_do' | 'unjudged' | 'by_hand';
@@ -89,8 +114,10 @@ export type AretePicture = {
   generated_at: string;
   settings: AreteSettings;
   run: { out: AreteRun | null; last: AreteRun | null };
-  /** One row a project she scouts, in her order. */
+  /** The file sweep, one row a project she scouts, in her order: kept for the housekeeping tab, not drawn by the station. */
   ground: AreteGround[];
+  /** The expense list her newest run worked; null before any run ranked one. */
+  expense: AreteExpense | null;
   /** items is newest first, at most 50; standing counts every ticket of hers. */
   tickets: { standing: Record<AreteStanding, number>; items: AreteTicket[] };
   suggestions: { features: AreteSuggestion[]; epics: AreteSuggestion[] };

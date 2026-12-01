@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS memory_candidates (
     refusal TEXT NULL,
     created_at TEXT NOT NULL,
     reviewed_at TEXT NULL,
+    withdrawn_by TEXT NULL,
     legacy_id TEXT NULL UNIQUE
 );
 

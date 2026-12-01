@@ -2,10 +2,14 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MarkdownPreview } from '@/modules/markdown-preview';
+import { HookMarks } from '@/modules/rules/HookMarks';
 import { RemoveRuleDialog } from '@/modules/rules/RemoveRuleDialog';
 import type { RemoveAsk, RemoveFailure } from '@/modules/rules/RemoveRuleDialog';
 import { RULE_TEXT } from '@/modules/rules/ruleText';
+import { useRuleLinks } from '@/modules/rules/hooks/useRuleLinks';
 import { useWrittenRules } from '@/modules/rules/hooks/useWrittenRules';
+import { landHere, writtenAnchor } from '@/modules/rules/ruleAnchors';
+import type { RuleLanding, RulesFaceProps } from '@/modules/rules/ruleAnchors';
 import { api, refusalSentence } from '@/shared/api';
 import type { RuleSourceId, WrittenRule, WrittenRuleSource } from '@/shared/rules-types';
 import { Banner, Button, Collapsible, CollapsibleContent, CollapsibleTrigger, EmptyState, FoldChevron, Rule, Spinner } from '@/shared/ui';
@@ -18,14 +22,34 @@ const SOURCE_NAME = {
   requirements: 'rules.written.sources.requirements',
 } as const satisfies Record<RuleSourceId, string>;
 
-/** One rule: its title is the press that opens its text, and its Remove stands beside it, quiet until asked. */
-function WrittenRuleRow({ rule, busy, onAsk }: { rule: WrittenRule; busy: boolean; onAsk: () => void }) {
+type WrittenRuleRowProps = {
+  rule: WrittenRule;
+  busy: boolean;
+  onAsk: () => void;
+  /** The row's id, which a hook's link lands on. */
+  anchor: string;
+  /** A hook's link landed here: the row is brought into view, focused and marked. */
+  landed: boolean;
+  /** The hooks that enforce this rule; with none it wears no mark. */
+  hooks: readonly string[] | undefined;
+  onGo: (landing: RuleLanding) => void;
+};
+
+/** One rule: its title is the press that opens its text; the marks of the hooks that enforce it and its quiet Remove stand beside it. */
+function WrittenRuleRow({ rule, busy, onAsk, anchor, landed, hooks, onGo }: WrittenRuleRowProps) {
   const { t } = useTranslation();
   // Open is the row's own, so the text is drawn (MarkdownPreview) only while it is open.
   const [open, setOpen] = useState(false);
 
   return (
-    <li className="border-b border-border last:border-b-0" aria-busy={busy || undefined}>
+    <li
+      id={anchor}
+      tabIndex={-1}
+      ref={landed ? landHere : undefined}
+      aria-current={landed || undefined}
+      className={cn('border-b border-border last:border-b-0', landed && 'bg-muted/60')}
+      aria-busy={busy || undefined}
+    >
       <Collapsible open={open} onOpenChange={setOpen}>
         <div className="flex items-center gap-1">
           <CollapsibleTrigger className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 py-2 text-left text-sm text-foreground transition-colors hover:bg-muted/60">
@@ -34,6 +58,7 @@ function WrittenRuleRow({ rule, busy, onAsk }: { rule: WrittenRule; busy: boolea
             {/* How much text leaves with the rule. A phone gives the room to the title; the remove question says the count again. */}
             <span className="hidden flex-none text-xs text-muted-foreground tabular-nums sm:inline">{t('rules.written.lines', { count: rule.lines })}</span>
           </CollapsibleTrigger>
+          <HookMarks hooks={hooks} onGo={onGo} />
           <Button
             variant="ghost"
             size="sm"
@@ -63,7 +88,8 @@ function WrittenRuleRow({ rule, busy, onAsk }: { rule: WrittenRule; busy: boolea
  * one row.
  *
  * THE TITLES ARE THE SCREEN. A rule's text is one press away, folded under its title; Remove is a quiet word at the row's end and
- * asks before anything goes (RemoveRuleDialog). There is no edit: a rule is kept or taken out whole.
+ * asks before anything goes (RemoveRuleDialog). There is no edit: a rule is kept or taken out whole. A rule a hook enforces wears that hook's
+ * mark (HookMarks), which lands on the hook in the Hooks face; a hook's link that lands here marks the row.
  *
  * EVERY STATE: the first read is the kit's Spinner; a failed read says its sentence above the last good rows and offers Read
  * again; a shelf whose file is not there says so in a Banner where its rows would be; a shelf with no rule is an EmptyState.
@@ -71,9 +97,10 @@ function WrittenRuleRow({ rule, busy, onAsk }: { rule: WrittenRule; busy: boolea
  * a line he can close, with the door's own sentence and the fact that the rule is still here; a rule that had already changed
  * (409) says that in a line of its own.
  */
-export function WrittenRulesFace() {
+export function WrittenRulesFace({ landOn, onGo }: RulesFaceProps) {
   const { t } = useTranslation();
   const { sources, loading, error, reload, takeSource } = useWrittenRules();
+  const { hooksByRule, error: linksError } = useRuleLinks();
   // The rule whose Remove is out (source id, a colon, rule id), a 409's sentence, and a Remove that did not happen.
   const [busyId, setBusyId] = useState<string | null>(null);
   const [changed, setChanged] = useState(false);
@@ -114,7 +141,7 @@ export function WrittenRulesFace() {
 
   return (
     <div className="flex flex-col gap-8 pt-5 pb-12">
-      {(error !== null || removeFailed !== null || changed) && (
+      {(error !== null || removeFailed !== null || changed || linksError !== null) && (
         <div className="flex flex-col gap-2">
           {error !== null && (
             <Banner tone="warn" action={<Button variant="outline" size="sm" className="flex-none finger:h-11" onClick={onReadAgain}>{t('rules.readAgain')}</Button>}>
@@ -130,6 +157,7 @@ export function WrittenRulesFace() {
             </Banner>
           )}
           {changed && <Banner tone="info" onClose={onChangedSeen}>{t('rules.remove.changed')}</Banner>}
+          {linksError !== null && <Banner tone="warn">{t('rules.links.readFailed', { sentence: linksError })}</Banner>}
         </div>
       )}
 
@@ -159,14 +187,21 @@ export function WrittenRulesFace() {
             )}
             {count > 0 && (
               <ul className="mt-1.5">
-                {source.rules.map((rule) => (
-                  <WrittenRuleRow
-                    key={rule.id}
-                    rule={rule}
-                    busy={busyId === source.id + ':' + rule.id}
-                    onAsk={() => setAsk({ kind: 'written', source, rule })}
-                  />
-                ))}
+                {source.rules.map((rule) => {
+                  const anchor = writtenAnchor(source.id, rule.title);
+                  return (
+                    <WrittenRuleRow
+                      key={rule.id}
+                      rule={rule}
+                      busy={busyId === source.id + ':' + rule.id}
+                      onAsk={() => setAsk({ kind: 'written', source, rule })}
+                      anchor={anchor}
+                      landed={landOn === anchor}
+                      hooks={hooksByRule.get(anchor)}
+                      onGo={onGo}
+                    />
+                  );
+                })}
               </ul>
             )}
           </section>

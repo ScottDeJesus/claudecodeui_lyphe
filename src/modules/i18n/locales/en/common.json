@@ -25,6 +25,7 @@
   "tabs": {
     "chat": "Chat",
     "rnd": "R&D",
+    "suite": "Test Suite",
     "shell": "Shell",
     "files": "Files",
     "git": "Git",
@@ -97,6 +98,19 @@
       "noneMessage": "The manifest was read and holds no event.",
       "matcherFor": "only for",
       "openAgain": "Open this tab again to read it again."
+    },
+    "links": {
+      "toHook": "Enforced by the hook {{hook}}: go to it",
+      "enforces": "Enforces",
+      "toRule": "{{title}}, the rule {{hook}} enforces: go to it",
+      "brokenWritten": "“{{title}}”, a written rule that is no longer there",
+      "brokenStore": "A DocStore rule that is no longer there",
+      "readFailed": "Which hook enforces which rule could not be read: {{sentence}}",
+      "list_one": "The list it holds: {{count}} entry",
+      "list_other": "The list it holds: {{count}} entries",
+      "leaveOut": "leave it out",
+      "listBroken": "The list this hook holds could not be read",
+      "sayInstead": "say “{{instead}}”"
     },
     "remove": {
       "action": "Remove",
@@ -261,6 +275,8 @@
         "filedUndated": "on your shelf",
         "discarded": "discarded {{date}}, its rows stay in the record",
         "discardedUndated": "discarded, its rows stay in the record",
+        "withdrawn": "withdrawn {{date}} by the session that queued it",
+        "withdrawnUndated": "withdrawn by the session that queued it",
         "unstaged": "on its way to Memory",
         "refused": "the Memory door refused it: {{reason}}",
         "refusedBare": "the Memory door refused it",
@@ -688,7 +704,7 @@
       "byHand_one": "and {{count}} you moved yourself",
       "byHand_other": "and {{count}} you moved yourself"
     },
-    "openBoard": "Open Arete's board",
+    "openBoard": "Open the Optimizations board",
     "tickets": {
       "title": "Her tickets",
       "unjudged_one": "{{count}} not judged",
@@ -720,17 +736,20 @@
       "epics": "Suggested epics",
       "meta": "{{project}} · suggested {{ago}}"
     },
-    "ground": {
-      "title": "Where she left off",
-      "pass": "Pass {{pass}}",
-      "covered": "{{covered}} of {{total}} files covered",
-      "skipped": "{{n}} skipped",
-      "open": "{{n}} not reached",
-      "allReached": "every file reached",
-      "last": "Last marked",
-      "lastAgo": "Last marked {{ago}}",
-      "never": "Not scouted yet.",
-      "empty": "No project is switched on."
+    "expense": {
+      "title": "What costs the most",
+      "end": "{{studied}} studied of {{total}}",
+      "measured": "Measured {{ago}}: CPU over the last {{days}} days, most expensive first",
+      "cost": "{{seconds}} s CPU",
+      "noRepo": "no repo",
+      "empty": "Her next run ranks what costs the most when it opens.",
+      "studied": "Studied {{ago}}: {{why}}",
+      "standing": {
+        "sound": "Studied, sound",
+        "ticket": "Became a ticket",
+        "owed": "Hers to study",
+        "outside": "Not her project"
+      }
     },
     "settings": {
       "title": "Arete's",
@@ -769,7 +788,7 @@
     "faces": {
       "label": "R&D view",
       "scout": "Scout",
-      "arete": "Arete",
+      "arete": "Optimizations",
       "highSuggested_one": "{{count}} high suggestion open",
       "highSuggested_other": "{{count}} high suggestions open"
     },
@@ -6263,6 +6282,160 @@
         }
       },
       "listSeparator": ", "
+    }
+  },
+  "testSuite": {
+    "word": {
+      "draft": "Draft"
+    },
+    "noArea": "No file",
+    "more": "Show {{n}} more",
+    "head": {
+      "label": "The suites now",
+      "regressed": "Regressed",
+      "broken": "Broken",
+      "cantRun": "Can't run",
+      "holding": "Holding",
+      "cases": "All cases",
+      "waiting_one": "{{count}} waiting on you",
+      "waiting_other": "{{count}} waiting on you",
+      "ofCases": "of {{total}}",
+      "suites_one": "in {{count}} suite",
+      "suites_other": "in {{count}} suites",
+      "unknown": "not known",
+      "read": "Read {{when}}",
+      "refresh": "Refresh",
+      "retry": "Try again",
+      "reading": "Reading the suites…",
+      "failed": "The suites could not be read. {{error}}",
+      "failedStale": "The suites could not be read again, so this is the last reading. {{error}}"
+    },
+    "views": {
+      "label": "Test Suite view",
+      "broken": "Broken",
+      "cases": "Cases",
+      "checks": "Checks"
+    },
+    "row": {
+      "open": "Open the case: {{sentence}}",
+      "checked": "Checked {{when}}",
+      "checkLed": "{{when}} · {{trigger}}",
+      "noRun": "No run yet",
+      "saw": "It saw: {{saw}}",
+      "writesLive": "Writes live"
+    },
+    "run": {
+      "held": "Held",
+      "broken": "Broken",
+      "cannotRun": "Could not run"
+    },
+    "trigger": {
+      "nightly": "Nightly",
+      "rerun": "Rerun",
+      "build": "Build",
+      "hand": "Hand",
+      "written": "Written"
+    },
+    "broken": {
+      "reading": "Reading what is broken…",
+      "failed": "The broken cases could not be read. {{error}}",
+      "statsMissing": "Where each cure stands could not be read, so the regressed cases stand without it. {{error}}",
+      "none": "Every case is holding",
+      "noneAbout": "None of the {{cases}} cases is broken, regressed or unable to run.",
+      "theirs": "Waiting on you",
+      "theirsAbout": "Two cures were tried on each of these and it still breaks. No third is sent, so each waits on you.",
+      "regressed": "Regressed",
+      "broken": "Broken",
+      "cantRun": "Can't run",
+      "brokeAt": "Broke {{date}}",
+      "noCard": "No card yet"
+    },
+    "cases": {
+      "suitesLabel": "Cases by suite",
+      "columns": {
+        "suite": "Suite",
+        "regressed": "Regressed",
+        "broken": "Broken",
+        "cantRun": "Can't run",
+        "holding": "Holding",
+        "cases": "Cases"
+      },
+      "narrowTo": "Show only {{suite}}",
+      "filters": "Narrow the cases",
+      "suite": "Suite",
+      "allSuites": "All suites",
+      "area": "Area",
+      "allAreas": "All areas",
+      "noArea": "No area",
+      "word": "Word",
+      "allWords": "All words",
+      "failing": "Failing",
+      "search": "Search the cases",
+      "searchHint": "Search sentences, names and what a run saw",
+      "shown": "Showing {{shown}} of {{total}}",
+      "reading": "Reading the cases…",
+      "failed": "The cases could not be read. {{error}}",
+      "none": "No case matches",
+      "noneAbout": "Nothing in the suites fits these filters.",
+      "clear": "Clear the filters"
+    },
+    "checks": {
+      "nights": "Last night",
+      "byDay": "Breaks by day",
+      "byDayLabel": "Cases that broke and cases that held again per day, the last {{days}} days",
+      "broke": "Broke",
+      "heldAgain": "Held again",
+      "dayTitle": "{{date}} · {{broke}} broke · {{held}} held again",
+      "peak": "Tallest bar: {{peak}} in a day",
+      "statsMissing": "The nights and the breaks by day could not be read. {{error}}",
+      "title": "Checks",
+      "filters": "Narrow the checks",
+      "run": "The run's word",
+      "allRuns": "All words",
+      "trigger": "What started it",
+      "allTriggers": "All triggers",
+      "reading": "Reading the checks…",
+      "failed": "The checks could not be read. {{error}}",
+      "none": "No check matches",
+      "noneAbout": "No case was last checked this way."
+    },
+    "sheet": {
+      "title": "Case",
+      "reading": "Reading the case…",
+      "failed": "This case could not be read. {{error}}",
+      "facts": {
+        "name": "Name",
+        "suite": "Suite",
+        "area": "Area",
+        "file": "File",
+        "writes": "Writes",
+        "feature": "Feature",
+        "epic": "Epic",
+        "card": "Card",
+        "written": "Written"
+      },
+      "writesLive": "Live",
+      "writesNone": "None",
+      "protects": "Protects",
+      "protectsNone": "It names no path.",
+      "checks": "Checks",
+      "checksNone": "No run yet",
+      "took": "Took {{time}}",
+      "exit": "exit code {{code}}",
+      "ms": "{{n}} ms",
+      "s": "{{n}} s",
+      "min": "{{m}} min {{s}} s",
+      "triage": "Triage",
+      "triageNone": "No ruling yet",
+      "cause": {
+        "regression": "Regression",
+        "outdated": "Outdated",
+        "flaky": "Flaky"
+      },
+      "ruledBy": "{{date}} · {{by}}",
+      "noteWhole": "Show the whole note",
+      "noteLess": "Show less",
+      "cureLaunched": "A cure was launched"
     }
   }
 }

@@ -1015,8 +1015,9 @@ export const PLACE_GROUPS = {
     label: 'Autopilot',
     faces: [
       { id: 'bugs', tab: 'kanban', sub: null, label: 'Bugs' },
+      { id: 'suite', tab: 'suite', sub: null, label: 'Test Suite' },
       { id: 'rnd', tab: 'rnd', sub: 'rnd', label: 'R&D' },
-      { id: 'arete', tab: 'rnd', sub: 'arete', label: 'Arete' },
+      { id: 'arete', tab: 'rnd', sub: 'arete', label: 'Optimizations' },
       { id: 'heal', tab: 'rnd', sub: 'heal', label: 'Heal' },
       { id: 'memory', tab: 'inbox', sub: 'memory', label: 'Memory' },
     ],

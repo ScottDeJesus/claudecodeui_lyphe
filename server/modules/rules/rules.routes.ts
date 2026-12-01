@@ -6,11 +6,14 @@ import { AppError } from '@/shared/utils.js';
 // Imported from its own home, as the memory lane imports MemoryRefusal: this file catches the class.
 import { DocstoreDoorError } from './docstore-rules.service.js';
 import type { listDocstoreRules, readDocstoreRule, retireDocstoreRule } from './docstore-rules.service.js';
+import type { readHookLinks } from './hook-links.service.js';
 import type { readHookRows } from './hooks-read.service.js';
+import { RULE_SOURCE_IDS } from './written-rules.service.js';
 import type { readWrittenRules, removeWrittenRule } from './written-rules.service.js';
 
 /**
- * The Rules screen's routes: the written rules of the three shelves, the doc store's rule rows and the hook manifest.
+ * The Rules screen's routes: the written rules of the three shelves, the doc store's rule rows, the hook manifest and which rule
+ * each hook enforces.
  *
  * AUTH IS THE MOUNT'S, in `server/index.ts` (`app.use('/api/rules', authenticateToken, …)`): no file of this lane imports the
  * guard, so a route added here cannot forget it.
@@ -20,7 +23,8 @@ import type { readWrittenRules, removeWrittenRule } from './written-rules.servic
  * door that did not answer is 502 with the door's own sentence. Refusals are AppErrors handed to `next`, so the global handler
  * words them; anything else is a fault and rises as it is.
  *
- * THE HOOKS ARE READ, NEVER WRITTEN: HOOKS.toml is written by `scripts/wire-hook` alone, so `/hooks` answers GET and nothing else.
+ * THE HOOKS ARE READ, NEVER WRITTEN: HOOKS.toml is written by `scripts/wire-hook` alone, so `/hooks` answers GET and nothing else;
+ * `/links` reads hooks/HOOK_RULES.toml, kept by hand, and writes nothing either.
  */
 
 export type RulesRouterDependencies = {
@@ -30,11 +34,10 @@ export type RulesRouterDependencies = {
   readDocstoreRule: typeof readDocstoreRule;
   retireDocstoreRule: typeof retireDocstoreRule;
   readHookRows: typeof readHookRows;
+  readHookLinks: typeof readHookLinks;
   /** Told after each removal that took something away; the module paces it into one `rules_changed` frame. */
   tellRulesChanged: () => void;
 };
-
-const RULE_SOURCES: readonly RuleSourceId[] = ['claude', 'rules', 'requirements'];
 
 type RulesHandler = (request: Request, response: Response) => Promise<void> | void;
 
@@ -78,6 +81,10 @@ export function createRulesRouter(dependencies: RulesRouterDependencies): expres
     response.json({ events: dependencies.readHookRows() });
   }));
 
+  router.get('/links', answer(async (_request, response) => {
+    response.json({ hooks: await dependencies.readHookLinks() });
+  }));
+
   return router;
 }
 
@@ -105,7 +112,7 @@ function paramOf(request: Request, name: string): string {
 }
 
 function isRuleSource(value: string): value is RuleSourceId {
-  return (RULE_SOURCES as readonly string[]).includes(value);
+  return (RULE_SOURCE_IDS as readonly string[]).includes(value);
 }
 
 function notARuleRow(token: string): AppError {

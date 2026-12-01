@@ -8,6 +8,7 @@ import {
   GitBranch,
   Globe,
   Inbox,
+  ListChecks,
   ListTodo,
   MessageSquare,
   Orbit,
@@ -61,6 +62,7 @@ const TASKS_VIEW: BuiltInView = { id: 'tasks', group: 'tools', icon: ListTodo, k
 const PLAN_VIEWS: BuiltInView[] = [
   { id: 'runner', group: 'plans', icon: Route, keywords: 'roadmap milestone epic feature task goal path in flight runner feature epic task run live plan phases' },
   { id: 'kanban', group: 'plans', icon: Bug, keywords: 'bugs bug board kanban lanes cards backlog' },
+  { id: 'suite', group: 'plans', icon: ListChecks, keywords: 'test suite regression cases checks runs broken regressed regressions night sweep' },
   { id: 'schedules', group: 'plans', icon: Clock, keywords: 'schedules cron jobs registry scheduled prompts sync' },
   { id: 'rnd', group: 'plans', icon: FlaskConical, keywords: 'r&d rnd research scout spike candidates ideas sources adopt' },
   { id: 'notes', group: 'plans', icon: StickyNote, keywords: 'notes note cards jot write memo' },

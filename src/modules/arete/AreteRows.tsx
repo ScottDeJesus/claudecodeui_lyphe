@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
-import { STANDING_TONE, groundLine, reasoningOf } from '@/modules/arete/areteWords';
-import type { AreteGround, AreteSuggestion, AreteTicket } from '@/shared/arete-types';
+import { STANDING_TONE, expenseLine, reasoningOf } from '@/modules/arete/areteWords';
+import type { AreteExpenseEntry, AreteSuggestion, AreteTicket } from '@/shared/arete-types';
 import { Badge, Banner, Button } from '@/shared/ui';
 import { cn, formatRelativeTime } from '@/shared/utils';
 
@@ -125,27 +125,23 @@ export function SuggestionRow({ suggestion, project, open, onOpen }: SuggestionR
 }
 
 /**
- * WHERE SHE LEFT OFF IN ONE PROJECT: its name and the pass she is on, how far through it she is (covered of total, skipped, not
- * reached), and when she last marked a file, with that file's whole path on a line of its own. A project she has not started says so in one line. Words, no press.
+ * ONE ENTRY OF THE LIST SHE WORKS: what costs this machine, its CPU over the list's window, how often it runs and the repo it
+ * lives in, and where it stands at the row's end: hers to study, studied and sound, become a ticket, or in a repo she does not
+ * scout. Once she has studied it, when and the first line of what she found. Words, no press.
  *
- * Rendered by AreteStation, one for each project she scouts, in her order.
+ * Rendered by AreteStation, one for each entry at the top of the list her newest run worked, most expensive first.
  */
-export function GroundRow({ ground }: { ground: AreteGround }) {
+export function ExpenseRow({ entry }: { entry: AreteExpenseEntry }) {
   const { t, i18n } = useTranslation();
-  const line = groundLine(ground, t, i18n.language);
   return (
-    <li className="border-b border-border py-2.5 last:border-b-0" data-arete-ground={line === null ? 'unstarted' : 'started'}>
+    <li className="border-b border-border py-2.5 last:border-b-0" data-arete-expense={entry.standing}>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate text-sm font-medium text-foreground" title={ground.project}>{ground.project}</span>
-        {line !== null && <span className="flex-none text-xs text-muted-foreground">{t('arete.ground.pass', { pass: ground.pass })}</span>}
+        <span className="min-w-0 truncate text-sm font-medium text-foreground" title={entry.title}>{entry.title}</span>
+        <span className="flex-none text-xs text-muted-foreground">{t('arete.expense.standing.' + entry.standing)}</span>
       </div>
-      <p className="mt-0.5 text-xs text-muted-foreground">{line ?? t('arete.ground.never')}</p>
-      {ground.last_unit !== null && (
-        <div className="mt-0.5 text-xs text-muted-foreground" data-arete-last="">
-          <p>{ground.last_marked_at === null ? t('arete.ground.last') : t('arete.ground.lastAgo', { ago: formatRelativeTime(ground.last_marked_at) })}</p>
-          {/* The whole path, wrapped where it must: the file's name is the end of it and is never cut. */}
-          <p className="font-mono break-all">{ground.last_unit}</p>
-        </div>
+      <p className="mt-0.5 text-xs text-muted-foreground">{expenseLine(entry, t, i18n.language)}</p>
+      {entry.why !== null && entry.studied_at !== null && (
+        <p className="mt-0.5 text-xs text-muted-foreground" data-arete-studied="">{t('arete.expense.studied', { ago: formatRelativeTime(entry.studied_at), why: entry.why })}</p>
       )}
     </li>
   );

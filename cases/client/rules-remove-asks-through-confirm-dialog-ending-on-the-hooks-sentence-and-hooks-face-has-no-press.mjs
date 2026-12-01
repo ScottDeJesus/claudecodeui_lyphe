@@ -5,8 +5,8 @@
 // by scripts/wire-hook; do not edit"). RemoveRuleDialog draws the kit's ConfirmDialog whose answers read Remove and Keep; its
 // written message names {{title}} and {{file}} with the lines and says open sessions keep the rule; its DocStore message names
 // {{token}} and {{title}} and says the text stays in its history; both end with rules.remove.hooks, which reads exactly the
-// standing sentence. Another file of the place draws the question; HooksFace draws no Button, press handler, dialog or removal
-// call, and says hooks are not removed here. Read as text with en/common.json.
+// standing sentence. Another file of the place draws the question; HooksFace draws no dialog, input or removal
+// call (its only presses reach the rules a hook enforces and open the list it holds), and says hooks are not removed here. Read as text with en/common.json.
 
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
@@ -53,7 +53,7 @@ const KEY = /\bt\(\s*['"]([A-Za-z0-9_.-]+)['"]\s*[,)]/g;
 const verdict = (wrong, said) => (wrong.length > 0 ? broken(wrong.slice(0, 8).join("; ") + (wrong.length > 8 ? " (+" + (wrong.length - 8) + ")" : "")) : held(said));
 
 const SENTENCE = "Hooks are not removed here, and one may still enforce this rule.";
-const PRESS = /<Button\b|\bonClick=|\bonSelect=|\bonPress=|RemoveRuleDialog|ConfirmDialog|<Input\b|api\.rules\.(removeWritten|retire)\b/;
+const REMOVAL = /RemoveRuleDialog|ConfirmDialog|<Input\b|api\.rules\.(removeWritten|retire)\b/;
 
 function asks(text) {
   const out = [];
@@ -86,8 +86,8 @@ runCase(async () => {
   let drawnBy = 0;
   for (const f of others) if (/<RemoveRuleDialog\b/.test(code(await readFile(f, "utf8")))) drawnBy += 1;
   if (drawnBy === 0) wrong.push("no file of the place draws RemoveRuleDialog");
-  const press = PRESS.exec(hooks);
-  if (press) wrong.push("HooksFace holds " + press[0]);
+  const removal = REMOVAL.exec(hooks);
+  if (removal) wrong.push("HooksFace holds " + removal[0]);
   if (!asks(hooks).some((a) => /not removed/i.test(valueOf(en, a.key) ?? ""))) wrong.push("HooksFace says nowhere that hooks are not removed here");
-  return verdict(wrong, "ConfirmDialog answers Remove and Keep, both messages say what is at stake and end with the hooks sentence word for word; the question is drawn by " + drawnBy + " file(s); HooksFace offers no press and says hooks are not removed here");
+  return verdict(wrong, "ConfirmDialog answers Remove and Keep, both messages say what is at stake and end with the hooks sentence word for word; the question is drawn by " + drawnBy + " file(s); HooksFace offers no removal and says hooks are not removed here");
 });

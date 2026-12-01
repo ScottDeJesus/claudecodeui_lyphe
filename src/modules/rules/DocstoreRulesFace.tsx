@@ -2,11 +2,15 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MarkdownPreview } from '@/modules/markdown-preview';
+import { HookMarks } from '@/modules/rules/HookMarks';
 import { RemoveRuleDialog } from '@/modules/rules/RemoveRuleDialog';
 import type { RemoveAsk, RemoveFailure } from '@/modules/rules/RemoveRuleDialog';
 import { RULE_TEXT } from '@/modules/rules/ruleText';
 import { useDocstoreRules } from '@/modules/rules/hooks/useDocstoreRules';
 import { useRuleBody } from '@/modules/rules/hooks/useRuleBody';
+import { useRuleLinks } from '@/modules/rules/hooks/useRuleLinks';
+import { docstoreAnchor, landHere } from '@/modules/rules/ruleAnchors';
+import type { RuleLanding, RulesFaceProps } from '@/modules/rules/ruleAnchors';
 import { api, refusalSentence } from '@/shared/api';
 import type { DocstoreRule } from '@/shared/rules-types';
 import { Banner, Button, Collapsible, CollapsibleContent, CollapsibleTrigger, EmptyState, FoldChevron, Input, Spinner } from '@/shared/ui';
@@ -44,17 +48,31 @@ type DocstoreRuleRowProps = {
   row: DocstoreRule;
   busy: boolean;
   onAsk: () => void;
+  /** The row's id, which a hook's link lands on. */
+  anchor: string;
+  /** A hook's link landed here: the row is brought into view, focused and marked. */
+  landed: boolean;
+  /** The hooks that enforce this rule; with none it wears no mark. */
+  hooks: readonly string[] | undefined;
+  onGo: (landing: RuleLanding) => void;
 };
 
 /** One rule row: its token and its title are the press; open, it shows its body and the files it governs. */
 function DocstoreRuleRow(props: DocstoreRuleRowProps) {
-  const { row, busy, onAsk } = props;
+  const { row, busy, onAsk, anchor, landed, hooks, onGo } = props;
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { body, bodyError } = useRuleBody(row.token, open);
 
   return (
-    <li className="border-b border-border last:border-b-0" aria-busy={busy || undefined}>
+    <li
+      id={anchor}
+      tabIndex={-1}
+      ref={landed ? landHere : undefined}
+      aria-current={landed || undefined}
+      className={cn('border-b border-border last:border-b-0', landed && 'bg-muted/60')}
+      aria-busy={busy || undefined}
+    >
       <Collapsible open={open} onOpenChange={setOpen}>
         <div className="flex items-center gap-1">
           <CollapsibleTrigger className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 py-2 text-left text-sm text-foreground transition-colors hover:bg-muted/60">
@@ -64,6 +82,7 @@ function DocstoreRuleRow(props: DocstoreRuleRowProps) {
               <span className={cn('font-medium', busy && 'text-muted-foreground')}>{row.title}</span>
             </span>
           </CollapsibleTrigger>
+          <HookMarks hooks={hooks} onGo={onGo} />
           <Button variant="ghost" size="sm" className="flex-none text-muted-foreground finger:h-11" busy={busy} aria-label={t('rules.remove.name', { title: row.token })} onClick={onAsk}>
             {busy ? t('rules.remove.busy') : t('rules.remove.action')}
           </Button>
@@ -109,16 +128,20 @@ function DocstoreRuleRow(props: DocstoreRuleRowProps) {
  * is pressed or the search finds a row in it; a package with no hit is not drawn while he searches.
  *
  * A row shows its token and its title; open, its body (the row's own read, drawn by MarkdownPreview) and the files it governs.
- * Remove is the same quiet word and the same question as on the Written face.
+ * Remove is the same quiet word and the same question as on the Written face, and a row a hook enforces wears its mark as there.
+ * A hook's link that lands here opens the row's package and marks the row.
  *
  * EVERY STATE: the first read is the Spinner, an empty store and a search with no hit are each an EmptyState (the second offers
  * Clear search), and a failed read says its sentence above the last good rows and offers Read again. A Remove that did not
  * happen says so in a line he can close, with the door's own sentence and the fact that the rule is still here; a row that was
  * already gone (404) says that in a line of its own.
  */
-export function DocstoreRulesFace() {
+export function DocstoreRulesFace({ landOn, onGo }: RulesFaceProps) {
   const { t } = useTranslation();
   const { rows, loading, error, reload } = useDocstoreRules();
+  const { hooksByRule, error: linksError } = useRuleLinks();
+  // He shut the package a hook's link opened: it stays shut until he opens it again.
+  const [landedShut, setLandedShut] = useState(false);
   // The row whose Remove is out, a 404's sentence, and a Remove that did not happen.
   const [busyToken, setBusyToken] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
@@ -134,6 +157,11 @@ export function DocstoreRulesFace() {
   const groups = useMemo(() => groupsOf(rows ?? [], needle), [rows, needle]);
   const total = rows?.length ?? 0;
   const shown = groups.reduce((sum, group) => sum + group.rows.length, 0);
+  // The package of the row a hook's link landed on stands open, so the row is drawn and brought into view.
+  const landedKey = useMemo(() => {
+    const landed = rows?.find((row) => docstoreAnchor(row.token) === landOn);
+    return landed === undefined ? null : packageKey(landed);
+  }, [rows, landOn]);
 
   const onSearch = (value: string) => {
     setQuery(value);
@@ -146,6 +174,7 @@ export function DocstoreRulesFace() {
       else next.delete(key);
       return next;
     };
+    if (key === landedKey && !open) setLandedShut(true);
     if (searching) setShut((held) => flip(held, !open));
     else setPressed((held) => flip(held, open));
   };
@@ -180,7 +209,7 @@ export function DocstoreRulesFace() {
 
   return (
     <div className="flex flex-col gap-4 pt-5 pb-12">
-      {(error !== null || removeFailed !== null || gone) && (
+      {(error !== null || removeFailed !== null || gone || linksError !== null) && (
         <div className="flex flex-col gap-2">
           {error !== null && (
             <Banner tone="warn" action={<Button variant="outline" size="sm" className="flex-none finger:h-11" onClick={onReadAgain}>{t('rules.readAgain')}</Button>}>
@@ -196,6 +225,7 @@ export function DocstoreRulesFace() {
             </Banner>
           )}
           {gone && <Banner tone="info" onClose={onGoneSeen}>{t('rules.remove.gone')}</Banner>}
+          {linksError !== null && <Banner tone="warn">{t('rules.links.readFailed', { sentence: linksError })}</Banner>}
         </div>
       )}
 
@@ -238,7 +268,7 @@ export function DocstoreRulesFace() {
       {groups.length > 0 && (
         <ul className="border-t border-border">
           {groups.map((group) => {
-            const open = searching ? !shut.has(group.key) : pressed.has(group.key);
+            const open = searching ? !shut.has(group.key) : pressed.has(group.key) || (group.key === landedKey && !landedShut);
             return (
               <li key={group.key} className="border-b border-border">
                 <Collapsible open={open} onOpenChange={(next) => onFold(group.key, next)}>
@@ -252,14 +282,21 @@ export function DocstoreRulesFace() {
                   <CollapsibleContent>
                     {open && (
                       <ul className="pb-2 pl-3 sm:pl-6">
-                        {group.rows.map((row) => (
-                          <DocstoreRuleRow
-                            key={row.token}
-                            row={row}
-                            busy={busyToken === row.token}
-                            onAsk={() => setAsk({ kind: 'docstore', rule: row })}
-                          />
-                        ))}
+                        {group.rows.map((row) => {
+                          const anchor = docstoreAnchor(row.token);
+                          return (
+                            <DocstoreRuleRow
+                              key={row.token}
+                              row={row}
+                              busy={busyToken === row.token}
+                              onAsk={() => setAsk({ kind: 'docstore', rule: row })}
+                              anchor={anchor}
+                              landed={landOn === anchor}
+                              hooks={hooksByRule.get(anchor)}
+                              onGo={onGo}
+                            />
+                          );
+                        })}
                       </ul>
                     )}
                   </CollapsibleContent>

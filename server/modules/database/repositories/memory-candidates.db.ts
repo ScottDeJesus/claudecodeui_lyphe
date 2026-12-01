@@ -37,11 +37,12 @@ type MemoryCandidateRow = {
   refusal: string | null;
   created_at: string;
   reviewed_at: string | null;
+  withdrawn_by: string | null;
 };
 
 /** Every column of a candidate, in one spelling — the FULL read. */
 const CANDIDATE_COLUMNS = `id, name, body, target, project, index_line, rationale, status, source,
-  session_id, asserted_path, refusal, created_at, reviewed_at`;
+  session_id, asserted_path, refusal, created_at, reviewed_at, withdrawn_by`;
 
 /**
  * The LEAN projection's columns, spelled once: everything but the body, the index line and the
@@ -51,7 +52,7 @@ const CANDIDATE_COLUMNS = `id, name, body, target, project, index_line, rational
  * arrives from the by-id read for the one candidate that person opens.
  */
 const CANDIDATE_LEAN_COLUMNS = `id, name, target, project, status, source, session_id,
-  asserted_path, refusal, created_at, reviewed_at`;
+  asserted_path, refusal, created_at, reviewed_at, withdrawn_by`;
 
 function toCandidateFull(row: MemoryCandidateRow): MemoryCandidateFull {
   return {
@@ -69,6 +70,7 @@ function toCandidateFull(row: MemoryCandidateRow): MemoryCandidateFull {
     refusal: row.refusal,
     createdAt: row.created_at,
     reviewedAt: row.reviewed_at,
+    withdrawnBy: row.withdrawn_by,
   };
 }
 
@@ -85,6 +87,7 @@ function toCandidateLean(row: MemoryCandidateRow): MemoryCandidateLean {
     refusal: row.refusal,
     createdAt: row.created_at,
     reviewedAt: row.reviewed_at,
+    withdrawnBy: row.withdrawn_by,
   };
 }
 
@@ -189,6 +192,23 @@ export const memoryCandidatesDb = {
          RETURNING ${CANDIDATE_COLUMNS}`
       )
       .get(input.status, new Date().toISOString(), input.id) as MemoryCandidateRow | undefined;
+
+    return row ? toCandidateFull(row) : null;
+  },
+
+  /**
+   * Flips one PENDING candidate to `withdrawn` — a session taking its proposal back, never the operator's
+   * review — stamping which session asked (NULL when unknown). Null when the compare-and-set matched no row,
+   * with the same `AND status = 'pending'` gate as a review, so a withdrawal racing his press cannot both win.
+   */
+  withdrawCandidate(input: { id: string; sessionId: string | null }): MemoryCandidateFull | null {
+    const row = getConnection()
+      .prepare(
+        `UPDATE memory_candidates SET status = 'withdrawn', reviewed_at = ?, withdrawn_by = ?
+         WHERE id = ? AND status = 'pending'
+         RETURNING ${CANDIDATE_COLUMNS}`
+      )
+      .get(new Date().toISOString(), input.sessionId, input.id) as MemoryCandidateRow | undefined;
 
     return row ? toCandidateFull(row) : null;
   },

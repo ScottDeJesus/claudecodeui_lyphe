@@ -41,6 +41,7 @@ const GROUP_LEAD: Record<PlaceGroupId, PlaceId> = { roadmap: 'roadmap', autopilo
 const SCREEN_PLACES: ReadonlyArray<{ id: PlaceId; tab: AppTab; ring: Place['ring'] }> = [
   { id: 'roadmap', tab: 'runner', ring: 'inner' },
   { id: 'bugs', tab: 'kanban', ring: 'inner' },
+  { id: 'suite', tab: 'suite', ring: 'outer' },
   { id: 'rnd', tab: 'rnd', ring: 'outer' },
   { id: 'cerberus', tab: 'cerberus', ring: 'outer' },
   { id: 'analytics', tab: 'analytics', ring: 'outer' },
@@ -346,6 +347,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
         mark: marks.chat ?? null,
         go: () => popChat(lastChatId),
       }]),
+      ...pick('suite'),
       ...pick('rnd'),
       ...pick('cerberus'),
       ...pick('analytics'),

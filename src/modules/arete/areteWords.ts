@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 
 import { firstLine } from '@/modules/arete/areteModel';
 import { saySchedule } from '@/modules/rnd';
-import type { AreteGround, AretePicture, AreteStanding, AreteTicket } from '@/shared/arete-types';
+import type { AreteExpenseEntry, AretePicture, AreteStanding, AreteTicket } from '@/shared/arete-types';
 import type { RndSchedule } from '@/shared/rnd-types';
 import type { Tone } from '@/shared/types';
 import { formatRelativeTime } from '@/shared/utils';
@@ -70,12 +70,8 @@ export function reasoningOf(ticket: AreteTicket, t: TFunction): string | null {
   }
 }
 
-/** How far through a project's pass she is, or null where she has not started one. */
-export function groundLine(ground: AreteGround, t: TFunction, language: string): string | null {
-  if (ground.total === 0 || (ground.covered === 0 && ground.skipped === 0)) return null;
-  const said = (value: number) => value.toLocaleString(language);
-  const parts = [t('arete.ground.covered', { covered: said(ground.covered), total: said(ground.total) })];
-  if (ground.skipped > 0) parts.push(t('arete.ground.skipped', { n: said(ground.skipped) }));
-  parts.push(ground.open > 0 ? t('arete.ground.open', { n: said(ground.open) }) : t('arete.ground.allReached'));
-  return parts.join(' · ');
+/** Under an entry's title: its CPU over the list's window, how often it runs (the dispatcher's words), and its repo. */
+export function expenseLine(entry: AreteExpenseEntry, t: TFunction, language: string): string {
+  const cost = t('arete.expense.cost', { seconds: entry.cost_s.toLocaleString(language) });
+  return [cost, entry.how_often, entry.repo ?? t('arete.expense.noRepo')].join(' · ');
 }

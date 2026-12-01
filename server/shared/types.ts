@@ -248,7 +248,9 @@ export type GatewayEventKind =
   | 'deepseek_balance_state'
   | 'app_release_state'
   | 'pong'
-  | 'protocol_error';
+  | 'protocol_error'
+  | 'rules_changed'
+  | 'test_suite_changed';
 
 /**
  * Complete set of `kind` values emitted to websocket clients.
@@ -391,7 +393,8 @@ export type ServerHintKind =
   | 'heal_changed'
   | 'jev_changed'
   | 'deepseek_usage_changed'
-  | 'rules_changed';
+  | 'rules_changed'
+  | 'test_suite_changed';
 
 /** The memory-intake queue changed: a candidate staged or reviewed. */
 export type MemoryChangedEvent = ServerHintEvent<'memory_changed'>;
@@ -2599,14 +2602,14 @@ export type ClaudeUsage =
 // can compute, and a candidate that is not there is an answer rather than an error.
 /** One row of the memory-intake list. LEAN: no `body`, no `rationale` — enough to decide, not to read (`server/modules/memory-intake/memory.service.ts`); the body arrives from the by-id read for the ONE card the operator expands.
  *  `refusal` is the cap guard's own plain-English text, recorded on the row when an approve was refused — it stays on a PENDING card and is cleared on the next approve, so a non-null `refusal` means "still waiting, and here is what to trim", never "gone". One LEAN shape serves BOTH list reads, so `status` is the row's own word for which one it came back under (`pending` in the review queue, `approved` on the filed list); `assertedPath` is the file an approved card landed in, `null` while the card is still pending. `sessionId` is the APP session id of the chat that proposed the memory — the staging's unverified provenance column, resolved through `sessionsDb.resolveAppSessionId`, display only, and `null` when the staging never supplied one. */
-export type MemoryCandidateLean = { id: string; name: string; target: string; project: string | null; status: string; source: string | null; assertedPath: string | null; refusal: string | null; createdAt: string | null; reviewedAt: string | null; sessionId: string | null };
+export type MemoryCandidateLean = { id: string; name: string; target: string; project: string | null; status: string; source: string | null; assertedPath: string | null; refusal: string | null; createdAt: string | null; reviewedAt: string | null; withdrawnBy: string | null; sessionId: string | null };
 /** One candidate read whole. `body` is the memory's proposed text and is REQUIRED — a full read without one is not a reading, so it fails the read rather than arriving empty. `indexLine` and `rationale` are `null` when the staging never supplied them. Operator-authored free text throughout: it reaches the DOM as a text node, never as markup. */
 export type MemoryCandidateFull = MemoryCandidateLean & { body: string; indexLine: string | null; rationale: string | null };
 /** One memory list — the review queue, or the filed memories when the read asked for them — or the calm reason it is unknown; a read never fails. `reason` is the lane's own word (`unreachable`) and never exception text. `candidates` is whole or absent: one row missing `id`, `name` or `target` fails the WHOLE read as `bad-response`, because a silently shortened queue reads as "nothing to review". The list is capped at 100 rows. */
 export type MemoryPending =
   | { reachable: true; candidates: MemoryCandidateLean[] }
   | { reachable: false; reason: string };
-/** One candidate read by id, or the calm reason it is unknown. `candidate: null` means ONE thing: no row carries that id. A card ALREADY REVIEWED still reads whole, `status` reading `approved` or `rejected` — the by-id read has no status filter, so a reviewed card is a candidate the queue no longer lists, never a null. The null is an ANSWER, not an error: the route stays 200 and the client draws "no longer there". `reason` is again only the lane's own word. */
+/** One candidate read by id, or the calm reason it is unknown. `candidate: null` means ONE thing: no row carries that id. A card ALREADY REVIEWED still reads whole, `status` reading `approved`, `rejected` or `withdrawn` — the by-id read has no status filter, so a reviewed card is a candidate the queue no longer lists, never a null. The null is an ANSWER, not an error: the route stays 200 and the client draws "no longer there". `reason` is again only the lane's own word. */
 export type MemoryCandidateRead =
   | { reachable: true; candidate: MemoryCandidateFull | null }
   | { reachable: false; reason: string };

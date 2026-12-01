@@ -9,8 +9,8 @@ import { parseUnits, withoutUnit } from './rule-units.js';
  * out and never puts one in.
  */
 
-/** The order the screen lists the sources in. */
-const RULE_SOURCE_IDS: readonly RuleSourceId[] = ['claude', 'rules', 'requirements'];
+/** The order the screen lists the sources in; also every source the routes take and every shelf a hook link may name. */
+export const RULE_SOURCE_IDS: readonly RuleSourceId[] = ['claude', 'rules', 'requirements'];
 
 export type WrittenRemoval = { removed: true; source: WrittenRuleSource } | { removed: false; reason: 'changed' };
 

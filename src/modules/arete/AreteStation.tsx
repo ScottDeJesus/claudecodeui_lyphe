@@ -3,7 +3,7 @@ import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AreteOpenings } from '@/modules/arete/AreteOpenings';
-import { GroundRow, SuggestionRow, TicketRow } from '@/modules/arete/AreteRows';
+import { ExpenseRow, SuggestionRow, TicketRow } from '@/modules/arete/AreteRows';
 import { AreteSettingsSheet } from '@/modules/arete/AreteSettingsSheet';
 import type { AreteSettingsSheetProps } from '@/modules/arete/AreteSettingsSheet';
 import type { AreteLiveRead } from '@/modules/arete/hooks/useArete';
@@ -227,12 +227,17 @@ export function AreteStation({ live }: { live: AreteLiveRead }) {
             <div className="flex min-w-0 flex-col gap-8">
               {suggested('features', features)}
               {suggested('epics', epics)}
-              <section aria-labelledby={headingId + 'ground'} data-arete-ground-list="">
-                <Rule id={headingId + 'ground'} level={2}>{t('arete.ground.title')}</Rule>
-                {picture.ground.length === 0 ? (
-                  <p className="py-2.5 text-xs text-muted-foreground">{t('arete.ground.empty')}</p>
+              <section aria-labelledby={headingId + 'expense'} data-arete-expense-list="">
+                <Rule id={headingId + 'expense'} level={2} end={picture.expense === null ? undefined : t('arete.expense.end', { studied: picture.expense.studied, total: picture.expense.total })}>
+                  {t('arete.expense.title')}
+                </Rule>
+                {picture.expense === null ? (
+                  <p className="py-2.5 text-xs text-muted-foreground">{t('arete.expense.empty')}</p>
                 ) : (
-                  <ul>{picture.ground.map((ground) => <GroundRow key={ground.project} ground={ground} />)}</ul>
+                  <>
+                    <p className="pt-1 text-xs text-muted-foreground">{t('arete.expense.measured', { ago: formatRelativeTime(picture.expense.measured_at), days: picture.expense.window_days })}</p>
+                    <ul>{picture.expense.entries.map((entry) => <ExpenseRow key={entry.key} entry={entry} />)}</ul>
+                  </>
                 )}
               </section>
             </div>

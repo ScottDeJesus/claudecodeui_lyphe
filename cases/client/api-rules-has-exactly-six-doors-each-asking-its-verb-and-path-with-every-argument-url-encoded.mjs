@@ -2,7 +2,7 @@
 // writes: none
 //
 // The Rules screen's doors are spelt once, as api.rules beside api.schedules (rules-screen phase 5, interface 6): written(),
-// removeWritten(source, id), docstore(), docstoreRow(token), retire(token), hooks(), each one call of the file's get or del, on the
+// removeWritten(source, id), docstore(), docstoreRow(token), retire(token), hooks(), links(), each one call of the file's get or del, on the
 // paths the lane mounts at /api/rules. The block is lifted out of api.ts, its two type annotations dropped, and run with stand-in
 // doors that answer the verb and the URL they were asked; nothing leaves the process.
 
@@ -62,8 +62,9 @@ const WANT = [
   ["docstoreRow", ["INV-26"], "GET", "/api/rules/docstore/INV-26"],
   ["retire", ["INV-26"], "DELETE", "/api/rules/docstore/INV-26"],
   ["hooks", [], "GET", "/api/rules/hooks"],
+  ["links", [], "GET", "/api/rules/links"],
 ];
-const MEMBERS = ["docstore", "docstoreRow", "hooks", "removeWritten", "retire", "written"];
+const MEMBERS = ["docstore", "docstoreRow", "hooks", "links", "removeWritten", "retire", "written"];
 
 runCase(async () => {
   const text = await source("src/shared/api.ts");
@@ -92,5 +93,5 @@ runCase(async () => {
     }
     if (!got || got.verb !== verb || got.url !== url) wrong.push(name + "(" + args.join(", ") + ") asks " + (got ? got.verb + " " + got.url : String(got)) + ", not " + verb + " " + url);
   }
-  return verdict(wrong, "api.rules is the six doors, each one get or del on its /api/rules path with its arguments encoded");
+  return verdict(wrong, "api.rules is the seven doors, each one get or del on its /api/rules path with its arguments encoded");
 });

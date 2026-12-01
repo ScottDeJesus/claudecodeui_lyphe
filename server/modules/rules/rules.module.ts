@@ -4,6 +4,7 @@ import { broadcastToAll } from '@/modules/websocket/index.js';
 import { createPacedHint } from '@/shared/index.js';
 
 import { listDocstoreRules, readDocstoreRule, retireDocstoreRule } from './docstore-rules.service.js';
+import { readHookLinks } from './hook-links.service.js';
 import { readHookRows } from './hooks-read.service.js';
 import { createRulesRouter } from './rules.routes.js';
 import { readWrittenRules, removeWrittenRule } from './written-rules.service.js';
@@ -12,7 +13,7 @@ import { readWrittenRules, removeWrittenRule } from './written-rules.service.js'
 const RULES_HINT_GAP_MS = 500;
 
 /**
- * The Rules lane, composed: the three readers and the two removals behind one thin router, and the paced `rules_changed` hint
+ * The Rules lane, composed: the three readers, the hook-to-rule links and the two removals behind one thin router, and the paced `rules_changed` hint
  * a removal tells. Nothing here runs on a cadence: every read happens when a screen asks, so there is no start() and no stop(),
  * and the entrypoint mounts it inline beside the schedules lane.
  */
@@ -26,6 +27,7 @@ export function createRulesModule(): Router {
     readDocstoreRule,
     retireDocstoreRule,
     readHookRows,
+    readHookLinks,
     tellRulesChanged: () => hint.tell(),
   });
 }

@@ -36,7 +36,7 @@ seed = { local = { activeTab = "chat" } }
 landmark = { role = "button", name = "Attach a file" }
 
 [screen.autopilot]
-says = "Autopilot: the work that runs itself, one mark over Bugs, R&D, Arete, Heal and Memory; it opens the face last stood on."
+says = "Autopilot: the work that runs itself, one mark over Bugs, Test Suite, R&D, Optimizations, Heal and Memory; it opens the face last stood on."
 steps = [{ click = { mark = "autopilot" } }]
 landmark = { role = "tablist", name = "Autopilot" }
 
@@ -55,15 +55,20 @@ says = "The bug board: filed tickets by state."
 steps = [{ click = { mark = "autopilot" } }, { wait = { role = "tab", name = "Bugs", exact = false } }, { click = { role = "tab", name = "Bugs", exact = false } }]
 landmark = { role = "tab", name = "Board" }
 
+[screen.suite]
+says = "The Test Suite, a face of Autopilot: every regression case of the house, what is wrong first."
+steps = [{ click = { mark = "autopilot" } }, { wait = { role = "tab", name = "Test Suite", exact = false } }, { click = { role = "tab", name = "Test Suite", exact = false } }]
+landmark = { role = "radio", name = "Broken", exact = true }
+
 [screen.rnd]
 says = "Research and development, the R&D face of Autopilot: the ideas in flight."
 steps = [{ click = { mark = "autopilot" } }, { wait = { role = "tab", name = "R&D", exact = false } }, { click = { role = "tab", name = "R&D", exact = false } }]
 landmark = { role = "heading", name = "R&D" }
 
 [screen.rnd-arete]
-says = "Research and development, Arete's face: her station, her tickets and what Athena decided."
+says = "Research and development, the Optimizations face: Arete's station, her tickets and what Athena decided."
 from = "rnd"
-steps = [{ click = { role = "tab", name = "Arete", exact = false } }]
+steps = [{ click = { role = "tab", name = "Optimizations", exact = false } }]
 landmark = { role = "heading", name = "Her tickets", exact = false }
 
 [screen.cerberus]

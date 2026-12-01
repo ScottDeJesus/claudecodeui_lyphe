@@ -55,6 +55,26 @@ type AreteRun = {
   suggested: number;
   sitting: AreteSitting | null;
 };
+type AreteExpenseStanding = 'sound' | 'ticket' | 'owed' | 'outside';
+const EXPENSE_STANDINGS: readonly AreteExpenseStanding[] = ['sound', 'ticket', 'owed', 'outside'];
+
+type AreteExpenseEntry = {
+  place: number;
+  key: string;
+  title: string;
+  repo: string | null;
+  cost_s: number;
+  runs: number;
+  how_often: string;
+  source: string;
+  system: string;
+  standing: AreteExpenseStanding;
+  studied_at: string | null;
+  why: string | null;
+};
+
+type AreteExpense = { night: string; measured_at: string; window_days: number; total: number; owed: number; studied: number; entries: AreteExpenseEntry[] };
+
 type AreteGround = {
   project: string;
   path: string;
@@ -95,6 +115,7 @@ export type AretePicture = {
   };
   run: { out: AreteRun | null; last: AreteRun | null };
   ground: AreteGround[];
+  expense: AreteExpense | null;
   tickets: { standing: Record<AreteStanding, number>; items: AreteTicket[] };
   suggestions: { features: BugProposalRecord[]; epics: BugProposalRecord[] };
   /** Her board (`kanbanBoardsService.detectorBoard('arete')`, made on first use): Open Arete's board and Work on its own read it. */
@@ -137,6 +158,7 @@ function readPicture(value: unknown): Omit<AretePicture, 'board'> {
     },
     run: { out: orNull(run['out'], 'run.out', readRun), last: orNull(run['last'], 'run.last', readRun) },
     ground: list(document['ground'], 'ground').map((entry, at) => readGround(entry, `ground[${at}]`)),
+    expense: orNull(document['expense'], 'expense', readExpense),
     tickets: {
       standing: {
         awaiting: count(standing['awaiting'], 'tickets.standing.awaiting'),
@@ -218,6 +240,39 @@ function readGround(value: unknown, path: string): AreteGround {
     open: count(ground['open'], at('open')),
     last_unit: textOrNull(ground['last_unit'], at('last_unit')),
     last_marked_at: textOrNull(ground['last_marked_at'], at('last_marked_at')),
+  };
+}
+
+function readExpense(value: unknown, path: string): AreteExpense {
+  const expense = record(value, path);
+  const at = (key: string): string => `${path}.${key}`;
+  return {
+    night: text(expense['night'], at('night')),
+    measured_at: text(expense['measured_at'], at('measured_at')),
+    window_days: count(expense['window_days'], at('window_days')),
+    total: count(expense['total'], at('total')),
+    owed: count(expense['owed'], at('owed')),
+    studied: count(expense['studied'], at('studied')),
+    entries: list(expense['entries'], at('entries')).map((entry, index) => readExpenseEntry(entry, `${path}.entries[${index}]`)),
+  };
+}
+
+function readExpenseEntry(value: unknown, path: string): AreteExpenseEntry {
+  const entry = record(value, path);
+  const at = (key: string): string => `${path}.${key}`;
+  return {
+    place: count(entry['place'], at('place')),
+    key: text(entry['key'], at('key')),
+    title: text(entry['title'], at('title')),
+    repo: textOrNull(entry['repo'], at('repo')),
+    cost_s: count(entry['cost_s'], at('cost_s')),
+    runs: count(entry['runs'], at('runs')),
+    how_often: text(entry['how_often'], at('how_often')),
+    source: text(entry['source'], at('source')),
+    system: text(entry['system'], at('system')),
+    standing: oneOf(entry['standing'], EXPENSE_STANDINGS, at('standing')),
+    studied_at: textOrNull(entry['studied_at'], at('studied_at')),
+    why: textOrNull(entry['why'], at('why')),
   };
 }
 

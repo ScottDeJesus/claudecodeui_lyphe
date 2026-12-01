@@ -16,13 +16,13 @@ import { cn, resizeObserverIn } from '@/shared/utils';
  * characters: a press that opens nothing is a control that lies. 44 px under a finger.
  */
 
-type DashboardCaseSentenceProps = {
+type CaseSentenceProps = {
   /** The case's sentence, as the case was written. */
   sentence: string;
 };
 
-/** Rendered by DashboardCases, once per case it lists. Nothing else mounts it. */
-export function DashboardCaseSentence({ sentence }: DashboardCaseSentenceProps) {
+/** Rendered once per case, wherever a case is drawn by its sentence: the Bugs dashboard's `DashboardCases`, and this module's rows. */
+export function CaseSentence({ sentence }: CaseSentenceProps) {
   const { t } = useTranslation();
   const hostWindow = useHostWindow();
   const textId = useId();

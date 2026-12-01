@@ -3,14 +3,12 @@ import { useTranslation } from 'react-i18next';
 
 import { DocstoreRulesFace } from '@/modules/rules/DocstoreRulesFace';
 import { HooksFace } from '@/modules/rules/HooksFace';
+import { RULES_FACES } from '@/modules/rules/ruleAnchors';
+import type { RuleLanding, RulesFaceId } from '@/modules/rules/ruleAnchors';
 import { WrittenRulesFace } from '@/modules/rules/WrittenRulesFace';
 import { SCREEN_FRAME } from '@/shared/constants';
 import { ScrollArea, Tabs } from '@/shared/ui';
 import { cn } from '@/shared/utils';
-
-/** The three kinds of rule, in the strip's order; the first is where the place opens. */
-const FACES = ['written', 'docstore', 'hooks'] as const;
-type RulesFaceId = (typeof FACES)[number];
 
 /** Where this device keeps the tab last stood on. */
 const TAB_KEY = 'rules.tab';
@@ -21,7 +19,7 @@ const READING_COLUMN = 'max-w-4xl';
 function storedFace(): RulesFaceId {
   try {
     const kept = window.localStorage.getItem(TAB_KEY);
-    return FACES.find((face) => face === kept) ?? 'written';
+    return RULES_FACES.find((face) => face === kept) ?? 'written';
   } catch {
     return 'written';
   }
@@ -34,11 +32,16 @@ function storedFace(): RulesFaceId {
  * IT OPENS ON WRITTEN, the rules a person wrote and can take out, and then on the tab last stood on (kept on this device as
  * rules.tab). ONLY THE ACTIVE FACE IS MOUNTED: each face reads when it is opened, and a face left is a face forgotten.
  *
+ * A LINK CROSSES FACES: a rule's hook mark opens Hooks on that hook, and a hook's rule opens Written or DocStore on that rule. The
+ * place keeps where the press landed so the face it opens brings that row into view and marks it; a tab pressed by hand clears it.
+ *
  * The strip stands still in the place's head; the face scrolls under it in the page's frame (SCREEN_FRAME).
  */
 export function RulesPlace() {
   const { t } = useTranslation();
   const [face, setFace] = useState<RulesFaceId>(storedFace);
+  // Where the last link press asked to land: the face it opened and the row it marks there. A tab pressed by hand clears it.
+  const [landing, setLanding] = useState<RuleLanding | null>(null);
 
   const tabs = [
     { id: 'written', label: t('rules.tabs.written'), hint: t('rules.tabs.writtenHint') },
@@ -46,9 +49,7 @@ export function RulesPlace() {
     { id: 'hooks', label: t('rules.tabs.hooks'), hint: t('rules.tabs.hooksHint') },
   ];
 
-  const onFace = (id: string) => {
-    const next = FACES.find((known) => known === id);
-    if (next === undefined) return;
+  const keepFace = (next: RulesFaceId) => {
     setFace(next);
     try {
       window.localStorage.setItem(TAB_KEY, next);
@@ -56,6 +57,17 @@ export function RulesPlace() {
       // A device that keeps nothing still changes tab.
     }
   };
+  const onFace = (id: string) => {
+    const next = RULES_FACES.find((known) => known === id);
+    if (next === undefined) return;
+    setLanding(null);
+    keepFace(next);
+  };
+  const onGo = (next: RuleLanding) => {
+    setLanding(next);
+    keepFace(next.face);
+  };
+  const landOn = landing?.face === face ? landing.anchor : null;
 
   return (
     <section aria-label={t('rules.title')} className="flex h-full min-h-0 flex-col">
@@ -70,9 +82,9 @@ export function RulesPlace() {
       <ScrollArea className="min-h-0 flex-1">
         <div className={SCREEN_FRAME}>
           <div className={READING_COLUMN} role="tabpanel" aria-label={tabs.find((tab) => tab.id === face)?.label}>
-            {face === 'written' && <WrittenRulesFace />}
-            {face === 'docstore' && <DocstoreRulesFace />}
-            {face === 'hooks' && <HooksFace />}
+            {face === 'written' && <WrittenRulesFace landOn={landOn} onGo={onGo} />}
+            {face === 'docstore' && <DocstoreRulesFace landOn={landOn} onGo={onGo} />}
+            {face === 'hooks' && <HooksFace landOn={landOn} onGo={onGo} />}
           </div>
         </div>
       </ScrollArea>

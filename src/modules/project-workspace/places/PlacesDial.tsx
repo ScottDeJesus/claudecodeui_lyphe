@@ -9,7 +9,7 @@ import type { Place, PlaceId } from '@/shared/types';
  * Where each place stands on its ring: its slot, the same every time, so the eye learns the angle. The inner ring's five from the
  * top round clockwise, the outer's nine likewise.
  */
-const SLOT: Record<PlaceId, number> = { home: 0, station: 1, roadmap: 2, bugs: 3, autopilot: 3, chat: 4, rnd: 0, cerberus: 1, analytics: 2, insights: 2, inbox: 3, api: 4, universe: 5, schedules: 6, rules: 1, accounts: 7, settings: 8 };
+const SLOT: Record<PlaceId, number> = { home: 0, station: 1, roadmap: 2, bugs: 3, autopilot: 3, chat: 4, suite: 0, rnd: 0, cerberus: 1, analytics: 2, insights: 2, inbox: 3, api: 4, universe: 5, schedules: 6, rules: 1, accounts: 7, settings: 8 };
 
 /** The bearings of the slots, in degrees clockwise from the top: the whole circle on either ring. */
 const INNER_BEARINGS = [0, 72, 144, 216, 288];

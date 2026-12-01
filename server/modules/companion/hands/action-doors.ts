@@ -113,7 +113,7 @@ async function relayCardAction(deps: CompanionToolDeps, pending: CompanionStored
 export function openOnFloor(deps: CompanionToolDeps, open: CompanionOpenTarget, spoken: string): RelayAnswer {
   if (deps.store.readState().floor === null) return refused(NO_FLOOR);
   deps.openOnFloor(open, spoken);
-  return { outcome: 'took', said: `${spoken} is up on the screen he is using.` };
+  return { outcome: 'took', said: `${spoken} is sent to the screen he is using. If his chat is floating there it stays on the chat he put there, and ${spoken} waits in his chats.` };
 }
 
 /**
