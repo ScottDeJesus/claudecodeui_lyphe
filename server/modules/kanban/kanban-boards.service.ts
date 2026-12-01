@@ -64,7 +64,7 @@ function requireBoardName(name: string): string {
 }
 
 /** The name a detector's board is made with. */
-const DETECTOR_BOARD_NAMES: Record<KanbanBoardDetector, string> = { cerberus: 'Cerberus', arete: 'Optimizations' };
+const DETECTOR_BOARD_NAMES: Record<KanbanBoardDetector, string> = { cerberus: 'Cerberus', arete: 'Optimizations', housekeeping: 'Housekeeping' };
 
 /**
  * A detector's board is the one place its tickets land: archived, every ticket it files would have nowhere to go.

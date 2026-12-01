@@ -4,31 +4,33 @@ import { readDispatcherJson, type DispatcherCommandDependencies } from '@/shared
 import type { BugProposalRecord } from '@/shared/hunt-types.js';
 import { KANBAN_PRIORITIES, type KanbanPriority } from '@/shared/kanban-types.js';
 
+import { count, flag, list, nothing, oneOf, orNull, PictureFieldError, record, text, textList, textOrNull } from './arete-fields.js';
+import { groundCarried, pictureCarried, runCarried, settingsCarried, ticketCarried, type AreteRemoval } from './arete-line-fields.js';
+import type { AreteLineName } from './arete-lines.js';
+
 /**
- * Arete's picture: `dispatcher arete show --json` read and checked field by field at this edge, so everything past it
- * trusts the type. The dispatcher owns every word and count in it (each counted at its read); this side decides none and
- * keeps only the keys the contract (`dispatcher shapes arete`) names. The one thing added here is `board`: her own
- * kanban board, which this server owns. A field it cannot read throws a sentence naming its path, and the lane keeps
- * its last good picture.
+ * One Arete line's picture: `dispatcher <line> show --json` read and checked field by field at this edge, so everything past
+ * it trusts the type. The dispatcher owns every word and count in it (each counted at its read); this side decides none and
+ * keeps only the keys the contract (`dispatcher shapes arete`) names, and what a file-sweep line adds (arete-line-fields.ts).
+ * The one thing added here is `board`: the line's own kanban board, which this server owns. A field it cannot read throws a
+ * sentence naming the document and the path, and the lane keeps its last good picture.
  */
 
-/** The ceiling on one document: at most 50 tickets and her open proposals, well inside it. */
+/** The ceiling on one document: at most 50 tickets, 50 removals and the line's open proposals, well inside it. */
 const ARETE_MAX_BUFFER = 4 * 1024 * 1024;
 
-const DOCUMENT = 'dispatcher arete show --json';
-
-/** The exits on which a `dispatcher arete` verb's first line is its refusal: the hunt verbs' form, 2 alone. */
+/** The exits on which a `dispatcher <line>` verb's first line is its refusal: the hunt verbs' form, 2 alone. */
 export const ARETE_REFUSAL_EXITS: readonly number[] = [2];
 
 const FREQUENCIES = ['off', 'daily', 'weekly', 'monthly'] as const;
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const OPENERS = ['schedule', 'go'] as const;
 const RUN_STATES = ['open', 'closed'] as const;
-/** Where one of her tickets stands; the same words key the standing's counts. */
+/** Where one of the line's tickets stands; the same words key the standing's counts. */
 const STANDINGS = ['awaiting', 'judging', 'todo', 'wont_do', 'unjudged', 'by_hand'] as const;
 type AreteStanding = (typeof STANDINGS)[number];
 
-/** How often she goes out by herself: a day only where one applies, and the crontab expression derived from it (none when off). */
+/** How often the line goes out by itself: a day only where one applies, and the crontab expression derived from it (none when off). */
 type AreteSchedule =
   | { frequency: 'off'; day: null; time: string; cron: null }
   | { frequency: 'daily'; day: null; time: string; cron: string }
@@ -54,6 +56,8 @@ type AreteRun = {
   filed: number;
   suggested: number;
   sitting: AreteSitting | null;
+  /** The files this run removed without a card (a file-sweep line's). */
+  removed?: number;
 };
 type AreteExpenseStanding = 'sound' | 'ticket' | 'owed' | 'outside';
 const EXPENSE_STANDINGS: readonly AreteExpenseStanding[] = ['sound', 'ticket', 'owed', 'outside'];
@@ -86,6 +90,8 @@ type AreteGround = {
   open: number;
   last_unit: string | null;
   last_marked_at: string | null;
+  /** The units of this pass a finder flagged that are still open (a file-sweep line's). */
+  flagged?: number;
 };
 type AreteTicket = {
   id: number;
@@ -99,6 +105,9 @@ type AreteTicket = {
   card_state: string | null;
   board: string | null;
   card: string | null;
+  /** A batch ticket's lines, and how many of them Athena struck (a file-sweep line's). */
+  lines?: number;
+  struck?: number;
 };
 
 export type AretePicture = {
@@ -108,7 +117,9 @@ export type AretePicture = {
     minutes: number;
     tickets: number;
     judges: number;
-    include: string[];
+    /** The files a file-sweep line's map takes and the files it leaves (in place of hunts.toml's top-level exclude). */
+    include?: string[];
+    exclude?: string[];
     projects: Array<{ name: string; path: string; scouts: boolean }>;
     path: string;
     crontab: string | null;
@@ -116,38 +127,51 @@ export type AretePicture = {
   run: { out: AreteRun | null; last: AreteRun | null };
   ground: AreteGround[];
   expense: AreteExpense | null;
+  /** The files the line's runs removed without a card, newest first (a file-sweep line's). */
+  removed?: AreteRemoval[];
   tickets: { standing: Record<AreteStanding, number>; items: AreteTicket[] };
   suggestions: { features: BugProposalRecord[]; epics: BugProposalRecord[] };
-  /** Her board (`kanbanBoardsService.detectorBoard('arete')`, made on first use): Open Arete's board and Work on its own read it. */
+  /** The line's board (`kanbanBoardsService.detectorBoard(line)`, made on first use): Open its board and Work on its own read it. */
   board: { id: string; name: string; autonomy: boolean };
 };
-/** The lane's frame: the picture whole, under its kind, with the moment it was sent. */
-export type AreteStateEvent = { kind: 'arete_state'; at: number } & AretePicture;
+/** The lane's frame: the picture whole, under its line's kind, with the moment it was sent. */
+export type AreteStateEvent = { kind: `${AreteLineName}_state`; at: number } & AretePicture;
 
-/** One `dispatcher arete show --json`, read and checked, with her board added. Throws a sentence naming the field or the failure. */
-export async function readAreteState(dependencies: DispatcherCommandDependencies): Promise<AretePicture> {
-  const document = await readDispatcherJson(['arete', 'show', '--json'], dependencies, ARETE_MAX_BUFFER);
+/** One `dispatcher <line> show --json`, read and checked, with the line's board added. Throws a sentence naming the field or the failure. */
+export async function readAreteState(dependencies: DispatcherCommandDependencies, line: AreteLineName): Promise<AretePicture> {
+  const document = `dispatcher ${line} show --json`;
+  const shown = await readDispatcherJson([line, 'show', '--json'], dependencies, ARETE_MAX_BUFFER);
   // Checked first: a document that fails its check makes no board.
-  const picture = readPicture(document);
-  const board = kanbanBoardsService.detectorBoard('arete');
+  const picture = readChecked(shown, document);
+  const board = kanbanBoardsService.detectorBoard(line);
   return { ...picture, board: { id: board.id, name: board.name, autonomy: board.autonomy } };
 }
 
-function readPicture(value: unknown): Omit<AretePicture, 'board'> {
-  const document = record(value, 'the document');
-  const settings = record(document['settings'], 'settings');
-  const run = record(document['run'], 'run');
-  const tickets = record(document['tickets'], 'tickets');
+/** The picture, or the field that failed said with the document it is of. */
+function readChecked(value: unknown, document: string): Omit<AretePicture, 'board'> {
+  try {
+    return readPicture(value, document);
+  } catch (error) {
+    if (error instanceof PictureFieldError) throw new Error(`${document}: ${error.message}`, { cause: error });
+    throw error;
+  }
+}
+
+function readPicture(value: unknown, document: string): Omit<AretePicture, 'board'> {
+  const fields = record(value, 'the document');
+  const settings = record(fields['settings'], 'settings');
+  const run = record(fields['run'], 'run');
+  const tickets = record(fields['tickets'], 'tickets');
   const standing = record(tickets['standing'], 'tickets.standing');
-  const suggestions = record(document['suggestions'], 'suggestions');
+  const suggestions = record(fields['suggestions'], 'suggestions');
   return {
-    generated_at: text(document['generated_at'], 'generated_at'),
+    generated_at: text(fields['generated_at'], 'generated_at'),
     settings: {
       schedule: readSchedule(settings['schedule'], 'settings.schedule'),
       minutes: count(settings['minutes'], 'settings.minutes'),
       tickets: count(settings['tickets'], 'settings.tickets'),
       judges: count(settings['judges'], 'settings.judges'),
-      include: list(settings['include'], 'settings.include').map((glob, at) => text(glob, `settings.include[${at}]`)),
+      ...settingsCarried(settings),
       projects: list(settings['projects'], 'settings.projects').map((entry, at) => {
         const where = `settings.projects[${at}]`;
         const project = record(entry, where);
@@ -157,8 +181,9 @@ function readPicture(value: unknown): Omit<AretePicture, 'board'> {
       crontab: textOrNull(settings['crontab'], 'settings.crontab'),
     },
     run: { out: orNull(run['out'], 'run.out', readRun), last: orNull(run['last'], 'run.last', readRun) },
-    ground: list(document['ground'], 'ground').map((entry, at) => readGround(entry, `ground[${at}]`)),
-    expense: orNull(document['expense'], 'expense', readExpense),
+    ground: list(fields['ground'], 'ground').map((entry, at) => readGround(entry, `ground[${at}]`)),
+    expense: orNull(fields['expense'], 'expense', readExpense),
+    ...pictureCarried(fields),
     tickets: {
       standing: {
         awaiting: count(standing['awaiting'], 'tickets.standing.awaiting'),
@@ -170,10 +195,10 @@ function readPicture(value: unknown): Omit<AretePicture, 'board'> {
       },
       items: list(tickets['items'], 'tickets.items').map((entry, at) => readTicket(entry, `tickets.items[${at}]`)),
     },
-    // Her proposals are store_proposals.answer's rows, the same `bug proposals --json` prints: read by that listing's own reader.
+    // The line's proposals are store_proposals.answer's rows, the same `bug proposals --json` prints: read by that listing's own reader.
     suggestions: {
-      features: readProposals({ proposals: list(suggestions['features'], 'suggestions.features') }, `${DOCUMENT} suggestions.features`),
-      epics: readProposals({ proposals: list(suggestions['epics'], 'suggestions.epics') }, `${DOCUMENT} suggestions.epics`),
+      features: readProposals({ proposals: list(suggestions['features'], 'suggestions.features') }, `${document} suggestions.features`),
+      epics: readProposals({ proposals: list(suggestions['epics'], 'suggestions.epics') }, `${document} suggestions.epics`),
     },
   };
 }
@@ -223,6 +248,7 @@ function readRun(value: unknown, path: string): AreteRun {
         deadline: text(fields['deadline'], `${where}.deadline`),
       };
     }),
+    ...runCarried(run, path),
   };
 }
 
@@ -240,6 +266,7 @@ function readGround(value: unknown, path: string): AreteGround {
     open: count(ground['open'], at('open')),
     last_unit: textOrNull(ground['last_unit'], at('last_unit')),
     last_marked_at: textOrNull(ground['last_marked_at'], at('last_marked_at')),
+    ...groundCarried(ground, path),
   };
 }
 
@@ -291,55 +318,6 @@ function readTicket(value: unknown, path: string): AreteTicket {
     card_state: textOrNull(ticket['card_state'], at('card_state')),
     board: textOrNull(ticket['board'], at('board')),
     card: textOrNull(ticket['card'], at('card')),
+    ...ticketCarried(ticket, path),
   };
-}
-
-type Fields = Record<string, unknown>;
-
-function refuse(path: string, expected: string): never {
-  throw new Error(`${DOCUMENT}: ${path} is not ${expected}`);
-}
-
-function record(value: unknown, path: string): Fields {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) refuse(path, 'an object');
-  return value as Fields;
-}
-
-function list(value: unknown, path: string): unknown[] {
-  if (!Array.isArray(value)) refuse(path, 'a list');
-  return value;
-}
-
-function text(value: unknown, path: string): string {
-  if (typeof value !== 'string') refuse(path, 'text');
-  return value;
-}
-
-function textOrNull(value: unknown, path: string): string | null {
-  return value === null ? null : text(value, path);
-}
-
-function nothing(value: unknown, path: string): null {
-  if (value !== null) refuse(path, 'null');
-  return null;
-}
-
-function flag(value: unknown, path: string): boolean {
-  if (typeof value !== 'boolean') refuse(path, 'true or false');
-  return value;
-}
-
-function count(value: unknown, path: string): number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) refuse(path, 'a whole count');
-  return value;
-}
-
-function oneOf<T extends string>(value: unknown, words: readonly T[], path: string): T {
-  const word = words.find((candidate) => candidate === value);
-  if (word === undefined) refuse(path, `one of ${words.join(', ')}`);
-  return word;
-}
-
-function orNull<T>(value: unknown, path: string, read: (value: unknown, path: string) => T): T | null {
-  return value === null ? null : read(value, path);
 }

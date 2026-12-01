@@ -15,8 +15,8 @@ type PlaceStripValue = {
   face: string | null;
   /** Turns the place to another of its faces. */
   pick: (face: string) => void;
-  /** Which of the R&D view's faces is turned to: the scout, Arete or Heal. */
-  rndFace: 'rnd' | 'arete' | 'heal';
+  /** Which of the R&D view's faces is turned to: the scout, Arete (Optimizations), Housekeeping or Heal. */
+  rndFace: 'rnd' | 'arete' | 'housekeeping' | 'heal';
   /** Which of the Inbox view's sections is turned to: the memories proposed, or the roadmap's asks. */
   inboxSection: 'memory' | 'roadmap';
   /** Which of the Analytics view's faces is turned to: the day's summary, or the analytics' own sections. */

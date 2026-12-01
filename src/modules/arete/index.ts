@@ -11,3 +11,9 @@ export type { AreteLiveRead } from '@/modules/arete/hooks/useArete';
 export { suggestedOf } from '@/modules/arete/areteSuggested';
 
 export const AreteStation = lazy(() => import('@/modules/arete/AreteStation').then((m) => ({ default: m.AreteStation })));
+
+/**
+ * Her Housekeeping line's station, loaded the first time its face is turned to. It makes its own read then, so the place's one
+ * read of Arete stays one.
+ */
+export const HousekeepingStation = lazy(() => import('@/modules/arete/HousekeepingStation').then((m) => ({ default: m.HousekeepingStation })));

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "server/index.ts",
+    "src/main.{ts,tsx,jsx}",
+    "cases/**/*.{js,mjs,cjs,ts,tsx}",
+    "scripts/**/*.{js,mjs,cjs,ts}",
+    "walk/**/*.{js,mjs,cjs,ts}",
+    "bin/*.mjs",
+    "electron/preload.cjs",
+    "electron/launcher/launcher.js",
+    "public/sw.js",
+    "server/modules/cli/cli.ts",
+    "warden/src/main.mjs",
+    "electron/main.js",
+    "deploy/dev-supervisor/child.mjs",
+    "deploy/dev-supervisor/heal.mjs",
+    "deploy/dev-supervisor/supervisor.mjs",
+    "deploy/dev-supervisor/watch.mjs",
+    "deploy/prod-client-watch/watch-build.mjs",
+    "design-system/astrolabe/components/bundle.css",
+    "design-system/astrolabe/components/bundle.js",
+    "server/modules/schedules/schedules-cli.ts"
+  ]
+}

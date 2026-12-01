@@ -424,9 +424,12 @@ app.use('/api/rnd', authenticateToken, rnd.router);
 const testSuite = createTestSuiteModule(dispatcherStoreWatch);
 app.use('/api/test-suite', authenticateToken, testSuite.router);
 
-// Arete — R&D's twin behind the `arete_state` frame, and the relay for her station's writes (protected).
-const arete = createAreteModule(dispatcherStoreWatch);
+// Arete — R&D's twin: one module per line of hers (server/modules/arete/arete-lines.ts), each the relay for its station's
+// writes (protected). Optimizations behind the `arete_state` frame; Housekeeping, the file sweep, behind `housekeeping_state`.
+const arete = createAreteModule(dispatcherStoreWatch, 'arete');
 app.use('/api/arete', authenticateToken, arete.router);
+const housekeeping = createAreteModule(dispatcherStoreWatch, 'housekeeping');
+app.use('/api/housekeeping', authenticateToken, housekeeping.router);
 
 // The board and the dispatcher, joined (protected): the board tells the dispatcher what a person did to a card of a
 // self-running board (`dispatcher card told`), and applies the notes the dispatcher's card walks owe the board, poked by
@@ -931,6 +934,7 @@ async function startServer() {
             rnd.start();
             testSuite.start();
             arete.start();
+            housekeeping.start();
             kanbanDispatch.start();
 
             // The Claude update check: armed here rather than at module build, because its first
@@ -1003,6 +1007,7 @@ async function startServer() {
             rnd.stop();
             testSuite.stop();
             arete.stop();
+            housekeeping.stop();
             kanbanDispatch.stop();
             dispatcherStoreWatch.stop();
             claudeUpdates.stop();

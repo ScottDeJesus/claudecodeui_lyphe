@@ -3,9 +3,12 @@
 // is read with its sitting; it must name a sitting with a launch, and hunt_marks.opened over that launch's child.log
 // must hold it. A log retention has swept is no evidence either way: such rows are counted and named, never judged.
 // The judge is proved able to say no first, in a scratch home: a log holding one Read gives that file and not another.
+// A unit the dispatcher removed without a card (the operator's ruling of 2026-11-30, hunt_removals.py) is marked covered
+// before any sitting, by design: one whose note says so and that an unrestored hunt_removals row names is counted apart,
+// never an orphan; a restored one, or one with the note and no row, is judged like any other.
 // The live store is opened read-only.
 //
-// protects: /home/lyphe/.claude/hooks/dispatcher/hunt_marks.py, /home/lyphe/.claude/hooks/dispatcher/store_hunts.py, /home/lyphe/.claude/hooks/dispatcher/cmd/hunt.py, /home/lyphe/.claude/hooks/dispatcher/hunt_sitting.py, /home/lyphe/.claude/charters/HUNTING.md
+// protects: /home/lyphe/.claude/hooks/dispatcher/hunt_marks.py, /home/lyphe/.claude/hooks/dispatcher/hunt_removals.py, /home/lyphe/.claude/hooks/dispatcher/store_hunts.py, /home/lyphe/.claude/hooks/dispatcher/cmd/hunt.py, /home/lyphe/.claude/hooks/dispatcher/hunt_sitting.py, /home/lyphe/.claude/charters/HUNTING.md
 // writes: none
 
 import fs from "node:fs";
@@ -20,11 +23,18 @@ from dispatcher import hunt_marks, store
 from plan_runner.solo import record
 c = sqlite3.connect("file:" + os.path.join(store.home(), "dispatcher.db") + "?mode=ro", uri=True)
 c.row_factory = sqlite3.Row
-rows = c.execute("SELECT u.id, u.unit, u.sitting_id, s.hunt, s.project, s.launch_id FROM hunt_units u "
+rows = c.execute("SELECT u.id, u.unit, u.sitting_id, u.note, s.hunt, s.project, s.launch_id FROM hunt_units u "
                  "LEFT JOIN hunt_sittings s ON s.id = u.sitting_id WHERE u.state = 'covered' ORDER BY u.id").fetchall()
-out = {"covered": len(rows), "judged": 0, "swept": [], "orphans": [], "unproved": []}
+out = {"covered": len(rows), "judged": 0, "swept": [], "orphans": [], "unproved": [], "removed": []}
+try:
+    removed = {row[0] for row in c.execute("SELECT unit FROM hunt_removals WHERE restored_at IS NULL")}
+except sqlite3.OperationalError:
+    removed = set()
 by = {}
 for r in rows:
+    if r["sitting_id"] is None and (r["note"] or "").startswith("removed without a card: ") and r["unit"] in removed:
+        out["removed"].append(r["unit"])
+        continue
     if r["sitting_id"] is None or r["launch_id"] is None or r["hunt"] is None:
         out["orphans"].append(f"{r['unit']} (unit {r['id']}, sitting {r['sitting_id']})")
         continue
@@ -71,5 +81,6 @@ runCase(async (t) => {
   if (got.unproved.length) wrong.push(`${got.unproved.length} covered that their sitting's transcript never opened: ${got.unproved.slice(0, 8).join(", ")}`);
   if (wrong.length) return broken(wrong.join("; "));
   if (got.covered === 0) return held("the live store holds no covered unit yet; the judge, proved on a scratch log, says no to a file no tool call opened");
-  return held(`${got.judged} of ${got.covered} covered units proved opened in their own sitting's child.log${got.swept.length ? `; ${got.swept.length} sittings' logs swept by retention, not judged` : ""}`);
+  const apart = got.removed && got.removed.length ? `; ${got.removed.length} removed without a card before any sitting, counted apart` : "";
+  return held(`${got.judged} of ${got.covered} covered units proved opened in their own sitting's child.log${apart}${got.swept.length ? `; ${got.swept.length} sittings' logs swept by retention, not judged` : ""}`);
 });

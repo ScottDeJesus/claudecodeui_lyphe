@@ -136,6 +136,9 @@
     "station": "Open {{name}}'s station"
   },
   "places": {
+    "faces": {
+      "housekeeping": "Housekeeping"
+    },
     "menu": "Menu",
     "wheel": "Places",
     "here": "here",
@@ -657,6 +660,45 @@
       }
     }
   },
+  "housekeeping": {
+    "launchMissing": "Her sweep's or her judge's row is missing from the launch table.",
+    "loading": "Reading where the sweep stands…",
+    "goTitle": "Send Arete out to sweep now",
+    "settingsOpen": "Housekeeping settings",
+    "unreachable": {
+      "title": "Housekeeping is not answering"
+    },
+    "head": {
+      "outIn": "Sweeping {{project}} now · {{left}} · {{filed}}",
+      "out": "Sweeping now · {{left}} · {{filed}}",
+      "noProjects": "No project is switched on, so there is nothing to sweep. Choose the projects in Settings.",
+      "never": "She has not swept yet. Go sends her out now.",
+      "last": "Last swept {{ago}} · {{filed}} · {{why}}",
+      "lastNoWhy": "Last swept {{ago}} · {{filed}}"
+    },
+    "schedule": {
+      "off": "Sweeps only when you press Go",
+      "next": "Sweeps by herself {{when}}"
+    },
+    "openBoard": "Open the Housekeeping board",
+    "tickets": {
+      "empty": {
+        "message": "What she finds to remove lands here, one ticket a batch, and Athena judges every line."
+      }
+    },
+    "ground": {
+      "never": "Not swept yet."
+    },
+    "removed": {
+      "run": "Swept {{ago}}"
+    },
+    "settings": {
+      "title": "Housekeeping",
+      "launch": "Sweep and judge",
+      "projectsAbout": "She sweeps the projects that are switched on, in this order.",
+      "scoutsLabel": "Sweep {{project}}"
+    }
+  },
   "arete": {
     "launchMissing": "Her scout's or her judge's row is missing from the launch table.",
     "loading": "Reading where Arete stands…",
@@ -677,6 +719,8 @@
       "minutesLeft_other": "{{count}} minutes left",
       "filed_one": "{{count}} ticket filed",
       "filed_other": "{{count}} tickets filed",
+      "removed_one": "{{count}} file removed",
+      "removed_other": "{{count}} files removed",
       "noProjects": "No project is switched on, so she has nowhere to go. Choose her projects in Settings.",
       "never": "She has not gone out yet. Go sends her out now.",
       "last": "Last went out {{ago}} · {{filed}} · {{why}}",
@@ -716,6 +760,10 @@
       "meta": "{{project}} · filed {{ago}}",
       "judgeAgain": "Judge again",
       "judgeAgainLabel": "Judge again: {{title}}",
+      "lines_one": "{{count}} line",
+      "lines_other": "{{count}} lines",
+      "struck_one": "Athena struck {{count}}",
+      "struck_other": "Athena struck {{count}}",
       "standing": {
         "awaiting": "Waiting",
         "judging": "Being judged",
@@ -735,6 +783,32 @@
       "features": "Suggested features",
       "epics": "Suggested epics",
       "meta": "{{project}} · suggested {{ago}}"
+    },
+    "ground": {
+      "title": "Where she left off",
+      "pass": "Pass {{pass}}",
+      "covered": "{{covered}} of {{total}} files covered",
+      "skipped": "{{n}} skipped",
+      "open": "{{n}} not reached",
+      "allReached": "every file reached",
+      "flagged": "{{n}} flagged to check",
+      "last": "Last marked",
+      "lastAgo": "Last marked {{ago}}",
+      "never": "Not scouted yet."
+    },
+    "removed": {
+      "title": "Removed without a card",
+      "about": "Empty and leftover files a run removed as it started. Git still holds each one, so Bring back puts it where it was.",
+      "empty": "No run has removed anything without a card.",
+      "run": "Went out {{ago}}",
+      "files_one": "{{count}} file",
+      "files_other": "{{count}} files",
+      "out_one": "{{count}} to bring back",
+      "out_other": "{{count}} to bring back",
+      "meta": "{{project}} · {{reason}}",
+      "bringBack": "Bring back",
+      "bringBackLabel": "Bring back {{unit}}",
+      "back": "Brought back {{ago}}"
     },
     "expense": {
       "title": "What costs the most",
@@ -768,6 +842,22 @@
       "scoutAbout": "The model and effort Arete goes out on.",
       "judge": "Judge",
       "judgeAbout": "The model and effort Athena judges a ticket on.",
+      "housekeeping": "Sweep",
+      "housekeepingAbout": "The model and effort Arete sweeps at.",
+      "housekeeping-judge": "Judge",
+      "housekeeping-judgeAbout": "The model and effort Athena judges every line at.",
+      "map": "Files",
+      "mapAbout": "A sweep reads the tracked files of each project. A pattern is a path as git lists it; ** crosses folders.",
+      "include": "The files it takes",
+      "includeHelp": "A sweep reads only the files that match one of these.",
+      "includeEmpty": "No pattern: it takes every tracked file.",
+      "exclude": "The files it leaves",
+      "excludeHelp": "A file that matches one of these is never read and never removed.",
+      "excludeEmpty": "No pattern: it leaves nothing out.",
+      "globAdd": "Add",
+      "globRemove": "Remove {{glob}}",
+      "includeExample": "src/**",
+      "excludeExample": "**/*.log",
       "modelLabel": "{{who}} model",
       "effortLabel": "{{who}} effort",
       "autonomy": "Work on its own",
@@ -789,6 +879,7 @@
       "label": "R&D view",
       "scout": "Scout",
       "arete": "Optimizations",
+      "housekeeping": "Housekeeping",
       "highSuggested_one": "{{count}} high suggestion open",
       "highSuggested_other": "{{count}} high suggestions open"
     },

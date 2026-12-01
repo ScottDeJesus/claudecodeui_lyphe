@@ -304,9 +304,9 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   }, [toggleSwitcher]);
 
   // WHICH FACE each view of several faces is turned to, kept here because a face is a view and, for these three, one of its own faces.
-  const [rndFace, setRndFace] = useState<'rnd' | 'arete' | 'heal'>(() => {
+  const [rndFace, setRndFace] = useState<'rnd' | 'arete' | 'housekeeping' | 'heal'>(() => {
     const kept = rememberedGroupFace('autopilot');
-    return kept === 'arete' || kept === 'heal' ? kept : 'rnd';
+    return kept === 'arete' || kept === 'housekeeping' || kept === 'heal' ? kept : 'rnd';
   });
   const [inboxSection, setInboxSection] = useState<'memory' | 'roadmap'>('memory');
   const [insightsFace, setInsightsFace] = useState<'today' | 'analytics'>(() => (rememberedGroupFace('insights') === 'analytics' ? 'analytics' : 'today'));

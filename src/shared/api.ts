@@ -1518,6 +1518,17 @@ export const api = {
     judge: (ticketId: number) => post('/api/arete/tickets/' + ticketId + '/judge', {}),
   },
 
+  // Her Housekeeping line, the same five doors on its own mount (dispatcher housekeeping), plus Bring back: one file a run
+  // removed without a card, written back from git by its removal's id. The picture redraws from the housekeeping_state frame.
+  housekeeping: {
+    picture: () => get('/api/housekeeping'),
+    settings: (body: AreteSettingsChange) => put('/api/housekeeping/settings', body),
+    go: () => post('/api/housekeeping/go', {}),
+    stop: (body: { now?: boolean } = {}) => post('/api/housekeeping/stop', body),
+    judge: (ticketId: number) => post('/api/housekeeping/tickets/' + ticketId + '/judge', {}),
+    restore: (removalId: number) => post('/api/housekeeping/removals/' + removalId + '/restore', {}),
+  },
+
   // The API tab's Jev view: one reader answer per window, and the one thing the view can CHANGE —
   // the replay cache. Both go through the server's door, which runs `scripts/jev`; nothing in the
   // browser reads the ledger, the account file or the cache for itself. The window and the feed

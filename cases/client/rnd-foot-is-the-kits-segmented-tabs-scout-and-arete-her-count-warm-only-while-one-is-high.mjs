@@ -59,7 +59,7 @@ runCase(async () => {
     const block = foot.slice(start, start + 2000);
     if (!/variant=["']segmented["']/.test(block)) wrong.push("the foot's Tabs is not variant segmented");
     const ids = [...block.matchAll(/\bid:\s*['"]([a-z]+)['"]/g)].map((m) => m[1]);
-    if (ids.join(",") !== "scout,arete") wrong.push("the foot's faces are [" + ids.join(", ") + "], not scout then arete");
+    if (ids.join(",") !== "scout,arete,housekeeping") wrong.push("the foot's faces are [" + ids.join(", ") + "], not scout, arete then housekeeping");
     const a = block.search(/\bid:\s*['"]arete['"]/);
     if (a >= 0) {
       const tab = block.slice(a, block.indexOf("]", a) < 0 ? undefined : block.indexOf("]", a));
@@ -68,9 +68,9 @@ runCase(async () => {
     }
   }
   if (/<(button|input|select|textarea|svg)\b/.test(foot)) wrong.push("RndFoot.tsx draws a raw control");
-  if (!/export\s+type\s+RndFace\s*=\s*['"]scout['"]\s*\|\s*['"]arete['"]/.test(foot)) wrong.push("RndFace is not 'scout' | 'arete'");
+  if (!/export\s+type\s+RndFace\s*=\s*['"]scout['"]\s*\|\s*['"]arete['"]\s*\|\s*['"]housekeeping['"]\s*;/.test(foot)) wrong.push("RndFace is not 'scout' | 'arete' | 'housekeeping'");
   const en = await english();
   if (en === null) wrong.push("en/common.json does not parse");
-  else for (const key of ["rnd.faces.label", "rnd.faces.scout", "rnd.faces.arete", "rnd.faces.highSuggested"]) if (!resolves(en, key)) wrong.push(key + " is not in en/common.json");
-  return verdict(wrong, "the foot is the kit's segmented Tabs, scout then arete, Arete's tab with count and attention, no raw control; rnd.faces words resolve in en");
+  else for (const key of ["rnd.faces.label", "rnd.faces.scout", "rnd.faces.arete", "rnd.faces.housekeeping", "rnd.faces.highSuggested"]) if (!resolves(en, key)) wrong.push(key + " is not in en/common.json");
+  return verdict(wrong, "the foot is the kit's segmented Tabs, scout, arete then housekeeping, Arete's tab with count and attention, no raw control; rnd.faces words resolve in en");
 });

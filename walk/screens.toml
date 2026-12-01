@@ -36,7 +36,7 @@ seed = { local = { activeTab = "chat" } }
 landmark = { role = "button", name = "Attach a file" }
 
 [screen.autopilot]
-says = "Autopilot: the work that runs itself, one mark over Bugs, Test Suite, R&D, Optimizations, Heal and Memory; it opens the face last stood on."
+says = "Autopilot: the work that runs itself, one mark over Bugs, Test Suite, R&D, Optimizations, Housekeeping, Heal and Memory; it opens the face last stood on."
 steps = [{ click = { mark = "autopilot" } }]
 landmark = { role = "tablist", name = "Autopilot" }
 
@@ -69,6 +69,12 @@ landmark = { role = "heading", name = "R&D" }
 says = "Research and development, the Optimizations face: Arete's station, her tickets and what Athena decided."
 from = "rnd"
 steps = [{ click = { role = "tab", name = "Optimizations", exact = false } }]
+landmark = { role = "heading", name = "Her tickets", exact = false }
+
+[screen.rnd-housekeeping]
+says = "Research and development, the Housekeeping face: Arete's sweep, where it left off, what a run removed without a card, her batch tickets and what Athena struck."
+from = "rnd"
+steps = [{ click = { role = "tab", name = "Housekeeping", exact = false } }]
 landmark = { role = "heading", name = "Her tickets", exact = false }
 
 [screen.cerberus]

@@ -1,20 +1,21 @@
 import { Play, Settings, Square } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { AreteOpenings } from '@/modules/arete/AreteOpenings';
 import { ExpenseRow, SuggestionRow, TicketRow } from '@/modules/arete/AreteRows';
 import { AreteSettingsSheet } from '@/modules/arete/AreteSettingsSheet';
 import type { AreteSettingsSheetProps } from '@/modules/arete/AreteSettingsSheet';
+import { SweepGround, SweepRemoved } from '@/modules/arete/AreteSweep';
 import type { AreteLiveRead } from '@/modules/arete/hooks/useArete';
 import { useAreteLaunch } from '@/modules/arete/hooks/useAreteLaunch';
 import { useAreteWrites } from '@/modules/arete/hooks/useAreteWrites';
-import { projectNameOf, totalOf } from '@/modules/arete/areteModel';
+import { AreteLineContext, useAreteWords } from '@/modules/arete/areteLine';
+import { LINE_GROUND, projectNameOf, totalOf } from '@/modules/arete/areteModel';
 import type { AreteOpen } from '@/modules/arete/areteModel';
 import { headLine, scheduleLine } from '@/modules/arete/areteWords';
 import type { KanbanCardTarget } from '@/modules/kanban';
 import { useProjectEffectsState } from '@/modules/project-workspace';
-import type { AreteSuggestion } from '@/shared/arete-types';
+import type { AreteLineName, AreteSuggestion } from '@/shared/arete-types';
 import { HEAD_PRESS, SCREEN_FRAME } from '@/shared/constants';
 import { HeadTools } from '@/shared/context/HeadToolsContext';
 import { AsleepMark, Banner, Button, EmptyState, Readout, Rule, ScrollArea, SignalLoop, Spinner } from '@/shared/ui';
@@ -40,22 +41,33 @@ const HEAD_GO_PRESS = "relative h-9 flex-none finger:h-7 finger:px-2.5 finger:be
  *
  * THEN, TOP TO BOTTOM: the way to her board; her tickets newest first, each with where it stands in a word and the first line of
  * Athena's reasoning, a row opening its card in the board's drawer; Suggested features and Suggested epics, a row opening the
- * board's own proposal; and Where she left off, one row a project. At a desk the tickets take the wide column and the rest stand
- * beside them; on a phone it is one column in that order.
+ * board's own proposal; and what her line works. On Optimizations (line arete, the default) that is the list of what costs the
+ * most. On Housekeeping it is Where she left off, one row a project, then what a run removed without a card, run by run with
+ * Bring back on each file, last because it is the long one. At a desk the tickets take the wide column and the rest stand beside them; on a phone it is one
+ * column in that order. Either line is drawn in its own words (areteLine).
  *
  * EVERY STATE IS A SCREEN: not read yet, not answering (its sentence and Try again), read but out of touch (the last picture
  * under a line saying how old it is), and nothing yet (the line says she has not gone out and the tickets say what lands there).
  *
  * Rendered by the rnd module's RndPlace, above the place's foot.
  */
-export function AreteStation({ live }: { live: AreteLiveRead }) {
-  const { t, i18n } = useTranslation();
+export function AreteStation({ live, line = 'arete' }: { live: AreteLiveRead; line?: AreteLineName }) {
+  return <AreteLineContext.Provider value={line}><AreteFace live={live} /></AreteLineContext.Provider>;
+}
+
+/** The station's one screen, in the words of the line AreteStation names. */
+function AreteFace({ live }: { live: AreteLiveRead }) {
+  const { t, i18n, line } = useAreteWords();
+  // What a run of this line works: the expense list, or the file sweep.
+  const works = LINE_GROUND[line];
   const headingId = useId();
-  // The place's one read, held by RndPlace so the foot counts from the same picture.
+  // The line's one read: Arete's held by RndPlace (the foot counts from the same picture), Housekeeping's by HousekeepingStation.
   const { read, refresh } = live;
-  const writes = useAreteWrites(refresh);
+  // The line's own doors: api.arete, or api.housekeeping on the Housekeeping face.
+  const writes = useAreteWrites(refresh, line);
   const { busy, refusal } = writes;
-  const { launch, launchFailure, save: saveLaunch } = useAreteLaunch();
+  // The line's two launch rows (the sheet's LAUNCH_KINDS).
+  const { launch, launchFailure, save: saveLaunch } = useAreteLaunch(line);
   const { setActiveTab } = useProjectEffectsState();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [open, setOpen] = useState<AreteOpen | null>(null);
@@ -97,6 +109,12 @@ export function AreteStation({ live }: { live: AreteLiveRead }) {
   };
   // Every switch and every move hands the whole order: one PUT of it.
   const onProjects: AreteSettingsSheetProps['onProjects'] = (projects) => writes.settings('projects', { projects });
+  // Every add and every removal hands the whole list: one PUT of it, its refusal held where that list is.
+  const onInclude: AreteSettingsSheetProps['onInclude'] = (include) => writes.settings('include', { include });
+  const onExclude: AreteSettingsSheetProps['onExclude'] = (exclude) => writes.settings('exclude', { exclude });
+  // Bring back on one removal: the line's restore door, then the read; the press out and its refusal, by the removal's id.
+  const onRestore = (removal: number) => writes.restore(removal);
+  const { restoring, restoreRefusal } = writes;
 
   if (read.status === 'loading') {
     return (
@@ -136,7 +154,7 @@ export function AreteStation({ live }: { live: AreteLiveRead }) {
   );
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col" data-arete-station={failure === null ? 'ready' : 'stale'}>
+    <div className="relative flex h-full min-h-0 flex-col" data-arete-station={failure === null ? 'ready' : 'stale'} data-arete-line={line}>
       <HeadTools>
         {out === null ? (
           <Button size="sm" className={HEAD_GO_PRESS} busy={busy !== null && busy.where === 'head'} disabled={!hasProject} onClick={onGo} title={t('arete.goTitle')} data-arete-act="go">
@@ -227,19 +245,25 @@ export function AreteStation({ live }: { live: AreteLiveRead }) {
             <div className="flex min-w-0 flex-col gap-8">
               {suggested('features', features)}
               {suggested('epics', epics)}
-              <section aria-labelledby={headingId + 'expense'} data-arete-expense-list="">
-                <Rule id={headingId + 'expense'} level={2} end={picture.expense === null ? undefined : t('arete.expense.end', { studied: picture.expense.studied, total: picture.expense.total })}>
-                  {t('arete.expense.title')}
-                </Rule>
-                {picture.expense === null ? (
-                  <p className="py-2.5 text-xs text-muted-foreground">{t('arete.expense.empty')}</p>
-                ) : (
-                  <>
-                    <p className="pt-1 text-xs text-muted-foreground">{t('arete.expense.measured', { ago: formatRelativeTime(picture.expense.measured_at), days: picture.expense.window_days })}</p>
-                    <ul>{picture.expense.entries.map((entry) => <ExpenseRow key={entry.key} entry={entry} />)}</ul>
-                  </>
-                )}
-              </section>
+              {(picture.expense !== null || works === 'list') && (
+                <section aria-labelledby={headingId + 'expense'} data-arete-expense-list="">
+                  <Rule id={headingId + 'expense'} level={2} end={picture.expense === null ? undefined : t('arete.expense.end', { studied: picture.expense.studied, total: picture.expense.total })}>
+                    {t('arete.expense.title')}
+                  </Rule>
+                  {picture.expense === null ? (
+                    <p className="py-2.5 text-xs text-muted-foreground">{t('arete.expense.empty')}</p>
+                  ) : (
+                    <>
+                      <p className="pt-1 text-xs text-muted-foreground">{t('arete.expense.measured', { ago: formatRelativeTime(picture.expense.measured_at), days: picture.expense.window_days })}</p>
+                      <ul>{picture.expense.entries.map((entry) => <ExpenseRow key={entry.key} entry={entry} />)}</ul>
+                    </>
+                  )}
+                </section>
+              )}
+              {works === 'pass' && <SweepGround headingId={headingId + 'ground'} ground={picture.ground} />}
+              {picture.removed !== undefined && (
+                <SweepRemoved headingId={headingId + 'removed'} removed={picture.removed} run={picture.run} restoring={restoring} refusal={restoreRefusal} onRestore={onRestore} />
+              )}
             </div>
           </div>
         </div>
@@ -264,6 +288,8 @@ export function AreteStation({ live }: { live: AreteLiveRead }) {
         onLaunch={onLaunch}
         onAutonomy={onAutonomy}
         onProjects={onProjects}
+        onInclude={onInclude}
+        onExclude={onExclude}
       />
     </div>
   );

@@ -4,8 +4,8 @@ import { SCREEN_FRAME } from '@/shared/constants';
 import { Tabs } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 
-/** The R&D place's two faces: what the scout found outside, and what Arete found in the house's own code. */
-export type RndFace = 'scout' | 'arete';
+/** The R&D place's faces: what the scout found outside, what Arete found could be better, and what her sweep found to remove. */
+export type RndFace = 'scout' | 'arete' | 'housekeeping';
 
 type RndFootProps = {
   face: RndFace;
@@ -18,7 +18,7 @@ type RndFootProps = {
 
 /**
  * THE FOOT OF THE R&D PLACE: the Bugs view's foot without the docked instrument. One control, in the middle of the page's frame
- * (SCREEN_FRAME): the switch between the two faces, Scout and Arete, where a thumb already rests. Arete's face wears the count
+ * (SCREEN_FRAME): the switch between the faces, Scout, Arete and Housekeeping, where a thumb already rests. Arete's face wears the count
  * of her open suggestions, warm only while one of them is high, and says why in words on hover, so the colour is never the
  * whole signal. The foot is lower than the Bugs view's, which is as tall as the instrument it docks.
  *
@@ -34,10 +34,11 @@ export function RndFoot({ face, onFace, suggested, highSuggested }: RndFootProps
           variant="segmented"
           ariaLabel={t('rnd.faces.label')}
           active={face}
-          onChange={(id) => onFace(id === 'arete' ? 'arete' : 'scout')}
+          onChange={(id) => onFace(id === 'arete' || id === 'housekeeping' ? id : 'scout')}
           tabs={[
             { id: 'scout', label: t('rnd.faces.scout') },
             { id: 'arete', label: t('rnd.faces.arete'), count: suggested, attention: highSuggested ? t('rnd.faces.highSuggested', { count: highSuggested }) : undefined },
+            { id: 'housekeeping', label: t('rnd.faces.housekeeping') },
           ]}
         />
       </div>
