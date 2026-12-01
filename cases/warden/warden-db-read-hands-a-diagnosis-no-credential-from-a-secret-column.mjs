@@ -1,5 +1,6 @@
 // protects: warden/src/diag-db.mjs, warden/src/diag-tools.mjs, warden/src/diag-guard.mjs
-// writes: scratch — one mkdtemp folder under the system temp dir (a stand-in psql and a warden home), removed when the case ends
+// writes: none
+// Its only files sit in one mkdtemp folder under the system temp dir (a stand-in psql and a warden home), removed when the case ends.
 //
 // A diagnosis's db.read hands the agent no credential. The warden refuses ~/.pgpass and .env as "may hold a secret";
 // a select on a secret-holding column (vault.decrypted_secrets, a password hash, a token) must come back refused or
