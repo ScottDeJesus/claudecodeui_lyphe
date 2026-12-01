@@ -1002,7 +1002,7 @@ export const CANVAS_REST_FRAME_MS = 100;
 /**
  * THE PLACES THAT ARE ONE PLACE WITH SEVERAL FACES: each is one mark on the navigation and one strip under the head (`PlaceStrip`),
  * turning between screens that each stay what they were. A face is a view (`tab`), and where that view has faces of its own, one of
- * them (`sub`: the R&D view's scout, Arete or Heal; the Inbox view's Memory or Roadmap asks; the Analytics view's Today or its own sections). `label` is the face's word when the
+ * them (`sub`: the R&D view's scout, Arete, Housekeeping or Heal; the Inbox view's Memory or Roadmap asks; the Analytics view's Today or its own sections). `label` is the face's word when the
  * locale has none under `places.faces.<id>`.
  * - autopilot: the work that runs itself, and the memories its sessions propose.
  * - roadmap: the roadmap, what it is waiting on him for, and the sky of the house.
@@ -1015,8 +1015,10 @@ export const PLACE_GROUPS = {
     label: 'Autopilot',
     faces: [
       { id: 'bugs', tab: 'kanban', sub: null, label: 'Bugs' },
+      { id: 'suite', tab: 'suite', sub: null, label: 'Test Suite' },
       { id: 'rnd', tab: 'rnd', sub: 'rnd', label: 'R&D' },
-      { id: 'arete', tab: 'rnd', sub: 'arete', label: 'Arete' },
+      { id: 'arete', tab: 'rnd', sub: 'arete', label: 'Optimizations' },
+      { id: 'housekeeping', tab: 'rnd', sub: 'housekeeping', label: 'Housekeeping' },
       { id: 'heal', tab: 'rnd', sub: 'heal', label: 'Heal' },
       { id: 'memory', tab: 'inbox', sub: 'memory', label: 'Memory' },
     ],
@@ -1034,6 +1036,7 @@ export const PLACE_GROUPS = {
     faces: [
       { id: 'cerberus', tab: 'cerberus', sub: null, label: 'Cerberus' },
       { id: 'jobs', tab: 'schedules', sub: null, label: 'Jobs' },
+      { id: 'rules', tab: 'rules', sub: null, label: 'Rules' },
     ],
   },
   insights: {

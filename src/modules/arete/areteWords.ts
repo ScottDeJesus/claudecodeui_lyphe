@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 
 import { firstLine } from '@/modules/arete/areteModel';
 import { saySchedule } from '@/modules/rnd';
-import type { AreteGround, AretePicture, AreteStanding, AreteTicket } from '@/shared/arete-types';
+import type { AreteExpenseEntry, AreteGround, AretePicture, AreteRun, AreteStanding, AreteTicket } from '@/shared/arete-types';
 import type { RndSchedule } from '@/shared/rnd-types';
 import type { Tone } from '@/shared/types';
 import { formatRelativeTime } from '@/shared/utils';
@@ -18,6 +18,13 @@ function closeSaid(why: string, t: TFunction): string {
   return known === undefined ? t('arete.head.why.other', { why }) : t(known);
 }
 
+/** What a run did, as the head says it: the tickets it filed and, where it removed any, the files it removed without a card. */
+function didOf(run: AreteRun, t: TFunction): string {
+  const filed = t('arete.head.filed', { count: run.filed });
+  const removed = run.removed ?? 0;
+  return removed > 0 ? filed + ' · ' + t('arete.head.removed', { count: removed }) : filed;
+}
+
 /**
  * THE HEAD'S LINE, the first of these that holds: a run is out (the project she is in, the minutes left, the tickets filed); no
  * project is switched on; she has never gone out; her last run, said by when it opened, and why it closed.
@@ -26,13 +33,13 @@ export function headLine(picture: AretePicture, t: TFunction): string {
   const { out, last } = picture.run;
   if (out !== null) {
     const left = t('arete.head.minutesLeft', { count: out.minutes_left });
-    const filed = t('arete.head.filed', { count: out.filed });
+    const filed = didOf(out, t);
     return out.sitting === null ? t('arete.head.out', { left, filed }) : t('arete.head.outIn', { project: out.sitting.project, left, filed });
   }
   if (!picture.settings.projects.some((project) => project.scouts)) return t('arete.head.noProjects');
   if (last === null) return t('arete.head.never');
   const ago = formatRelativeTime(last.opened_at);
-  const filed = t('arete.head.filed', { count: last.filed });
+  const filed = didOf(last, t);
   return last.why === null ? t('arete.head.lastNoWhy', { ago, filed }) : t('arete.head.last', { ago, filed, why: closeSaid(last.why, t) });
 }
 
@@ -68,6 +75,21 @@ export function reasoningOf(ticket: AreteTicket, t: TFunction): string | null {
     default:
       return null;
   }
+}
+
+/** Under an entry's title: its CPU over the list's window, how often it runs (the dispatcher's words), and its repo. */
+export function expenseLine(entry: AreteExpenseEntry, t: TFunction, language: string): string {
+  const cost = t('arete.expense.cost', { seconds: entry.cost_s.toLocaleString(language) });
+  return [cost, entry.how_often, entry.repo ?? t('arete.expense.noRepo')].join(' · ');
+}
+
+/** On a batch ticket: how many lines it holds and, once she has judged it, how many Athena struck. null on a ticket with no lines. */
+export function linesOf(ticket: AreteTicket, t: TFunction): string | null {
+  const lines = ticket.lines ?? 0;
+  if (lines === 0) return null;
+  const said = t('arete.tickets.lines', { count: lines });
+  const struck = ticket.struck ?? 0;
+  return struck > 0 ? said + ' · ' + t('arete.tickets.struck', { count: struck }) : said;
 }
 
 /** How far through a project's pass she is, or null where she has not started one. */

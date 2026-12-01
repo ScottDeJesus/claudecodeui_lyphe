@@ -1,7 +1,6 @@
-import { useTranslation } from 'react-i18next';
-
-import { STANDING_TONE, groundLine, reasoningOf } from '@/modules/arete/areteWords';
-import type { AreteGround, AreteSuggestion, AreteTicket } from '@/shared/arete-types';
+import { useAreteWords } from '@/modules/arete/areteLine';
+import { STANDING_TONE, expenseLine, groundLine, linesOf, reasoningOf } from '@/modules/arete/areteWords';
+import type { AreteExpenseEntry, AreteGround, AreteSuggestion, AreteTicket } from '@/shared/arete-types';
 import { Badge, Banner, Button } from '@/shared/ui';
 import { cn, formatRelativeTime } from '@/shared/utils';
 
@@ -27,11 +26,14 @@ type TicketRowProps = {
  * board has taken yet is words and no press. Only a ticket Athena could not judge offers a press of its own, Judge again, which
  * stands beside the row at a desk and under it on a phone, and whose refusal is said under that row.
  *
+ * A batch ticket also says how many lines it holds and how many of them Athena struck.
+ *
  * Rendered by AreteStation, one for each ticket, newest first.
  */
 export function TicketRow({ ticket, open, busy, refusal, onOpen, onJudgeAgain }: TicketRowProps) {
-  const { t } = useTranslation();
+  const { t } = useAreteWords();
   const reasoning = reasoningOf(ticket, t);
+  const lines = linesOf(ticket, t);
   const words = (
     <>
       <span className="min-w-0 flex-1">
@@ -39,6 +41,7 @@ export function TicketRow({ ticket, open, busy, refusal, onOpen, onJudgeAgain }:
         <span className="mt-0.5 block truncate text-xs text-muted-foreground" data-cut="intended">
           {t('arete.tickets.meta', { project: ticket.project, ago: formatRelativeTime(ticket.filed_at) })}
         </span>
+        {lines !== null && <span className="mt-0.5 block text-xs text-muted-foreground" data-arete-lines="">{lines}</span>}
         {reasoning !== null && (
           <span className="mt-1 line-clamp-2 text-xs text-foreground" data-cut="intended" data-arete-reasoning="">{reasoning}</span>
         )}
@@ -100,7 +103,7 @@ type SuggestionRowProps = {
  * Rendered by AreteStation under Suggested features and Suggested epics.
  */
 export function SuggestionRow({ suggestion, project, open, onOpen }: SuggestionRowProps) {
-  const { t } = useTranslation();
+  const { t } = useAreteWords();
   return (
     <li className="relative after:pointer-events-none after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-border after:content-[''] last:after:hidden" data-arete-suggestion={suggestion.kind}>
       <button
@@ -125,21 +128,49 @@ export function SuggestionRow({ suggestion, project, open, onOpen }: SuggestionR
 }
 
 /**
- * WHERE SHE LEFT OFF IN ONE PROJECT: its name and the pass she is on, how far through it she is (covered of total, skipped, not
- * reached), and when she last marked a file, with that file's whole path on a line of its own. A project she has not started says so in one line. Words, no press.
+ * ONE ENTRY OF THE LIST SHE WORKS: what costs this machine, its CPU over the list's window, how often it runs and the repo it
+ * lives in, and where it stands at the row's end: hers to study, studied and sound, become a ticket, or in a repo she does not
+ * scout. Once she has studied it, when and the first line of what she found. Words, no press.
  *
- * Rendered by AreteStation, one for each project she scouts, in her order.
+ * Rendered by AreteStation, one for each entry at the top of the list her newest run worked, most expensive first.
+ */
+export function ExpenseRow({ entry }: { entry: AreteExpenseEntry }) {
+  const { t, i18n } = useAreteWords();
+  return (
+    <li className="border-b border-border py-2.5 last:border-b-0" data-arete-expense={entry.standing}>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0 truncate text-sm font-medium text-foreground" title={entry.title}>{entry.title}</span>
+        <span className="flex-none text-xs text-muted-foreground">{t('arete.expense.standing.' + entry.standing)}</span>
+      </div>
+      <p className="mt-0.5 text-xs text-muted-foreground">{expenseLine(entry, t, i18n.language)}</p>
+      {entry.why !== null && entry.studied_at !== null && (
+        <p className="mt-0.5 text-xs text-muted-foreground" data-arete-studied="">{t('arete.expense.studied', { ago: formatRelativeTime(entry.studied_at), why: entry.why })}</p>
+      )}
+    </li>
+  );
+}
+
+/**
+ * WHERE SHE LEFT OFF IN ONE PROJECT: its name and the pass she is on, how far through it she is (covered of total, skipped, not
+ * reached) and how many of its files a finder flagged for her to check, and when she last marked a file, with that file's whole
+ * path on a line of its own. A project she has not started says so in one line. Words, no press.
+ *
+ * Rendered by AreteSweep's SweepGround, one for each project she sweeps, in her order.
  */
 export function GroundRow({ ground }: { ground: AreteGround }) {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useAreteWords();
   const line = groundLine(ground, t, i18n.language);
+  const flagged = ground.flagged ?? 0;
   return (
     <li className="border-b border-border py-2.5 last:border-b-0" data-arete-ground={line === null ? 'unstarted' : 'started'}>
       <div className="flex items-baseline justify-between gap-3">
         <span className="min-w-0 truncate text-sm font-medium text-foreground" title={ground.project}>{ground.project}</span>
         {line !== null && <span className="flex-none text-xs text-muted-foreground">{t('arete.ground.pass', { pass: ground.pass })}</span>}
       </div>
-      <p className="mt-0.5 text-xs text-muted-foreground">{line ?? t('arete.ground.never')}</p>
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        {line ?? t('arete.ground.never')}
+        {line !== null && flagged > 0 && <span data-arete-flagged="">{' · ' + t('arete.ground.flagged', { n: flagged.toLocaleString(i18n.language) })}</span>}
+      </p>
       {ground.last_unit !== null && (
         <div className="mt-0.5 text-xs text-muted-foreground" data-arete-last="">
           <p>{ground.last_marked_at === null ? t('arete.ground.last') : t('arete.ground.lastAgo', { ago: formatRelativeTime(ground.last_marked_at) })}</p>

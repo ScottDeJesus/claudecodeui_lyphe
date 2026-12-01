@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 
 import { appConfigDb, sessionsDb } from '@/modules/database/index.js';
-import { closeFollowupsForCompletions, fileFollowupGapsForChat } from '@/modules/followups/index.js';
+import type { FOLLOWUP_TEXT_MAX, closeFollowupsForCompletions, fileFollowupGapsForChat } from '@/modules/followups/index.js';
 
 import { createBuildGapsFiler } from './dispatcher-build-gaps.service.js';
 import type { DispatcherStore } from './dispatcher-state.service.js';
@@ -26,10 +26,23 @@ import type { DispatcherStore } from './dispatcher-state.service.js';
  * finish just filed. A fault in either is journaled once (`logError`) and never costs the tabs their picture.
  *
  * Consumed by `dispatcher.module.ts`, which calls `settle` with each store the watcher reads.
+ *
+ * THE LANE'S DOORS ARE HANDED IN, NEVER IMPORTED. The followups service reaches the providers module (the account of a chat, the
+ * chat gateway), and providers reach this module through cerberus's fix pipeline and the dispatcher barrel; a run-time import of the
+ * followups barrel here closed that loop, so a process whose first module was the followups service ran this file before the
+ * service body and read its values in the TDZ (card c-1414). The server entrypoint, which imports both barrels, hands the doors in.
  */
 
 /** The `app_config` key holding the highest event id whose finished feature already had its build gaps filed — durable, like the endings' marks, so a restart never files twice. */
 const BUILD_GAPS_THROUGH_KEY = 'dispatcher_build_gaps_through';
+
+/** The followups lane's doors this composition drives, as the followups barrel exports them; handed in by the server entrypoint. */
+export type DispatcherFollowupsDoors = {
+  closeForCompletions: typeof closeFollowupsForCompletions;
+  fileGapsForChat: typeof fileFollowupGapsForChat;
+  /** `FOLLOWUP_TEXT_MAX`: the line ceiling the build gaps are cut to. */
+  textMax: typeof FOLLOWUP_TEXT_MAX;
+};
 
 export type DispatcherFollowups = {
   /** Settles and files for one read of the store. Never throws. */
@@ -56,7 +69,7 @@ function readReportFile(path: string, journal: (line: string) => void): string |
   }
 }
 
-export function createDispatcherFollowups(logError: (message: string) => void): DispatcherFollowups {
+export function createDispatcherFollowups(doors: DispatcherFollowupsDoors, logError: (message: string) => void): DispatcherFollowups {
   const journal = (line: string): void => console.log(line);
 
   const buildGaps = createBuildGapsFiler({
@@ -72,7 +85,8 @@ export function createDispatcherFollowups(logError: (message: string) => void): 
       const appSessionId = sessionsDb.resolveAppSessionId(session);
       return sessionsDb.getSessionById(appSessionId) ? appSessionId : null;
     },
-    fileGaps: (appSessionId, lines) => fileFollowupGapsForChat(appSessionId, lines)?.length ?? null,
+    fileGaps: (appSessionId, lines) => doors.fileGapsForChat(appSessionId, lines)?.length ?? null,
+    textMax: doors.textMax,
     journal,
   });
 
@@ -85,7 +99,7 @@ export function createDispatcherFollowups(logError: (message: string) => void): 
         const stamps = stampsOf(store);
         if (stamps !== sweptStamps) {
           const firstSweep = sweptStamps === null;
-          const closed = closeFollowupsForCompletions(store.plans, store.arcs);
+          const closed = doors.closeForCompletions(store.plans, store.arcs);
           sweptStamps = stamps;
           // Said on the first sweep after a boot (it proves the whole store was read) and whenever a sweep closed something; a stamp
           // moves tens of times a day, and a line per move that closed nothing is not news (the service logs each item it closes).

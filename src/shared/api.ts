@@ -14,6 +14,8 @@ import type { KanbanPriority } from '@/shared/kanban-types';
 import type { ClaudeUpdateApplyRequest } from '@/shared/claude-update-types';
 import type { RoadmapWriteBody } from '@/shared/roadmap-types';
 import type { StationAskAnswer } from '@/shared/station-types';
+import type { RuleSourceId } from '@/shared/rules-types';
+import type { SuiteQuery } from '@/shared/test-suite-types';
 import type { UploadRunsWindowDays } from '@/shared/upload-runs-types';
 import type { SchedulingWindowDays } from '@/shared/scheduling-report-types';
 import { IS_PLATFORM, companionClientId, recordingFileName } from '@/shared/utils';
@@ -1503,6 +1505,16 @@ export const api = {
     spike: (name: string, body: { projectPath: string }) => post('/api/rnd/candidates/' + encodeURIComponent(name) + '/spike', body),
   },
 
+  // The Test Suite face: the house's regression cases, from the relay's held reading of the cases door. Each answers its body,
+  // or { error } with the server's sentence: 400 for a value outside its vocabulary, 404 for a case the list never printed,
+  // 502 when the door did not answer. fresh asks the relay to read the door again first.
+  testSuite: {
+    summary: (fresh = false) => get(`/api/test-suite${query({ fresh: fresh ? 1 : undefined })}`),
+    // query() drops an empty value, but an empty area= is the relay's word for the cases with no area, so it is added here.
+    cases: (filters: SuiteQuery, offset: number, limit: number) => get(`/api/test-suite/cases${query({ ...filters, offset, limit })}${filters.area === '' ? '&area=' : ''}`),
+    one: (suite: string, name: string) => get(`/api/test-suite/case${query({ suite, name })}`),
+  },
+
   // Arete's station (src/modules/arete): the picture, and one dispatcher arete verb per write. A refusal is the dispatcher's own
   // sentence in the body; the picture redraws from the arete_state frame a landed write pokes.
   arete: {
@@ -1511,6 +1523,17 @@ export const api = {
     go: () => post('/api/arete/go', {}),
     stop: (body: { now?: boolean } = {}) => post('/api/arete/stop', body),
     judge: (ticketId: number) => post('/api/arete/tickets/' + ticketId + '/judge', {}),
+  },
+
+  // Her Housekeeping line, the same five doors on its own mount (dispatcher housekeeping), plus Bring back: one file a run
+  // removed without a card, written back from git by its removal's id. The picture redraws from the housekeeping_state frame.
+  housekeeping: {
+    picture: () => get('/api/housekeeping'),
+    settings: (body: AreteSettingsChange) => put('/api/housekeeping/settings', body),
+    go: () => post('/api/housekeeping/go', {}),
+    stop: (body: { now?: boolean } = {}) => post('/api/housekeeping/stop', body),
+    judge: (ticketId: number) => post('/api/housekeeping/tickets/' + ticketId + '/judge', {}),
+    restore: (removalId: number) => post('/api/housekeeping/removals/' + removalId + '/restore', {}),
   },
 
   // The API tab's Jev view: one reader answer per window, and the one thing the view can CHANGE —
@@ -1671,6 +1694,20 @@ export const api = {
   schedules: {
     list: () => get('/api/schedules'),
     sync: () => post('/api/schedules/sync'),
+  },
+
+  // The Rules place: the three written shelves, the store's rule rows, the hook manifest and which rule each
+  // hook enforces. A written DELETE answers the shelf as
+  // it now stands (409 RULE_CHANGED when the shelf moved under it); a retire answers 404 for a row that is no longer a rule.
+  rules: {
+    written: () => get('/api/rules/written'),
+    removeWritten: (source: RuleSourceId, id: string) =>
+      del('/api/rules/written/' + encodeURIComponent(source) + '/' + encodeURIComponent(id)),
+    docstore: () => get('/api/rules/docstore'),
+    docstoreRow: (token: string) => get('/api/rules/docstore/' + encodeURIComponent(token)),
+    retire: (token: string) => del('/api/rules/docstore/' + encodeURIComponent(token)),
+    hooks: () => get('/api/rules/hooks'),
+    links: () => get('/api/rules/links'),
   },
 
   // The transcript of ONE subagent — an `Agent`-tool row addressed by the tool call that spawned it,

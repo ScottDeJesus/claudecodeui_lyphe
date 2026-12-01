@@ -5,7 +5,7 @@ import type { MemoryCandidateFull } from '@/shared/types.js';
 
 import { capRefusals } from './memory-caps.js';
 import { compose } from './memory-compose.js';
-import { MemoryRefusal, stepsFor, type Step } from './memory-plan.js';
+import { MemoryRefusal, SHELVES, shelfPath, stepsFor, type ShelfTarget, type Step } from './memory-plan.js';
 
 // The public surface of the lane's write half, unchanged since the plan (`memory-plan.ts`) and the
 // composer (`memory-compose.ts`) moved out: `memory.service.ts` and `memory.routes.ts` still import
@@ -175,4 +175,71 @@ export function assertIntoTarget(row: MemoryCandidateFull): { path: string } {
     );
   }
   return { path: planned[0].step.path };
+}
+
+/** What `removeFromShelf` answers: the write landed, or the shelf was not the bytes the caller read. */
+export type ShelfRemoval = { removed: true; path: string } | { removed: false; reason: 'changed' };
+
+/** A shelf as it stands on disk; `text` is null when the file is not there. */
+export function readShelf(target: ShelfTarget): { path: string; text: string | null } {
+  const filePath = shelfPath(target);
+  try {
+    return { path: filePath, text: fs.readFileSync(filePath, 'utf8') };
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return { path: filePath, text: null };
+    throw error;
+  }
+}
+
+/**
+ * The shelf's REMOVE verb (INV-26: entries, not removals — taking a rule out adds nothing to believe).
+ *
+ * `next` may only take lines away: one equal to `expected`, holding any line more often than
+ * `expected` does, or keeping lines out of `expected`'s order, is a caller's fault and throws `MemoryRefusal`. The shelf is read again, and
+ * bytes other than `expected` answer `changed` with nothing written, so a rule edited or removed
+ * since the caller read it is never cut by stale line numbers.
+ */
+export function removeFromShelf(target: ShelfTarget, expected: string, next: string): ShelfRemoval {
+  refuseAnyNewLine(target, expected, next);
+  const shelf = readShelf(target);
+  if (shelf.text !== expected) return { removed: false, reason: 'changed' };
+  atomicWrite(shelf.path, next, true);
+  return { removed: true, path: shelf.path };
+}
+
+function refuseAnyNewLine(target: ShelfTarget, expected: string, next: string): void {
+  const file = SHELVES[target].file;
+  if (next === expected) {
+    throw new MemoryRefusal(`Refused — the text sent for ${file} is the shelf as it stands, so nothing would be removed. Nothing was changed.`);
+  }
+  const held = countLines(expected);
+  for (const [line, count] of countLines(next)) {
+    if (count > (held.get(line) ?? 0)) {
+      throw new MemoryRefusal(
+        `Refused — the text sent for ${file} holds the line ${JSON.stringify(line.slice(0, 80))} more often than the `
+          + `shelf does; this door only takes lines out, it never adds or rewords one. Nothing was changed.`
+      );
+    }
+  }
+  if (!keepsShelfOrder(expected, next)) {
+    throw new MemoryRefusal(`Refused — the text sent for ${file} moves lines of the shelf; this door only takes lines out where they stand. Nothing was changed.`);
+  }
+}
+
+/** True when `next`'s lines appear in `expected` in the same order: a removal never reorders what it keeps. */
+function keepsShelfOrder(expected: string, next: string): boolean {
+  const held = expected.split('\n');
+  let at = 0;
+  for (const line of next.split('\n')) {
+    while (at < held.length && held[at] !== line) at += 1;
+    if (at === held.length) return false;
+    at += 1;
+  }
+  return true;
+}
+
+function countLines(text: string): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const line of text.split('\n')) counts.set(line, (counts.get(line) ?? 0) + 1);
+  return counts;
 }

@@ -8,7 +8,6 @@ import type { MemoryCandidateFull, MemoryCandidateLean } from '@/shared/types.js
 import { AppError } from '@/shared/utils.js';
 
 import { ingestInboxSoon } from './memory-ingest.js';
-
 import {
   MAX_BODY_CHARS,
   MemoryRefusal,
@@ -26,8 +25,8 @@ import {
  */
 const MEMORY_HINT_GAP_MS = 500;
 
-/** Told after every write that moves the queue: a stage, a review, a refusal recorded on a candidate. */
-const memoryHint = createPacedHint({
+/** Told after every write that moves the queue: a stage, a review, a withdrawal, a refusal recorded on a candidate. */
+export const memoryHint = createPacedHint({
   kind: 'memory_changed',
   minGapMs: MEMORY_HINT_GAP_MS,
   send: (frame) => broadcastToAll(frame),

@@ -59,6 +59,8 @@ const APP_SOCKET = /\/ws(\?|$)/; // WebSocketContext.tsx's one socket; the dev s
 const PRESENCE_FRAME = "chat.presence";
 const DEFAULT_VIEWPORT = { width: 1440, height: 900 };
 const BOOT_TIMEOUT_MS = 30000;
+// How long the identity answer may trail the page past its boot screen (see pastTheBootScreen).
+const IDENTITY_LAG_MS = 5000;
 // Read off the live page 2026-11-14 in its three states: the boot check held open, no token, the checks token.
 const BOOT_SCREEN = '[role="status"]:has(img[alt="LypheCLI"])'; // AuthLoadingScreen.tsx
 const TOAST_STACK = "[data-verve-toast-stack]"; // a child of #root beside every screen, the boot screen included
@@ -145,7 +147,14 @@ async function pastTheBootScreen(page, bootAnswers) {
   if ((await page.locator(SIGN_IN_SCREEN).count()) > 0) {
     throw new CannotRun("the app showed its sign-in screen — a missing credential, never a finding");
   }
-  const identity = bootAnswers.get(IDENTITY_ROUTE);
+  // The page can be past its boot screen before this process has been handed the response event of the request
+  // that let it pass: the event and the page's own drawing reach Playwright apart, and under a parallel run the
+  // event can trail (measured 2026-11-30: "its identity check got no answer" in rounds run four wide, never alone).
+  let identity = bootAnswers.get(IDENTITY_ROUTE);
+  for (let waited = 0; !identity && waited < IDENTITY_LAG_MS; waited += 100) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    identity = bootAnswers.get(IDENTITY_ROUTE);
+  }
   const signedInAs = identity?.status() === 200 ? (await jsonBodyOf(identity))?.user : null;
   if (!signedInAs) {
     const got = identity ? `answered ${identity.status()}` : "got no answer";

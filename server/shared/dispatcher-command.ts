@@ -1,15 +1,15 @@
-import { execFile } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import { promisify } from 'node:util';
 
+import { execFileViaHelper } from './spawn-helper/index.js';
 import { expandHome } from './utils.js';
 
 /**
  * Running the dispatcher's own command: the one subprocess every lane that talks to the dispatcher
  * goes through — a relayed verb (`runDispatcherCommand`) or a JSON document it printed
- * (`readDispatcherJson`). What a command MEANS is the caller's; this file spawns, classifies how the
- * process ended and carries back what the dispatcher said.
+ * (`readDispatcherJson`). What a command MEANS is the caller's; this file starts it, classifies how the
+ * process ended and carries back what the dispatcher said. The fork is made by the spawn helper
+ * (`./spawn-helper/`), never in the server's own process, whose size would stall every socket per fork.
  *
  * The argv array is the security boundary. No shell parses any of this: the binary and its arguments
  * reach the kernel as separate strings, so a name, a title or a reason is one argument the dispatcher
@@ -30,8 +30,6 @@ import { expandHome } from './utils.js';
  * dispatcher's own words, because "it did not answer" and "it answered a refusal" are facts the journal
  * has to tell apart, and its callers' contract is to keep the last good picture rather than to guess.
  */
-
-const execFileAsync = promisify(execFile);
 
 /**
  * How much the dispatcher may say to a relayed command. Every verb prints a line or two, so this is
@@ -162,7 +160,7 @@ export async function runDispatcherCommand(
   dependencies: DispatcherCommandDependencies,
 ): Promise<DispatcherCommandResult> {
   try {
-    const result = await execFileAsync(dependencies.bin, [...argv], {
+    const result = await execFileViaHelper(dependencies.bin, [...argv], {
       timeout: dependencies.timeoutMs,
       ...(dependencies.killSignal ? { killSignal: dependencies.killSignal } : {}),
       maxBuffer: VERB_MAX_BUFFER,
@@ -266,7 +264,7 @@ export async function readDispatcherJson(
   const door = dependencies.door ?? 'dispatcher';
   let stdout: string;
   try {
-    const answer = await execFileAsync(dependencies.bin, [...argv], {
+    const answer = await execFileViaHelper(dependencies.bin, [...argv], {
       timeout: dependencies.timeoutMs,
       ...(dependencies.killSignal ? { killSignal: dependencies.killSignal } : {}),
       maxBuffer,

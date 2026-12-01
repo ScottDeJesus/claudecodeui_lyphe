@@ -3,6 +3,7 @@ import type { CronSyncReport } from '@/shared/types.js';
 
 import { readBoxCron } from './schedules-cron-read.service.js';
 import { readCronInvocations } from './schedules-journal.service.js';
+import { writeReadmeRegions } from './schedules-readme.service.js';
 import { reconcile } from './schedules-reconcile.js';
 
 /**
@@ -31,6 +32,11 @@ import { reconcile } from './schedules-reconcile.js';
  * shows the line is marked missing, as the box's word for gone. An unreadable crontab therefore
  * cannot mark the whole registry missing — and because drift is sticky, a line that never left the
  * box never needs a door visit to clear a badge it should never have been given.
+ *
+ * **README follows the registry.** After the writes, the house README's two generated cron lists are
+ * rewritten from the registry as it now stands (`schedules-readme.service.ts`). A README that will not
+ * write does not undo the sync: the registry writes stand, the run is recorded, and the report is a
+ * failure like any other: `ok: false`, with `error` naming the README (so the CLI exits 1 and cron mails).
  *
  * Nothing here throws. A sync that fails silently is worse than one that says so, so a failure is
  * a report with `ok: false` and the message in `error` — and it is recorded like any other run, so
@@ -92,10 +98,12 @@ async function performSync(): Promise<CronSyncReport> {
     const goneIds = missingIds.filter((id) => !unreadIds.has(id));
     cronJobsDb.markMissing(goneIds);
 
+    const readmeError = await refreshReadme();
+
     const report: CronSyncReport = {
       ranAt,
-      ok: error === null,
-      error,
+      ok: error === null && readmeError === null,
+      error: joinErrors(error, readmeError),
       seen: counts.seen,
       adopted: counts.adopted,
       missing: goneIds.length,
@@ -126,6 +134,21 @@ async function performSync(): Promise<CronSyncReport> {
 
     return report;
   }
+}
+
+/** Rewrite README's cron regions from the registry; the failure as a sentence, or null. Never throws. */
+async function refreshReadme(): Promise<string | null> {
+  try {
+    await writeReadmeRegions(cronJobsDb.listJobs());
+    return null;
+  } catch (error) {
+    return `README.md not rewritten: ${messageOf(error)}`;
+  }
+}
+
+function joinErrors(...errors: Array<string | null>): string | null {
+  const present = errors.filter((message): message is string => message !== null);
+  return present.length === 0 ? null : present.join('; ');
 }
 
 /**

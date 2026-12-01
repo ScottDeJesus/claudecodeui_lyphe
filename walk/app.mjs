@@ -9,6 +9,8 @@ const AUTH_TOKEN_KEY = 'auth-token';
 const SIGN_IN_LIMIT_MS = 15_000;
 const READY_LIMIT_MS = 45_000;
 const UNFOLD_LIMIT_MS = 8_000;
+/** The workspace's loading view's heading (WorkspaceStateView.tsx, mainContent.loading). */
+const WORKSPACE_LOADING = 'Loading CloudCLI';
 /** The sessions home's address (src/shared/constants.ts SESSIONS_HOME_PATH), where a bare root lands. */
 const SESSIONS_HOME_PATH = '/home';
 /** The workspace's own root with a query, which the landing rule leaves on the workspace (see ready). */
@@ -92,6 +94,7 @@ export async function ready(page, env) {
   // The way to every place marks the workspace: at a desk the standing rail's own head press (PlacesRail.tsx, where
   // PlacesMenu then draws nothing), else the Places menu's button in a head, or the phone's Open menu.
   const workspace = railHead(page).or(placesMenu(page)).or(page.getByRole('button', { name: 'Open menu', exact: true })).filter({ visible: true }).first();
+  await workspaceLoaded(page);
   await waitFor(workspace, 'visible', 'adapter', `the shell drew at ${env.base} but no workspace control showed within ${READY_LIMIT_MS} ms: sought the rail head [data-places-rail-head], the Places "Menu" button or the phone's "Open menu" button; the adapter's landmark no longer matches the app`);
 }
 
@@ -111,6 +114,7 @@ async function waitFor(locator, state, fault, why) {
  * button (on a phone, the drawer), else the rail's own head (a rail folded at a desk), else the phone's Open menu.
  */
 export async function unfold(page) {
+  await workspaceLoaded(page);
   await closeSettings(page);
   const railPlaces = page.locator('[data-places-rail-nav] [data-place]').filter({ visible: true });
   if (await railPlaces.count()) return;
@@ -151,6 +155,18 @@ async function signIn(api, user) {
     throw faulted('sign-in', `${api}/api/auth/login answered ${response.status} with no token for ${user.username}`);
   }
   return body.token;
+}
+
+/**
+ * Waits until the workspace's loading view ("Loading CloudCLI") is gone. A rail press made while it shows is lost: the workspace
+ * mounts and stands on the place it last stood on, so the screen's tab or heading never shows. Fail-open: a view still loading
+ * at the limit is left to the screen's own landmark to report.
+ */
+async function workspaceLoaded(page) {
+  const loading = page.getByRole('heading', { name: WORKSPACE_LOADING, exact: true });
+  await loading.waitFor({ state: 'hidden', timeout: READY_LIMIT_MS }).catch((error) => {
+    if (error.name !== 'TimeoutError') throw error;
+  });
 }
 
 /** Closes the Settings panel when it shows (its heading "Settings"), by its own close button (Settings.tsx, settings close). */

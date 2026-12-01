@@ -84,7 +84,7 @@ export default function SettingsSidebar({ activeTab, onChange }: SettingsSidebar
 
           return (
             <span key={item.id} className="shrink-0">
-              <Chip selected={activeTab === item.id} onClick={() => onChange(item.id)} size="sm">
+              <Chip selected={activeTab === item.id} onClick={() => onChange(item.id)} size="sm" className="min-h-11">
                 <Icon className="h-3.5 w-3.5" />
                 {t(item.labelKey)}
               </Chip>

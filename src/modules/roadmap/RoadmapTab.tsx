@@ -128,6 +128,8 @@ export function RoadmapTab({ revealPlan, onRevealed, openRoadmap, onRoadmapOpene
           does. The tree and the ring under it stand in the middle of the window, as the frame does. */}
       <div className="shrink-0 border-b border-border">
         <div className={cn(SCREEN_FRAME, 'flex items-center py-2.5')}>
+          {/* Under a finger each face is a 44 px press, as on the other screens' strips. */}
+          <div className="min-w-0 finger:[&_[role=tab]]:min-h-11">
           <Tabs
             ariaLabel={t('roadmap.faces.label')}
             tabs={[
@@ -144,6 +146,7 @@ export function RoadmapTab({ revealPlan, onRevealed, openRoadmap, onRoadmapOpene
             active={face}
             onChange={showFace}
           />
+          </div>
         </div>
       </div>
 

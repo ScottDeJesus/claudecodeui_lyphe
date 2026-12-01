@@ -39,7 +39,7 @@ function ProjectWorkspaceShell({
           <AccountsProvider>
             {/* Kaylee's one picture, above her door, her panel and the palette's row. She knows nothing of routes: the chat she opens is this module's to bring forward. */}
             <CompanionHost navigate={navigate}>
-              {/* The navigation, one for every page: the wheel of places, the trail a held back arrow opens, the palette's places. */}
+              {/* The navigation, one for every page: the places rail, the trail a held back arrow opens, the palette's places. */}
               <PlacesProvider>
                 {/* One way back per screen: a page inside a screen claims the screen head's back arrow (`ScreenHead`) while it stands. */}
                 <HeadBackProvider>

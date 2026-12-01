@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"Astrolabe","components":[{"name":"Hoop"},{"name":"Track"},{"name":"Core"},{"name":"Orbit"},{"name":"ArcGauge"},{"name":"SignalLoop"},{"name":"Spinner"},{"name":"Scene"},{"name":"Opening"},{"name":"Arrival"},{"name":"Sheet"},{"name":"Summon"},{"name":"Key"},{"name":"Trace"},{"name":"Steps"},{"name":"Roster"},{"name":"Excerpt"},{"name":"KeyValueList"},{"name":"ReadoutRow"},{"name":"Readout"},{"name":"BufferGauge"},{"name":"Badge"},{"name":"Reticle"},{"name":"Footprint"},{"name":"YourWords"},{"name":"Prepared"},{"name":"Stream"},{"name":"Exchange"},{"name":"Choice"},{"name":"Status"},{"name":"Plate"},{"name":"Rule"},{"name":"Transcript"},{"name":"Notice"},{"name":"Button"},{"name":"ToggleButton"},{"name":"FileButton"},{"name":"SegmentedControl"},{"name":"TextField"},{"name":"Select"},{"name":"Switch"},{"name":"Fader"},{"name":"Composer"},{"name":"Files"},{"name":"Questions"},{"name":"Form"},{"name":"ToolRow"},{"name":"Prose"},{"name":"Rail"},{"name":"Meter"},{"name":"Dock"},{"name":"Icon"}]} */
+/* @ds-bundle: {"format":4,"namespace":"Astrolabe","components":[{"name":"Hoop"},{"name":"Track"},{"name":"Core"},{"name":"Orbit"},{"name":"ArcGauge"},{"name":"SignalLoop"},{"name":"Spinner"},{"name":"Scene"},{"name":"Opening"},{"name":"Arrival"},{"name":"Sheet"},{"name":"Summon"},{"name":"Key"},{"name":"Trace"},{"name":"Steps"},{"name":"Roster"},{"name":"Excerpt"},{"name":"KeyValueList"},{"name":"ReadoutRow"},{"name":"Readout"},{"name":"BufferGauge"},{"name":"Badge"},{"name":"Reticle"},{"name":"Footprint"},{"name":"YourWords"},{"name":"Prepared"},{"name":"Stream"},{"name":"Exchange"},{"name":"Choice"},{"name":"Status"},{"name":"Plate"},{"name":"Rule"},{"name":"Transcript"},{"name":"Notice"},{"name":"Button"},{"name":"ToggleButton"},{"name":"FileButton"},{"name":"SegmentedControl"},{"name":"TextField"},{"name":"Select"},{"name":"Switch"},{"name":"Slider"},{"name":"Composer"},{"name":"Files"},{"name":"Questions"},{"name":"Form"},{"name":"ToolRow"},{"name":"Prose"},{"name":"Rail"},{"name":"Meter"},{"name":"Dock"},{"name":"Icon"}]} */
 /* Astrolabe — components for a voice instrument. Needs React 18 as window.React. Reads its colours, spaces and type from tokens.css. */
 (function () {
   'use strict';
@@ -1150,7 +1150,7 @@
   }
 
   /* =====================================================================================================
-     MORE CONTROLS — machined, squared, and on the springs: a switch, a fader, and the line you talk through.
+     MORE CONTROLS — machined, squared, and on the springs: a switch, a slider, and the line you talk through.
      ===================================================================================================== */
 
   /* ---------- Switch: a square knob in a square track, springing across ---------- */
@@ -1165,37 +1165,36 @@
       p.showLabel ? h('span', { className: 'ast-switch-label control-label' }, p.label) : null);
   }
 
-  /* ---------- Fader: a value on a ticked hairline, its pointer springing to every change ---------- */
-  function Fader(p) {
-    var min = p.min == null ? 0 : +p.min, max = p.max == null ? 1 : +p.max, val = clamp(+p.value || 0, min, max), t = max > min ? (val - min) / (max - min) : 0;
-    var root = useRef(null), thumb = useRef(null), fill = useRef(null), S = useRef({ x: t, v: 0 });
-    useFrame(root, function (dt) {
-      var s = S.current;
-      if (reducedMotion()) { s.x = t; s.v = 0; } else springStep(s, t, dt, 'lock');
-      var x = clamp(s.x, -0.015, 1.015);
-      if (thumb.current) thumb.current.style.left = (x * 100).toFixed(2) + '%';
-      if (fill.current) fill.current.style.transform = 'scaleX(' + clamp(x, 0, 1).toFixed(4) + ')';
-    });
-    var fmt = p.format || function (x) { var d = p.decimals == null ? 2 : p.decimals; return x.toFixed(d) + (p.unit ? ' ' + p.unit : ''); };
-    var ticks = [], dets = (p.detents || []).filter(function (d) { return d >= min && d <= max; }), on = false;
-    /* detents: values the fader catches on, the way a ring catches on a mark */
-    function caught(x) { var c = (max - min) * 0.025; for (var k = 0; k < dets.length; k++) if (Math.abs(x - dets[k]) <= c) return dets[k]; return x; }
-    for (var k = 0; k < dets.length; k++) if (Math.abs(val - dets[k]) < 1e-9) on = true;
-    if (dets.length) for (var j = 0; j < dets.length; j++) ticks.push(h('span', { key: 'd' + j, className: 'ast-fader-tick', 'data-major': 'true', 'data-detent': 'true', 'data-on': Math.abs(val - dets[j]) < 1e-9 ? 'true' : 'false', style: { left: ((dets[j] - min) / (max - min)) * 100 + '%' } }));
-    else for (var i = 0; i <= 10; i++) ticks.push(h('span', { key: i, className: 'ast-fader-tick', 'data-major': i % 5 === 0 ? 'true' : 'false', style: { left: i * 10 + '%' } }));
-    return h('div', { className: cx('ast-fader', p.className), style: p.style, 'data-disabled': p.disabled ? 'true' : 'false' },
-      h('div', { className: 'ast-fader-head' },
-        h('span', { className: 'ast-fader-label caption-caps' }, p.label),
-        h('span', { className: 'ast-fader-value telemetry' }, fmt(val))),
-      h('div', { ref: root, className: 'ast-fader-track' },
-        ticks,
-        h('span', { className: 'ast-fader-rail', 'aria-hidden': 'true' }, h('span', { ref: fill, className: 'ast-fader-fill' })),
-        h('span', { ref: thumb, className: 'ast-fader-thumb', 'aria-hidden': 'true', 'data-caught': on ? 'true' : 'false' }),
-        h('input', {
-          type: 'range', className: 'ast-fader-input', min: min, max: max, step: p.step || 'any', value: val, disabled: p.disabled,
-          'aria-label': p.label, 'aria-valuetext': fmt(val),
-          onChange: function (e) { if (p.onChange) p.onChange(caught(parseFloat(e.target.value))); },
-        })));
+  /* ---------- Slider: one number out of a short run of stops. A square knob on a hairline track, as the Switch is a square knob in a
+     square track; the track is accent up to the knob and every stop is a tick the knob lands on. The kit's own (src/shared/ui/Slider.tsx):
+     the browser's range input with only its knob repainted, so the keyboard and a screen reader have the whole control. onChange is every
+     move; onCommit is the knob let go (the browser's change event), the moment a slider that saves saves. A null value draws the bare
+     track: an unknown number is never drawn as the first stop, and valueText says it is unknown. ---------- */
+  var SLIDER_TICKS_MAX = 12; /* past this many steps the ticks would crowd into a second rule, so none are drawn */
+  function Slider(p) {
+    var input = useRef(null), commit = useRef(p.onCommit);
+    commit.current = p.onCommit;
+    useEffect(function () {
+      var el = input.current;
+      if (!el) return undefined;
+      function letGo() { if (commit.current) commit.current(Number(el.value)); }
+      el.addEventListener('change', letGo);
+      return function () { el.removeEventListener('change', letGo); };
+    }, []);
+    var min = +p.min, max = +p.max, step = p.step == null ? 1 : +p.step, empty = p.value == null, span = max - min;
+    var steps = span > 0 && step > 0 ? Math.round(span / step) : 0;
+    var at = !empty && span > 0 ? clamp((p.value - min) / span, 0, 1) : 0;
+    var stops = [];
+    if (steps > 0 && steps <= SLIDER_TICKS_MAX) for (var i = 0; i <= steps; i++) stops.push(i / steps);
+    return h('span', { className: cx('ast-slider', p.className), 'data-empty': empty ? '' : undefined, style: Object.assign({ '--ast-slider-at': String(at) }, p.style) },
+      h('span', { className: 'ast-slider-stops', 'aria-hidden': 'true' }, stops.map(function (place) {
+        return h('span', { key: place, className: 'ast-slider-stop', 'data-passed': !empty && place <= at + 1e-9 ? '' : undefined, style: { '--ast-slider-stop': String(place) } });
+      })),
+      h('input', {
+        ref: input, type: 'range', className: 'ast-slider-input', min: min, max: max, step: step, value: empty ? min : p.value, disabled: p.disabled,
+        'aria-label': p.label, 'aria-valuetext': p.valueText,
+        onChange: function (e) { if (p.onChange) p.onChange(Number(e.target.value)); },
+      }));
   }
 
   /* ---------- Files: what rides with a line. Each is a chip: its name, its size, and a thumbnail if it is a picture ---------- */
@@ -2174,7 +2173,7 @@
     SignalLoop: SignalLoop, Spinner: Spinner, Badge: Badge,
     Scene: Scene, Arrival: Arrival, Hoop: Hoop, Track: Track, Opening: Opening, Reticle: Reticle, Footprint: Footprint, YourWords: YourWords, Prepared: Prepared,
     Sheet: Sheet, Summon: Summon, Trace: Trace, Key: Key, Orbit: Orbit, Stream: Stream, Exchange: Exchange, Choice: Choice, Roster: Roster, Steps: Steps, Excerpt: Excerpt,
-    ArcGauge: ArcGauge, Plate: Plate, Rule: Rule, Switch: Switch, Fader: Fader, Composer: Composer, Files: Files, Questions: Questions, Form: Form, ToolRow: ToolRow, Prose: Prose, Rail: Rail, Meter: Meter,
+    ArcGauge: ArcGauge, Plate: Plate, Rule: Rule, Switch: Switch, Slider: Slider, Composer: Composer, Files: Files, Questions: Questions, Form: Form, ToolRow: ToolRow, Prose: Prose, Rail: Rail, Meter: Meter,
     createSignal: createSignal, demoSignal: demoSignal, noteName: noteName,
   };
   window.Astrolabe = assign(window.Astrolabe || {}, api);

@@ -1,14 +1,14 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { AreteBusy, AreteRefusal, AreteWhere, AreteWrites } from '@/modules/arete/areteModel';
 import { readBody, sentenceOf } from '@/modules/arete/areteWire';
 import { api } from '@/shared/api';
-import type { AreteSettingsChange } from '@/shared/arete-types';
+import type { AreteLineName, AreteSettingsChange } from '@/shared/arete-types';
 import { useToast } from '@/shared/context/ToastContext';
 
 /** The places of the settings sheet whose change is one PUT of her config. */
-type AreteSettingsWhere = Extract<AreteWhere, 'schedule' | 'minutes' | 'tickets' | 'judges' | 'projects'>;
+type AreteSettingsWhere = Extract<AreteWhere, 'schedule' | 'minutes' | 'tickets' | 'judges' | 'projects' | 'include' | 'exclude'>;
 
 export type AreteWritesHook = AreteWrites & {
   dismiss: () => void;
@@ -23,6 +23,12 @@ export type AreteWritesHook = AreteWrites & {
   autonomy: (boardId: string, next: boolean) => void;
   /** A launch row's save, made from the settings sheet (useAreteLaunch's save). */
   saveLaunch: (save: () => Promise<Response>) => void;
+  /** Bring back on one file a run removed without a card (the housekeeping line's restore door), then the read. */
+  restore: (removal: number) => void;
+  /** The removal whose Bring back is out, or null. */
+  restoring: number | null;
+  /** The dispatcher's sentence for a Bring back it refused, with that removal's id, or null. */
+  restoreRefusal: { id: number; sentence: string } | null;
 };
 
 /**
@@ -33,11 +39,16 @@ export type AreteWritesHook = AreteWrites & {
  * arete_state frame redraws it too. A landed write's own line is a toast; a refused one is the dispatcher's sentence, held as the
  * refusal where the press was made, until he reads it or presses again.
  */
-export function useAreteWrites(refresh: () => Promise<void>): AreteWritesHook {
+export function useAreteWrites(refresh: () => Promise<void>, line: AreteLineName = 'arete'): AreteWritesHook {
   const { t } = useTranslation();
   const toast = useToast();
   const [busy, setBusy] = useState<AreteBusy | null>(null);
   const [refusal, setRefusal] = useState<AreteRefusal | null>(null);
+  const [restoring, setRestoring] = useState<number | null>(null);
+  const [restoreRefusal, setRestoreRefusal] = useState<{ id: number; sentence: string } | null>(null);
+  // The Bring back that is out, read synchronously: a second press while one is out is refused, so one slot never forgets a
+  // removal still in flight (which would free its row to send the same restore twice).
+  const restoreOut = useRef<number | null>(null);
 
   // A press that ends lets go of busy only if it still holds it: a later press made elsewhere keeps its own.
   const release = useCallback((held: AreteBusy) => setBusy((current) => (current === held ? null : current)), []);
@@ -67,16 +78,52 @@ export function useAreteWrites(refresh: () => Promise<void>): AreteWritesHook {
     void run();
   }, [t, toast, refresh, release]);
 
-  return useMemo<AreteWritesHook>(() => ({
-    busy,
-    refusal,
-    dismiss: () => setRefusal(null),
-    go: () => press('head', null, () => api.arete.go()),
-    stop: () => press('head', null, () => api.arete.stop()),
-    judge: (ticket) => press('ticket', ticket, () => api.arete.judge(ticket)),
-    openBoard: (boardId, then) => press('head', null, () => api.kanban.selectBoard(boardId), then),
-    settings: (where, change) => press(where, null, () => api.arete.settings(change)),
-    autonomy: (boardId, next) => press('autonomy', null, () => api.kanban.updateBoard(boardId, { autonomy: next })),
-    saveLaunch: (save) => press('launch', null, save),
-  }), [busy, refusal, press]);
+  // Bring back is the housekeeping line's door alone: only a file-sweep line removes files, so only it has any to bring back.
+  // Its wait and its refusal stand on the removal's own row, so they are held apart from the presses above.
+  const restore = useCallback((removal: number) => {
+    if (line !== 'housekeeping') throw new Error('Bring back was pressed on the ' + line + ' line, which removes no file');
+    if (restoreOut.current !== null) return;
+    restoreOut.current = removal;
+    setRestoring(removal);
+    setRestoreRefusal(null);
+    const run = async () => {
+      try {
+        const response = await api.housekeeping.restore(removal);
+        const said = sentenceOf(await readBody(response));
+        if (!response.ok) {
+          setRestoreRefusal({ id: removal, sentence: said || t('messages.operationFailed') });
+          return;
+        }
+        if (said !== '') toast({ tone: 'positive', title: said });
+        await refresh();
+      } catch (error) {
+        console.warn('[useAreteWrites] Bring back of removal ' + removal + ' did not complete:', error);
+        setRestoreRefusal({ id: removal, sentence: t('messages.networkError') });
+      } finally {
+        restoreOut.current = null;
+        setRestoring((current) => (current === removal ? null : current));
+      }
+    };
+    void run();
+  }, [line, t, toast, refresh]);
+
+  return useMemo<AreteWritesHook>(() => {
+    // The line's own mount: /api/arete, or /api/housekeeping.
+    const doors = api[line];
+    return {
+      busy,
+      refusal,
+      restoring,
+      restoreRefusal,
+      dismiss: () => setRefusal(null),
+      go: () => press('head', null, () => doors.go()),
+      stop: () => press('head', null, () => doors.stop()),
+      judge: (ticket) => press('ticket', ticket, () => doors.judge(ticket)),
+      openBoard: (boardId, then) => press('head', null, () => api.kanban.selectBoard(boardId), then),
+      settings: (where, change) => press(where, null, () => doors.settings(change)),
+      autonomy: (boardId, next) => press('autonomy', null, () => api.kanban.updateBoard(boardId, { autonomy: next })),
+      saveLaunch: (save) => press('launch', null, save),
+      restore,
+    };
+  }, [busy, refusal, restoring, restoreRefusal, press, restore, line]);
 }

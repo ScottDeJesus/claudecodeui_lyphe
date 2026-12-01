@@ -6,6 +6,7 @@ import { ToastProvider } from '@/shared/context/ToastContext';
 import { UiPreferencesProvider } from '@/shared/context/UiPreferencesContext';
 import { ToastStack } from '@/shared/ui';
 import { AuthProvider, ProtectedRoute } from '@/modules/auth';
+import { NewBuildNotice } from '@/modules/build-freshness';
 import { TaskMasterProvider,TasksSettingsProvider } from '@/modules/task-master';
 import { MemoryIntakeProvider } from '@/modules/memory-intake';
 import { NotesProvider } from '@/modules/notes';
@@ -119,6 +120,7 @@ export default function App() {
           </WebSocketProvider>
         </AuthProvider>
         </UiPreferencesProvider>
+        <NewBuildNotice />
         <ToastStack />
         </ToastProvider>
       </ThemeProvider>

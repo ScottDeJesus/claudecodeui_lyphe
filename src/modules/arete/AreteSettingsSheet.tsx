@@ -1,11 +1,13 @@
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useId, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { AgentLaunchChoice } from '@/modules/agent-launch';
+import { GlobList } from '@/modules/arete/AreteGlobs';
+import { useAreteWords } from '@/modules/arete/areteLine';
+import { LINE_GROUND } from '@/modules/arete/areteModel';
 import type { AreteBusy, AreteLaunch, AreteLaunchKind, AreteRefusal, AreteWhere } from '@/modules/arete/areteModel';
 import { RndScheduleSection } from '@/modules/rnd';
-import type { AreteBoard, AreteSettings } from '@/shared/arete-types';
+import type { AreteBoard, AreteLineName, AreteSettings } from '@/shared/arete-types';
 import type { RndScheduleChange } from '@/shared/rnd-types';
 import { Banner, Button, Field, Input, Rule, Sheet, Spinner, Switch } from '@/shared/ui';
 import { cn } from '@/shared/utils';
@@ -18,7 +20,8 @@ const RUN_FIELDS = [
 ] as const;
 /** A refusal of one of these is said at the sheet's top; a typed field's is said under that field. */
 const SAID_AT_TOP: readonly AreteWhere[] = ['schedule', 'launch', 'autonomy', 'projects'];
-const LAUNCH_KINDS: readonly AreteLaunchKind[] = ['scout', 'judge'];
+/** Each line's two launch rows, by their names under arete. in the launch table: who goes out, then who judges. */
+const LAUNCH_KINDS: Record<AreteLineName, readonly AreteLaunchKind[]> = { arete: ['scout', 'judge'], housekeeping: ['housekeeping', 'housekeeping-judge'] };
 
 export type AreteSettingsSheetProps = {
   open: boolean;
@@ -46,6 +49,10 @@ export type AreteSettingsSheetProps = {
   onAutonomy: (next: boolean) => void;
   /** The projects she scouts, whole and in her order: every switch and every move hands the full list. */
   onProjects: (names: string[]) => void;
+  /** The files a sweep takes, whole: every add and every removal hands the full list. Drawn on a line whose run is the file sweep. */
+  onInclude: (globs: string[]) => void;
+  /** The files a sweep leaves, whole. */
+  onExclude: (globs: string[]) => void;
 };
 
 type RunFieldProps = { id: string; label: string; value: number; min: number; max: number; busy: boolean; refusal: string | null; onCommit: (next: number) => void };
@@ -56,7 +63,7 @@ type RunFieldProps = { id: string; label: string; value: number; min: number; ma
  * dispatcher's sentence under this field.
  */
 function RunField({ id, label, value, min, max, busy, refusal, onCommit }: RunFieldProps) {
-  const { t } = useTranslation();
+  const { t } = useAreteWords();
   const [draft, setDraft] = useState(String(value));
   // A save that ended refused leaves the stored value as it was: the draft goes back to it, set while rendering.
   const [wasBusy, setWasBusy] = useState(busy);
@@ -111,21 +118,30 @@ function moved(names: string[], from: number, step: -1 | 1): string[] {
  * said as what it means for a ticket Athena ends To do. PROJECTS lists every project: a switch says she scouts it, and the
  * arrows move it among the ones she scouts, which stand first in her order.
  *
+ * FILES, on a line whose run is the file sweep, are two lists of patterns: the files it takes and the files it leaves. A
+ * pattern is added by typing it, and each stands on a row with its own way out; a refusal of either is said under that list.
+ *
  * A REFUSAL that is not a typed field's stays at the sheet's top while the body scrolls, and closes once read.
  *
  * Rendered by AreteStation.
  */
-export function AreteSettingsSheet({ open, onClose, settings, board, launch, launchFailure, busy, refusal, onDismissRefusal, onSchedule, onMinutes, onTickets, onJudges, onLaunch, onAutonomy, onProjects }: AreteSettingsSheetProps) {
-  const { t } = useTranslation();
+export function AreteSettingsSheet({ open, onClose, settings, board, launch, launchFailure, busy, refusal, onDismissRefusal, onSchedule, onMinutes, onTickets, onJudges, onLaunch, onAutonomy, onProjects, onInclude, onExclude }: AreteSettingsSheetProps) {
+  const { t, line } = useAreteWords();
   const runId = useId();
   const launchId = useId();
   const autonomyId = useId();
   const projectsId = useId();
+  const mapId = useId();
   // A change made in the sheet is out: every control of it waits.
   const waiting = busy !== null && busy.where !== 'head' && busy.where !== 'ticket';
   const saidAtTop = refusal !== null && SAID_AT_TOP.includes(refusal.where) ? refusal.sentence : null;
   const commits = { minutes: onMinutes, tickets: onTickets, judges: onJudges };
   const scouted = settings.projects.filter((project) => project.scouts).map((project) => project.name);
+  // The line's two launch rows, each with the slots the table read for it.
+  const launches = launch === null ? [] : LAUNCH_KINDS[line].flatMap((kind) => {
+    const row = launch[kind];
+    return row === undefined ? [] : [{ kind, row }];
+  });
 
   return (
     <Sheet open={open} onClose={onClose} title={t('arete.settings.title')} titleAccent={t('arete.settings.accent')}>
@@ -158,12 +174,12 @@ export function AreteSettingsSheet({ open, onClose, settings, board, launch, lau
           </div>
         </section>
 
-        {launch === null ? (
+        {launches.length === 0 ? (
           <section aria-labelledby={launchId} className="flex flex-col gap-3">
             <Rule id={launchId}>{t('arete.settings.launch')}</Rule>
-            {launchFailure === null ? <Spinner size={20} label={t('arete.settings.launchLoading')} /> : <Banner tone="warn">{launchFailure}</Banner>}
+            {launch === null && launchFailure === null ? <Spinner size={20} label={t('arete.settings.launchLoading')} /> : <Banner tone="warn">{launchFailure ?? t('arete.launchMissing')}</Banner>}
           </section>
-        ) : LAUNCH_KINDS.map((kind) => (
+        ) : launches.map(({ kind, row }) => (
           <section key={kind} aria-labelledby={launchId + kind} className="flex flex-col gap-3" data-arete-launch={kind}>
             <Rule id={launchId + kind}>{t('arete.settings.' + kind)}</Rule>
             <p className="text-xs leading-relaxed text-muted-foreground">{t('arete.settings.' + kind + 'About')}</p>
@@ -171,19 +187,19 @@ export function AreteSettingsSheet({ open, onClose, settings, board, launch, lau
               <AgentLaunchChoice
                 label={t('agentLaunch.row.model')}
                 ariaLabel={t('arete.settings.modelLabel', { who: t('arete.settings.' + kind) })}
-                choices={launch[kind].model.choices}
-                current={launch[kind].model.current}
-                pinned={launch[kind].model.pinned}
-                defaultWord={launch[kind].model.defaultWord}
+                choices={row.model.choices}
+                current={row.model.current}
+                pinned={row.model.pinned}
+                defaultWord={row.model.defaultWord}
                 onChange={(next) => onLaunch(kind, 'model', next)}
               />
               <AgentLaunchChoice
                 label={t('agentLaunch.row.effort')}
                 ariaLabel={t('arete.settings.effortLabel', { who: t('arete.settings.' + kind) })}
-                choices={launch[kind].effort.choices}
-                current={launch[kind].effort.current}
-                pinned={launch[kind].effort.pinned}
-                defaultWord={launch[kind].effort.defaultWord}
+                choices={row.effort.choices}
+                current={row.effort.current}
+                pinned={row.effort.pinned}
+                defaultWord={row.effort.defaultWord}
                 onChange={(next) => onLaunch(kind, 'effort', next)}
               />
             </div>
@@ -238,6 +254,39 @@ export function AreteSettingsSheet({ open, onClose, settings, board, launch, lau
             })}
           </ul>
         </section>
+
+        {LINE_GROUND[line] === 'pass' && (
+          <section aria-labelledby={mapId} className="flex flex-col gap-3" data-arete-map="">
+            <Rule id={mapId}>{t('arete.settings.map')}</Rule>
+            <p className="text-xs leading-relaxed text-muted-foreground">{t('arete.settings.mapAbout')}</p>
+            <div className="flex flex-col gap-6">
+              <GlobList
+                where="include"
+                id={mapId + 'include'}
+                label={t('arete.settings.include')}
+                helper={t('arete.settings.includeHelp')}
+                empty={t('arete.settings.includeEmpty')}
+                example={t('arete.settings.includeExample')}
+                globs={settings.include ?? []}
+                busy={waiting}
+                refusal={refusal !== null && refusal.where === 'include' ? refusal.sentence : null}
+                onCommit={onInclude}
+              />
+              <GlobList
+                where="exclude"
+                id={mapId + 'exclude'}
+                label={t('arete.settings.exclude')}
+                helper={t('arete.settings.excludeHelp')}
+                empty={t('arete.settings.excludeEmpty')}
+                example={t('arete.settings.excludeExample')}
+                globs={settings.exclude ?? []}
+                busy={waiting}
+                refusal={refusal !== null && refusal.where === 'exclude' ? refusal.sentence : null}
+                onCommit={onExclude}
+              />
+            </div>
+          </section>
+        )}
       </div>
     </Sheet>
   );

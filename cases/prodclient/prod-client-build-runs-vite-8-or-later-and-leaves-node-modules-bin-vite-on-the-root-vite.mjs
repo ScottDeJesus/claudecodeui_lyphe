@@ -1,7 +1,7 @@
 // protects: scripts/prod-client-build.sh, package.json, package-lock.json
 // writes: none
 //
-// scripts/prod-client-build.sh as the repo holds it → its one CLOUDCLI_PRECOMPRESS=1
+// scripts/prod-client-build.sh as the repo holds it → its one NODE_ENV=production CLOUDCLI_PRECOMPRESS=1
 // CLOUDCLI_PRECOMPRESS_PREVIOUS="$PREVIOUS_DIR" … build --outDir "$OUT" --emptyOutDir --logLevel error command (its
 // continuation line joined) is read and its Vite asked --version → it answers vite/8 or later, and
 // node_modules/.bin/vite, the path both live client units start, still resolves to node_modules/vite/bin/vite.js of
@@ -19,8 +19,8 @@ const SCRIPT = path.join(REPO, "scripts/prod-client-build.sh");
 
 runCase(async () => {
   const source = fs.readFileSync(SCRIPT, "utf8").replace(/\\\n\s*/g, "");
-  const line = /^CLOUDCLI_PRECOMPRESS=1 CLOUDCLI_PRECOMPRESS_PREVIOUS="\$PREVIOUS_DIR" (\S+(?: \S+)?) build --outDir "\$OUT" --emptyOutDir --logLevel error$/m.exec(source);
-  if (!line) return broken("scripts/prod-client-build.sh has no CLOUDCLI_PRECOMPRESS=1 CLOUDCLI_PRECOMPRESS_PREVIOUS=\"$PREVIOUS_DIR\" <vite> build --outDir \"$OUT\" --emptyOutDir --logLevel error line");
+  const line = /^NODE_ENV=production CLOUDCLI_PRECOMPRESS=1 CLOUDCLI_PRECOMPRESS_PREVIOUS="\$PREVIOUS_DIR" (\S+(?: \S+)?) build --outDir "\$OUT" --emptyOutDir --logLevel error$/m.exec(source);
+  if (!line) return broken("scripts/prod-client-build.sh has no NODE_ENV=production CLOUDCLI_PRECOMPRESS=1 CLOUDCLI_PRECOMPRESS_PREVIOUS=\"$PREVIOUS_DIR\" <vite> build --outDir \"$OUT\" --emptyOutDir --logLevel error line");
   const asked = spawnSync("bash", ["-c", line[1] + " --version"], { cwd: REPO, encoding: "utf8", timeout: 30000 });
   const version = /vite\/(\d+)\.(\d+)\.(\d+)/.exec(String(asked.stdout));
   if (!version) return broken("the build line's " + line[1] + " --version answered " + JSON.stringify(String(asked.stdout + asked.stderr).trim().slice(0, 120)));

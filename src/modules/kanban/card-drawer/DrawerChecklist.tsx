@@ -66,19 +66,31 @@ const STATES = {
 /** Forward, and round: a step marked done by mistake is one press from being open again. */
 const NEXT_STATE = { pending: 'active', active: 'done', done: 'pending' } satisfies Record<ChecklistState, ChecklistState>;
 
+// The stage-to-step map below mirrors the dispatcher's card_notes_owed (_role, _WALK_INDEX, _CURE_INDEX, _step_index)
+// line for line: it writes the checklist these indices point into, so a drift here draws sittings under the wrong step.
+const WALK_INDEX: Partial<Record<string, number>> = { diagnose: 1, scenarios: 2, builder: 3, 'fix-pass': 3, review: 4, prometheus: 5 };
+const CURE_INDEX: Partial<Record<string, number>> = { scenarios: 1, builder: 1, 'fix-pass': 1 };
+
+/** What a sitting is, by its stage name, including the prefixed forms the walk gives its rounds. */
+function roleOf(stageName: string): string | null {
+  if (['tweak', 'tweak-undo', 'scenarios', 'builder', 'prometheus'].includes(stageName)) return stageName;
+  if (stageName === 'diagnose' || stageName.startsWith('diagnose-r')) return 'diagnose';
+  if (stageName === 'fix-pass' || stageName.startsWith('fix-pass-r')) return 'fix-pass';
+  if (stageName.startsWith('athena-') || stageName.startsWith('review-')) return 'review';
+  return null;
+}
+
 /** The place in a flow's step list a sitting of that flow belongs under, or `null` when no step of it does. */
 function stepIndexOf(stageName: string, flow: KanbanFlow | null): number | null {
   if (flow === null) return null;
-  if (flow === 'tweak') {
-    if (stageName === 'tweak' || stageName === 'tweak-undo') return 1;
-    return null;
-  }
-  if (stageName === 'diagnose') return 1;
-  if (stageName === 'scenarios') return 2;
-  if (stageName === 'builder' || stageName === 'fix-pass' || stageName.startsWith('fix-pass-')) return 3;
-  if (/^athena-\d+$/.test(stageName)) return 4;
-  if (stageName === 'prometheus') return 5;
-  return null;
+  if (flow === 'tweak') return stageName === 'tweak' || stageName === 'tweak-undo' ? 1 : null;
+  if (flow === 'cure') return stageName.startsWith('athena-') ? 2 : (CURE_INDEX[roleOf(stageName) ?? ''] ?? null);
+  const role = roleOf(stageName);
+  const index = role === null ? undefined : WALK_INDEX[role];
+  if (index === undefined) return null;
+  // A diagnosed card's list has no Sort step, and no diagnose stage runs: it was diagnosed before it was filed.
+  if (flow === 'diagnosed') return role === 'diagnose' ? null : index - 1;
+  return index;
 }
 
 /** Rendered by KanbanCardDrawer while autonomy is on. Nothing else mounts it. */
@@ -97,7 +109,9 @@ export function DrawerChecklist({ detail, writes, walk, onReadStage }: DrawerChe
   // sitting the sixth. A tweak: `tweak` and `tweak-undo` under the second. A sitting no step of
   // THIS list claims (a tweak's, on a card that moved to the full flow) is `unplaced`.
   // The docs sitting is the walk's `prometheus` stage, and a card no walk has sorted (no flow tag) claims none.
-  const flow = flowOf(detail.tags)?.flow ?? null;
+  // A diagnosed card (tagged `bug`, no Sort step) sits one step earlier, and a cure card (tagged `regression`) has its own
+  // three steps; neither can be told from its tag, so the feed's flow leads and the tag answers only for a card no walk holds.
+  const flow = walk?.flow ?? flowOf(detail.tags)?.flow ?? null;
   const stepOf = (stage: KanbanWalkStage): number | null => {
     const index = stepIndexOf(stage.name, flow);
     return index !== null && index < total ? index : null;

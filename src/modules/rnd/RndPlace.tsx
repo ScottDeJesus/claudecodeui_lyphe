@@ -2,7 +2,7 @@ import { Suspense, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { AreteStation, suggestedOf, useArete } from '@/modules/arete';
+import { AreteStation, HousekeepingStation, suggestedOf, useArete } from '@/modules/arete';
 import { RndFoot } from '@/modules/rnd/RndFoot';
 import type { RndFace } from '@/modules/rnd/RndFoot';
 import { RndPanel } from '@/modules/rnd/RndPanel';
@@ -14,7 +14,8 @@ const FACE_KEY = 'rnd.face';
 
 function rememberedFace(): RndFace {
   try {
-    return window.localStorage.getItem(FACE_KEY) === 'arete' ? 'arete' : 'scout';
+    const kept = window.localStorage.getItem(FACE_KEY);
+    return kept === 'arete' || kept === 'housekeeping' ? kept : 'scout';
   } catch {
     // A window with no storage opens on Scout.
     return 'scout';
@@ -22,10 +23,11 @@ function rememberedFace(): RndFace {
 }
 
 /**
- * THE R&D PLACE'S ROOT, three faces of the Autopilot place: Scout is the panel exactly as it stands (RndPanel: what the scout found
- * outside); Arete is her station, a chunk of its own loaded the first time her face is turned to; Heal is the friction and its heals
+ * THE R&D PLACE'S ROOT, four faces of the Autopilot place: Scout is the panel exactly as it stands (RndPanel: what the scout found
+ * outside); Arete is her station, a chunk of its own loaded the first time her face is turned to; Housekeeping is the same station on her
+ * housekeeping line (HousekeepingStation), which makes its own read when turned to, so this place's one read of Arete stays one; Heal is the friction and its heals
  * (the heal module's panel, which stood in the Inbox, handed in by the workspace as `heal`: this module does not lean on that one). Inside the workspace the place's strip over them turns between the faces and
- * Bugs (`PlaceStrip`), and the face is the workspace's to say. Outside it (a fixture, a case) the place keeps its own two faces
+ * Bugs (`PlaceStrip`), and the face is the workspace's to say. Outside it (a fixture, a case) the place keeps its own three faces
  * and its foot (RndFoot), remembered on the device (localStorage, rnd.face). Each face draws its own presses into the screen's head.
  *
  * The door of the rnd tab (lazyRndTab) loads this.
@@ -43,7 +45,7 @@ export function RndPlace({ projectPath, heal = null }: { projectPath: string | n
     }
   };
   // Inside the workspace the face is the Autopilot place's; Bugs is another screen, so this one is never asked to draw it.
-  const face: RndFace | 'heal' = autopilot === null ? ownFace : autopilot.rndFace === 'heal' ? 'heal' : autopilot.rndFace === 'arete' ? 'arete' : 'scout';
+  const face: RndFace | 'heal' = autopilot === null ? ownFace : autopilot.rndFace === 'rnd' ? 'scout' : autopilot.rndFace;
   // Arete's one read: her count on the strip (or the foot) and her station both draw from it.
   const areteLive = useArete();
   const suggested = suggestedOf(areteLive.read);
@@ -61,6 +63,10 @@ export function RndPlace({ projectPath, heal = null }: { projectPath: string | n
         ) : face === 'arete' ? (
           <Suspense fallback={waiting}>
             <AreteStation live={areteLive} />
+          </Suspense>
+        ) : face === 'housekeeping' ? (
+          <Suspense fallback={waiting}>
+            <HousekeepingStation />
           </Suspense>
         ) : (
           <Suspense fallback={waiting}>

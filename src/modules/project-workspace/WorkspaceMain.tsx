@@ -21,6 +21,8 @@ import { AnalyticsPanel } from '@/modules/analytics';
 import { TaskMasterPanel, useTaskMasterProjectSync } from '@/modules/task-master';
 import { UniversePanel } from '@/modules/universe';
 import { SchedulesPanel } from '@/modules/schedules';
+import { RulesTab } from '@/modules/rules';
+import { TestSuiteTab } from '@/modules/test-suite';
 import { RndTab } from '@/modules/rnd';
 import { NotesPanel } from '@/modules/notes';
 import type { AppTab, CompanionPresence, FileOpenRequest, FilesRoot, GitRepository, Project, ProjectChoice, ProjectSession, SessionEstablishedContext, SessionNavigationOptions, SettingsMainTab } from '@/shared/types';
@@ -45,6 +47,7 @@ import { ScreenHead } from '@/modules/project-workspace/ScreenHead';
 import WorkspaceHeader from '@/modules/project-workspace/WorkspaceHeader';
 import WorkspaceStateView from '@/modules/project-workspace/WorkspaceStateView';
 import WorkspaceErrorBoundary from '@/modules/project-workspace/WorkspaceErrorBoundary';
+import { PLACE_VIEWS } from '@/modules/project-workspace/ProjectCommandPalette';
 
 type WorkspaceMainProps = {
   /** The git tab's repositories, in strip order — memoised upstream, so its identity is stable. */
@@ -88,7 +91,7 @@ const MAX_PREVIEW_CACHE_BYTES = 150 * 1024 * 1024;
  * (`BugHead`), which keeps to the same frame. The rest fill the window: the sky, the files, the terminal, git, the browser, the tasks and
  * a plugin's own pane.
  */
-const FRAMED_VIEWS: ReadonlySet<AppTab> = new Set<AppTab>(['rnd', 'analytics', 'schedules', 'api', 'inbox', 'notes', 'runner', 'cerberus']);
+const FRAMED_VIEWS: ReadonlySet<AppTab> = new Set<AppTab>(['rnd', 'analytics', 'schedules', 'rules', 'suite', 'api', 'inbox', 'notes', 'runner', 'cerberus']);
 
 /**
  * A response's body, refused once it passes `cap` bytes. For a response with no `Content-Length` —
@@ -361,7 +364,9 @@ function WorkspaceMain({
   // rewriting the whole palette registry on every render.
   usePaletteOpsRegister({ openFile: handleFileOpen, openFileReference: resolvedFileOpen, readFileReference });
 
-  if (isLoading) {
+  // Only a pane that reads the open project waits on the startup projects read. A place reads none of it, so it draws at once:
+  // gating the whole pane kept R&D on this loader for the read's full 30 s limit when the read was slow (2026-11-29).
+  if (isLoading && !PLACE_VIEWS.has(activeTab)) {
     return <WorkspaceStateView mode="loading" />;
   }
 
@@ -533,7 +538,8 @@ function WorkspaceMain({
               project is open, and a monitor that hid on a quiet day could never say "All quiet". */}
           {activeTab === 'cerberus' && (
             <div className="h-full overflow-hidden">
-              <CerberusPanel projectChoices={projectChoices} />
+              {/* null, never the unread empty list, while the startup projects read is out: an empty list would say "No other project to run here." */}
+              <CerberusPanel projectChoices={isLoading ? null : projectChoices} />
             </div>
           )}
 
@@ -586,12 +592,30 @@ function WorkspaceMain({
             </div>
           )}
 
+          {/* No gate: the rules every session is held to are the house's, not the open project's. Lazy, so the place loads on its first open. */}
+          {activeTab === 'rules' && (
+            <div className="h-full overflow-hidden">
+              <Suspense fallback={null}>
+                <RulesTab />
+              </Suspense>
+            </div>
+          )}
+
+          {/* No gate: the suites are the house's, not the open project's. Lazy, so the face loads on its first open. */}
+          {activeTab === 'suite' && (
+            <div className="h-full overflow-hidden">
+              <Suspense fallback={null}>
+                <TestSuiteTab />
+              </Suspense>
+            </div>
+          )}
+
           {/* No gate either: what the scout found is the house's, not the open project's. The project only names where a
               spike's chat opens. Lazy, so the place loads on its first open. */}
           {activeTab === 'rnd' && (
             <div className="h-full overflow-hidden">
               <Suspense fallback={null}>
-                <RndTab projectPath={selectedProject?.fullPath || selectedProject?.path || null} heal={<HealPanel projectChoices={projectChoices} />} />
+                <RndTab projectPath={selectedProject?.fullPath || selectedProject?.path || null} heal={isLoading ? <WorkspaceStateView mode="loading" /> : <HealPanel projectChoices={projectChoices} />} />
               </Suspense>
             </div>
           )}

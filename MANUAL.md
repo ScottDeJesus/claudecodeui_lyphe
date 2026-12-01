@@ -2637,7 +2637,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/compaction/compac
 ## MAN-9216 — modules/compaction procedure — one run, the steps with the seed append (step 7) — The whole run — `.verify/custom-compaction-whole.sh`
 section: modules/compaction procedure — one run, the steps with the seed append (step 7), Stop by phase, automatic refusals and the failure push/002 The whole run — `.verify/custom-compaction-whole.sh`
 
-`bash .verify/custom-compaction-whole.sh` (gitignored): one scratch flag reading `on` (the operator's flag is never written), a scratch Vite on :5291, four probe-server boots with `SUMMARIZE_TAIL_TOKENS=50`, evidence in `/tmp/custom-compaction-whole.*`. Exit 0 = every gate held. A held :7893 or :5291 (another run, `compaction-handover-whole.sh` uses both) exits 1 with nothing started. why: the exit trap stops the server by pid file and would stop the other run's.
+`bash .verify/custom-compaction-whole.sh` (gitignored): one scratch flag reading `on` (the operator's flag is never written), a scratch Vite on :5291, four probe-server boots with `SUMMARIZE_TAIL_TOKENS=50`, evidence in `/tmp/custom-compaction-whole.*`. Every read of the chat's rows is `"$APPS_AUTH_DB"` (the probe server's database copy, never the live `auth.db`); each stop deletes that copy, so `end_leg` saves it with `keep_probe_auth_db` to `carried-auth.db` and the next leg boots from it (`APPS_AUTH_DB_SOURCE`). Exit 0 = every gate held. A held :7893 or :5291 (another run, `compaction-handover-whole.sh` uses both) exits 1 with nothing started. why: the exit trap stops the server by pid file and would stop the other run's.
 
 | leg | boot env | proves |
 |---|---|---|
@@ -3815,6 +3815,15 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/affected-areas/Affec
 - Restore a wiped shelf: queue its full text as ONE `rules` / `requirements` card, before any other entry, with no line reworded. `commands/remember.md` §2 gives the same instruction to the proposing session.
 - Reach after landing: `rules` and `requirements` entries reach main sessions through the SessionStart loader (MAN-803). A `requirements` entry also reaches the planner Eupalinos at his next launch: the Approve is a rename inside this server and no hook sees it, so the dispatcher regenerates his shim when the shelf is newer (MAN-9720).
 
+## shelf door — read and remove (`memory-plan.ts`, `memory-assert.ts`, barrel `index.ts`)
+- `SHELVES`: `claude` → `CLAUDE.md`, anchor `null`; `rules` → `RULES.md`, `## Rules`; `requirements` → `REQUIREMENTS.md`, `## Requirements`. `ShelfTarget` is its key type. `stepsFor` takes paths and anchors from here only.
+- `shelfPath(target)`: `~/.claude/<file>`, `os.homedir()` read per call. A target outside the three throws `TypeError`: the caller checks the id first.
+- `readShelf(target)` → `{path, text}`; `text` is `null` on `ENOENT`, any other fault rethrown.
+- `removeFromShelf(target, expected, next)` → `{removed:true, path}` | `{removed:false, reason:'changed'}`. The only removal door (INV-26: takes lines out, never adds one).
+  1. `MemoryRefusal` (caller's fault, before any disk read): `next === expected`; `next` holds any line more often than `expected` (multiset); `next` keeps lines out of `expected`'s order.
+  2. Shelf re-read: bytes ≠ `expected` → `changed`, nothing written.
+  3. Else `atomicWrite(path, next, true)` (0444, as above).
+
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/memory-intake/memory-assert.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/memory-intake/memory-caps.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/memory-intake/memory-compose.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/memory-intake/memory-plan.ts, /home/lyphe/.claude/commands/remember.md
 
 ## MAN-8687 — The native-scroll gate — `.verify/native-scroll-drag.mjs`: a swipe on a row or card is the browser's own scroll, and hold-and-drag still carries
@@ -4453,7 +4462,7 @@ The palette's `Navigate` group is the workspace's views list, one `Go to <label>
 | `chat` | `chat` | none |
 | `tools` | `files`, `git`, `browser`, then `shell`, then `tasks` | `shell` iff `!hideShellTab` (default `true`, `src/shared/uiPreferences.ts`); `tasks` iff `tasksEnabled && isTaskMasterInstalled`. A gated view joins at the END of the run |
 | `plans` | `runner` (label Roadmap), `kanban`, `schedules`, `rnd` (label R&D), `notes` | none |
-| `house` | `universe`, `cerberus`, `api` | none |
+| `house` | `universe`, `cerberus`, `analytics`, `rules`, `api` | none |
 | `plugins` | `plugin:<name>` for each enabled plugin | `icon: null`, `label` = the plugin's `displayName`, keywords `plugin <name>` |
 | after the list | the Settings row | none |
 
@@ -4513,7 +4522,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/command-palette/Comm
 
 | prop | value | draws |
 | --- | --- | --- |
-| `mode` | `'loading'` | the loading screen, as the whole screen while projects load |
+| `mode` | `'loading'` | the loading screen while projects load: the whole pane for a pane that reads the open project (Chat, Shell, Files, Git, Tasks, Browser, Notes, a plugin's) and the R&D place's Heal face; every place in `PLACE_VIEWS` draws at once |
 | `mode` | `'empty'` | the choose-a-project body ("Choose Your Project") |
 | `showHeader` | default `true`; `false` | `true`: the phone's menu row above the body. `false`: the body alone. why: a pane under `WorkspaceMain`'s own header would stack two menu rows |
 
@@ -6275,7 +6284,7 @@ The views are MAN-9062. This row is the state they draw from and the places the 
 | `CompanionDock` | `WorkspaceRail`'s foot: after `UsageRings`, before the foot views (the Inbox) and Settings (her cell; it draws her door while the disc is out: MAN-9125) |
 | palette row | `ProjectCommandPalette` builds `companionGroup` and passes it to `CommandPalette` (prop `companionGroup`), drawn between the Applications and Navigate groups when actions show and the group has rows. Two rows. `companion`: label `t('companion.palette.talk', { name })` ("Talk to Kaylee"), icon `AudioLines`, `run: setOpen(true)`. `station`: label `t('companion.palette.station')` ("Open Kaylee Station"), keywords `companion.palette.stationKeywords`, icon `LayoutDashboard`, `run: openStation(navigate)` (`openStation` is `src/shared/cloudcliDoors.ts`, MAN-9247: the station comes forward over the workspace in this tab, on every device). Her panel's head carries the same door (`CompanionPanel`'s wrapper, `CompanionHeader`'s `onOpenStation`). `name` = `picture?.settings.name`, else `t('companion.defaultName')` |
 | Settings section | `VoiceSettingsTab`, after its voice section, NOT gated by `voiceEnabled`; the section fetches and saves for itself (`useCompanionSettings`: `GET /api/companion` for her settings and `picture.face`, `PUT /api/companion/settings`); the face goes to "Her face" (`CompanionFaceSettings`, MAN-9220), which follows the `companion_face` frames itself and never reads the provider |
-- Opening for her: `CompanionProvider`'s prop `onOpen(target: CompanionOpenTarget, label: string)`, called by the provider only for a `companion_open` whose `floor` is this page's client id. `label` is the frame's spoken name the door resolved (`''` from a server that sends none). `CompanionHost.openOnThisPage(target, label)` first asks `openOnStage` (MAN-9426): while the station is on screen it takes the open. The workspace's own answers ignore the label. The station answers in `StageOpensForHer` (`station/StationRoute.tsx`): `chat` → `setFocus({ kind: 'chat', sessionId, label })`, `card` → `{ kind: 'card', plan, label }`, `page` → `{ kind: 'page', pageId, blockId, label }`, `check` → `{ kind: 'check', node, key, label }`, each `label` falling back to the id (a check's, to its key); the thing lands on the stage and the page does not move (MAN-9250). The workspace's answers, per target: `chat`: `setActiveTab('chat')`, `navigate('/session/<id>')`, and when an application covers the main region (`useCurrentApplication() !== null`) the chat host's `open()` floats the chat over it. `card`: when an application covers the workspace, `useBackToWorkspace()` first; then `setActiveTab('runner')` and `useRevealCard()` (a `navigate` to the current path with `?runner=<plan>`, which `useRunnerLanding` takes and strips; the Roadmap tab's In flight face scrolls to the plan's card, or to an epic's deck by its name). The face draws only what is live: a hidden or shipped plan has no card there, so an open of one brings the tab forward with nothing to scroll to. `page`: `useShowApplication()('archpulse', '/#page=<id>' + (blockId ? '&block=<id>' : ''))`, which puts ArchPulse up at the page or, when it is up, moves that pane there (MAN-491). `check`: when an application covers the workspace, `useBackToWorkspace()` first; then `setActiveTab('cerberus')` (the tab opens whole; it singles out no check). `isOpenTarget` (the reducer) accepts a `check` with a `node` and a `key` that are words. The callback changes identity as applications come and go and the route moves; the provider reads the newest at the moment a frame arrives.
+- Opening for her: `CompanionProvider`'s prop `onOpen(target: CompanionOpenTarget, label: string)`, called by the provider only for a `companion_open` whose `floor` is this page's client id. `label` is the frame's spoken name the door resolved (`''` from a server that sends none). `CompanionHost.openOnThisPage(target, label)` first asks `openOnStage` (MAN-9426): while the station is on screen it takes the open. The workspace's own answers ignore the label. The station answers in `StageOpensForHer` (`station/StationRoute.tsx`): `chat` → `setFocus({ kind: 'chat', sessionId, label })`, `card` → `{ kind: 'card', plan, label }`, `page` → `{ kind: 'page', pageId, blockId, label }`, `check` → `{ kind: 'check', node, key, label }`, each `label` falling back to the id (a check's, to its key); the thing lands on the stage and the page does not move (MAN-9250). The workspace's answers, per target: `chat`: while his chat floats (`useChatHost().placement !== 'home'`: panel open or folded, or its own window) nothing: no tab, no route, no float (the chat she opened stays at its `/session/<id>` link, his chats, her panel's focus, the station); with the chat home, `setActiveTab('chat')`, `navigate('/session/<id>')`, and when an application covers the main region (`useCurrentApplication() !== null`) the chat host's `open()` floats the chat over it. `card`: when an application covers the workspace, `useBackToWorkspace()` first; then `setActiveTab('runner')` and `useRevealCard()` (a `navigate` to the current path with `?runner=<plan>`, which `useRunnerLanding` takes and strips; the Roadmap tab's In flight face scrolls to the plan's card, or to an epic's deck by its name). The face draws only what is live: a hidden or shipped plan has no card there, so an open of one brings the tab forward with nothing to scroll to. `page`: `useShowApplication()('archpulse', '/#page=<id>' + (blockId ? '&block=<id>' : ''))`, which puts ArchPulse up at the page or, when it is up, moves that pane there (MAN-491). `check`: when an application covers the workspace, `useBackToWorkspace()` first; then `setActiveTab('cerberus')` (the tab opens whole; it singles out no check). `isOpenTarget` (the reducer) accepts a `check` with a `node` and a `key` that are words. The callback changes identity as applications come and go and the route moves; the provider reads the newest at the moment a frame arrives.
 - Proof of the action card's lapse and ×, and of the three opens: `node .verify/companion-card-live.mjs` on :5183 against :3011 as account 1 (`open` runs the open legs alone). Frames are handed to the page's real socket handler; the only writes are `DELETE /api/companion/action` and the floor take; the × legs refuse to run while a real action stands on the account. Legs 5 and 6 open whichever plan card the lane draws. The `check` open has its own probes (MAN-9280).
 - Text: `t('companion.*')` in `en/common.json`; the Settings section reads `voiceSettings.companion.*` in `en/settings.json`.
 
@@ -8223,11 +8232,13 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-avatar-placement.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/cerberus.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/companion.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/house.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/dispatcher-card-text.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/dispatcher.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatch-souls/dispatch-souls.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/heal/heal.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/heal/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/roadmap/roadmap.module.ts
 
-## MAN-9151 — server/modules/companion/eyes — eyes-answer.ts, card-shapes.ts and panel-words.ts: the seam every eyes read answers through, the kind of card it puts on his panel, and the table of the panels' English
+## MAN-9151 — server/modules/companion/eyes — eyes-answer.ts, eyes-caps.ts, card-shapes.ts and panel-words.ts: the seam every eyes read answers through, the kind of card it puts on his panel, and the table of the panels' English
 
 Every eyes read (`eyes/*-reads.ts`: roadmap, runs, docs, alerts, panels, house, skills) answers through `eyes-answer.ts`, says the panels' words through `panel-words.ts` and names the card it puts on his panel through `card-shapes.ts`. The first two take strings, never records, so no renderer can dump usage or spend into an answer (ruling 1). Her context holds nothing of the house until she looks (ruling 2).
 
 ## `eyes-answer.ts`
+`LIST_MAX`, `INLINE_MAX_CHARACTERS`, `cappedLines`, `moreLine`, `whenWords` and `doorWords` are defined in `eyes-caps.ts`, which imports only `panel-words.ts`, and `eyes-answer.ts` re-exports them: a pure `*-lines.ts` renderer or `line-words.ts` imports them from `eyes-caps.ts`, never from `eyes-answer.ts`, whose imports load the companion tools and the server graph.
+
 | Export | Does |
 |---|---|
 | `LIST_MAX` 20 | most lines a list answers; runs pass 15 and pages 10 as their own `max` |
@@ -8251,7 +8262,11 @@ Every eyes read (`eyes/*-reads.ts`: roadmap, runs, docs, alerts, panels, house, 
 - `labelWord`: lower case letters and digits, one dash between runs, cut at 40 characters (`ENAMETOOLONG` otherwise), no trailing dash, never empty (`read`).
 - A panel read hands `toPanel` the WHOLE text (`textResult(text)`) through `answerRead`, never a `wholeOrDigest` answer: that would spend a dactyl and put her scratch path on his panel.
 
-### `toPanel`
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/card-shapes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/eyes-answer.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/eyes-caps.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/panel-words.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-card-shapes.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-eyes-answer.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-panel-words.mjs
+
+## MAN-10539 — server/modules/companion/eyes — eyes-answer.ts, card-shapes.ts and — `toPanel`
+section: server/modules/companion/eyes — eyes-answer.ts, card-shapes.ts and panel-words.ts: the seam every eyes read answers through, the kind of card it puts on his panel, and the table of the panels' English/001 `toPanel`
+
 - Title: whitespace folded, trimmed, empty is `From the house`, cut at `NOTE_TITLE_MAX` (80) ending `…`.
 - Text: cut at `NOTE_TEXT_MAX` (4,000) ending `… narrow it to see the rest`. Both are the exports of `tools/draft-tools.ts` (MAN-9061); cutting never splits a character.
 - Kind and ref: `shape`, below.
@@ -8293,7 +8308,11 @@ THE TABLE, decided by these readers and by nothing else (`show_note` is her own 
 | anything else, as written | `by <as written>`: the arc's `arc's Accept (judgment)` reads `by arc's Accept (judgment)` |
 A caller phrasing an approval (`approved <when> <doorWords>`) adds no `by` of its own. The lookup is a `Map`: a name like `constructor` finds nothing.
 
-## `panel-words.ts`
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/card-shapes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/eyes-answer.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/panel-words.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-card-shapes.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-eyes-answer.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-panel-words.mjs
+
+## MAN-10540 — server/modules/companion/eyes — eyes-answer.ts, card-shapes.ts and — `panel-words.ts`
+section: server/modules/companion/eyes — eyes-answer.ts, card-shapes.ts and panel-words.ts: the seam every eyes read answers through, the kind of card it puts on his panel, and the table of the panels' English/002 `panel-words.ts`
+
 - `PANEL_WORDS`: the locale's strings by key, copied verbatim from `src/modules/i18n/locales/en/common.json`: `roadmap.word.*`, `roadmap.step.*`, `roadmap.epicWord.*`, `dispatcher.status.*`, `dispatcher.phase.*` and the one key `dispatcher.settling` (a run that has ended and is not yet settled; `phaseWord.ts` picks it). English only. The table and the locale are edited together.
 - `fillWords(template, slots)`: fills `{{slot}}` by a replacer function (`$&` in a title stays text); a slot the template names and `slots` lacks throws, so a `{{title}}` never reaches her.
 - `FEATURE_WORD_KEYS` / `EPIC_WORD_KEYS`: word → key; equal to `ROADMAP_FEATURE_WORD_KEYS` / `ROADMAP_EPIC_WORD_KEYS` of `src/shared/constants.ts`.
@@ -8876,7 +8895,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/a
 | `answer` | `house.relay` | `{ verb: 'answers', ask, brief, press }` |
 | `show`, `recut`, `stop`, `resume`, `kick` | `house.relay` | `{ verb: <action>, name, press }` |
 | `resume_run` | `house.resumeRun` | `{ chainId, rulingsFile, press }` |
-| `open` | `openOnFloor(deps, open, spoken)` → `deps.openOnFloor(open, spoken)` | `companion_open { target, floor, label: spoken }` to the page that holds the floor; answers `took` `<spoken> is up on the screen he is using.` At no floor: refused `No page of his holds the floor; he must open your panel first.` |
+| `open` | `openOnFloor(deps, open, spoken)` → `deps.openOnFloor(open, spoken)` | `companion_open { target, floor, label: spoken }` to the page that holds the floor; answers `took` `<spoken> is sent to the screen he is using. If his chat is floating there it stays on the chat he put there, and <spoken> waits in his chats.` At no floor: refused `No page of his holds the floor; he must open your panel first.` |
 | `close_followup` | `closeFollowup(deps, id)`: `findFollowupForAccount` (MAN-9145), then `closeFollowupForAccount(userId, id)` | his own tick: `took` `Follow-up #<id> is ticked off as his own.`; one of his that is already closed is `already`, `Follow-up #<id> was already closed.`; an id that is not his is refused `#<id> is not one of his follow-ups.` |
 | `clear_memory` | `clearMemory({ kind: 'word', account, line })` (`memory/memory-verbs.ts`: MAN-9193), the firing line as each retire's reason | `took` `She forgot <n thing(s)>. The docstore's history keeps them.`; an emptied bank is `already`, `Her memory was already empty.`; a door that stopped is `refused` with its sentence. No relay record, no dispatcher: MAN-9194 |
 - `name` is the card target's `name`: the plan's name, or `<name>.arc` for an epic.
@@ -9578,7 +9597,7 @@ Ruling 2026-10-29: "no prepare, no yes, no lapse. When I ask for it in any natur
 1. `findOpenTarget`: not found, or several fit → the resolver's own sentence is the answer (`deps.refuse`); no row written.
 2. `store.readState().floor === null` → refused `No page of his holds the floor; he must open your panel first.` (`NO_FLOOR`); no row written.
 3. `goDirectly` with `openOnFloor(deps, open, target.spoken)` (MAN-9173).
-4. Answers the door's sentence `<spoken> is up on the screen he is using.`; a refused door is the error `Not done: <door's line>`.
+4. Answers the door's sentence `<spoken> is sent to the screen he is using. If his chat is floating there it stays on the chat he put there, and <spoken> waits in his chats.`; a refused door is the error `Not done: <door's line>`.
 
 ## `close_followup`, in order
 1. `findFollowup`: not `#<id>` → `A follow-up is named by its number, #<id>, as list_followups prints it.`; an id that is not his (another account's, or none) → `#<id> is not one of his follow-ups; list_followups lists them.`; no row written. A follow-up of his that is already closed resolves.
@@ -10007,7 +10026,7 @@ Kaylee Station's layout: `StationShellView` (a pure view) and `StationShell` (it
 | `onBackToCloudcli` | `() => void` | the bar's "CloudCLI" press |
 
 ## The root box — the phone's frame
-`<div data-station-shell data-station-arrangement=<arrangement>>` = the workspace frame's own box: `pwa-status-clear fixed inset-0 flex flex-col bg-background`, `style={{ bottom: 'var(--keyboard-height, 0px)' }}`. In the home-screen app it clears the status bar and the notch (`pwa-status-clear`) and lifts over the on-screen keyboard (`--keyboard-height`); `<main data-station-body>` pads `pb-[var(--safe-area-inset-bottom)]` to clear the home indicator (not at `phone`: its bar pads itself). Hooks and variables: MAN-9258.
+`<div data-station-shell="The station" data-station-arrangement=<arrangement>>` = the workspace frame's own box (`data-station-shell` carries the name as the walk's station landmark, `walk/screens.toml`, INV-11928): `pwa-status-clear fixed inset-0 flex flex-col bg-background`, `style={{ bottom: 'var(--keyboard-height, 0px)' }}`. In the home-screen app it clears the status bar and the notch (`pwa-status-clear`) and lifts over the on-screen keyboard (`--keyboard-height`); `<main data-station-body>` pads `pb-[var(--safe-area-inset-bottom)]` to clear the home indicator (not at `phone`: its bar pads itself). Hooks and variables: MAN-9258.
 - The page never scrolls as a document; regions scroll inside it.
 - A sheet, dialog or menu the station opens never takes `pwa-status-clear`: an overlay covers the screen and pads its own content.
 
@@ -15899,6 +15918,7 @@ Handles for a probe: on the card `data-heal-rule=<id>` and `data-heal-rule-state
 | `queuedByChat` | `pending`, `state` `shelf` | info |
 | `filed` | `approved` | positive |
 | `discarded` | `rejected` | neutral |
+| `withdrawn` | `withdrawn` (a session took it back before his press; `withdrawn <date> by the session that queued it`, locale `heal.rules.state.withdrawn` / `withdrawnUndated`) | neutral |
 | `unstaged` | `unstaged` | neutral |
 | `refused` | `refused` | warn |
 | `missing` | `missing` | warn |
@@ -16844,6 +16864,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/reposito
 ## `useKanbanWalks(boardId, summaryOf)` — `hooks/useKanbanWalks.ts`
 - Source: `DispatcherFeed.tsx` `cards` (`DispatcherCard[]`, MAN-10023), via `useLiveTopic(DISPATCHER_ALL_TOPIC)`; matched by `board` + `card` (a card id is unique only per board).
 - Returns `(cardId) => KanbanWalk | null`; `null` = the dispatcher is not walking it (autonomy off, not told yet, ended over a day ago): the face draws no hold, the drawer no stages.
+- `flow`: the feed's own `DispatcherCard.flow` (`KanbanFlow`: `bug`, `change`, `tweak`, `cure`, `diagnosed`) or `null`. A card's tag cannot tell a diagnosed card (tagged `bug`) or a cure card (tagged `regression`) apart, so the feed's flow leads.
 - `cure`: the feed's `flow === 'cure'` (the face reads `Regression`). `aged` (`{ waitedDays, ridesAs }`): a `queued` feed card whose `rides_as` differs from the card's own priority (`summaryOf(cardId)?.priority`), decided at lookup, so the board's cards may load after the feed (MAN-10051).
 - `hold`: the feed's reason with its leading class word dropped (`cards: 1 of 1 walking` reads "1 of 1 cards walking").
 - `stageOf` passes `tokens_in`/`tokens_out` on; `DrawerStepStages` hands both to `spendText`.
@@ -16869,7 +16890,10 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/reposito
 - Writes return whether they landed. `createBoard` and repos edits send `repos`; the 409/400 route to the dialog (above), not a toast. `KanbanPanel` closes the dialog on the server's answer (`saveWithRepos`).
 
 ## `utils/walkModel.ts`
-- Stage-to-step rule. A running stage's status word is `waiting` (what the plan runner writes at launch). `DrawerChecklist.stepIndexOf` picks the step a stage is drawn under.
+- Stage-to-step rule. A running stage's status word is `waiting` (what the plan runner writes at launch). `DrawerChecklist.stepIndexOf(stageName, flow)` picks the step a stage is drawn under; its `WALK_INDEX`, `CURE_INDEX`, `roleOf` copy the dispatcher's `card_notes_owed` (`_WALK_INDEX`, `_CURE_INDEX`, `_role`, `_step_index`) — change both together.
+- Flow the drawer uses: `walk.flow`, else the card's tag via `flowOf` (a card no walk holds).
+- `diagnosed`: the bug map one step earlier; the `diagnose` sitting has no step.
+- `cure`: `scenarios`, `builder`, `fix-pass` under step 1 (`Cure the cause`); `athena-*` under step 2 (`Confirm`).
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/hooks/useBoardProjects.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/hooks/useBoardReposPrompt.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/hooks/useKanbanBoards.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/hooks/useKanbanWalks.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/hooks/useLinkedTitles.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/utils/walkModel.ts
 
@@ -16891,7 +16915,7 @@ The Bugs view has three faces, chosen at its foot (`BugFoot.tsx`, `kanban.faces.
 | `DashboardFlow.tsx` | `DayBars`: opened and fixed per day, and the `Day by day` table |
 | `DashboardOldest.tsx` | the ten oldest open cards; the title button opens the card on its board |
 | `DashboardWaysIn.tsx` | cards opened by source (`DataTable`) and the tickets' `came_back` |
-| `DashboardCases.tsx`, `DashboardCaseSentence.tsx` | per suite one row, the open regressions with their sentence, the operator's cases |
+| `DashboardCases.tsx` | per suite one row, the open regressions with their sentence, the operator's cases. The sentence (`CaseSentence`) and the cure badge (`CaseCureBadge`) are the test-suite module's, imported from its barrel `@/modules/test-suite` |
 | `DashboardChangelog.tsx` | the changelog lines; the Copy press only while there are lines |
 - After the sections, only while `tickets.value.unplaced` is not empty: a warn `Banner` naming each ticket no board could take, with its folder.
 - `DashboardHunters.tsx` (tonight's line, the two night presses, per-hunter groups), `DashboardHunterSkips.tsx`, `DashboardHunterNights.tsx`: the Hunters section, after the regression cases; see "Hunters section".
@@ -16953,12 +16977,12 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/dashboard/, /
 |---|---|
 | `stats` | `kanbanStatsService.stats(scope, days)` through `@/modules/kanban/index.js` |
 | `changelog` | `kanbanStatsService.changelog(scope)`: newest 50, no `since` (the window does not cut it) |
-| `cases` | `cases stats --days <n> --json` through the cases door: `expandHome(CASES_BIN || ~/.claude/scripts/cases)`, `door: 'cases'`, composed in `kanban-dispatch.module.ts` as the roadmap module composes it |
+| `cases` | `cases stats --days <n> --json` through the cases door: `casesBin()` (`server/shared/cases-door.ts`: `expandHome(CASES_BIN || ~/.claude/scripts/cases)`, the one binary every cases reader composes), `door: 'cases'`, composed in `kanban-dispatch.module.ts` |
 | `tickets` | `dispatcher bug stats --days <n> --json` through the module's dispatcher command |
 | `hunts` | `dispatcher hunt status --json` (no window: every hunter's newest pass) through the module's dispatcher command, read by `readHuntStatus` (`kanban-dispatch.dashboard-hunts.ts`) into `HuntStatus` (`server/shared/hunt-types.ts`, MAN-10066) |
 
 - The board's two parts are read FIRST and synchronously, so an unknown board is 404 before a house command runs.
-- `cases`, `tickets` and `hunts` run in parallel, each `readDispatcherJson(argv, door, 4 MiB)` (`@/shared/dispatcher-command.js`), then read field by field by `readCasesStats` / `readTicketStats` (`kanban-dispatch.dashboard-parts.ts`, which also holds their types). Each is `{ ok: true, value } | { ok: false, error }`: a door that failed (`cases stats exited 1`) or a body this build cannot read (`cases stats --days 30 --json answered no suites[1].night.held`) blanks its own section only, and logs `[kanban-dispatch] dashboard: <sentence>` once.
+- `cases`, `tickets` and `hunts` run in parallel, each `readDispatcherJson(argv, door, 4 MiB)` (`@/shared/dispatcher-command.js`), then read field by field by `readCasesStats` (`server/shared/cases-stats.ts`, with `CasesStats` and its parts) and `readTicketStats` (`kanban-dispatch.dashboard-parts.ts`, with `TicketStats`). Each is `{ ok: true, value } | { ok: false, error }`: a door that failed (`cases stats exited 1`) or a body this build cannot read (`cases stats --days 30 --json answered no suites[1].night.held`) blanks its own section only, and logs `[kanban-dispatch] dashboard: <sentence>` once.
 - All three house reads are pure store reads under `VERB_TIMEOUT_MS` (20 s); measured 2026-11-19: `cases stats` 0.9 s, `bug stats` 0.2 s, `hunt status` 0.2 s.
 
 ## Verify
@@ -17049,12 +17073,12 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/analytics/AnalyticsP
 
 ## MAN-10115 — The R&D place — the panel, its views, dialogs and settings sheet: where each piece lives, the contracts the fill feeds
 
-The R&D place: a panel of candidates (things the scout found) in five views (Waiting, Spiking, Verdicts, Adopted, Rejected; one word each), an Opening for the open one, one dialog (Reject) and a settings sheet. Composed from the kit (`src/shared/ui`) and `AgentLaunchChoice` (MAN-7420); no component kind of its own. The tab's root is `RndPlace`, with two faces: Scout (this panel) and Arete's station (MAN-10458); the rest of this row is Scout's face. Shape types: `src/shared/rnd-types.ts` (`RndPicture`, `RndCandidate`, `RndWord`, `RndSettings`, `RndSource`, `RndScoutsRun`, `RndSourceScout`, `RndRanker`, `RndScoutOut`, `RndScoutLast`, `RndStanding`, `RndSchedule`, `RndFrequency`, `RndWeekday`, `RndScheduleChange`).
+The R&D place: a panel of candidates (things the scout found) in five views (Waiting, Spiking, Verdicts, Adopted, Rejected; one word each), an Opening for the open one, one dialog (Reject) and a settings sheet. Composed from the kit (`src/shared/ui`) and `AgentLaunchChoice` (MAN-7420); no component kind of its own. The tab's root is `RndPlace`, with three faces: Scout (this panel), Arete's station and the Housekeeping station (MAN-10458); the rest of this row is Scout's face. Shape types: `src/shared/rnd-types.ts` (`RndPicture`, `RndCandidate`, `RndWord`, `RndSettings`, `RndSource`, `RndScoutsRun`, `RndSourceScout`, `RndRanker`, `RndScoutOut`, `RndScoutLast`, `RndStanding`, `RndSchedule`, `RndFrequency`, `RndWeekday`, `RndScheduleChange`).
 
 ## where each piece lives — `src/modules/rnd/`
 | file | role |
 |---|---|
-| `RndPanel.tsx` | Scout's face, the wired root of the panel, `RndPanel({ projectPath })`: reads `useRnd`, `useRndWrites`, `useRndLaunch`; Open chat, the Launched-from link and the spike's landing are `useStationDoors().openChatInWorkspace` (the wheel's goChat); stamps `rnd.lastSeenAt` at each new picture while shown |
+| `RndPanel.tsx` | Scout's face, the wired root of the panel, `RndPanel({ projectPath })`: reads `useRnd`, `useRndWrites`, `useRndLaunch`; Open chat, the Launched-from link and the spike's landing are `useStationDoors().openChatInWorkspace` (PlacesContext's `goChat`); stamps `rnd.lastSeenAt` at each new picture while shown |
 | `RndPlace.tsx`, `RndFoot.tsx` | the tab's root and its foot: the face above, the faces' switch below (MAN-10458) |
 | `CandidateRow.tsx`, `CandidateOpening.tsx`, `RejectDialog.tsx`, `RndSettingsSheet.tsx`, `RndScheduleSection.tsx` | pure views: props in, no hooks of their own to the server |
 | `rndWords.ts` | `RND_VIEWS`, `RndView`, `WORD_TONE`, `statusOf` (a proved candidate Opus is placing wears `placing`, info tone; else its word), `rowsOf`, `countOf`, `scoutLine` (the line, its trouble word, the run's source scouts and ranker as `scouts`, the schedule in words: `rnd.scout.noSchedule` when the frequency is off, else `rnd.scout.scheduled` with the caller's `scheduleWords`), `hostOf`, `OPENING_WIDTH_PX` (440), `OPENING_BESIDE_PX` |
@@ -17063,12 +17087,12 @@ The R&D place: a panel of candidates (things the scout found) in five views (Wai
 | `hooks/useRndWrites.ts` | every press, one `api.rnd` call each (src/shared/api.ts); `busy` and `refusal {where, sentence}`; a landed write's dispatcher line is a toast; nothing optimistic, the frame redraws |
 | `startSpikeChat.ts` | posts the spike route, sends `chat.send` {provider claude, the answered model, bypassPermissions, skipPermissions true} and `chat.subscribe` (git-delegation/startRun.ts's two frames), then goChat; a refusal is `SpikeRefusal` with the server's sentence; no open project is refused before the call |
 | `hooks/useRndLaunch.ts` | the census rows `rnd.scout`, `rnd.spike`, `rnd.adopt` (kind `rnd` in `AgentLaunchRow`) as the sheet's slots, read from `GET /api/agent-launch` and replaced by the census a save answers; saves through `api.agentLaunch.saveRow`. Agent Chains lists kind `soul` only, so the rows are the sheet's alone |
-| `hooks/useRndSeen.ts` | `rnd.lastSeenAt` (localStorage) and `useRndMark`: the wheel's mark, lit (owed) while a candidate is proved or one was filed after the stamp |
+| `hooks/useRndSeen.ts` | `rnd.lastSeenAt` (localStorage) and `useRndMark`: the R&D place's mark on the rail and dial, lit (owed) while a candidate is proved or one was filed after the stamp |
 | `scheduleWords.ts`, `rndWire.ts`, `lazyRndTab.ts`, `index.ts` | the schedule in words (`saySchedule`: "Mondays at 06:30", daily, monthly, off), `RND_WEEKDAYS`, `weekdayName`; the answer readers (`readBody`, `sentenceOf`); the lazy door, which loads `RndPlace`; the barrel (`RndFeed`, `RndTab`, `RndScheduleSection`, `saySchedule`, `useRndMark`) |
 | `en/common.json` | the `rnd` block (with `rnd.faces`) and `tabs.rnd`; English only, other languages fall back |
 
-## on the wheel
-`'rnd'` is an `AppTab` and a `PlaceId`. `SCREEN_PLACES` and the places list (PlacesContext.tsx) put it first on the outer ring, before Cerberus; the rail's plans run carries it (FlaskConical, `tabs.rnd` "R&D"); it is in `VALID_TABS` and `PLACE_VIEWS`; `WorkspaceMain` renders `RndTab` ungated, in a Suspense, with the open project's path. PlacesWheel's outer ring holds eight: slots rnd 0, cerberus 1, analytics 2, inbox 3, api 4, universe 5, schedules 6, settings 7; bearings at the desk 0, 45, 90, 135, 180, 225, 270, 315 (half 22.5), on the fan 9.75, 29.25, 48.75, 68.25, -68.25, -48.75, -29.25, -9.75 (half 9.75).
+## on the dial
+`'rnd'` is an `AppTab` and a `PlaceId`. `SCREEN_PLACES` and the places list (PlacesContext.tsx) put it first on the outer ring, before Cerberus; the rail's plans run carries it (FlaskConical, `tabs.rnd` "R&D"); it is in `VALID_TABS` and `PLACE_VIEWS`; `WorkspaceMain` renders `RndTab` ungated, in a Suspense, with the open project's path. `places/PlacesDial.tsx`'s outer ring holds nine slots (`SLOT`): rnd 0, cerberus 1, analytics 2, inbox 3, api 4, universe 5, schedules 6, accounts 7, settings 8; the faces of a group share their lead's slot (rules with cerberus on 1, insights with analytics on 2). `OUTER_BEARINGS` are 0, 40, 80, 120, 160, 200, 240, 280, 320 (lit half-width `DIAL_HERE_HALF.outer` 12).
 
 ## contracts the fill feeds
 - `busy`: `'scout'`, `'settings'` or a candidate's name.
@@ -17091,7 +17115,7 @@ The R&D place: a panel of candidates (things the scout found) in five views (Wai
 | Acts stand before the evidence; Spike started is shown on a spiking candidate; Open chat only when `spike.session` is set (the spike's own chat); a spike with `spike.launched_from` and no `session` shows "Launched from <`launched_from_name`>" (a `data-rnd-launcher` link to that chat via `onOpenLauncher`, or "a chat outside this app" when the name is null) | the only sign of a spike that never answered |
 | Settings sheet focus: Remove → Undo takes focus; Undo → that source's Remove (found by `data-rnd-source`); line closed → the Add field (`data-rnd-add-source`); a refused removal moves nothing | focus never falls to the page |
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/context/PlacesContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/places/PlacesWheel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/CandidateOpening.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/CandidateRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/hooks/useRndLaunch.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/hooks/useRndSeen.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/hooks/useRnd.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/hooks/useRndWrites.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/lazyRndTab.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/RejectDialog.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/RndFeed.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/RndPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/RndScheduleSection.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/RndSettingsSheet.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/rndWire.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/rndWords.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/scheduleWords.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/startSpikeChat.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/rnd-types.ts
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/context/PlacesContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/places/PlacesDial.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/CandidateOpening.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/CandidateRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/hooks/useRndLaunch.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/hooks/useRndSeen.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/hooks/useRnd.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/hooks/useRndWrites.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/lazyRndTab.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/RejectDialog.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/RndFeed.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/RndPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/RndScheduleSection.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/RndSettingsSheet.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/rndWire.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/rndWords.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/scheduleWords.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/startSpikeChat.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/rnd-types.ts
 
 ## MAN-10134 — src/modules/analytics/sections/repeats/ — the Repeats section scaffold: files, FILL markers, what the fill adds
 
@@ -17436,32 +17460,36 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/api-compression.ts
 
 ## MAN-10458 — Arete's station — the R&D place's second face, its foot, its live read and writes, files and the rules that bite
 
-Arete's station: the second face of the R&D place, live. It reads `GET /api/arete` (`AretePicture`, the relay MAN-10457) through `hooks/useArete.ts`, and every press is one call: a `dispatcher arete` verb through `api.arete`, the kanban board's own PATCH (Work on its own), `api.kanban.selectBoard` (Open Arete's board) or the launch table's row save. Composed from the kit (`src/shared/ui`), `AgentLaunchChoice` (MAN-7420) and the kanban barrel's `ProposalOpening`; no component kind of its own. Shape types: `src/shared/arete-types.ts` (written from `arete show --json`'s keys; `AreteSuggestion` is `BugProposal` less `boardName`, kind widened with `epic`).
+Arete's station: the second face of the R&D place, live. It reads `GET /api/<line>` (`AretePicture`, the relay MAN-10457) through `hooks/useArete.ts`, and every press is one call: a `dispatcher <line>` verb through `api.arete` or `api.housekeeping`, the kanban board's own PATCH (Work on its own), `api.kanban.selectBoard` (Open the Optimizations board) or the launch table's row save. Composed from the kit (`src/shared/ui`), `AgentLaunchChoice` (MAN-7420) and the kanban barrel's `ProposalOpening`; no component kind of its own. Two lines, one face: `AreteStation({ live, line })` draws `arete` (Optimizations, the default) or `housekeeping` (the file sweep) from the same parts; `AreteLineName` names them, and a line's words are `arete.*` with `housekeeping.*` overriding only where its face says something else (`areteLine.ts`). `HousekeepingStation` is the second face, live: it makes its line's own read (`useArete('housekeeping')`, GET /api/housekeeping), and the station presses that line's doors (`useAreteWrites(refresh, line)`, `api.housekeeping`) and reads its two launch rows (`useAreteLaunch(line)`). Shape types: `src/shared/arete-types.ts` (written from `arete show --json`'s keys; `AreteSuggestion` is `BugProposal` less `boardName`, kind widened with `epic`; also `AreteLineName`, `AreteRemoval`, `AreteGround.flagged`, and `AreteStateEvent` kind `arete_state` | `housekeeping_state`).
 
 ## the place — `src/modules/rnd/`
 | file | role |
 |---|---|
-| `RndPlace.tsx` | the tab's root, `RndPlace({ projectPath })`; the door `lazyRndTab.ts` loads it. Face above: `'scout'` = `RndPanel` untouched, `'arete'` = lazy `AreteStation` in a Suspense. `RndFoot` below. Face kept in localStorage `rnd.face` (anything but `arete`, or no storage, opens on Scout) |
-| `RndFoot.tsx` | `RndFace` = `'scout' | 'arete'`; the kit's `Tabs` (segmented, `aria-label` `rnd.faces.label`) centred in `SCREEN_FRAME`; `data-rnd-foot`; height h-16, md:h-18; each tab a 44 px press under a finger. Arete's tab wears `count` = open suggestions and `attention` (`rnd.faces.highSuggested`) only while one is high |
+| `RndPlace.tsx` | the tab's root, `RndPlace({ projectPath })`; the door `lazyRndTab.ts` loads it. Face above: `'scout'` = `RndPanel` untouched, `'arete'` = lazy `AreteStation` in a Suspense, `'housekeeping'` = lazy `HousekeepingStation` in a Suspense. `RndFoot` below. Face kept in localStorage `rnd.face` (anything but `arete` or `housekeeping`, or no storage, opens on Scout) |
+| `RndFoot.tsx` | `RndFace` = `'scout' | 'arete' | 'housekeeping'` (Housekeeping's tab, `rnd.faces.housekeeping`, wears no count); the kit's `Tabs` (segmented, `aria-label` `rnd.faces.label`) centred in `SCREEN_FRAME`; `data-rnd-foot`; height h-16, md:h-18; each tab a 44 px press under a finger. Arete's tab wears `count` = open suggestions and `attention` (`rnd.faces.highSuggested`) only while one is high |
 
-`RndPlace` holds Arete's one read (`useArete()` from the arete barrel, GET /api/arete) and hands it to `AreteStation` as `live`; its foot's `suggested` ({ open, high }) is `suggestedOf(read)` from that same read, so the place fetches her picture once and the count and the station never disagree.
+`RndPlace` holds Arete's one read (`useArete()` from the arete barrel, GET /api/arete) and hands it to `AreteStation` as `live`; its foot's `suggested` ({ open, high }) is `suggestedOf(read)` from that same read, so the place fetches her picture once and the count and the station never disagree. On the Housekeeping face (`rndFace` `housekeeping`, the face after Optimizations in `PLACE_GROUPS.autopilot`, label `places.faces.housekeeping`) it draws the lazy `HousekeepingStation` in `Suspense`, which makes its line's own read (`useArete('housekeeping')`: GET /api/housekeeping, then the `housekeeping_state` frame) when the face is turned to; the strip shows no count on that face.
 
 ## where each piece lives — `src/modules/arete/`
 | file | role |
 |---|---|
-| `index.ts` | the barrel: `AreteStation` (lazy, takes `live`), `useArete`, `AreteLiveRead`, `suggestedOf`; their one consumer is `RndPlace` |
-| `AreteStation.tsx` | the face: head line and when she next goes out (`headLine`, `scheduleLine`); Go (the one filled press) or Stop in its place, Settings in HeadTools; three Readouts (Waiting for Athena large, To do, Won't do); Open Arete's board; tickets newest first; Suggested features and epics; Where she left off. States: not read yet, not answering + Try again, stale under a line, nothing yet. The scroller stands 12 px under the head (and under the stale or refusal banner) |
-| `AreteRows.tsx` | `TicketRow` (standing, first line of Athena's reasoning; Judge again only on an unjudged row), `SuggestionRow`, `GroundRow` |
+| `index.ts` | the barrel: `AreteStation` (lazy, takes `live` and `line`), `HousekeepingStation` (lazy), `useArete`, `AreteLiveRead`, `suggestedOf`; `RndPlace` consumes all, `HousekeepingStation` (lazy, takes no props) on its Housekeeping face |
+| `AreteStation.tsx` | the face: head line (with `run.removed`, the files a run removed) and when she next goes out (`headLine`, `scheduleLine`); Go (the one filled press) or Stop in its place, Settings in HeadTools; three Readouts (Waiting for Athena large, To do, Won't do); Open the Optimizations board (`arete.openBoard`); tickets newest first; Suggested features and epics; then what her line works, by `LINE_GROUND[line]`: on `arete` (`list`) What costs the most, the expense list her newest run worked, its top entries with cost, how often, repo and where each stands (`picture.expense`); on `housekeeping` (`pass`) Where she left off (`SweepGround`, `picture.ground`); on a line that removes, Removed without a card (`SweepRemoved`, `picture.removed`) last. States: not read yet, not answering + Try again, stale under a line, nothing yet. The scroller stands 12 px under the head (and under the stale or refusal banner) |
+| `AreteRows.tsx` | `TicketRow` (standing, first line of Athena's reasoning; Judge again only on an unjudged row; a batch ticket also says its `lines` and how many Athena `struck`), `SuggestionRow`, `ExpenseRow` (one entry of the expense list: title, standing word, cost · how often · repo, and once studied when and the first line of what she found) |
 | `AreteOpenings.tsx` | `AreteOpenings`: a ticket's card (`board`, `card` of the ticket; none before her board took it) in the board's drawer through `useCardOpening`; a suggestion in the kanban `ProposalOpening`, the proposal being the kanban barrel's `useProposals('all', 'open')` found by the suggestion's id, its acts the board's own proposal routes (FixOpenings' shape) |
-| `AreteSettingsSheet.tsx` | How often (`RndScheduleSection` with its `about` prop, `arete.settings.frequencyAbout`), three typed fields with the refusal under its own field, the two launch slots (`arete.scout`, `arete.judge`), Work on its own, Projects (switch, up/down) |
-| `areteModel.ts` | `AreteRead` (loading / unreachable / ready+failure), `AreteWhere`, `AreteBusy`, `AreteRefusal`, `AreteWrites`, `AreteLaunch`, `AreteOpen`; `totalOf`, `firstLine`, `projectNameOf` |
-| `areteWords.ts` | `headLine`, `scheduleLine`, `STANDING_TONE`, `reasoningOf`, `groundLine` |
-| `hooks/useArete.ts` | the one read, useCerberusFix's shape: on mount, on every `arete_state` frame and on a reconnect (useServerFrame); a burst during a read is one owed read; no interval, no timer. A first read that fails is `unreachable` with its sentence; a later one keeps the drawn picture with `failure` set, said over it with the picture's age (`generated_at`) |
-| `hooks/useAreteWrites.ts` | every press, one call each: `go`, `stop`, `judge`, `settings(where, change)` (one `PUT /api/arete/settings`; Projects sends the whole order), `autonomy` (`api.kanban.updateBoard(board.id, {autonomy})`), `openBoard` (`api.kanban.selectBoard`, then `setActiveTab('kanban')`), `saveLaunch`. `busy {where, ticket}` and `refusal {where, ticket, sentence}` in the dispatcher's own words; a landed line is a toast; nothing optimistic: a landed write re-reads and the frame redraws |
-| `hooks/useAreteLaunch.ts` | the census rows `arete.scout` and `arete.judge` as the sheet's slots, useRndLaunch's shape; saves through `api.agentLaunch.saveRow`; a census without them says `arete.launchMissing` |
+| `AreteSettingsSheet.tsx` | How often (`RndScheduleSection` with its `about` prop, `arete.settings.frequencyAbout`), three typed fields with the refusal under its own field, the line's two launch slots (`arete.scout`, `arete.judge`; `arete.housekeeping`, `arete.housekeeping-judge`; `LAUNCH_KINDS` per line); on the housekeeping line a Files section of two `GlobList`s (`include`, `exclude`), Work on its own, Projects (switch, up/down) |
+| `areteModel.ts` | `AreteRead` (loading / unreachable / ready+failure), `AreteWhere`, `AreteBusy`, `AreteRefusal`, `AreteWrites`, `AreteLaunch`, `AreteOpen`; `LINE_GROUND` (arete `list`, housekeeping `pass`), `totalOf`, `firstLine`, `projectNameOf`; `AreteWhere` adds `include` and `exclude`; `AreteLaunchKind` is `scout` · `judge` · `housekeeping` · `housekeeping-judge` and `AreteLaunch` is partial over them |
+| `areteLine.ts` | `AreteLineContext` (the line the station draws, default `arete`), `useAreteWords` (`{ t, i18n, line }`; `t` tries `<line>.<key>` then `arete.<key>`) |
+| `AreteSweep.tsx` | `SweepGround` (Where she left off: a row per project, its pass and `flagged` count), `SweepRemoved` (Removed without a card: files grouped by run, newest first; Bring back on each; the heading counts the rows not yet brought back, never the list's length, which stops at 50) |
+| `AreteGlobs.tsx` | `GlobList`: one list of file patterns, Enter or Add to add, each on its own row with its way out; every change hands the whole list to `onCommit`; a pattern already listed is not added twice |
+| `HousekeepingStation.tsx` | the lazy second face: `AreteStation line="housekeeping"` on its own read, `useArete('housekeeping')` |
+| `areteWords.ts` | `headLine`, `scheduleLine`, `STANDING_TONE`, `reasoningOf`, `expenseLine` |
+| `hooks/useArete.ts` | a line's one read, `useArete(line = 'arete')` through `api[line].picture()`, useCerberusFix's shape: on mount, on every `<line>_state` frame (`arete_state`, `housekeeping_state`) and on a reconnect (useServerFrame); a burst during a read is one owed read; no interval, no timer. A first read that fails is `unreachable` with its sentence; a later one keeps the drawn picture with `failure` set, said over it with the picture's age (`generated_at`) |
+| `hooks/useAreteWrites.ts` | `useAreteWrites(refresh, line = 'arete')`: every press one call of the line's own mount (`api[line]`): `go`, `stop`, `judge`, `settings(where, change)` (one `PUT /api/<line>/settings`; Projects, Include and Exclude each send the whole list), `restore(id)` (Bring back, housekeeping only: `api.housekeeping.restore`, its wait `restoring` and refusal `restoreRefusal` held by the removal's id, apart from `busy`), `autonomy` (`api.kanban.updateBoard(board.id, {autonomy})`), `openBoard` (`api.kanban.selectBoard`, then `setActiveTab('kanban')`), `saveLaunch`. `busy {where, ticket}` and `refusal {where, ticket, sentence}` in the dispatcher's own words; a landed line is a toast; nothing optimistic: a landed write re-reads and the frame redraws |
+| `hooks/useAreteLaunch.ts` | `useAreteLaunch(line = 'arete')`: the line's two census rows (`ROW_OF`: `arete.scout`, `arete.judge`, `arete.housekeeping`, `arete.housekeeping-judge`) as the sheet's slots, useRndLaunch's shape; saves through `api.agentLaunch.saveRow`; a census without the line's two says `arete.launchMissing` (`housekeeping.launchMissing` on that line) |
 | `areteSuggested.ts` | `suggestedOf(read)`: the foot's count, her open suggestions and how many are high |
 | `areteWire.ts` | `isRecord`, `readBody`, `sentenceOf` (stdout, stderr, then the relay's or the board's error), `refusalOf` |
-| `en/common.json` | the `arete` block and `rnd.faces` |
+| `en/common.json` | the `arete` block (both lines), the `housekeeping` block (only what that face says differently) and `rnd.faces` |
 
 ## rules that bite
 | rule | why |
@@ -17469,6 +17497,361 @@ Arete's station: the second face of the R&D place, live. It reads `GET /api/aret
 | `RndScheduleSection` and `saySchedule` reach the arete module through the rnd barrel only | one home for how often a scout goes out |
 | `src/shared/arete-types.ts` is in `.oxlintrc.json`'s frontend-shared-file list (INV-5890) | lint refuses an unlisted top-level shared file |
 | The pin `cases/client/rnd-place-draws-only-the-kits-pieces-and-agent-launch-choice-and-styles-nothing.mjs` admits `RndPlace`'s lean on the arete barrel and wants `Tabs` in `RndFoot` | no raw control, style prop or palette class |
-| The walk's `rnd` screen presses Scout, `rnd-arete` is Arete's face (`walk/screens.toml`, INV-11928) | a screen change updates the walk |
+| The walk's `rnd` screen presses Scout, `rnd-arete` is Arete's face, `rnd-housekeeping` the Housekeeping face (`walk/screens.toml`, INV-11928) | a screen change updates the walk |
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/areteModel.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/AreteOpenings.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/AreteRows.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/AreteSettingsSheet.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/AreteStation.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/areteSuggested.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/areteWire.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/areteWords.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/hooks/useAreteLaunch.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/hooks/useArete.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/hooks/useAreteWrites.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/RndFoot.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/RndPlace.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/arete-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/walk/screens.toml
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/AreteGlobs.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/areteLine.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/areteModel.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/AreteOpenings.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/AreteRows.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/AreteSettingsSheet.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/AreteStation.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/areteSuggested.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/AreteSweep.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/areteWire.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/areteWords.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/hooks/useAreteLaunch.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/hooks/useArete.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/hooks/useAreteWrites.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/HousekeepingStation.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/arete/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/RndFoot.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rnd/RndPlace.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/arete-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/walk/screens.toml
+
+## MAN-10530 — The spawn helper — children of the server are forked by a helper process, never by the server
+
+Children of the CloudCLI server's frequent or per-request spawn sites are forked by a small helper process, never by the server: a fork copies the caller's page tables on its event loop's thread, so in a large server every spawn stalls every socket. Measured 2026-11-30 in a 798 MB process: median block per spawn 17.7 ms direct, 0.119 ms through the helper.
+
+## Surface (`server/shared/spawn-helper/index.ts`)
+
+| export | does |
+|---|---|
+| `execFileViaHelper(file, args, options?)` | `execFile`'s answer `{ stdout, stderr }`; rejects with `HelperExecError` carrying `code` (number for an exit, string for a refused spawn or `ERR_CHILD_PROCESS_STDIO_MAXBUFFER`), `signal`, `killed`, `stdout`, `stderr` |
+| `HelperExecOptions` | `timeout`, `killSignal`, `maxBuffer`, `env`, `cwd`, `input` (written to the child's stdin and closed; absent: stdin as `execFile` leaves it) |
+| `spawnViaHelper(file, args, options?)` | a `RemoteChild`: `stdout`/`stderr` Readables, `stdin` Writable, `pid`, `exitCode`, `signalCode`, `killed`, `kill(signal = 'SIGTERM')`, events `spawn` `error` `exit` `close` |
+| `HelperSpawnOptions` | `cwd`, `env`, `stdio` (`'pipe'` or a tuple whose first item is `'pipe'`/`'ignore'`; stdout and stderr are always piped; with stdin `'ignore'` writes to it are dropped) |
+| `HELPER_LOST_CODE` | `'SPAWN_HELPER_LOST'`, the `code` of a request the helper died before answering |
+
+`cwd` defaults to the server's `process.cwd()`; `env` defaults to the server's `process.env`. Both are sent whole with the request.
+
+## Parts
+
+| file | owns |
+|---|---|
+| `helper-process.js` | the helper; plain JS, Node built-ins only, `child_process` with `windowsHide` (not cross-spawn) |
+| `helper-link.ts` | the server's one link: `startRequest`, `sendToRequest`, `finishRequest`, the pending-request map |
+| `exec-file.ts` | `execFileViaHelper`, `HelperExecError` |
+| `remote-child.ts` | `RemoteChild`, `spawnViaHelper` |
+
+## Lifecycle
+
+1. The helper is forked on the first request, over IPC, WITHOUT the server's `NODE_OPTIONS` (tsx's loader flag would load into it and make it big). Each child still gets the env its request names.
+2. Its exit event drops it: every unanswered request fails with `SPAWN_HELPER_LOST`; the next request starts a new helper. No timer, ping or poll.
+3. While no request is in flight the helper's handle and channel are unref'd, so a short-lived caller (a probe, a case) exits on its own; the handle stays ref'd while any request waits.
+4. On the channel's `disconnect` the helper ends its children and exits.
+
+## Flow control
+
+- Per child stream the helper counts bytes sent and not yet acknowledged; at `STREAM_WINDOW_BYTES` (256 KiB, `helper-process.js`) it pauses the child's pipe.
+- `RemoteChild` acknowledges bytes only when its buffer accepted the push or Node's `read()` asks for more, so a paused `stdout`/`stderr` stalls the child like a pipe. Bound: high-water mark + 256 KiB + one chunk.
+- A helper 'error' before 'spawned' emits `error` then `close`, no `exit`, as Node does.
+
+## Sites
+
+`dispatcher-command.ts` (MAN-7633), `session-conversations-search.service.ts`, `deepseek-usage.service.ts`, `cli-version.service.ts`, `transcript-engine/engine-process.ts` (MAN-10331), `agent.routes.ts` with `agent.module.ts`, `accounts/pacer-door.ts`. No direct `child_process` or `cross-spawn` import remains in them. A new frequent spawn goes through the helper.
+
+## Cases
+
+`~/.claude/scripts/cases run`: `seven-frequent-spawn-sites-name-neither-child-process-nor-cross-spawn-in-the-server-process`, `a-child-the-dispatcher-door-starts-is-forked-by-a-helper-never-by-the-calling-process`, `a-paused-stdout-of-a-child-started-through-the-spawn-helper-holds-back-the-child-like-a-pipe` (lyphecli suite).
+
+## Not covered
+
+About 37 other server files still import `child_process` and fork directly; `transcript-engine serve` (resident) is not yet started through the helper. A census is open.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/pacer-door.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/agent/agent.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/agent/agent.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cli-version/cli-version.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/deepseek/deepseek-usage.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/session-conversations-search.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/transcript-engine/engine-process.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/dispatcher-command.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/spawn-helper/
+
+## MAN-10531 — Astrolabe catalogue — Slider, the one range control (design-system/astrolabe/components/Slider/)
+
+# Slider
+
+One number out of a short run of stops. A square knob on a hairline track, as the Switch is a square knob in a square track: the track is `accent` up to the knob and every stop is a tick the knob lands on. Astrolabe's one range control; the app's own is `src/shared/ui/Slider.tsx` (`.vv-slider`, `verve/controls.css`).
+
+- **Provide** `value`, `min`, `max`, `onChange`, `label`; `step` (1 unless said), `onCommit`, `valueText`, `disabled`.
+- **Two moments.** `onChange` is every move, held or from the keyboard: the number to draw. `onCommit` is the knob let go (a pointer's release, a key's step): the number to keep. A slider that saves saves on `onCommit`, never on a move. A value the page sets itself fires neither.
+- **No number is not the first stop.** A `null` value draws the bare track and its ticks with no knob and no fill; give `valueText` the words for unknown.
+- The caption and the figure sit beside it; `label` is its accessible name and `valueText` the number said with its noun ("2 at once").
+- A tick at every stop while the run has 12 steps or fewer; passed ticks are `accent`. The knob is 16 px with a 1 px radius; under a finger (a coarse pointer or a window under 768 px) the press is 44 px tall and the knob 20 px.
+- It is the browser's range input with only its knob repainted: arrows, Page Up and Down, Home and End all work, and a screen reader has its name, bounds and value.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/design-system/astrolabe/components/Slider/
+
+## MAN-10532 — written rules — rule-units grammar and written-rules service
+
+`server/modules/rules/rule-units.ts` (pure, reads no file), `written-rules.service.ts`, types in `server/shared/rules-types.ts`. The lane opens no shelf for writing: a removal goes through `removeFromShelf` (MAN-8621).
+
+## rule-units grammar — `parseUnits(text, anchor)`, `withoutUnit(text, unit)`
+- `RuleUnit` = `{id, title, text, startLine, endLine}`; lines 1-based, inclusive.
+- Fence: line starting (≤3 spaces) with a run of 3+ `\`` or `~`. Closes on a bare run of the same char at least as long. Fence lines and lines inside are never a heading, bullet start or block break.
+- `anchor` `null` (`claude`): one unit per `## ` section, ends at the last non-blank line before the next `# `/`## ` heading. Title = heading text.
+- `anchor` given (`rules`, `requirements`): blocks (blank-line separated) under the anchor line until the next heading. A block starting `- ` is cut at every column-0 `- ` line; any other block is one unit. Anchor missing → no units.
+- Title: first `**bold**` span of the unit, else its first line (bullet marker dropped); trailing whitespace (CRLF) trimmed; cut to 80 characters.
+- `id` = `<sha256(text) first 12 hex>-<count of earlier units with identical text>`.
+- `withoutUnit`: splices the unit's lines out; a blank run left at the cut collapses to one blank; trailing blanks at end of file go; every kept line is byte-identical; trailing newline kept as found; empty result → `''`.
+
+## written-rules service
+| fn | does |
+|---|---|
+| `readWrittenRules()` | `WrittenRuleSource[]` in order `claude`, `rules`, `requirements` |
+| `removeWrittenRule(source, id)` | finds the unit by id on a fresh read, `removeFromShelf(source, text, withoutUnit(text, unit))`; returns `{removed:true, source}` (re-read) or `{removed:false, reason:'changed'}` |
+
+- `changed` answers: unknown id, shelf missing, shelf bytes moved since the read. Caller re-reads.
+- Types: `RuleSourceId` = `'claude'|'rules'|'requirements'`; `WrittenRule` = `{id, title, text, lines}`; `WrittenRuleSource` = `{id, path, missing, rules}`.
+- `rules-types.ts` also holds `DocstoreRule`, `DocstoreRuleBody`, `HookRow`, `HookEvent`: MAN-10534; `HookRuleLink`, `HookListEntry`, `HookLinks`: MAN-10541.
+- `RULE_SOURCE_IDS` is exported: the routes' source check and the shelf names a hook link may use (MAN-10541) read it.
+- Routes must check `:source` against the three ids before calling: `shelfPath` throws `TypeError` otherwise.
+- Known gap: a resend of a removed duplicate's id (same text, earlier-count suffix) removes its twin. No duplicate on the real shelves 2026-11-30. Cure is an id grammar change (e.g. whole-shelf hash).
+- Importing the service loads the memory-intake barrel; `readWrittenRules` does nothing at import.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/rule-units.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/written-rules.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/rules-types.ts
+
+## MAN-10534 — rules screen readers — docstore rule rows (CLI door) and hook manifest (HOOKS.toml)
+
+Read services of the Rules screen lane; routes: see the `/api/rules` routes row. Types in `server/shared/rules-types.ts` (camelCase wire), mirrored byte-identical in `src/shared/rules-types.ts`. Written-rules half: MAN-10532. Hook-to-rule links (`HOOK_RULES.toml`, `hook-links.service.ts`): MAN-10541.
+
+## docstore-rules.service.ts — the store's rule rows through its CLI
+Door: `execFile` with an argument array (no shell), 30 s timeout, 64 MB buffer. Program = `DOCSTORE_BIN` (read at each call) else `~/.claude/scripts/docstore`. Kind = `CITED_KIND = 'rule'`; every verb is of that kind alone.
+| fn | does |
+|---|---|
+| `listDocstoreRules()` | `docstore list --kind rule` → `DocstoreRule[]` in store order |
+| `readDocstoreRule(token)` | `docstore get` → `DocstoreRuleBody` (`DocstoreRule` + `body`, `updatedAt` or null); `null` when token is not `/^INV-\d+$/` (program never called), exit 2 (unknown/retired), or `invariant_kind` ≠ `rule` |
+| `retireDocstoreRule(token)` | reads first; `false` when not a rule row or when `retire` exits 2 (retired between read and retire); else `docstore retire <token> --reason "Removed by the operator on the Rules screen" --actor operator:rules-screen` → `true` |
+- `DocstoreDoorError(message, exitCode)`: any other failure (program missing, timeout, other exit codes, non-JSON, wrong shape); message = the door's stderr sentence. Routes: `null`/`false` → 404, `DocstoreDoorError` → 502.
+- `DocstoreRule` = `{token, title, repo, packagePath, packageName, governs: string[]}` (package `{repo,path,name}` spread flat). JSON is checked once at entry with type guards, no casts.
+
+## hooks-read.service.ts — `readHookRows()`
+- Parses `~/.claude/hooks/HOOKS.toml` (`@iarna/toml`) → `HookEvent[]` = `{name, rows: HookRow[]}`, manifest order. Reads only: the manifest is written by `scripts/wire-hook` alone; no Remove for a hook.
+- `HookRow` = `{command, hook, matcher|null, timeout|null, summary|null}`. `hook` = hook file path relative to the manifest folder, else the whole command.
+- Hook file = first command word that is an absolute (or `~/`) path inside the manifest folder with no hidden segment (so `hooks/.venv/bin/python` is skipped like `python3`).
+- `summary` = first non-empty line of a `.py` file's opening docstring, from its first 4096 bytes; each file read once per call; other extensions → null.
+- ENOENT/EACCES/EISDIR/ENOTDIR on a hook file → no summary; any other error raised. Malformed manifest (no `[[event]]`, event without name, row without command) throws `Error`.
+- 2026-11-30 live: 11 events, 106 rows (equals `wire-hook --list | wc -l`); 2 null summaries.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/docstore-rules.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/hooks-read.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/rules-types.ts
+
+## MAN-10536 — server/modules/rules routes — /api/rules, its refusals and the rules_changed frame
+
+Mount: `app.use('/api/rules', authenticateToken, createRulesModule())` in `server/index.ts`, beside schedules. Auth is the mount's: no file of `server/modules/rules` imports `authenticateToken` (why: a route added there cannot forget the guard). Readers: MAN-10534; written rules: MAN-10532.
+
+## files
+| file | holds |
+|---|---|
+| `rules.routes.ts` | `createRulesRouter(deps)` — transport only; one service call per handler; deps injected (`RulesRouterDependencies`) |
+| `rules.module.ts` | `createRulesModule()` — wires the real services (readers, `readHookLinks`, removals); no start()/stop(), nothing on a cadence |
+| `index.ts` | barrel |
+
+## routes
+| verb path | answers |
+|---|---|
+| `GET /written` | `{sources: WrittenRuleSource[]}` |
+| `DELETE /written/:source/:id` | `{source}` (re-read shelf); 404 `RULE_SOURCE_NOT_FOUND` when `:source` is not `claude`/`rules`/`requirements`; 409 `RULE_CHANGED` (`The rule had already changed; read the list again.`) when `removeWrittenRule` says not removed |
+| `GET /docstore` | `{rows: DocstoreRule[]}` |
+| `GET /docstore/:token` | `{row: DocstoreRuleBody}`; 404 `RULE_NOT_FOUND` when `readDocstoreRule` is `null` |
+| `DELETE /docstore/:token` | `{retired: token}`; 404 `RULE_NOT_FOUND` when `retireDocstoreRule` is `false` |
+| `GET /hooks` | `{events: HookEvent[]}` |
+| `GET /links` | `{hooks: HookLinks[]}` — `readHookLinks()`, rules each hook enforces + held list: MAN-10541 |
+
+- Hooks are read only: `HOOKS.toml` is written by `scripts/wire-hook` alone, `HOOK_RULES.toml` by hand. No handler for another verb on `/hooks` or `/links`: POST/DELETE fall to Express's 404, not 405.
+- Refusals are `AppError`s handed to `next`; global handler shape `{success:false, error:{code,message}}`.
+- `DocstoreDoorError` → 502 `DOCSTORE_DOOR_FAILED` carrying the door's own sentence.
+- `paramOf(request, name)`: a non-string path param (Express 5 types it `string | string[]`) reads as `''`, matching no source, rule or token.
+- Known gap: `removeWrittenRule` can throw `MemoryRefusal` (a caller's fault); the global handler answers it as a 500 fault, not a refusal.
+
+## `rules_changed` frame
+- `'rules_changed'` is a `ServerHintKind` (both `shared/types.ts` mirrors). Payload `{kind, at}`; listeners re-read the routes above.
+- Sent after each DELETE that removed something (written or docstore), never after a refused one: `createPacedHint({kind:'rules_changed', minGapMs: 500, send: broadcastToAll})`. Two removals inside 500 ms reach screens as one frame plus one trailing frame.
+
+## wire types
+`server/shared/rules-types.ts` and `src/shared/rules-types.ts` are byte-identical (header comment included; the server copy imports nothing). `cmp` them after any edit; edit both.
+
+## proof
+2026-11-30 (copies + stand-in `DOCSTORE_BIN`, bare express app): written GET 200 (claude 8, rules 5, requirements 5); DELETE twice → 200 then 409; bogus source 404; docstore GET/DELETE 200; probe-kind row 404; missing door → 502; two frames 500 ms apart. Live :3011 `/api/rules/hooks` without a token → 401.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/rules.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/rules.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/rules-types.ts
+
+## MAN-10537 — build-freshness — the open page says when :5184 serves a newer build
+
+# build-freshness — the open page says when :5184 serves a newer build
+
+Module `src/modules/build-freshness/` (`index.ts` exports `NewBuildNotice`). Mounted in `src/App.tsx` just before `<ToastStack />`. Production client only: `LOADED_ASSET_NAMES` is null when `import.meta.env.DEV`, so the dev client (hot reload) checks nothing.
+
+## Build identity — `utils/buildIdentity.ts`
+
+| function | returns |
+|---|---|
+| `readAssetNames(page)` | the page's `/assets/` module scripts and stylesheets, sorted and joined; null when it names none |
+| `readInlineScripts(page)` | text of every `script:not([src])`, joined |
+| `fetchServedPage()` | `/index.html` fetched `cache: 'no-store'`, parsed; null on a non-ok answer; a network failure rises as `TypeError` |
+
+- Names are content hashes: a forced rebuild of unchanged source gives the same names and raises no notice.
+- A lazy chunk's rename reaches the entry's name (each importer carries its chunks' names), so any chunk change renames the entry.
+- A page differs when its asset names differ from the ones the page loaded with, or its inline scripts differ from the FIRST served read. why: code adds inline scripts to the live document at run time.
+- A change under `public/` alone renames no file and has no inline text: no notice; it lands on the next load.
+
+## Trigger — `hooks/useServedBuildIsNewer.ts`
+
+| when | check |
+|---|---|
+| mount, `visibilitychange`, `focus`, `online`, `pageshow` | one |
+| `FALLBACK_CHECK_MS` = 60 000 | one, only while `document.visibilityState === 'visible'` |
+
+- Once true it stays true until reload; the listeners and timer are then removed.
+- A `TypeError` (offline, preview restarting) is swallowed; the next signal asks again. Any other error rises.
+- No pushed event: re-pointing `.prod-client/current` is not watched by the server. A live-bus frame for it is an open follow-up.
+
+## Notice — `NewBuildNotice.tsx`
+
+- Kit `Banner` with a Reload button (`window.location.reload()`); keys `buildFreshness.ready` and `buildFreshness.reload` in all 11 locales' `common.json`.
+- Fixed top-centre at desk width; under the header on a phone. why: a first phone run covered the header's Home and Menu.
+- The Banner's close (✕) sets it aside until the tab is next shown or the window focused; it then returns.
+
+## Service worker — `public/sw.js`
+
+- A fetch whose `request.cache === 'no-store'` returns before any caching branch: the network answers it. why: the identity check can never be served from the worker's cache.
+
+## Build pin — `scripts/prod-client-build.sh`
+
+- `vite build` runs with `NODE_ENV=production`. why: vite keeps an inherited `NODE_ENV`; a shell with `development` shipped React's dev bundle to :5184 (2026-11-30).
+
+## Proof case
+
+`cases/prodclient/every-chunk-the-live-build-made-is-named-up-to-the-entry-the-open-page-compares.mjs` (suite `lyphecli`).
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/cases/prodclient/every-chunk-the-live-build-made-is-named-up-to-the-entry-the-open-page-compares.mjs, /home/lyphe/.claude/claudecodeui_lyphe/public/sw.js, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/hooks/useServedBuildIsNewer.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/NewBuildNotice.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/utils/buildIdentity.ts
+
+## MAN-10538 — Rules place — wire types and the src/modules/rules composition
+
+Rules place wire contract: `server/shared/rules-types.ts`, mirrored byte for byte by `src/shared/rules-types.ts` (group header `RULES CONTRACTS`). Edited together.
+
+- Mirror check, prints nothing: `diff server/shared/rules-types.ts src/shared/rules-types.ts`.
+- Both files are listed in `.oxlintrc.json`'s shared-file lists (`backend-shared-utils`, `frontend-shared-file`): INV-6548, INV-5890.
+- JSON is camelCase; nothing in the file is server-only.
+
+## types
+| type | shape |
+|---|---|
+| `DocstoreRule` | doc-store rule row: `token`, `title`, `repo`, `packagePath`, `packageName`, `governs[]` |
+| `DocstoreRuleBody` | `DocstoreRule` + `body`, `updatedAt` (`null` when the store has no time) |
+| `HookRow` | one HOOKS.toml registration: `command`, `hook`, `matcher`, `timeout`, `summary` (nullable) |
+| `HookEvent` | `{ name, rows: HookRow[] }`, manifest order |
+| `RuleSourceId` | `'claude'`, `'rules'` or `'requirements'` |
+| `WrittenRule` | removable shelf entry: `id`, `title`, `text`, `lines` |
+| `WrittenRuleSource` | `{ id, path, missing, rules: WrittenRule[] }` |
+| `HookRuleLink` | `{kind:'written', source, title, ruleId: string\|null}` or `{kind:'docstore', token, title: string\|null}`; null = broken link |
+| `HookListEntry` | `{ entry, instead: string\|null }` (null: leave it out) |
+| `HookLinks` | `{ hook, rules: HookRuleLink[], list: HookListEntry[]\|null, listError: string\|null }`; `hook` = `HookRow.hook`; semantics MAN-10541 |
+
+## src/modules/rules — the Rules place
+- Public surface: `RulesTab` (barrel `index.ts`), a `lazy()` door defined once in `lazyRulesTab.ts`; it loads `RulesPlace`.
+- `RulesPlace.tsx` = three faces in `Tabs` (`RULES_FACES`: written, docstore, hooks), each drawn with `RulesFaceProps` = `{landOn, onGo}`; only the active face is mounted, so a face reads each time its tab opens.
+- `ruleAnchors.ts` = the row ids a link aims at and a row wears: `hookAnchor(hook)` (`rules-hook-<file>`), `writtenAnchor(source, title)` (shelf + URL-encoded title, never the rule id: the id moves with every text edit), `docstoreAnchor(token)`, `ruleLinkTarget(link)` (`null` for a broken link), `landHere` ref (scrollIntoView, focus, once). `RuleLanding` = `{face, anchor}`; `onGo(landing)` opens that face and the row there is highlighted. Two rules with one title on a shelf share an anchor.
+- `HookMarks.tsx` = per rule, one ghost `Button` per enforcing hook (`IconWord`: icon + hook file at desk width, icon alone under a finger; label `rules.links.toHook`) landing on the hook's first line; a rule no hook enforces wears nothing. Used by `WrittenRulesFace` and `DocstoreRulesFace`.
+- `HooksFace` per registration: `EnforcedRules` back links (`rules.links.toRule`, label also names the hook; a broken link is plain text `rules.links.brokenWritten`/`brokenStore`), and on the hook's first registration only: the held list (`HeldList`, read-only) or a warn `Badge` `rules.links.listBroken` (reason on hover). A failed links read shows a warn `Banner` `rules.links.readFailed`.
+- `RemoveRuleDialog.tsx` = the one remove question (`ConfirmDialog`: Remove / Keep); both messages end with the hooks sentence.
+- `HooksFace` offers no removal: hooks are not removed here (a sentence says so); its only presses are the back links to rules; a failed read says `rules.hooks.openAgain`.
+- Written and DocStore faces keep a Read again press.
+- Locale: `rules` block and `tabs.rules` in `src/modules/i18n/locales/en/common.json` (en only).
+- `api.rules` (`src/shared/api.ts`): `written()`, `removeWritten(source, id)`, `docstore()`, `docstoreRow(token)`, `retire(token)`, `hooks()`, `links()`; routes in MAN-10536.
+- Hooks (`hooks/`): `useWrittenRules`, `useDocstoreRules`, `useHookRows`, `useRuleLinks` over `useRulesRead` (`rulesAnswer`); `useRuleBody` reads a DocStore row's body on first open. `useRuleLinks` returns `{byHook, hooksByRule, error}` (`hooksByRule` keyed by rule anchor); read once per face open.
+  - Each reads once on mount, no timer; a failed read keeps the last good rows and shows the server's sentence (`error`).
+  - `useWrittenRules` re-reads on `rules_changed` and `memory_changed`; `useDocstoreRules` on `rules_changed` only (`useServerFrame`).
+- Remove, Written: 200 draws the shelf the DELETE answers; 409 re-reads and says the rule had already changed; other answers show the server's sentence.
+- Retire, DocStore: 200 re-reads; 404 re-reads and says the row was already gone; 502 shows the server's sentence.
+- Registered, ungated: `'rules'` in `AppTab`, `PlaceId`, `VALID_TABS`, `PLACE_VIEWS`, `FRAMED_VIEWS`; `HOUSE_VIEWS` (`Scale`); `SCREEN_PLACES` (outer ring); `PLACE_GROUPS.cerberus.faces` after Jobs (strip: Cerberus · Jobs · Rules); `WorkspaceMain` draws `<RulesTab />` in a Suspense.
+- Walk: `[screen.rules]` in `walk/screens.toml`, landmark region "Rules" (exact).
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/rules-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rules/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rules/RulesPlace.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/rules-types.ts
+
+## MAN-10541 — hook-to-rule links — HOOK_RULES.toml and hook-links.service
+
+Which stated rule each hook enforces. Link file `~/.claude/hooks/HOOK_RULES.toml` (kept by hand), service `server/modules/rules/hook-links.service.ts`, route `GET /api/rules/links` (MAN-10536), screen marks in the Rules place (MAN-10538).
+why: `scripts/wire-hook` rewrites `HOOKS.toml` whole, so a rule field there would be lost.
+
+## HOOK_RULES.toml — one `[[hook]]` per hook FILE
+| key | holds |
+|---|---|
+| `file` | hook file as `HOOKS.toml` rows name it (relative to `~/.claude/hooks`); equals `HookRow.hook` |
+| `written` | `[{ shelf, title }]`; `shelf` = `claude` \| `rules` \| `requirements` (`RULE_SOURCE_IDS`); `title` = the rule's title as the Rules screen shows it. Never a line number |
+| `docstore` | `["INV-n", …]`; only rows of kind `rule` resolve (the DocStore tab lists no other kind) |
+| `list` | optional `{ file, table, entry, instead }`: operator-owned list the hook holds, shown read-only |
+
+- A hook that enforces no stated rule has no row. Link only where the hook refuses, redirects or corrects on that rule.
+- Missing file → `[]` (no hook names a rule). A row without `file`, a non-list `written`/`docstore`, a name that is not text, an unknown shelf → `Error` naming file and row; the route fails, `HooksFace` shows `rules.links.readFailed`.
+- 2026-11-30: 8 hooks, 12 rules (4 written, 8 DocStore).
+
+## list — held list
+- `file` must sit in the same folder as the link file (`path.dirname` check); no other file on the box is read.
+- `table` = the list file's `[[array]]`; `entry` = the field naming an entry (text); `instead` = the field holding what is said in its place.
+- `instead = ""` → `HookListEntry.instead = null` (leave it out). A missing `instead` field or a non-text value is a fault, not "leave it out".
+- Any list that cannot be read (spec not a table, field missing, file missing/unreadable/not TOML, no table, row not a table) throws `HeldListFault`; `readListOrFault` turns it into that hook's `listError` (`list` null). Every other hook's links stand. Anything else thrown is not caught.
+- Live: `operator_words.py` → `operator_words.toml`, table `word`, entry `retired`, instead `say`.
+
+## hook-links.service.ts
+| fn | does |
+|---|---|
+| `readHookLinks()` | reads the link file, `readWrittenRules()`, `listDocstoreRules()` → `HookLinks[]` |
+| `readHookLinkFile(path)` | rows → `HookLinkEntry[]` (`hook, written, docstore, list, listError`); exported so the stale-link case reads a scratch copy |
+| `resolveHookLinks(entries, written, docstore)` | pure; written name → `ruleId` by shelf + title (first match), docstore token → row title |
+
+- A name that no longer resolves stays: `written` → `ruleId: null`, `docstore` → `title: null`. Screen shows a broken link on the hook.
+- Reads only; no verb writes either file.
+- Wire: `HookRuleLink`, `HookListEntry`, `HookLinks = {hook, rules, list, listError}` (`rules-types.ts`, MAN-10538).
+
+## stale-link case
+`cases/modules/hook-rule-links-name-only-hooks-on-the-manifest-and-rules-that-exist.ts` (run with `cloudcli-tsx`; takes a path to run on a scratch copy): HELD when every hook named is on `HOOKS.toml` and every rule resolves; BROKEN on a stale heading, a retired token, an unreadable list or an unparsable link file. Mend the name in `HOOK_RULES.toml`.
+
+## adding a link
+1. Add a `[[hook]]` (or a name in its `written`/`docstore`) to `HOOK_RULES.toml`; `file` as `HOOKS.toml` names it.
+2. Run the case above; it must read HELD.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/hook-links.service.ts, /home/lyphe/.claude/hooks/HOOK_RULES.toml
+
+## MAN-10545 — src/modules/test-suite — the Test Suite screen's client: its views, the three shared case pieces and who imports them, its live reads
+
+`src/modules/test-suite/` — the Test Suite screen's client, a face of Autopilot (second on its strip, after Bugs): every regression case of the house, read live from the relay (server side: MAN-10544). Wire types: `src/shared/test-suite-types.ts` (listed in `.oxlintrc.json`'s frontend-shared-file list, INV-5890); `CasesStats` comes from `src/shared/types.ts`.
+
+## Barrel `@/modules/test-suite` (index.ts)
+| Export | Used by |
+| --- | --- |
+| `TestSuiteTab` | `WorkspaceMain`'s `suite` pane — lazy (`lazyTestSuiteTab.ts`, the lazyRulesTab pattern) |
+| `CaseWordBadge` | roadmap `FeatureCases`, the screen |
+| `CaseCureBadge` | kanban `DashboardCases`, the screen |
+| `CaseSentence` | kanban `DashboardCases`, the screen |
+| `caseWordTone` | `CaseWordBadge` and callers that tone by word |
+
+- Roadmap and Bugs import the pieces from the barrel only (INV-12014); no copy stays in `roadmap/` or `kanban/dashboard/`. They keep their locale keys (`roadmap.cases.word.*`, `kanban.dashboard.cases.cure.*`, `kanban.dashboard.cases.sentenceWhole`/`sentenceLess`); draft says `testSuite.word.draft`.
+- Word tones: holding, not run and draft are neutral; broken, regressed and can't run are amber, filled, never red (`suiteWords.ts`). The screen prints the word the door printed and derives none.
+
+## Views
+| File | Owns |
+| --- | --- |
+| `TestSuiteTab.tsx` | the head (`SuiteFigures`, when it was read, a quiet Refresh), the Broken / Cases / Checks tray (opens on Broken every time), the one `CaseSheet`. A summary that did not answer is a warn Banner in the screen's place; a later failure keeps the last reading under its banner; Shimmer while the first is out |
+| `views/BrokenView.tsx` | Waiting on you (regressed rows in `stats.regressions.theirs`), Regressed, Broken, Can't run — three reads (word regressed / broken / can't run, order checked); a regressed row joined by suite and name to `stats.regressions.open` adds when it broke, its `CaseCureBadge` and its ticket's title or No card yet; EmptyState "Every case is holding" |
+| `views/CasesView.tsx` | the suites DataTable (a suite's name narrows to it), Select suite / area (once a suite is chosen; the no-file area is "No area", held as the sentinel `/`, sent as `area=`, and `api.testSuite.cases` appends `&area=` itself when area is empty) / word, the search Input (`maxLength` 200 = the relay's Q_MAX_CHARS; q sent 300 ms after the last key, `useSettledText`), shown of total, Show more |
+| `views/ChecksView.tsx` | each suite's last night, DayBars of `stats.by_day`, Select run word and trigger, the rows by newest check |
+| `CaseRow.tsx` | one case as ONE press (≥ 44 px) that opens its sheet |
+| `CaseSheet.tsx` | one case whole: facts, Protects, the runs as a Timeline newest first, triage with its note folded |
+| `SuiteFigures.tsx` | the head's counts; only Regressed wears amber |
+| `suiteWords.ts` | `caseWordTone`, run-word and trigger key tables, `CaseKey`, `caseKey` (suite + '/' + name, the join key) |
+
+Words: the `testSuite` block of `en/common.json`; the tab is `tabs.suite` ("Test Suite").
+
+## Reads (hooks/)
+| Hook | Reads |
+| --- | --- |
+| `useTestSuite()` | `GET /api/test-suite` on mount, on each `test_suite_changed` frame and on `websocket_reconnected` (`useWebSocket().subscribe`, as RndFeed). A frame while the host window's page is hidden is remembered and read once at the next visibilitychange to visible. `turn` moves when a summary lands with a new `at`; `refresh()` asks `fresh=1`. Newest read wins |
+| `useSuiteCases(query, turn)` | `GET /api/test-suite/cases`: 50 rows on a new query, `more()` appends 50 (a second press while one is out, or while a turn's replacing read is out, is ignored), and on a turn re-reads from 0 as many rows as are shown, 200 a request, replacing them only when all arrived. `query` must keep its identity (module constant or useMemo) |
+| `useSuiteCase(key, turn)` | `GET /api/test-suite/case` when key is set and again on a turn; another case blanks first; a closed sheet reads nothing |
+| `useSettledText(text, ms)` | the search's settle |
+
+- `testSuiteWire.ts` reads the three bodies (`readSummary`, `readCasesPage`, `readCaseWhole`): a non-2xx says the server's sentence (`refusalSentence`); a body whose shape or vocabulary this build cannot read is refused in one sentence. `api.testSuite` (`src/shared/api.ts`, beside rnd) builds the three URLs.
+- Only the open face reads: nothing is mounted in App.tsx and nothing goes on the live bus; no timer but the search's settle.
+
+## Registration (as Rules was)
+`AppTab` 'suite' after 'kanban', `PlaceId` 'suite' after 'bugs' (`src/shared/types.ts`); `PLACE_GROUPS.autopilot.faces` after bugs (`constants.ts`); `VALID_TABS`; `PLACE_VIEWS`; `SCREEN_PLACES` and `pick('suite')` before rnd (`PlacesContext.tsx`); `PlacesDial` SLOT suite 0 (rnd's outer slot, the faces of one group share it); `PLAN_VIEWS` after kanban with `ListChecks` (`useWorkspaceViews.ts`); `FRAMED_VIEWS` and the ungated pane after rules (`WorkspaceMain.tsx`); `[screen.suite]` in `walk/screens.toml` (landmark: the tray's Broken radio).
+
+## Rules that bite
+| Rule | why |
+| --- | --- |
+| `CaseRow` hides `CaseSentence`'s fold (`[&_button]:hidden`); the sheet carries the sentence whole | the fold lay over the row's press |
+| `CaseRow`'s press reaches 12 px past the words each side (`-inset-x-3`): the pane's gutter stays at 12 px or more wherever rows are drawn | else the press leaves the frame |
+| a probe comparing a row to its press compares heights, not widths | the press is 24 px wider |
+| Regressed is drawn when it has a row or a count (`drawOthers`); its Show more stands alone when neither regressed group is drawn | a read row is always reachable |
+| the suite's name is a link Button in its `DataTable` cell; the search Input is set `h-12` | kit gaps: DataTable has no row press, Input is 36 px, Select 48 px |
+| a failed re-read keeps the last reading (and the last rows) under its banner | no blank screen on a blip |
+| `CaseSheet` sorts the runs with `[...runs].sort`, not `toSorted` | the tsconfig lib has no ES2023 array methods |
+| `CaseWhole.reason` is carried and not drawn | — |
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/CaseCureBadge.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/CaseRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/CaseSentence.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/CaseSheet.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/CaseWordBadge.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/hooks/useSettledText.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/hooks/useSuiteCases.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/hooks/useSuiteCase.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/hooks/useTestSuite.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/lazyTestSuiteTab.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/SuiteFigures.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/suiteWords.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/TestSuiteTab.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/testSuiteWire.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/views/BrokenView.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/views/CasesView.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/views/ChecksView.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/test-suite-types.ts

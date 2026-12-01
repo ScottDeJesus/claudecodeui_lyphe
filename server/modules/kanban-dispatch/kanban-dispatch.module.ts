@@ -1,10 +1,10 @@
 import type { Router } from 'express';
 
 import { onKanbanWrite, type KanbanWriteEvent } from '@/modules/kanban/index.js';
+import { casesBin } from '@/shared/cases-door.js';
 import { sessionlessEnv } from '@/shared/child-env.js';
 import { dispatcherBin } from '@/shared/dispatcher-command.js';
 import type { DispatcherStoreWatch } from '@/shared/dispatcher-store-watch.service.js';
-import { expandHome } from '@/shared/utils.js';
 
 import { createNoteApplier } from './kanban-dispatch.apply.js';
 import { createKanbanDispatchRouter } from './kanban-dispatch.routes.js';
@@ -30,8 +30,6 @@ const VERB_TIMEOUT_MS = 20_000;
  */
 const TELL_TIMEOUT_MS = 180_000;
 
-/** The regression cases' one door, unless the operator moved it (`CASES_BIN`) — the roadmap module composes the same binary. */
-const DEFAULT_CASES_BIN = '~/.claude/scripts/cases';
 
 /**
  * Whether a board write may have given a waiting ticket a board: a board created, or a board whose folders
@@ -78,7 +76,7 @@ export function createKanbanDispatchModule(
     if (mayPlaceWaitingTickets(write)) applier.pokeWithUnplaced();
   });
   // The dashboard's cases part runs through the cases door, its own binary, with the module's timeout and child environment; a failure's sentence leads with `cases`.
-  const casesCommands = { ...commands, bin: expandHome(process.env.CASES_BIN || DEFAULT_CASES_BIN), door: 'cases' };
+  const casesCommands = { ...commands, bin: casesBin(), door: 'cases' };
   const router = createKanbanDispatchRouter({ commands, dashboard: { dispatcher: commands, cases: casesCommands } });
   let detach: (() => void) | null = null;
 

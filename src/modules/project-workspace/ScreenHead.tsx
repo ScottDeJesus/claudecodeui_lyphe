@@ -12,7 +12,7 @@ import { WAY_BACK } from '@/shared/ui/overlayEscape';
 import { cn } from '@/shared/utils';
 
 type ScreenHeadProps = {
-  /** The screen's name, as the wheel and the palette give it. */
+  /** The screen's name, as the rail and the palette give it. */
   name: string;
   /** A page that is read: the head stands over the page's frame (`SCREEN_FRAME`) instead of across the window. */
   framed?: boolean;

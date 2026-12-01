@@ -83,6 +83,7 @@ function walkOf(card: DispatcherCard): KanbanWalk {
     cases: card.cases.map(({ suite, name, word }) => ({ suite, name, word })),
     // The night's cure of a regression reads `Regression` where a flow's word is drawn.
     cure: card.flow === 'cure',
+    flow: card.flow,
     // aged is decided at lookup, against the card as the board holds it now.
     aged: null,
   };

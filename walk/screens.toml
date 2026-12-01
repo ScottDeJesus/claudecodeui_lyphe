@@ -11,7 +11,8 @@
 # HoopList's rows (the bug board's and the other boards'): data-hoop-row reads a row's id, data-hoop-row-state its state
 # (working, ...), so {mark = "working"} or {mark = "<a ticket id>"} finds a row by name.
 # The places rail's buttons: data-place reads a place's id (PlaceId), so {mark = "roadmap"} finds its button.
-mark = ["data-hoop-row", "data-hoop-row-state", "data-place"]
+# The station's shell: data-station-shell reads "The station" (StationShell.tsx), drawn in every state and at every size.
+mark = ["data-hoop-row", "data-hoop-row-state", "data-place", "data-station-shell"]
 theme = "light"
 
 [screen.home]
@@ -22,7 +23,8 @@ landmark = { role = "heading", name = "Home" }
 [screen.station]
 says = "The station: the companion's page, with what is in flight."
 path = "/station"
-landmark = { role = "slider", name = "In flight" }
+# Not the In flight slider: the roadmap stack stands (and is a slider) only while nothing is staged and never on a phone.
+landmark = { mark = "The station" }
 
 [screen.session]
 says = "One chat, by its session id."
@@ -34,7 +36,7 @@ seed = { local = { activeTab = "chat" } }
 landmark = { role = "button", name = "Attach a file" }
 
 [screen.autopilot]
-says = "Autopilot: the work that runs itself, one mark over Bugs, R&D, Arete, Heal and Memory; it opens the face last stood on."
+says = "Autopilot: the work that runs itself, one mark over Bugs, Test Suite, R&D, Optimizations, Housekeeping, Heal and Memory; it opens the face last stood on."
 steps = [{ click = { mark = "autopilot" } }]
 landmark = { role = "tablist", name = "Autopilot" }
 
@@ -53,15 +55,26 @@ says = "The bug board: filed tickets by state."
 steps = [{ click = { mark = "autopilot" } }, { wait = { role = "tab", name = "Bugs", exact = false } }, { click = { role = "tab", name = "Bugs", exact = false } }]
 landmark = { role = "tab", name = "Board" }
 
+[screen.suite]
+says = "The Test Suite, a face of Autopilot: every regression case of the house, what is wrong first."
+steps = [{ click = { mark = "autopilot" } }, { wait = { role = "tab", name = "Test Suite", exact = false } }, { click = { role = "tab", name = "Test Suite", exact = false } }]
+landmark = { role = "radio", name = "Broken", exact = true }
+
 [screen.rnd]
 says = "Research and development, the R&D face of Autopilot: the ideas in flight."
 steps = [{ click = { mark = "autopilot" } }, { wait = { role = "tab", name = "R&D", exact = false } }, { click = { role = "tab", name = "R&D", exact = false } }]
 landmark = { role = "heading", name = "R&D" }
 
 [screen.rnd-arete]
-says = "Research and development, Arete's face: her station, her tickets and what Athena decided."
+says = "Research and development, the Optimizations face: Arete's station, her tickets and what Athena decided."
 from = "rnd"
-steps = [{ click = { role = "tab", name = "Arete", exact = false } }]
+steps = [{ click = { role = "tab", name = "Optimizations", exact = false } }]
+landmark = { role = "heading", name = "Her tickets", exact = false }
+
+[screen.rnd-housekeeping]
+says = "Research and development, the Housekeeping face: Arete's sweep, where it left off, what a run removed without a card, her batch tickets and what Athena struck."
+from = "rnd"
+steps = [{ click = { role = "tab", name = "Housekeeping", exact = false } }]
 landmark = { role = "heading", name = "Her tickets", exact = false }
 
 [screen.cerberus]
@@ -93,6 +106,11 @@ landmark = { role = "heading", name = "Universe" }
 says = "The schedules: the timed jobs of this box."
 steps = [{ click = { mark = "cerberus" } }, { wait = { role = "tab", name = "Jobs", exact = false } }, { click = { role = "tab", name = "Jobs", exact = false } }]
 landmark = { role = "heading", name = "Jobs" }
+
+[screen.rules]
+says = "Rules: what every session is held to: the written shelves, the store's rule rows and the hooks."
+steps = [{ click = { mark = "cerberus" } }, { wait = { role = "tab", name = "Rules", exact = false } }, { click = { role = "tab", name = "Rules", exact = false } }]
+landmark = { role = "region", name = "Rules", exact = true }
 
 [screen.accounts]
 says = "Accounts: the Claude sign-ins and their usage, a dialog over the page."

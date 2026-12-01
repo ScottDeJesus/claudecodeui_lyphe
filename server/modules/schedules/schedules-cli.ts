@@ -29,7 +29,7 @@ import { runSync } from './schedules-sync.service.js';
  * an application repo's internal file would need repairing every time that file moved.
  *
  * **Four verbs.** `add` writes a line and its row (its name, purpose and tags with it), `remove` takes both away, `list` prints the
- * registry, `sync` re-reads the box. Each prints one line on stdout whose first token is the verb.
+ * registry, `sync` re-reads the box (and rewrites README's generated cron lists). Each prints one line on stdout whose first token is the verb.
  *
  * **The registry write and the crontab write are one act**, under ONE lock, crontab FIRST: if the
  * crontab takes the line and the registry then throws, the box holds a job the record does not know

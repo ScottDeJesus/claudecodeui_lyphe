@@ -1,4 +1,8 @@
 {
+  "buildFreshness": {
+    "ready": "新版本已就緒",
+    "reload": "重新載入"
+  },
   "buttons": {
     "save": "儲存",
     "cancel": "取消",

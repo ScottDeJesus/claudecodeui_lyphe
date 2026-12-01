@@ -1,4 +1,8 @@
 {
+  "buildFreshness": {
+    "ready": "新しいバージョンの準備ができました",
+    "reload": "再読み込み"
+  },
   "buttons": {
     "save": "保存",
     "cancel": "キャンセル",

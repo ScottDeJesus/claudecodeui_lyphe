@@ -30,6 +30,12 @@ const ARCHPULSE_APP_ID = 'archpulse';
  * window the browser refuses (a socket frame has no user activation) falls back to the floating panel. With no application
  * up, the chat view is already what is on screen and the chat is left where it is.
  *
+ * HER OPEN NEVER TAKES A FLOATING CHAT. While the chat floats (its panel, folded or not, or its own window) it is the chat he put
+ * there, over the screen he is on, so her `companion_open` for a chat changes neither: no tab, no route, no float. The chat she
+ * opened stays reachable where it already is (its `/session/<id>` link, the chat list, her panel's focus, the station). The
+ * station's "Open the chat" and every other press that reaches `openChatHere` through `registerWorkspaceChatOpen` are his own asks
+ * and still go there; so does her open while the chat is home, which is what brings the Chat view forward.
+ *
  * OPENING A CARD IS THE RUNNER LANDING, `?runner=<plan>`: `useRunnerLanding` takes the name and holds the Roadmap tab forward,
  * and its In flight face shows the card. When an application covers the workspace the tab would be drawn under it, so the
  * workspace comes forward first, through the switcher's own way back. The Roadmap tab is set at once, and the landing
@@ -48,7 +54,7 @@ const ARCHPULSE_APP_ID = 'archpulse';
 export default function CompanionHost({ navigate, children }: Pick<ProjectWorkspaceShellProps, 'navigate'> & { children: ReactNode }) {
   // The effects slice, not the main one: its callbacks keep one identity, so a selection does not wake this component.
   const { setActiveTab } = useProjectEffectsState();
-  const { open: floatChat } = useChatHost();
+  const { open: floatChat, placement } = useChatHost();
   const covered = useCurrentApplication() !== null;
   const backToWorkspace = useBackToWorkspace();
   const showApplication = useShowApplication();
@@ -71,6 +77,8 @@ export default function CompanionHost({ navigate, children }: Pick<ProjectWorksp
       if (openOnStage(target, label)) return;
       switch (target.kind) {
         case 'chat':
+          // A floating chat is the one he put there, over the screen he is on: her open takes neither.
+          if (placement !== 'home') return;
           openChatHere(target.sessionId);
           return;
         case 'card':
@@ -87,7 +95,7 @@ export default function CompanionHost({ navigate, children }: Pick<ProjectWorksp
           return;
       }
     },
-    [openOnStage, openChatHere, setActiveTab, covered, backToWorkspace, revealCard, showApplication],
+    [openOnStage, openChatHere, placement, setActiveTab, covered, backToWorkspace, revealCard, showApplication],
   );
 
   return <CompanionProvider onOpen={openOnThisPage}>{children}</CompanionProvider>;

@@ -1,5 +1,4 @@
-import { execFile } from 'node:child_process';
-
+import { execFileViaHelper } from '@/shared/spawn-helper/index.js';
 import type { ClaudeUsagePace, ClaudeUsageWindow } from '@/shared/types.js';
 import { pacerBin } from '@/shared/utils.js';
 
@@ -125,26 +124,14 @@ export function note(
 
   const body: NoteBody = { account, at: Math.floor(checkedAt / 1000), week };
   if (fable !== null) body.fable = fable;
-  // ⚠ The spawn can throw SYNCHRONOUSLY — an argument carrying a NUL byte is `ERR_INVALID_ARG_VALUE`,
-  // raised before any child exists. That is the same fact as a door that never answered: a reading
-  // dropped, never a poll lost.
-  try {
-    const child = execFile(
-      pacerBin(),
-      ['note', '--source', source],
-      { timeout: NOTE_TIMEOUT_MS },
-      // The door's own stdout/stderr end here and go no further: `NOTED` and `DROPPED` are the
-      // operator's words at a terminal, and the server's journal must not carry the door's lines.
-      () => {},
-    );
-    // ⚠ The door may exit before it has read stdin (a `DROPPED`, or no binary at all). That is an
-    // EPIPE on this write, and an unhandled `error` event on a stream is an uncaught exception in
-    // the server. Swallow it: the reading was not filed, and the next poll reads again.
-    child.stdin?.on('error', () => {});
-    child.stdin?.end(JSON.stringify(body));
-  } catch {
-    // A reading dropped, never a poll lost.
-  }
+  // The door's own stdout/stderr end here and go no further: `NOTED` and `DROPPED` are the operator's
+  // words at a terminal, and the server's journal must not carry the door's lines. Every failure — a refused
+  // spawn (an argument with a NUL byte), a door that exits before reading stdin (the helper swallows that
+  // EPIPE), no binary at all — is a reading dropped, never a poll lost: the next poll reads again.
+  execFileViaHelper(pacerBin(), ['note', '--source', source], {
+    timeout: NOTE_TIMEOUT_MS,
+    input: JSON.stringify(body),
+  }).catch(() => undefined);
 }
 
 /**
@@ -164,29 +151,17 @@ export function note(
 export function status(digest: string): Promise<PacerStatus | null> {
   const account = digest.trim();
   if (!account) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    try {
-      execFile(
-        pacerBin(),
-        ['status', '--json', '--account', account],
-        { timeout: STATUS_TIMEOUT_MS },
-        (error, stdout) => {
-          if (error) {
-            resolve(null);
-            return;
-          }
-          try {
-            const parsed: unknown = JSON.parse(stdout);
-            resolve(isRecord(parsed) ? (parsed as PacerStatus) : null);
-          } catch {
-            resolve(null); // a body this file cannot read is no picture at all
-          }
-        },
-      );
-    } catch {
-      resolve(null); // the same synchronous spawn failure `note` guards
-    }
-  });
+  return execFileViaHelper(pacerBin(), ['status', '--json', '--account', account], { timeout: STATUS_TIMEOUT_MS }).then(
+    ({ stdout }) => {
+      try {
+        const parsed: unknown = JSON.parse(stdout);
+        return isRecord(parsed) ? (parsed as PacerStatus) : null;
+      } catch {
+        return null; // a body this file cannot read is no picture at all
+      }
+    },
+    () => null, // a refused spawn, a non-zero exit or an overrun: no picture
+  );
 }
 
 /** One figure of the status JSON — a FRACTION 0..1 — as the percent the usage route sends. */

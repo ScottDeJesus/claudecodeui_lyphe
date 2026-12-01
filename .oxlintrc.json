@@ -107,6 +107,7 @@
           "server/shared/cerberus-types.ts",
           "server/shared/companion-types.ts",
           "server/shared/companion-provider.ts",
+          "server/shared/rules-types.ts",
           "server/shared/station-types.ts",
           "server/shared/shadow-connector-lane.ts",
           "server/shared/shadow-connector-lane-router.ts",
@@ -121,7 +122,10 @@
           "server/shared/sayable-name.ts",
           "server/shared/word-edges.ts",
           "server/shared/request-source.ts",
-          "server/shared/cerberus-fix-types.ts"
+          "server/shared/cerberus-fix-types.ts",
+          "server/shared/cases-door.ts",
+          "server/shared/cases-stats.ts",
+          "server/shared/spawn-helper/*.{js,ts}"
         ],
         "mode": "file"
       },
@@ -167,9 +171,11 @@
           "src/shared/claude-update-types.ts",
           "src/shared/roadmap-types.ts",
           "src/shared/rnd-types.ts",
+          "src/shared/test-suite-types.ts",
           "src/shared/arete-types.ts",
           "src/shared/cerberus-types.ts",
           "src/shared/companion-types.ts",
+          "src/shared/rules-types.ts",
           "src/shared/station-types.ts",
           "src/shared/cloudcliDoors.ts",
           "src/shared/affected-areas-types.ts",

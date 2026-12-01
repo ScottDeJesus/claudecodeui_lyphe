@@ -2,8 +2,8 @@ import { ChevronRight } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { DashboardCaseSentence } from '@/modules/kanban/dashboard/DashboardCaseSentence';
-import type { BugDashboardPart, CasesOpenRegression, CasesRegressionTicket, CasesStats, CasesSuiteStats, DataTableColumn, Tone } from '@/shared/types';
+import { CaseCureBadge, CaseSentence } from '@/modules/test-suite';
+import type { BugDashboardPart, CasesRegressionTicket, CasesStats, CasesSuiteStats, DataTableColumn } from '@/shared/types';
 import { Badge, Banner, DataTable, EmptyState, Rule } from '@/shared/ui';
 import { formatShortDate } from '@/shared/utils';
 
@@ -33,7 +33,7 @@ import { formatShortDate } from '@/shared/utils';
  * sentence with its own mark, in the reader's words, never the walk record's status. Its card is a press that opens it;
  * a regression whose ticket no board has taken says so instead.
  *
- * A SENTENCE IS HELD TO THREE LINES, its whole one press away (`DashboardCaseSentence`): the cases' own sentences are
+ * A SENTENCE IS HELD TO THREE LINES, its whole one press away (`CaseSentence`, the test-suite module's): the cases' own sentences are
  * paragraphs.
  */
 
@@ -44,22 +44,6 @@ type DashboardCasesProps = {
   days: number;
   /** Opens a card on its board. */
   onOpenCard: (cardId: string, boardId: string) => void;
-};
-
-/**
- * Where a cure stands, for each word the house reads off a cure walk (`due.cure_state`: `walking`, `stopped`, `gone`,
- * or the walk record's own status), each with its tone. A word not listed here is said as a cure that ended without
- * curing the case, which is all that is known of it: the raw word is never printed.
- */
-const CURE_WORDS: Record<string, { key: string; tone: Tone }> = {
-  walking: { key: 'kanban.dashboard.cases.cure.walking', tone: 'info' },
-  done: { key: 'kanban.dashboard.cases.cure.done', tone: 'positive' },
-  ruling: { key: 'kanban.dashboard.cases.cure.ruling', tone: 'warn' },
-  'nothing-changed': { key: 'kanban.dashboard.cases.cure.nothingChanged', tone: 'warn' },
-  blocked: { key: 'kanban.dashboard.cases.cure.blocked', tone: 'warn' },
-  stopped: { key: 'kanban.dashboard.cases.cure.stopped', tone: 'warn' },
-  dead: { key: 'kanban.dashboard.cases.cure.stopped', tone: 'warn' },
-  gone: { key: 'kanban.dashboard.cases.cure.gone', tone: 'neutral' },
 };
 
 /** A case's identity across the answer's two lists: a name is only unique inside its suite. */
@@ -121,13 +105,6 @@ export function DashboardCases({ cases, days, onOpenCard }: DashboardCasesProps)
     },
   ];
 
-  /** Where the regression's cure stands, as a badge: the sentence for the word the house read, or for an ending it has no word for. */
-  const cureBadge = (regression: CasesOpenRegression) => {
-    if (regression.walk_word === null) return <Badge tone="neutral" className="vv-badge--compact">{t('kanban.dashboard.cases.cure.none')}</Badge>;
-    const known = CURE_WORDS[regression.walk_word];
-    return <Badge tone={known?.tone ?? 'warn'} className="vv-badge--compact">{t(known?.key ?? 'kanban.dashboard.cases.cure.ended')}</Badge>;
-  };
-
   /** A ticket's card as a press, or `null` while no board has taken the ticket: only a card on a board can be opened. */
   const cardPress = (ticket: CasesRegressionTicket | null | undefined) => {
     if (!ticket || ticket.board === null || ticket.card === null) return null;
@@ -154,7 +131,7 @@ export function DashboardCases({ cases, days, onOpenCard }: DashboardCasesProps)
             {theirs.map((mine) => (
               <li key={caseKey(mine)} className="ast-trace-item" data-dashboard-case={mine.name}>
                 <span className="ast-trace-bead" aria-hidden="true" />
-                <DashboardCaseSentence sentence={mine.sentence} />
+                <CaseSentence sentence={mine.sentence} />
                 <span className="text-xs text-muted-foreground">
                   {t('kanban.dashboard.cases.broke', { date: formatShortDate(mine.broke_at) ?? '—', suite: mine.suite })}
                 </span>
@@ -191,10 +168,10 @@ export function DashboardCases({ cases, days, onOpenCard }: DashboardCasesProps)
             {others.map((regression) => (
               <li key={caseKey(regression)} className="ast-trace-item" data-dashboard-case={regression.name}>
                 <span className="ast-trace-bead" aria-hidden="true" />
-                <DashboardCaseSentence sentence={regression.sentence} />
+                <CaseSentence sentence={regression.sentence} />
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                   {t('kanban.dashboard.cases.broke', { date: formatShortDate(regression.broke_at) ?? '—', suite: regression.suite })}
-                  {cureBadge(regression)}
+                  <CaseCureBadge walkWord={regression.walk_word} />
                 </span>
                 {cardPress(regression.ticket) ?? (
                   <span className="text-xs text-muted-foreground">

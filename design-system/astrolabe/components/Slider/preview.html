@@ -1,0 +1,32 @@
+<!-- @dsCard group="Controls" height=150 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slider — preview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&amp;family=Geist+Mono:wght@100..900&amp;display=swap">
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var A = window.Astrolabe, h = React.createElement;
+  function useTicker(ms, n) { var s = React.useState(0); React.useEffect(function () { var id = setInterval(function () { s[1](function (v) { return (v + 1) % n; }); }, ms); return function () { clearInterval(id); }; }, []); return s[0]; }
+  function Cell(caption, figure, slider) {
+    return h('div', { style: { flex: '1 1 220px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 } },
+      h('div', { style: { display: 'flex', justifyContent: 'space-between', gap: 12 } },
+        h('span', { className: 'caption-caps' }, caption), h('span', { className: 'telemetry' }, figure)),
+      slider);
+  }
+  function Demo() {
+    var t = useTicker(1400, 4), a = React.useState(2), kept = React.useState(2);
+    var live = [1, 3, 5, 2][t];
+    return h('div', { style: { display: 'flex', gap: 32, padding: '24px 24px', flexWrap: 'wrap' } },
+      Cell('Fixers at once', a[0] + ' (kept ' + kept[0] + ')', h(A.Slider, { label: 'Fixers at once', value: a[0], min: 1, max: 6, onChange: a[1], onCommit: kept[1], valueText: a[0] + ' at once' })),
+      Cell('Set elsewhere', String(live), h(A.Slider, { label: 'Set elsewhere', value: live, min: 0, max: 6, onChange: function () {}, valueText: live + ' of 6' })),
+      Cell('Not known yet', '—', h(A.Slider, { label: 'Not known yet', value: null, min: 1, max: 6, onChange: function () {}, valueText: 'Not known yet' })),
+      Cell('Locked', '4', h(A.Slider, { label: 'Locked', value: 4, min: 1, max: 6, disabled: true, onChange: function () {}, valueText: '4 at once' })));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

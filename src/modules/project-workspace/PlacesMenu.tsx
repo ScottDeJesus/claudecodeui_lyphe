@@ -4,12 +4,12 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { usePlaces } from '@/modules/project-workspace/context/PlacesContext';
-import { PlacesDial } from '@/modules/project-workspace/places/PlacesWheel';
+import { PlacesDial } from '@/modules/project-workspace/places/PlacesDial';
 import { HEAD_PRESS } from '@/shared/constants';
 import { cn } from '@/shared/utils';
 
 /**
- * THE MENU'S PRESS: the one way to the navigation from a page, the dial (the wheel of places folded small) at the START of every head (it orders itself first in its
+ * THE MENU'S PRESS: the one way to the navigation from a page, the dial (`PlacesDial`) at the START of every head (it orders itself first in its
  * row, before the way back). The navigation is the rail (`PlacesRail`) and nothing else: this press shows it where it is not showing.
  * - At a desk it draws nothing: the rail's own head carries the press, on one spot whether the rail is showing or hidden.
  * - On a phone it brings the rail out as a drawer; the same press at the drawer's head puts it away.

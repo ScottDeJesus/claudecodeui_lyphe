@@ -25,14 +25,16 @@
  * paints its own ground and lifts (`--shadow-rest`) — filled AND raised, so the choice survives greyscale — and
  * nothing slides: the departure `Tabs` records in feedback.css (a slid pill must be measured, and reads a stale
  * box for a frame after a relabel). Only colour and ground animate, so no option's BOX ever moves. */
-.vv-segmented { gap: 3px; padding: 3px; border-radius: 10px; background: var(--surface2); }
+/* A tray narrower than its options wraps them onto another row, each option at its own width and every label whole: no
+ * word is cut to fit. Wrapping comes before any shrinking, so a tray with room for all of its options is one row. */
+.vv-segmented { flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 10px; background: var(--surface2); }
 .vv-segmented__option {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  /* An option may shrink below its content so a tray in a narrow column never spills out of it; the label
-   * ellipsises (below) and the count keeps its width. */
+  /* An option alone on its row and wider than the tray may shrink to it, so the tray never spills out of its column:
+   * its label breaks onto lines (below) and the count keeps its width. */
   min-width: 0;
   /* Verve: "32px hit target minimum; 44px on touch screens." */
   min-height: 32px;
@@ -48,16 +50,18 @@
   cursor: pointer;
   transition: background-color 0.35s var(--ease-spring), color 0.3s;
 }
-.vv-segmented__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.vv-segmented__label { min-width: 0; white-space: normal; overflow-wrap: break-word; }
 /* Three options with counts need about 400px at Verve's 15px padding: more than a 390px phone's column (342px) holds.
- * Tighter padding and gap bring that fixture to about 330px; a column narrower still falls back to the ellipsis. */
+ * Tighter padding and gap bring that fixture to about 330px; a tray narrower still wraps onto a second row. */
 @media (max-width: 480px) {
   .vv-segmented__option { gap: 5px; padding: 0 8px; }
 }
 /* An option's detail (Kaylee Station's "Stage" and the label of what stands there) is the one thing in the tray that gives
  * way: beside it the other options never shrink (a weighted shrink still took a fraction of a pixel from each, and a label
  * whose box is its words' own width ellipsised at 0.07px short), its word holds and its detail ellipsises. Clipped, never
- * spilt onto a neighbour, in a tray too narrow for the words themselves, which the caller does not draw. */
+ * spilt onto a neighbour, in a tray too narrow for the words themselves, which the caller does not draw. Such a tray
+ * stays one row: wrapped, the option with the detail would take a row of its own before its detail gave way. */
+.vv-segmented:has(> .vv-segmented__option > .vv-segmented__detail) { flex-wrap: nowrap; }
 .vv-segmented:has(> .vv-segmented__option > .vv-segmented__detail) > .vv-segmented__option { flex-shrink: 0; }
 .vv-segmented:has(> .vv-segmented__option > .vv-segmented__detail) > .vv-segmented__option:has(> .vv-segmented__detail) { flex-shrink: 1; overflow: hidden; }
 .vv-segmented__option:has(> .vv-segmented__detail) > .vv-segmented__label { flex: none; }

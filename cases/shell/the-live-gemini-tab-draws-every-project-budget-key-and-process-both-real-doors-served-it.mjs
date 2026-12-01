@@ -1,4 +1,4 @@
-// protects: src/modules/gemini-spend/, src/modules/api-tab/ApiPanel.tsx, src/shared/api.ts, server/modules/gemini-usage/, server/modules/gemini-meter/, server/index.ts, /opt/shadow-connector/core/gemini_features/summary.py, /opt/shadow-connector/core/gemini_features/routes.py
+// protects: src/modules/gemini-spend/, src/modules/api-tab/ApiPanel.tsx, src/shared/api.ts, server/modules/gemini-usage/, server/modules/gemini-meter/, server/index.ts, /opt/shadow-connector/core/gemini_features/summary.py, /opt/shadow-connector/core/gemini_features/routes.py, src/modules/project-workspace/context/PlacesContext.tsx, src/modules/project-workspace/WorkspaceMain.tsx
 // writes: none
 //
 // The whole crossing, read only: the running app's API -> Gemini view against both REAL doors (no answer stood in), as
@@ -40,6 +40,10 @@ async function openGeminiTab(t) {
     await menu.click();
     await railApi.first().click();
   }
+  // The Insights place opens Today (Today · Spend · Analytics); the API tab's views stand under Spend.
+  const spend = page.getByRole("tab", { name: "Spend", exact: true });
+  await spend.waitFor({ state: "visible", timeout: 15000 }).catch(() => undefined);
+  if (await spend.isVisible()) await spend.click();
   const until = Date.now() + 20000;
   for (;;) {
     const drawn = await page.evaluate(() => !document.querySelector("[data-gemini-reading]") && !!document.querySelector('[data-gemini-section="cloudcli"]'));

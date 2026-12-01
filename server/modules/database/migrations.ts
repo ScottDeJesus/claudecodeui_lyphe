@@ -31,6 +31,7 @@ import { addColumnToTableIfNotExists, getTableInfo, tableExists } from '@/module
 import { migrateKanbanBoardRepos, purgeRetiredBoardSchema } from '@/modules/database/migrations-board-dispatch.js';
 import { migrateKanbanCardDoneColumns } from '@/modules/database/migrations-kanban-done.js';
 import { migrateKanbanBoardDetector } from '@/modules/database/migrations-kanban-detector.js';
+import { migrateMemoryWithdrawnBy } from '@/modules/database/migrations-memory-withdrawn.js';
 import { migrateKanbanCardClientKey } from '@/modules/database/migrations-kanban-intake-key.js';
 import { visibleProjectPathSql } from '@/shared/hidden-project-paths.js';
 
@@ -985,6 +986,7 @@ export const runMigrations = (db: Database) => {
     // board's script does: nothing in this lane references `projects`.
     db.exec(MEMORY_SCHEMA_SQL);
     migrateProvenanceColumnToLegacyId(db);
+    migrateMemoryWithdrawnBy(db);
     // After every board rebuild above, so no rebuild drops the column or its index: the intake door's idempotency key.
     migrateKanbanCardClientKey(db);
     // The notes table, in its own script: one account's cards, not a board's and not a preference

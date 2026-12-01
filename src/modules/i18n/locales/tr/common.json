@@ -1,4 +1,8 @@
 {
+  "buildFreshness": {
+    "ready": "Yeni bir sürüm hazır",
+    "reload": "Yeniden yükle"
+  },
   "buttons": {
     "save": "Kaydet",
     "cancel": "İptal",

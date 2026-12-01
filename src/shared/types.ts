@@ -66,7 +66,7 @@ export type ProviderModelActions = {
 //----------------- PROJECTS AND SESSIONS ------------
 
 /** Identifies the workspace pane the user is looking at; plugin panes are namespaced by plugin id. */
-export type AppTab = 'chat' | 'files' | 'shell' | 'git' | 'tasks' | 'browser' | 'inbox' | 'runner' | 'api' | 'cerberus' | 'analytics' | 'kanban' | 'universe' | 'schedules' | 'rnd' | 'notes' | `plugin:${string}`;
+export type AppTab = 'chat' | 'files' | 'shell' | 'git' | 'tasks' | 'browser' | 'inbox' | 'runner' | 'api' | 'cerberus' | 'analytics' | 'kanban' | 'suite' | 'universe' | 'schedules' | 'rules' | 'rnd' | 'notes' | `plugin:${string}`;
 
 /** A message queued to be sent to a session at a future time. */
 export type ScheduledMessage = {
@@ -292,6 +292,10 @@ export type ServerHintKind =
   | 'jev_changed'
   /** A DeepSeek-counted transcript was written: read the DeepSeek usage again. */
   | 'deepseek_usage_changed'
+  /** A rule left a shelf or was retired from the doc store: read the Rules screen's lists again. */
+  | 'rules_changed'
+  /** A case run or any store write moved the test suite's cases: read the Test Suite screen again. */
+  | 'test_suite_changed'
   /** A watched subagent transcript moved; carries `key` and reaches only the sockets watching it. */
   | 'subagent_transcript_changed';
 
@@ -2258,7 +2262,7 @@ export type WorkspaceView = {
   hiddenFromNav: boolean;
 };
 
-/** One row of the command palette's Places group: `key` is its React key, `label` the name after "Go to", `keywords` the words the search also matches, `icon` the glyph drawn before it (none for a plugin's view), and `run` the act the row performs when chosen. ProjectCommandPalette builds the list (the wheel's places first, then the other views); CommandPalette only draws it. */
+/** One row of the command palette's Places group: `key` is its React key, `label` the name after "Go to", `keywords` the words the search also matches, `icon` the glyph drawn before it (none for a plugin's view), and `run` the act the row performs when chosen. ProjectCommandPalette builds the list (the navigation's places first, then the other views); CommandPalette only draws it. */
 export type PaletteNavRow = {
   key: string;
   label: string;
@@ -4492,7 +4496,7 @@ export type StationNeedKind = Exclude<StationNeed['kind'], 'ask'> | StationAskKi
 
 // ---------------------------
 
-//----------------- PLACES: the wheel of places, the trail and the palette's Places group ------------
+//----------------- PLACES: the places rail and its dial, the trail and the palette's Places group ------------
 
 /** One thing that landed today, as the Today page lists it (the debrief module): a bug's card done (`detail` its board), a heal ended (`title` its kind, `detail` the rows it closed), an R&D candidate filed (`detail` its source). `at` is when, in ms. */
 export type DebriefLanding = { kind: 'bug' | 'heal' | 'candidate'; key: string; title: string; detail: string; at: number };
@@ -4508,16 +4512,16 @@ export type PlaceGroupId = 'autopilot' | 'roadmap' | 'cerberus' | 'insights';
 /**
  * A place the app's navigation leads to, by the name the reader knows it by: the two pages over the workspace (`home`, `station`), the
  * last chat (`chat`), the workspace's screens (`roadmap` is the `runner` view, `bugs` the `kanban` view, the others by their own ids)
- * and Settings, a door. The wheel draws each at a fixed bearing, so a place keeps its angle whatever else is there.
+ * and Settings, a door. The dial draws each at a fixed bearing, so a place keeps its angle whatever else is there.
  */
-export type PlaceId = 'home' | 'station' | 'roadmap' | 'bugs' | 'autopilot' | 'insights' | 'chat' | 'rnd' | 'cerberus' | 'analytics' | 'inbox' | 'api' | 'universe' | 'schedules' | 'accounts' | 'settings';
+export type PlaceId = 'home' | 'station' | 'roadmap' | 'bugs' | 'suite' | 'autopilot' | 'insights' | 'chat' | 'rnd' | 'cerberus' | 'analytics' | 'inbox' | 'api' | 'universe' | 'schedules' | 'rules' | 'accounts' | 'settings';
 
 /**
  * One place as the navigation lists it, resolved for the page on screen: its name (the chat's own title for `chat`), its glyph (which
- * is all the wheel draws of it, but for the last chat's title), the ring it stands on (the five visited most on the inner, the rest on
+ * is all the rail draws of it), the ring it stands on (the five visited most on the inner, the rest on
  * the outer), whether it is where the reader is (`here`), the words the palette's search also matches, what waits there (`mark`, or null
  * while nothing does), and `go`, the press that takes the reader there (to the part that answers the mark, when one stands). Built by
- * project-workspace's `PlacesProvider`; read by its wheel (`PlacesWheel`) and by its command palette's Places group.
+ * project-workspace's `PlacesProvider`; read by its rail (`PlacesRail`), its menu's dial (`PlacesDial`) and its command palette's Places group.
  */
 export type Place = {
   id: PlaceId;
@@ -4531,10 +4535,10 @@ export type Place = {
 };
 
 /**
- * What waits at a place, drawn on its glyph in the wheel and, gathered, on the menu that brings the wheel up: `owed`, a word of the
+ * What waits at a place, drawn as a bead over its glyph on the rail and, gathered, on the dial of the press that brings the rail up: `owed`, a word of the
  * reader's is owed there (the accent, breathing); `done`, work finished there that has not been looked at yet (the green tick). `words`
- * say what, after the place's name: on the wheel's plate, and to a reader of the screen. Built by project-workspace's `PlacesProvider`
- * from the figures each place's own screen already reads; drawn by its `PlacesWheel` and `PlacesMenu`.
+ * say what, after the place's name: in its tooltip, and to a reader of the screen. Built by project-workspace's `PlacesProvider`
+ * from the figures each place's own screen already reads; drawn by its `PlacesRail` and `PlacesMenu`.
  */
 export type PlaceMark = {
   kind: 'owed' | 'done';

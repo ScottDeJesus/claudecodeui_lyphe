@@ -2,7 +2,7 @@ import type { DispatcherPicture } from '@/modules/dispatcher/index.js';
 import type { RoadmapEpic, RoadmapFeature, RoadmapFeatureWord, RoadmapPicture } from '@/shared/roadmap-types.js';
 import type { DispatcherArc, DispatcherAsk, DispatcherPlan, DispatcherStall } from '@/shared/types.js';
 
-import { doorWords, whenWords } from './eyes-answer.js';
+import { doorWords, whenWords } from './eyes-caps.js';
 import { clipLine } from './line-words.js';
 import { epicWord, featureWord, phaseWords, planStatusWord, shortDate, stepWords } from './panel-words.js';
 

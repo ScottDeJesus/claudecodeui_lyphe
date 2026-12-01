@@ -32,11 +32,11 @@ export type HealRuleRow = {
 
 /**
  * Where a rule stands in the memory queue: staged and waiting (`pending`), filed or discarded by his
- * press, a spill file not yet swept in (`unstaged`), refused by the door (`refused`, with its words in
+ * press, taken back by a session before his press (`withdrawn`), a spill file not yet swept in (`unstaged`), refused by the door (`refused`, with its words in
  * `refusal` when it gave any), nowhere to be found (`missing`), or a store that could not be opened.
  */
 export type HealRuleDecision = {
-  status: 'pending' | 'approved' | 'rejected' | 'unstaged' | 'refused' | 'missing' | 'unreadable';
+  status: 'pending' | 'approved' | 'rejected' | 'withdrawn' | 'unstaged' | 'refused' | 'missing' | 'unreadable';
   /** The staged candidate's id (`mc-<n>`) — what the Memory door's two presses act on. */
   candidate: string | null;
   refusal: string | null;

@@ -1,7 +1,7 @@
 /**
- * Kaylee Station's glyph, as the wheel of places was drawn: her body and the ring that orbits it. Drawn with a lucide glyph's props
+ * Kaylee Station's glyph: her body and the ring that orbits it. Drawn with a lucide glyph's props
  * (`className`, `strokeWidth`), so a place carries it as any other. Used by this module's `PlacesProvider`, the station's place on the
- * wheel and in the palette's Places group.
+ * rail and in the palette's Places group.
  */
 export function StationGlyph({ className, strokeWidth = 2 }: { className?: string; strokeWidth?: string | number }) {
   return (

@@ -14,10 +14,10 @@ import { broken, held, runCase } from "../lib/case.mjs";
 const REPO = path.resolve(fileURLToPath(new URL("../../", import.meta.url)));
 const NODE = "eis1";
 const WANT = [
-  { service: "cloudcli", key: "cloudcli/dev-client.compiles", kind: "http", field: "url", value: "http://127.0.0.1:5183/src/main.tsx?t={nonce}", every: 60, timeout: 10, label: "CloudCLI dev client compiles a fresh module" },
+  { service: "cloudcli", key: "cloudcli/dev-client.compiles", kind: "http", field: "url", value: "http://127.0.0.1:5183/src/main.tsx?t={nonce}", every: 60, timeout: 10, label: "CloudCLI dev client compiles" },
   { service: "cloudcli", key: "cloudcli/prod-client.ok", kind: "http", field: "url", value: "http://127.0.0.1:5184/", every: 60, timeout: 10, label: "CloudCLI production client answers" },
   { service: "cloudcli", key: "cloudcli/bridge.dropped", kind: "exec", field: "cmd", value: REPO + "/deploy/heal/bridge-drop.sh check 5183 5184", every: 300, timeout: 10, label: "Docker bridges are kept off the CloudCLI client ports" },
-  { service: "eis-app", key: "eis-app/dev.compiles", kind: "http", field: "url", value: "http://localhost:5190/src/main.jsx?t={nonce}", every: 60, timeout: 5, label: "EIS App dev server compiles a fresh module" },
+  { service: "eis-app", key: "eis-app/dev.compiles", kind: "http", field: "url", value: "http://localhost:5190/src/main.jsx?t={nonce}", every: 60, timeout: 5, label: "EIS App dev server compiles" },
 ];
 const DEFAULT_RULES = new Set(["status == 200", "exit == 0"]);
 

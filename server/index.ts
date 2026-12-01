@@ -11,7 +11,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import cors from 'cors';
 
 import { apiCompression } from '@/shared/api-compression.js';
-import { transcriptEngineStatus } from '@/modules/transcript-engine/index.js';
+import { startTranscriptEngine, transcriptEngineStatus } from '@/modules/transcript-engine/index.js';
 import { AppError, findApplicationRoot, getModuleDirectory, IS_PLATFORM, terminalTextStyles } from '@/shared/utils.js';
 import { createAppsModule } from '@/modules/apps/index.js';
 import { createCodeModeModule } from '@/modules/code-mode/index.js';
@@ -62,6 +62,7 @@ import {
     scheduledMessagesRoutes,
 } from './modules/scheduled-messages/index.js';
 import { createSchedulesModule } from './modules/schedules/index.js';
+import { createRulesModule } from './modules/rules/index.js';
 import browserUseRoutes from './modules/browser-use/browser-use.routes.js';
 import { assetsRoutes } from './modules/assets/index.js';
 import { createAccountsModule, startAccountsLanes } from './modules/accounts/index.js';
@@ -76,7 +77,7 @@ import { createKanbanModule } from './modules/kanban/index.js';
 import { createKanbanDispatchModule } from './modules/kanban-dispatch/index.js';
 import { createKanbanIntakeRouter } from './modules/kanban-intake/index.js';
 import { createMemoryIntakeModule, listMemoryCandidates } from './modules/memory-intake/index.js';
-import { createFollowupsModule } from './modules/followups/index.js';
+import { FOLLOWUP_TEXT_MAX, closeFollowupsForCompletions, createFollowupsModule, fileFollowupGapsForChat } from './modules/followups/index.js';
 import { createSessionPanelModule } from './modules/session-panel/index.js';
 import { createNotesModule } from './modules/notes/index.js';
 import { createGeminiMeterModule } from './modules/gemini-meter/index.js';
@@ -101,6 +102,7 @@ import { createDispatcherStoreWatch } from './shared/dispatcher-store-watch.serv
 import { endOpenEventStreams } from './shared/shadow-connector-lane-stream.js';
 import { createRoadmapModule } from './modules/roadmap/index.js';
 import { createRndModule } from './modules/rnd/rnd.module.js';
+import { createTestSuiteModule } from './modules/test-suite/index.js';
 import { createAreteModule } from './modules/arete/arete.module.js';
 import { createUniverseModule } from './modules/universe/index.js';
 import { fileTreeRoutes } from './modules/file-tree/index.js';
@@ -402,7 +404,12 @@ const dispatcherStoreWatch = createDispatcherStoreWatch({
   logError: (message) => console.error(message),
   readBoardVersion: createBoardVersionReader({ bin: dispatcherBin(), env: sessionlessEnv() }),
 });
-const dispatcher = createDispatcherModule(dispatcherStoreWatch);
+// The follow-ups doors are handed in, not imported by the dispatcher module: that import closed a loop through the followups service.
+const dispatcher = createDispatcherModule(dispatcherStoreWatch, {
+  closeForCompletions: closeFollowupsForCompletions,
+  fileGapsForChat: fileFollowupGapsForChat,
+  textMax: FOLLOWUP_TEXT_MAX,
+});
 app.use('/api/dispatcher', authenticateToken, dispatcher.router);
 
 // The roadmap — the lane behind the `roadmap_state` frame, and the relay for the screen's nine
@@ -412,10 +419,17 @@ app.use('/api/roadmap', authenticateToken, roadmap.router);
 // R&D — the roadmap lane's twin behind the `rnd_state` frame, and the relay for the place's writes (protected).
 const rnd = createRndModule(dispatcherStoreWatch);
 app.use('/api/rnd', authenticateToken, rnd.router);
+// The test suite — the house's regression cases, read when a page asks for a reading the store watch's cases lane made stale,
+// and the test_suite_changed hint (protected). Started after `listen` for the dispatcher's reason.
+const testSuite = createTestSuiteModule(dispatcherStoreWatch);
+app.use('/api/test-suite', authenticateToken, testSuite.router);
 
-// Arete — R&D's twin behind the `arete_state` frame, and the relay for her station's writes (protected).
-const arete = createAreteModule(dispatcherStoreWatch);
+// Arete — R&D's twin: one module per line of hers (server/modules/arete/arete-lines.ts), each the relay for its station's
+// writes (protected). Optimizations behind the `arete_state` frame; Housekeeping, the file sweep, behind `housekeeping_state`.
+const arete = createAreteModule(dispatcherStoreWatch, 'arete');
 app.use('/api/arete', authenticateToken, arete.router);
+const housekeeping = createAreteModule(dispatcherStoreWatch, 'housekeeping');
+app.use('/api/housekeeping', authenticateToken, housekeeping.router);
 
 // The board and the dispatcher, joined (protected): the board tells the dispatcher what a person did to a card of a
 // self-running board (`dispatcher card told`), and applies the notes the dispatcher's card walks owe the board, poked by
@@ -614,6 +628,10 @@ app.use('/api/scheduled-messages', authenticateToken, scheduledMessagesRoutes);
 // user's still-pending scheduled prompts read live. The guard rides THIS mount alone — never a
 // prefix over `/api`, which would gate the intentionally public mounts declared below it.
 app.use('/api/schedules', authenticateToken, createSchedulesModule());
+
+// The Rules screen's lane (protected): the shelves' written rules, the doc store's rule rows and the hook manifest, read only
+// but for the two removals. The guard rides this mount, as on schedules.
+app.use('/api/rules', authenticateToken, createRulesModule());
 
 // Agent API Routes (uses API key authentication)
 app.use('/api/agent', agentRoutes);
@@ -849,6 +867,9 @@ let stopNotificationHistory: (() => void) | null = null;
 // Initialize database and start server
 async function startServer() {
     try {
+        // The transcript engine's resident starts with the server, never on import of its door.
+        startTranscriptEngine();
+
         // Initialize authentication database
         await initializeDatabase();
 
@@ -911,7 +932,9 @@ async function startServer() {
             dispatcher.start();
             roadmap.start();
             rnd.start();
+            testSuite.start();
             arete.start();
+            housekeeping.start();
             kanbanDispatch.start();
 
             // The Claude update check: armed here rather than at module build, because its first
@@ -982,7 +1005,9 @@ async function startServer() {
             dispatcher.stop();
             roadmap.stop();
             rnd.stop();
+            testSuite.stop();
             arete.stop();
+            housekeeping.stop();
             kanbanDispatch.stop();
             dispatcherStoreWatch.stop();
             claudeUpdates.stop();

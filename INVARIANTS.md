@@ -321,20 +321,6 @@ probe-key: d0b3c8d20d5f66ea286510e85dff5736be4d6b39
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useChatDoor.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/chat-door-application.mjs
 
-## INV-6027 — probe — (LOW) — MAN-7444 still says the project-chat door has no readers
-
-(LOW) — MAN-7444 still says the project-chat door has no readers
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe && grep -n "Readers: none yet" MANUAL.md
-expect: no output (today: line 525)
-```
-
-measured 2026-09-30 by chain chain-app-drawer-chat--routing-20260930-022953-8cd0, finding L2, LOW
-probe-key: ca5d0b773d982253b0e18fe281c57fa05ec5e420
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useChatDoor.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/chat-door-application.mjs
-
 ## INV-6043 — A cold `/session/<id>` in simple-list mode is replaced by `/` when the projects list lands before the session lookup, so the chat opens the new-chat screen on the saved project
 
 `SidebarSimpleList.tsx`'s effect "Keeps Files/Git/Shell pointed at the saved project whenever no chat is open" and fires whenever `selectedSession` is null. On a cold deep link `selectedSession` IS null until `useProjectsState`'s URL effect finishes its lookup (`api.sessionDetails`, one lookup per URL id). If the projects list has loaded first, `useSimpleChatProject` answers a project, the effect calls `onProjectSelect(saved project)`, and `handleProjectSelect` ends in `navigate('/')`. The URL loses the session; the lookup then answers into "the user navigated elsewhere while the lookup was in flight" and is discarded. Nothing re-runs: `sessionLookupRef` allows one lookup per id, and the effect's deps do not change.
@@ -655,6 +641,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/comm
 
 - symptom: `npx oxlint server/` reports `error boundaries(no-unknown): Dependencies to unknown elements are not allowed` on the import line of each importer, not on the new file.
 - fix: add the file's path to the `backend-shared-utils` `pattern` array in the same change that creates it. `server/shared/roadmap-types.ts`, `dispatcher-command.ts` and `document-fields.ts` are listed this way.
+- a folder under `server/shared/` is the same: add a glob to the `backend-shared-utils` `pattern` array (`"server/shared/spawn-helper/*.{js,ts}"` covers `index.ts` and its siblings, imports between them included).
 - measured 2026-10-03: `server/shared/roadmap-types.ts` removed from a copy of the config → `server/modules/roadmap/roadmap-write.service.ts:1:46: error boundaries(no-unknown)`, exit 1; with the entry, exit 0.
 - measure with the scratch copy beside `.oxlintrc.json` and remove it by its literal name: 2026-10-03, the same copy under a `mktemp -d` directory exited 0 with and without the entry.
 - frontend counterpart: INV-5890.
@@ -16420,7 +16407,7 @@ Every component of Kaylee Station keeps one law for a finger and one for a point
 | something would be said only on hover | say it in the press's visible words or its `aria-label`. No tooltip, `title` or hover-only mark holds what a press does not reach |
 | a press's description is its `title` or tooltip (the dispatcher's lock answers, her controls' Live, the draft's Send steer) | the description also stands in visible words where there is no hover: `[@media(hover:none)]` shows one muted line, outside the press (a tap on the words presses nothing). A pointer keeps the title or tooltip and is drawn no words: `LockAnswer` (MAN-7537), `CompanionControls` Live and `CompanionDraftCard` Send steer (MAN-9062, MAN-9393) |
 | a kind, a state or a tone is shown | glyph AND word, never colour or shape alone (MAN-578). `StageGone` stands under the stage's head, which draws the kind's glyph and word |
-| a press can be made 44 px without moving its neighbours | grow its catch with a transparent `::before`; the probe counts it as the press's size |
+| a press can be made 44 px without moving its neighbours | grow its catch with a transparent `::before`; the probe counts the part of the catch no later press is drawn over. A catch stays clear of the next press: where presses with a catch stack closer than 44 px, the row holding each is 44 px tall under the finger query (a checklist step, `.ast-step` with a `button.ast-step-mark` in `verve/astrolabe.css`: the circle stays 20 px, the row takes `min-height: 44px`) |
 | a door leaves the page (`openStation`, `backToCloudcli`, "Open the chat") | it is the app's own navigation in THIS tab on every device (MAN-9247, MAN-9426): no window opens |
 | the dispatcher's `PlanCard` stands on the stage (an Accept, a round) | every press of it is `finger:` sized in the dispatcher's own files: its head, the census fold, the answers, the round's pager and nodes. The shots probe FAILS any press inside `[data-dispatcher-card]` under 44 px (`lib/station-touch.mjs`, MAN-9261) |
 | another module's drawing stands on the stage (`FeatureFacts`, `EpicPanel`) | it is that module's to bring up. The station does not resize it; the shots probe REPORTS its presses under 44 px and never fails on them |
@@ -24995,3 +24982,45 @@ Two frontend lint errors a save's pre-commit hook hits that `npx oxlint src/` on
 - `.oxlintrc.json` lists `server/shared/cerberus-fix-types.ts` (backend-shared-utils, INV-6548) and `src/shared/cerberus-fix-types.ts` (frontend-shared-file).
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.oxlintrc.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/index.ts
+
+## INV-12030 — probe — A resent id on a duplicated rule removes its twin
+
+A resent id on a duplicated rule removes its twin
+
+```probe
+D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
+cat > "$D/p.sh" <<'EOF'
+D="$1"; mkdir -p "$D/home/.claude" || exit 1
+cat > "$D/p.ts" <<'TS'
+import fs from 'node:fs';
+const home = process.argv[2]; process.env.HOME = home;
+const f = home + '/.claude/RULES.md';
+fs.writeFileSync(f, '# RULES.md\n\n## Rules\n\n- alpha rule\n- beta rule\n- alpha rule\n');
+const W = await import('/home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/written-rules.service.ts');
+const id = W.readWrittenRules()[1].rules[0].id;
+W.removeWrittenRule('rules', id);
+const again = W.removeWrittenRule('rules', id);
+console.log('resent id removed=' + again.removed + ' alpha copies left=' + (fs.readFileSync(f, 'utf8').match(/alpha/g) || []).length);
+TS
+~/.claude/scripts/cloudcli-tsx "$D/p.ts" "$D/home" 2>&1 | grep -v transcript-engine
+EOF
+bash "$D/p.sh" "$D"
+```
+
+measured 2026-11-30 by chain chain-rules-screen--shelf-written-20261130-091252-00e9, finding L1, LOW
+probe-key: 743629a5fbbff5c2264acd2a830ffdc18a72bfc7
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/memory-intake/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/memory-intake/memory-assert.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/memory-intake/memory-plan.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/rule-units.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/written-rules.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/rules-types.ts
+
+## INV-12031 — probe — LOW — a once-a-minute poll stands where the upstream has an event
+
+LOW — a once-a-minute poll stands where the upstream has an event
+
+```probe
+grep -c 'setInterval' /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/hooks/useServedBuildIsNewer.ts || true
+```
+
+measured 2026-11-30 by chain chain-an-open-page-says-when-production-has-a-newer-build-20261130-093836-01ae, finding L3, LOW
+probe-key: 0b489bedf1b4733827bd00925251bd7c5d2f5dae
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/cases/prodclient/every-chunk-the-live-build-made-is-named-up-to-the-entry-the-open-page-compares.mjs, /home/lyphe/.claude/claudecodeui_lyphe/public/sw.js, /home/lyphe/.claude/claudecodeui_lyphe/scripts/prod-client-build.sh, /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/App.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/hooks/useServedBuildIsNewer.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/NewBuildNotice.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/utils/buildIdentity.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/de/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/es/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/fr/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/it/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/ja/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/ko/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/ru/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/tr/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/zh-CN/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/zh-TW/common.json

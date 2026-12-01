@@ -3,10 +3,10 @@
 #
 #   mint_token         an HS256 JWT for the first user, read from the real database's own secret
 #   boot_probe_server  a SECOND server on $PROBE_PORT, reusing one only when this script started it
-#   stop_probe_server  kills that server and deletes its pid file, log, scratch marker, sessions dir and Cerberus store
+#   stop_probe_server  kills that server and deletes its pid file, log, scratch marker, sessions dir, auth copy and Cerberus store
 #
 # A second server on another port runs beside the first. Everything this script keeps per server —
-# pid file, log, marker, sessions dir, Cerberus store and key — follows `PROBE_PORT`: with it unset or
+# pid file, log, marker, sessions dir, auth database copy, Cerberus store and key — follows `PROBE_PORT`: with it unset or
 # 7893 the paths are the bare ones below (`/tmp/apps-server.pid`, `/tmp/apps-sessions`, …) that every
 # older caller reads, and with any other port each carries `-<port>` (`/tmp/apps-server-7894.pid`,
 # `/tmp/apps-sessions-7894`, …). So `PROBE_PORT=7895` boots, reuses and stops a server of its own
@@ -48,6 +48,7 @@ APPS_PID_FILE="/tmp/apps-server${APPS_PATH_SUFFIX}.pid"
 APPS_LOG="/tmp/apps-server${APPS_PATH_SUFFIX}.log"
 APPS_MARKER="/tmp/apps-marker${APPS_PATH_SUFFIX}.json"
 APPS_SESSIONS_DIR="/tmp/apps-sessions${APPS_PATH_SUFFIX}"
+APPS_AUTH_DB="/tmp/apps-auth${APPS_PATH_SUFFIX}.db"
 APPS_CERBERUS_DB="/tmp/apps-cerberus${APPS_PATH_SUFFIX}.db"
 APPS_CERBERUS_KEY="/tmp/apps-cerberus${APPS_PATH_SUFFIX}.key"
 APPS_STATUS_URL="http://127.0.0.1:${PROBE_PORT}/api/auth/status"
@@ -62,7 +63,10 @@ APPS_STATUS_URL="http://127.0.0.1:${PROBE_PORT}/api/auth/status"
 # its socket (newest wins) or, finding no session row, retires it. So the probe gets an empty
 # sessions directory of its own (`CLOUDCLI_SESSIONS_DIR`). The tmux server is still the shared one
 # (its socket name is a constant), so the scratch directory is deleted at stop.
-# NOTE: this harness still runs against the LIVE auth database — neither redirect isolates that.
+# The auth database is redirected too (`DATABASE_PATH` → "$APPS_AUTH_DB"): it holds the boards, cards and
+# checklists, and a probe server on the live file let its card-dispatch, talking to a throwaway dispatcher,
+# write a second flow's steps onto a live card (c-1432, 2026-11-30). The first boot after a stop takes a SQLite
+# backup of the live file, so the copy carries the live `jwt_secret` and users and `mint_token`'s token still signs in.
 # The Cerberus roots ARE redirected (`APPS_CERBERUS_*` below): `.env` carries `CERBERUS_LISTEN`, which
 # every server booted from this repo reads, and the store defaults to "beside the auth database" — so
 # without them this server would open the live `cerberus.db`, try to bind the live tailnet address
@@ -70,7 +74,7 @@ APPS_STATUS_URL="http://127.0.0.1:${PROBE_PORT}/api/auth/status"
 #
 # mint_token: proven on this box during the Kanban build (2026-09-15). `jwt_secret` and the first
 # `users` row come from the real `~/.cloudcli/auth.db`, so the token is one the live
-# `authenticateToken` accepts. The claim shape is `auth.middleware.ts`'s own (`userId`,
+# `authenticateToken` accepts — and the probe server's copy of that database carries the same secret and user. The claim shape is `auth.middleware.ts`'s own (`userId`,
 # `username`), with an hour of life rather than the app's seven days.
 mint_token() {
   python3 - <<'PY'
@@ -114,6 +118,7 @@ boot_probe_server() {
   fi
 
   mkdir -p "$APPS_SESSIONS_DIR"
+  copy_live_auth_db || return 1
 
   # `exec` inside the subshell, so "$!" IS the server's pid rather than a wrapper's: a kill that
   # reached only the wrapper would leave an orphan holding $PROBE_PORT and poison every later
@@ -128,6 +133,7 @@ boot_probe_server() {
     export SERVER_PORT="$PROBE_PORT"
     export CLOUDCLI_LOCAL_SERVER_MARKER="$APPS_MARKER"
     export CLOUDCLI_SESSIONS_DIR="$APPS_SESSIONS_DIR"
+    export DATABASE_PATH="$APPS_AUTH_DB"
     export CERBERUS_DB_PATH="$APPS_CERBERUS_DB"
     export CERBERUS_KEY_PATH="$APPS_CERBERUS_KEY"
     export CERBERUS_LISTEN="127.0.0.1:0"
@@ -146,6 +152,56 @@ boot_probe_server() {
   echo "boot_probe_server: $APPS_STATUS_URL never answered in 90s — the end of $APPS_LOG:" >&2
   tail -n 20 "$APPS_LOG" 2>/dev/null | sed 's/^/  /' >&2
   return 1
+}
+
+# copy_live_auth_db: makes "$APPS_AUTH_DB" a copy of the live auth database when this port has none — or of
+# "$APPS_AUTH_DB_SOURCE" when the caller names one: a probe whose chat must outlive a stop, or reach a second
+# port's server, keeps its server's copy with `keep_probe_auth_db` and boots the next server from it. A copy
+# already there is kept, so a caller that kills its server and boots again (chat-idle-restore.sh) finds the
+# chats its first server wrote; `stop_probe_server` removes it, so the next phase starts fresh. SQLite's own
+# backup API, never `cp`: the operator's server writes the live file in WAL mode, and a byte copy of the
+# main file alone can tear or miss committed pages. The copy holds the jwt_secret, so it is made owner-only.
+copy_live_auth_db() {
+  [ -f "$APPS_AUTH_DB" ] && return 0
+  local source_db="${APPS_AUTH_DB_SOURCE:-$HOME/.cloudcli/auth.db}"
+  backup_sqlite_db "$source_db" "$APPS_AUTH_DB" ||
+    { echo "copy_live_auth_db: could not copy $source_db to $APPS_AUTH_DB" >&2; return 1; }
+}
+
+# keep_probe_auth_db <file>: copies this port's server database to <file>, which outlives `stop_probe_server`;
+# boot the next server with APPS_AUTH_DB_SOURCE=<file> to give it what this one wrote.
+keep_probe_auth_db() {
+  backup_sqlite_db "$APPS_AUTH_DB" "$1" ||
+    { echo "keep_probe_auth_db: could not copy $APPS_AUTH_DB to $1" >&2; return 1; }
+}
+
+# backup_sqlite_db <from> <to>: SQLite's backup API, owner-only — the auth database holds the jwt_secret. A <from>
+# that does not exist fails the call, so a mistyped APPS_AUTH_DB_SOURCE never boots a server on an empty database.
+backup_sqlite_db() {
+  ( umask 077 && python3 - "$1" "$2" <<'PY'
+import sqlite3, sys
+from urllib.parse import quote
+# Read-only by URI: a missing source fails here instead of being created empty, and the live file is never opened for writing.
+source = sqlite3.connect('file:' + quote(sys.argv[1]) + '?mode=ro', uri=True)
+target = sqlite3.connect(sys.argv[2])
+source.backup(target)
+target.close()
+source.close()
+PY
+  )
+}
+
+# remove_auth_db_copy: deletes this port's auth copy with its -wal and -shm, guarded like every removal below.
+remove_auth_db_copy() {
+  local auth_suffix
+  for auth_suffix in "" -wal -shm; do
+    case "${APPS_AUTH_DB}${auth_suffix}" in
+      /tmp/*/* | *..*) ;;
+      /tmp/apps-auth.db | /tmp/apps-auth.db-wal | /tmp/apps-auth.db-shm \
+        | /tmp/apps-auth-[0-9]*.db | /tmp/apps-auth-[0-9]*.db-wal | /tmp/apps-auth-[0-9]*.db-shm)
+        rm -f "${APPS_AUTH_DB}${auth_suffix}" ;;
+    esac
+  done
 }
 
 # stop_probe_server: kills the pid this script wrote, removes the pid file (so the next
@@ -186,6 +242,7 @@ stop_probe_server() {
     /tmp/*/* | *..*) ;;
     /tmp/apps-sessions | /tmp/apps-sessions-[0-9]*) rm -rf "$APPS_SESSIONS_DIR" ;;
   esac
+  remove_auth_db_copy
   local cerberus_suffix
   for cerberus_suffix in "" -wal -shm; do
     case "${APPS_CERBERUS_DB}${cerberus_suffix}" in

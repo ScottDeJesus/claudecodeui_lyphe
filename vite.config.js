@@ -1,5 +1,3 @@
-import os from 'node:os'
-import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -22,7 +20,7 @@ import { styleChain } from './vite-plugins/styleChain.js'
 // warns that 'native' would not.
 import pkg from './package.json' with { type: 'json' }
 
-export default defineConfig(async ({ mode, isPreview }) => {
+export default defineConfig(async ({ mode }) => {
   // Load env file based on `mode` in the current working directory.
   const env = loadEnv(mode, process.cwd(), '')
   // Read at run time, never imported: a file this config imports is a config dependency, and Vite restarts the dev server on every save of one.
@@ -52,11 +50,6 @@ export default defineConfig(async ({ mode, isPreview }) => {
     // accentPalette: this box's accent colour from VITE_ACCENT; unset leaves tokens.css's default accent (Astrolabe's amber).
     plugins: [...chain.plugins, react(), keepPageOnReconnect(), compressResponses(), precompressedAssets(), budgetRelay.plugin, accentPalette(env.VITE_ACCENT)],
     css: chain.css,
-    // Vite 8 refuses a second `vite preview` of the same root, config file and mode, through a lock kept under
-    // cacheDir. :5184 and every scratch preview (the relay cases start them side by side) each bind a --strictPort
-    // port of their own, so a preview gets a cacheDir of its own and the lock never sets two of them against each
-    // other. A preview reads nothing else from cacheDir; dev and build keep Vite's default.
-    ...(isPreview ? { cacheDir: path.join(os.tmpdir(), `cloudcli-vite-preview-${process.pid}`) } : {}),
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version)
     },

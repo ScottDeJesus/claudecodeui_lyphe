@@ -755,23 +755,27 @@ export declare function Rule(props: RuleProps): React.ReactElement;
 export interface SwitchProps { checked: boolean; onChange?: (next: boolean) => void; label: string; showLabel?: boolean; disabled?: boolean; className?: string; style?: React.CSSProperties }
 export declare function Switch(props: SwitchProps): React.ReactElement;
 
-export interface FaderProps {
-  value: number;
-  onChange?: (value: number) => void;
-  label: string;
-  min?: number;
-  max?: number;
+export interface SliderProps {
+  /** The number under the knob, or null while none is known: the bare track and ticks, no knob and no fill; valueText says so. */
+  value: number | null;
+  min: number;
+  max: number;
+  /** The distance between two stops; 1 unless said. A tick is drawn at every stop while the run has 12 steps or fewer. */
   step?: number;
-  unit?: string;
-  decimals?: number;
-  format?: (value: number) => string;
-  /** Values the pointer catches on. When given, they replace the tenth ticks: the marks are the scale and the presets at once. */
-  detents?: number[];
+  /** Every move of the knob, held or from the keyboard: the number to draw. */
+  onChange: (next: number) => void;
+  /** The knob let go (a pointer's release, a key's step): the number to keep. A slider that saves saves here. */
+  onCommit?: (next: number) => void;
+  /** The accessible name; the visible caption and figure sit beside it. */
+  label: string;
+  /** The number said with its noun ("2 at once"). */
+  valueText?: string;
   disabled?: boolean;
   className?: string;
   style?: React.CSSProperties;
 }
-export declare function Fader(props: FaderProps): React.ReactElement;
+/** One number out of a short run of stops: a square knob on a hairline track. */
+export declare function Slider(props: SliderProps): React.ReactElement;
 
 export interface ComposerProps {
   value: string;
@@ -834,7 +838,7 @@ declare global {
       Scene: typeof Scene; Arrival: typeof Arrival; Reticle: typeof Reticle; Footprint: typeof Footprint; YourWords: typeof YourWords; Prepared: typeof Prepared;
       Sheet: typeof Sheet; Summon: typeof Summon; Trace: typeof Trace; Key: typeof Key; Orbit: typeof Orbit; Stream: typeof Stream; Exchange: typeof Exchange;
       Choice: typeof Choice; Roster: typeof Roster; Steps: typeof Steps; Excerpt: typeof Excerpt;
-      ArcGauge: typeof ArcGauge; Plate: typeof Plate; Rule: typeof Rule; Switch: typeof Switch; Fader: typeof Fader; Composer: typeof Composer; Files: typeof Files; Questions: typeof Questions; Form: typeof Form; ToolRow: typeof ToolRow; Prose: typeof Prose; Rail: typeof Rail; Meter: typeof Meter;
+      ArcGauge: typeof ArcGauge; Plate: typeof Plate; Rule: typeof Rule; Switch: typeof Switch; Slider: typeof Slider; Composer: typeof Composer; Files: typeof Files; Questions: typeof Questions; Form: typeof Form; ToolRow: typeof ToolRow; Prose: typeof Prose; Rail: typeof Rail; Meter: typeof Meter;
       createSignal: typeof createSignal; demoSignal: typeof demoSignal; noteName: typeof noteName;
     };
   }

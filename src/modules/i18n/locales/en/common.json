@@ -1,4 +1,8 @@
 {
+  "buildFreshness": {
+    "ready": "A new version is ready",
+    "reload": "Reload"
+  },
   "buttons": {
     "save": "Save",
     "cancel": "Cancel",
@@ -21,6 +25,7 @@
   "tabs": {
     "chat": "Chat",
     "rnd": "R&D",
+    "suite": "Test Suite",
     "shell": "Shell",
     "files": "Files",
     "git": "Git",
@@ -32,9 +37,95 @@
     "kanban": "Bugs",
     "universe": "Universe",
     "schedules": "Schedules",
+    "rules": "Rules",
     "notes": "Notes",
     "cerberus": "Cerberus",
     "analytics": "Analytics"
+  },
+  "rules": {
+    "title": "Rules",
+    "tabsLabel": "Rule types",
+    "tabs": {
+      "written": "Written",
+      "writtenHint": "The three files every session reads",
+      "docstore": "DocStore",
+      "docstoreHint": "The store’s rule rows, by package",
+      "hooks": "Hooks",
+      "hooksHint": "What runs on each event"
+    },
+    "readFailed": "This could not be read: {{sentence}}",
+    "lastGood": "The rows below are the last good read.",
+    "readAgain": "Read again",
+    "count_one": "{{count}} rule",
+    "count_other": "{{count}} rules",
+    "written": {
+      "reading": "Reading the rule files…",
+      "sources": {
+        "claude": "Global instructions",
+        "rules": "Session rules",
+        "requirements": "Session requirements"
+      },
+      "lines_one": "{{count}} line",
+      "lines_other": "{{count}} lines",
+      "missing": "This file is not there, so sessions are told nothing from it.",
+      "none": "No rules in this file",
+      "noneMessage": "The file is there, and nothing in it reads as a rule."
+    },
+    "docstore": {
+      "reading": "Reading the DocStore…",
+      "search": "Search rules",
+      "searchPlaceholder": "Token, title or package",
+      "packages_one": "{{count}} package",
+      "packages_other": "{{count}} packages",
+      "matching": "{{shown}} of {{total}} match",
+      "matchingShort": "{{shown}} of {{total}}",
+      "none": "No rules in the DocStore",
+      "noneMessage": "A rule row filed in the store shows here, under its package.",
+      "noMatch": "No rule matches “{{query}}”",
+      "noMatchMessage": "Search reads the token, the title and the package.",
+      "clear": "Clear search",
+      "readingRow": "Reading the rule…",
+      "rowFailed": "This rule could not be read: {{sentence}}",
+      "governs": "Governs",
+      "governsNone": "No file is named."
+    },
+    "hooks": {
+      "standing": "Hooks are part of the system and are not removed here.",
+      "reading": "Reading the hook manifest…",
+      "count_one": "{{count}} hook",
+      "count_other": "{{count}} hooks",
+      "none": "No hooks are registered",
+      "noneMessage": "The manifest was read and holds no event.",
+      "matcherFor": "only for",
+      "openAgain": "Open this tab again to read it again."
+    },
+    "links": {
+      "toHook": "Enforced by the hook {{hook}}: go to it",
+      "enforces": "Enforces",
+      "toRule": "{{title}}, the rule {{hook}} enforces: go to it",
+      "brokenWritten": "“{{title}}”, a written rule that is no longer there",
+      "brokenStore": "A DocStore rule that is no longer there",
+      "readFailed": "Which hook enforces which rule could not be read: {{sentence}}",
+      "list_one": "The list it holds: {{count}} entry",
+      "list_other": "The list it holds: {{count}} entries",
+      "leaveOut": "leave it out",
+      "listBroken": "The list this hook holds could not be read",
+      "sayInstead": "say “{{instead}}”"
+    },
+    "remove": {
+      "action": "Remove",
+      "keep": "Keep",
+      "name": "Remove {{title}}",
+      "title": "Remove this rule?",
+      "busy": "Removing…",
+      "written": "This takes “{{title}}” out of {{file}}: {{lines}}. Sessions already open keep the rule until they end.",
+      "docstore": "This removes {{token}}, “{{title}}”, from the DocStore’s rules. The row’s text stays in its history.",
+      "hooks": "Hooks are not removed here, and one may still enforce this rule.",
+      "changed": "That rule had already changed, so nothing was removed. The list was read again.",
+      "gone": "That rule was already gone from the DocStore, so nothing was removed. The list was read again.",
+      "failed": "“{{title}}” was not removed and is still here: {{sentence}}",
+      "failedPlain": "“{{title}}” was not removed and is still here."
+    }
   },
   "chatHead": {
     "chat": "Chat"
@@ -45,15 +136,13 @@
     "station": "Open {{name}}'s station"
   },
   "places": {
+    "faces": {
+      "housekeeping": "Housekeeping"
+    },
     "menu": "Menu",
     "wheel": "Places",
-    "lastChat": "last chat",
     "here": "here",
     "newProject": "New project",
-    "rail": {
-      "unfold": "Show as a rail",
-      "fold": "Fold into the wheel"
-    },
     "mark": {
       "asking": "Waiting on your answer",
       "finished": "All finished"
@@ -189,6 +278,8 @@
         "filedUndated": "on your shelf",
         "discarded": "discarded {{date}}, its rows stay in the record",
         "discardedUndated": "discarded, its rows stay in the record",
+        "withdrawn": "withdrawn {{date}} by the session that queued it",
+        "withdrawnUndated": "withdrawn by the session that queued it",
         "unstaged": "on its way to Memory",
         "refused": "the Memory door refused it: {{reason}}",
         "refusedBare": "the Memory door refused it",
@@ -569,6 +660,45 @@
       }
     }
   },
+  "housekeeping": {
+    "launchMissing": "Her sweep's or her judge's row is missing from the launch table.",
+    "loading": "Reading where the sweep stands…",
+    "goTitle": "Send Arete out to sweep now",
+    "settingsOpen": "Housekeeping settings",
+    "unreachable": {
+      "title": "Housekeeping is not answering"
+    },
+    "head": {
+      "outIn": "Sweeping {{project}} now · {{left}} · {{filed}}",
+      "out": "Sweeping now · {{left}} · {{filed}}",
+      "noProjects": "No project is switched on, so there is nothing to sweep. Choose the projects in Settings.",
+      "never": "She has not swept yet. Go sends her out now.",
+      "last": "Last swept {{ago}} · {{filed}} · {{why}}",
+      "lastNoWhy": "Last swept {{ago}} · {{filed}}"
+    },
+    "schedule": {
+      "off": "Sweeps only when you press Go",
+      "next": "Sweeps by herself {{when}}"
+    },
+    "openBoard": "Open the Housekeeping board",
+    "tickets": {
+      "empty": {
+        "message": "What she finds to remove lands here, one ticket a batch, and Athena judges every line."
+      }
+    },
+    "ground": {
+      "never": "Not swept yet."
+    },
+    "removed": {
+      "run": "Swept {{ago}}"
+    },
+    "settings": {
+      "title": "Housekeeping",
+      "launch": "Sweep and judge",
+      "projectsAbout": "She sweeps the projects that are switched on, in this order.",
+      "scoutsLabel": "Sweep {{project}}"
+    }
+  },
   "arete": {
     "launchMissing": "Her scout's or her judge's row is missing from the launch table.",
     "loading": "Reading where Arete stands…",
@@ -589,6 +719,8 @@
       "minutesLeft_other": "{{count}} minutes left",
       "filed_one": "{{count}} ticket filed",
       "filed_other": "{{count}} tickets filed",
+      "removed_one": "{{count}} file removed",
+      "removed_other": "{{count}} files removed",
       "noProjects": "No project is switched on, so she has nowhere to go. Choose her projects in Settings.",
       "never": "She has not gone out yet. Go sends her out now.",
       "last": "Last went out {{ago}} · {{filed}} · {{why}}",
@@ -616,7 +748,7 @@
       "byHand_one": "and {{count}} you moved yourself",
       "byHand_other": "and {{count}} you moved yourself"
     },
-    "openBoard": "Open Arete's board",
+    "openBoard": "Open the Optimizations board",
     "tickets": {
       "title": "Her tickets",
       "unjudged_one": "{{count}} not judged",
@@ -628,6 +760,10 @@
       "meta": "{{project}} · filed {{ago}}",
       "judgeAgain": "Judge again",
       "judgeAgainLabel": "Judge again: {{title}}",
+      "lines_one": "{{count}} line",
+      "lines_other": "{{count}} lines",
+      "struck_one": "Athena struck {{count}}",
+      "struck_other": "Athena struck {{count}}",
       "standing": {
         "awaiting": "Waiting",
         "judging": "Being judged",
@@ -655,10 +791,39 @@
       "skipped": "{{n}} skipped",
       "open": "{{n}} not reached",
       "allReached": "every file reached",
+      "flagged": "{{n}} flagged to check",
       "last": "Last marked",
       "lastAgo": "Last marked {{ago}}",
-      "never": "Not scouted yet.",
-      "empty": "No project is switched on."
+      "never": "Not scouted yet."
+    },
+    "removed": {
+      "title": "Removed without a card",
+      "about": "Empty and leftover files a run removed as it started. Git still holds each one, so Bring back puts it where it was.",
+      "empty": "No run has removed anything without a card.",
+      "run": "Went out {{ago}}",
+      "files_one": "{{count}} file",
+      "files_other": "{{count}} files",
+      "out_one": "{{count}} to bring back",
+      "out_other": "{{count}} to bring back",
+      "meta": "{{project}} · {{reason}}",
+      "bringBack": "Bring back",
+      "bringBackLabel": "Bring back {{unit}}",
+      "back": "Brought back {{ago}}"
+    },
+    "expense": {
+      "title": "What costs the most",
+      "end": "{{studied}} studied of {{total}}",
+      "measured": "Measured {{ago}}: CPU over the last {{days}} days, most expensive first",
+      "cost": "{{seconds}} s CPU",
+      "noRepo": "no repo",
+      "empty": "Her next run ranks what costs the most when it opens.",
+      "studied": "Studied {{ago}}: {{why}}",
+      "standing": {
+        "sound": "Studied, sound",
+        "ticket": "Became a ticket",
+        "owed": "Hers to study",
+        "outside": "Not her project"
+      }
     },
     "settings": {
       "title": "Arete's",
@@ -677,6 +842,22 @@
       "scoutAbout": "The model and effort Arete goes out on.",
       "judge": "Judge",
       "judgeAbout": "The model and effort Athena judges a ticket on.",
+      "housekeeping": "Sweep",
+      "housekeepingAbout": "The model and effort Arete sweeps at.",
+      "housekeeping-judge": "Judge",
+      "housekeeping-judgeAbout": "The model and effort Athena judges every line at.",
+      "map": "Files",
+      "mapAbout": "A sweep reads the tracked files of each project. A pattern is a path as git lists it; ** crosses folders.",
+      "include": "The files it takes",
+      "includeHelp": "A sweep reads only the files that match one of these.",
+      "includeEmpty": "No pattern: it takes every tracked file.",
+      "exclude": "The files it leaves",
+      "excludeHelp": "A file that matches one of these is never read and never removed.",
+      "excludeEmpty": "No pattern: it leaves nothing out.",
+      "globAdd": "Add",
+      "globRemove": "Remove {{glob}}",
+      "includeExample": "src/**",
+      "excludeExample": "**/*.log",
       "modelLabel": "{{who}} model",
       "effortLabel": "{{who}} effort",
       "autonomy": "Work on its own",
@@ -697,7 +878,8 @@
     "faces": {
       "label": "R&D view",
       "scout": "Scout",
-      "arete": "Arete",
+      "arete": "Optimizations",
+      "housekeeping": "Housekeeping",
       "highSuggested_one": "{{count}} high suggestion open",
       "highSuggested_other": "{{count}} high suggestions open"
     },
@@ -961,6 +1143,8 @@
       "notSaved": "not saved"
     },
     "lanes": {
+      "rnd": "R&D run",
+      "arete": "Arete run",
       "diagnosis": "Cerberus diagnosis",
       "agent": "Agent call",
       "dispatcher": "Dispatcher",
@@ -6191,6 +6375,160 @@
         }
       },
       "listSeparator": ", "
+    }
+  },
+  "testSuite": {
+    "word": {
+      "draft": "Draft"
+    },
+    "noArea": "No file",
+    "more": "Show {{n}} more",
+    "head": {
+      "label": "The suites now",
+      "regressed": "Regressed",
+      "broken": "Broken",
+      "cantRun": "Can't run",
+      "holding": "Holding",
+      "cases": "All cases",
+      "waiting_one": "{{count}} waiting on you",
+      "waiting_other": "{{count}} waiting on you",
+      "ofCases": "of {{total}}",
+      "suites_one": "in {{count}} suite",
+      "suites_other": "in {{count}} suites",
+      "unknown": "not known",
+      "read": "Read {{when}}",
+      "refresh": "Refresh",
+      "retry": "Try again",
+      "reading": "Reading the suites…",
+      "failed": "The suites could not be read. {{error}}",
+      "failedStale": "The suites could not be read again, so this is the last reading. {{error}}"
+    },
+    "views": {
+      "label": "Test Suite view",
+      "broken": "Broken",
+      "cases": "Cases",
+      "checks": "Checks"
+    },
+    "row": {
+      "open": "Open the case: {{sentence}}",
+      "checked": "Checked {{when}}",
+      "checkLed": "{{when}} · {{trigger}}",
+      "noRun": "No run yet",
+      "saw": "It saw: {{saw}}",
+      "writesLive": "Writes live"
+    },
+    "run": {
+      "held": "Held",
+      "broken": "Broken",
+      "cannotRun": "Could not run"
+    },
+    "trigger": {
+      "nightly": "Nightly",
+      "rerun": "Rerun",
+      "build": "Build",
+      "hand": "Hand",
+      "written": "Written"
+    },
+    "broken": {
+      "reading": "Reading what is broken…",
+      "failed": "The broken cases could not be read. {{error}}",
+      "statsMissing": "Where each cure stands could not be read, so the regressed cases stand without it. {{error}}",
+      "none": "Every case is holding",
+      "noneAbout": "None of the {{cases}} cases is broken, regressed or unable to run.",
+      "theirs": "Waiting on you",
+      "theirsAbout": "Two cures were tried on each of these and it still breaks. No third is sent, so each waits on you.",
+      "regressed": "Regressed",
+      "broken": "Broken",
+      "cantRun": "Can't run",
+      "brokeAt": "Broke {{date}}",
+      "noCard": "No card yet"
+    },
+    "cases": {
+      "suitesLabel": "Cases by suite",
+      "columns": {
+        "suite": "Suite",
+        "regressed": "Regressed",
+        "broken": "Broken",
+        "cantRun": "Can't run",
+        "holding": "Holding",
+        "cases": "Cases"
+      },
+      "narrowTo": "Show only {{suite}}",
+      "filters": "Narrow the cases",
+      "suite": "Suite",
+      "allSuites": "All suites",
+      "area": "Area",
+      "allAreas": "All areas",
+      "noArea": "No area",
+      "word": "Word",
+      "allWords": "All words",
+      "failing": "Failing",
+      "search": "Search the cases",
+      "searchHint": "Search sentences, names and what a run saw",
+      "shown": "Showing {{shown}} of {{total}}",
+      "reading": "Reading the cases…",
+      "failed": "The cases could not be read. {{error}}",
+      "none": "No case matches",
+      "noneAbout": "Nothing in the suites fits these filters.",
+      "clear": "Clear the filters"
+    },
+    "checks": {
+      "nights": "Last night",
+      "byDay": "Breaks by day",
+      "byDayLabel": "Cases that broke and cases that held again per day, the last {{days}} days",
+      "broke": "Broke",
+      "heldAgain": "Held again",
+      "dayTitle": "{{date}} · {{broke}} broke · {{held}} held again",
+      "peak": "Tallest bar: {{peak}} in a day",
+      "statsMissing": "The nights and the breaks by day could not be read. {{error}}",
+      "title": "Checks",
+      "filters": "Narrow the checks",
+      "run": "The run's word",
+      "allRuns": "All words",
+      "trigger": "What started it",
+      "allTriggers": "All triggers",
+      "reading": "Reading the checks…",
+      "failed": "The checks could not be read. {{error}}",
+      "none": "No check matches",
+      "noneAbout": "No case was last checked this way."
+    },
+    "sheet": {
+      "title": "Case",
+      "reading": "Reading the case…",
+      "failed": "This case could not be read. {{error}}",
+      "facts": {
+        "name": "Name",
+        "suite": "Suite",
+        "area": "Area",
+        "file": "File",
+        "writes": "Writes",
+        "feature": "Feature",
+        "epic": "Epic",
+        "card": "Card",
+        "written": "Written"
+      },
+      "writesLive": "Live",
+      "writesNone": "None",
+      "protects": "Protects",
+      "protectsNone": "It names no path.",
+      "checks": "Checks",
+      "checksNone": "No run yet",
+      "took": "Took {{time}}",
+      "exit": "exit code {{code}}",
+      "ms": "{{n}} ms",
+      "s": "{{n}} s",
+      "min": "{{m}} min {{s}} s",
+      "triage": "Triage",
+      "triageNone": "No ruling yet",
+      "cause": {
+        "regression": "Regression",
+        "outdated": "Outdated",
+        "flaky": "Flaky"
+      },
+      "ruledBy": "{{date}} · {{by}}",
+      "noteWhole": "Show the whole note",
+      "noteLess": "Show less",
+      "cureLaunched": "A cure was launched"
     }
   }
 }

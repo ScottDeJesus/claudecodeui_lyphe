@@ -7,7 +7,8 @@ type WorkspaceStateViewProps = {
 
 /**
  * Rendered by WorkspaceMain in two places:
- * - as the whole screen (`mode="loading"`) while projects load;
+ * - as the whole pane (`mode="loading"`) while projects load, for a pane that reads the open project (every place in PLACE_VIEWS
+ *   draws at once), and as the R&D place's Heal face, which names its rules' projects from that list;
  * - as the choose-a-project body (`mode="empty"`) inside a pane that reads the open project — Chat, Shell, Tasks and a plugin's —
  *   when none is selected, under the pane's own head. A project is chosen by opening one of its chats from the sessions home, and a
  *   folder is made a project from the menu's New project (the old sidebar that did both is no longer drawn).

@@ -1,9 +1,9 @@
 {
   "name": "cerberus-warden",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "private": true,
   "cerberus": {
-    "note": "diagnosis db.read hands back no credential: it masks every column whose header names one and strips comments and quotes before its server-function check (0.16.0 added db.read and carried the watched-probe change: a turn whose watch opened since the last read reads instead of re-sending the kept reading)"
+    "note": "http {nonce} is a 13-digit millisecond timestamp rising across runs, the one t= shape Vite's dev server strips, so the once-a-minute dev canaries no longer add a module per request to :5183 and :5190"
   },
   "type": "module",
   "engines": {

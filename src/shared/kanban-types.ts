@@ -40,7 +40,7 @@ export type KanbanPriority = 'low' | 'medium' | 'high';
  * hides nothing on the server and skips no write.
  */
 /** The machines that own a board of their own (the server's `KANBAN_BOARD_DETECTORS`). */
-export type KanbanBoardDetector = 'cerberus' | 'arete';
+export type KanbanBoardDetector = 'cerberus' | 'arete' | 'housekeeping';
 
 export type KanbanBoard = {
   id: string;

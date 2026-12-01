@@ -136,7 +136,8 @@ export function StationShellView({ arrangement, sideways, staged, scene }: Stati
 
   return (
     <div
-      data-station-shell=""
+      // Named for the house's walk (walk/screens.toml's station landmark): the one thing the station draws in every state and size.
+      data-station-shell="The station"
       data-station-arrangement={arrangement}
       className="pwa-status-clear fixed inset-0 flex flex-col bg-background"
       style={{ bottom: 'var(--keyboard-height, 0px)' }}

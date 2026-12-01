@@ -71,7 +71,7 @@ function spillRoot(): string {
 }
 
 /** Where a proposing session drops its file — the path `remember.md` §4 writes. */
-function memoryQueueDir(): string {
+export function memoryQueueDir(): string {
   return path.join(spillRoot(), 'pending-memories');
 }
 

@@ -6,8 +6,8 @@ import { KANBAN_PRIORITIES, type KanbanPriority, type KanbanStatus } from '@/sha
 
 import { fail, isList, isRecord, isRequiredText, isText, ok, oneOf, requiredText, texts, textField, type Payload, type Read } from './kanban-dispatch.fields.js';
 
-/** The six doors a ticket is filed through; the actor of a card a ticket placed is one of them. */
-export const TICKET_SOURCES: ReadonlySet<string> = new Set(['chat', 'soul', 'nightly', 'cerberus', 'hunter', 'arete']);
+/** The seven doors a ticket is filed through; the actor of a card a ticket placed is one of them. */
+export const TICKET_SOURCES: ReadonlySet<string> = new Set(['chat', 'soul', 'nightly', 'cerberus', 'hunter', 'arete', 'housekeeping']);
 
 const TICKET_ID_MIN = 1;
 const ABSOLUTE_PATH_START = '/';
@@ -129,7 +129,7 @@ function readTicketId(entry: Payload): Read<number> {
     : fail('id must be a positive integer');
 }
 
-/** A source must be one of the five doors a ticket is filed through. */
+/** A source must be one of TICKET_SOURCES' doors a ticket is filed through. */
 function readSource(entry: Payload): Read<string> {
   const source = entry.source;
   if (!isText(source) || !TICKET_SOURCES.has(source)) {

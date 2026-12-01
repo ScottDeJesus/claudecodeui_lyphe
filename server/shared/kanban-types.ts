@@ -52,7 +52,7 @@ export const KANBAN_PRIORITIES: readonly KanbanPriority[] = ['low', 'medium', 'h
  * and `src/shared/kanban-types.ts`.
  */
 /** The machines that own a board of their own: their tickets land there whatever folder they name. */
-export const KANBAN_BOARD_DETECTORS = ['cerberus', 'arete'] as const;
+export const KANBAN_BOARD_DETECTORS = ['cerberus', 'arete', 'housekeeping'] as const;
 export type KanbanBoardDetector = (typeof KANBAN_BOARD_DETECTORS)[number];
 
 export type KanbanBoard = {

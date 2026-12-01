@@ -68,7 +68,7 @@ export class ClaudeSessionSynchronizer implements IProviderSessionSynchronizer {
    * run; the sessions are then named and upserted in the scan's own order.
    */
   async synchronize(since?: Date): Promise<number> {
-    const nameMap = await buildLookupMap(path.join(this.claudeHome, 'history.jsonl'), 'sessionId', 'display');
+    const nameMap = await this.readHistoryNames();
     const files = await findFilesRecursivelyCreatedAfter(
       CLAUDE_PROJECTS_ROOT,
       '.jsonl',
@@ -118,13 +118,16 @@ export class ClaudeSessionSynchronizer implements IProviderSessionSynchronizer {
       return null;
     }
 
-    const nameMap = await buildLookupMap(path.join(this.claudeHome, 'history.jsonl'), 'sessionId', 'display');
     const head = await this.readSessionHead(filePath);
     if (!head) {
       return null;
     }
     const titlesByPath = await this.readTitlesOf(head.storedName === undefined ? [{ filePath, head }] : []);
-    const parsed = this.nameSession(head, titlesByPath.get(filePath), nameMap);
+    const title = titlesByPath.get(filePath);
+    // history.jsonl is a whole-file read; a watcher event pays it only when nothing else can name the chat.
+    const needsHistoryName = head.storedName === undefined && !title;
+    const nameMap = needsHistoryName ? await this.readHistoryNames() : new Map<string, string>();
+    const parsed = this.nameSession(head, title, nameMap);
 
     const timestamps = await this.readSessionTimestamps(filePath);
     return sessionsDb.createSession(
@@ -247,6 +250,11 @@ export class ClaudeSessionSynchronizer implements IProviderSessionSynchronizer {
       projectPath,
       sessionName: normalizeSessionName(title || nameMap.get(sessionId), UNTITLED_SESSION_NAME),
     };
+  }
+
+  /** history.jsonl's typed prompt per session id: a whole-file read, so only a caller that will use it pays it. */
+  private readHistoryNames(): Promise<Map<string, string>> {
+    return buildLookupMap(path.join(this.claudeHome, 'history.jsonl'), 'sessionId', 'display');
   }
 }
 

@@ -2,6 +2,7 @@ import type { Router } from 'express';
 
 import { createMemoryRoutes } from './memory.routes.js';
 import { startMemorySpillSweep } from './memory-spill.service.js';
+import { startMemoryWithdrawalSweep } from './memory-withdraw.service.js';
 import { memoryIntakeService } from './memory.service.js';
 
 /**
@@ -19,10 +20,12 @@ import { memoryIntakeService } from './memory.service.js';
  *
  * IT ALSO STARTS THE LANE'S QUEUE DOOR — the sweep over the spill files a session without any verb of
  * its own drops for review. That is a timer rather than a request, and its own module owns every rule
- * it applies; this root only decides when it begins, and starting it twice is a no-op.
+ * it applies; this root only decides when it begins, and starting it twice is a no-op. Beside it runs the
+ * withdrawal sweep (`memory-withdraw.service.ts`), the one way a session takes its own proposal back out.
  */
 export function createMemoryIntakeModule(): Router {
   startMemorySpillSweep();
+  startMemoryWithdrawalSweep();
 
   return createMemoryRoutes(memoryIntakeService);
 }

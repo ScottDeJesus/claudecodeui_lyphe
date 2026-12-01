@@ -5,11 +5,11 @@ import { useTranslation } from 'react-i18next';
 import type { AreteRead } from '@/modules/arete/areteModel';
 import { isRecord, readBody, sentenceOf } from '@/modules/arete/areteWire';
 import { api } from '@/shared/api';
-import type { AretePicture } from '@/shared/arete-types';
+import type { AreteLineName, AretePicture } from '@/shared/arete-types';
 import { useServerFrame } from '@/shared/hooks/useServerFrame';
 
-/** The one frame that moves her picture: the store watch's poke of her lane, after any write of hers or of her judge. */
-const ARETE_FRAME_KINDS = ['arete_state'] as const;
+/** The one frame that moves a line's picture: the store watch's poke of that line's lane, after any write of hers or of her judge. */
+const FRAME_KINDS_OF = { arete: ['arete_state'], housekeeping: ['housekeeping_state'] } as const satisfies Record<AreteLineName, readonly [`${AreteLineName}_state`]>;
 
 export type AreteLiveRead = {
   read: AreteRead;
@@ -20,16 +20,12 @@ export type AreteLiveRead = {
 type Answer = { picture: AretePicture } | { sentence: string };
 
 /**
- * ARETE'S ONE READ: `GET /api/arete`, on mount, on every `arete_state` frame, and on a reconnect (useServerFrame). IT IS TOLD, IT
- * NEVER ASKS ON A CLOCK: no interval, no timer.
- *
- * COALESCED: a burst of frames during one read is ONE more read, and a caller that asks while a read is out waits for that read and
- * the one it owed. A first read that fails is `unreachable` with its sentence; a later one keeps the page drawn and says why
- * (`failure`), so the station draws the last picture under a line saying how old it is.
- *
- * Held once by the rnd module's RndPlace, which counts the foot from it (suggestedOf) and hands it to AreteStation.
+ * A LINE'S ONE READ: `GET /api/<line>` (`api[line].picture()`), on mount, on every `<line>_state` frame the store watch pokes
+ * (`arete_state`, `housekeeping_state`) and on a reconnect (useServerFrame); a burst during a read is one owed read, and nothing
+ * ticks. Arete's (line arete, the default) is held once by the rnd module's RndPlace, which counts the foot from it; the
+ * Housekeeping line's is held by HousekeepingStation, made when its face is turned to.
  */
-export function useArete(): AreteLiveRead {
+export function useArete(line: AreteLineName = 'arete'): AreteLiveRead {
   const { t } = useTranslation();
   const [read, setRead] = useState<AreteRead>({ status: 'loading' });
   const inFlight = useRef<Promise<void> | null>(null);
@@ -51,7 +47,7 @@ export function useArete(): AreteLiveRead {
     const run = (async () => {
       do {
         owed.current = false;
-        const answer = await fetchPicture(t);
+        const answer = await fetchPicture(t, line);
         if (!mounted.current) return;
         setRead((held) => settled(held, answer));
       } while (owed.current);
@@ -60,13 +56,13 @@ export function useArete(): AreteLiveRead {
     });
     inFlight.current = run;
     return run;
-  }, [t]);
+  }, [t, line]);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
-  useServerFrame(ARETE_FRAME_KINDS, () => {
+  useServerFrame(FRAME_KINDS_OF[line], () => {
     void refresh();
   });
 
@@ -80,16 +76,16 @@ function settled(held: AreteRead, answer: Answer): AreteRead {
   return { status: 'unreachable', sentence: answer.sentence };
 }
 
-async function fetchPicture(t: TFunction): Promise<Answer> {
+async function fetchPicture(t: TFunction, line: AreteLineName): Promise<Answer> {
   try {
-    const response = await api.arete.picture();
+    const response = await api[line].picture();
     const body = await readBody(response);
     if (!response.ok) return { sentence: sentenceOf(body) || t('messages.operationFailed') };
     if (isPicture(body)) return { picture: body };
-    console.warn('[useArete] GET /api/arete answered a body that is not her picture');
+    console.warn('[useArete] GET /api/' + line + ' answered a body that is not her picture');
     return { sentence: t('messages.operationFailed') };
   } catch (error) {
-    console.warn('[useArete] GET /api/arete could not be read:', error);
+    console.warn('[useArete] GET /api/' + line + ' could not be read:', error);
     return { sentence: t('messages.networkError') };
   }
 }

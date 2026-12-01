@@ -29,6 +29,8 @@ import { dispatcherHome } from './dispatcher-command.js';
  *                                                                 board counter first (`dispatcher-board-gate.service.ts`):
  *                                                                 a case run, which no board picture reads, pokes nobody,
  *                                                                 so the roadmap's case standing follows its backstop
+ *   cases              `dispatcher.db`, `dispatcher.db-wal`    every commit, poked directly beside the gate: a case run is
+ *                                                                 the test suite's news, and its poke only marks a reading stale
  *   roadmap            `daemon.lock`, `wake.sock`              the daemon coming up (the lock is rewritten with its pid)
  *                                                                 and going down (it unlinks its wake socket on the way
  *                                                                 out); the roadmap reads the lock when a phase has stalled
@@ -43,7 +45,7 @@ import { dispatcherHome } from './dispatcher-command.js';
  * therefore taken on `change` alone — and the daemon lock too, whose only write is its claim.
  */
 
-export type StoreWatchLane = 'status' | 'roadmap' | 'rnd' | 'arete' | 'accounts';
+export type StoreWatchLane = 'status' | 'roadmap' | 'rnd' | 'arete' | 'housekeeping' | 'accounts' | 'cases';
 
 /** A poke for these lanes, once a burst has gathered for this long. */
 type Poke = { kind: 'poke'; lanes: readonly StoreWatchLane[]; settleMs: number };
@@ -82,15 +84,20 @@ const KEPT_LANES: readonly StoreWatchLane[] = ['status', 'roadmap'];
 /** The roadmap lane alone: the daemon's lock and socket, which its stall words read. */
 const ROADMAP_LANE: readonly StoreWatchLane[] = ['roadmap'];
 /**
- * Every lane whose document a command reads from the store: the roadmap, the R&D lane (`rnd show --json`) and Arete's
- * (`arete show --json`). The R&D and Arete pictures read no daemon lock, so only a store write the board gate lets through
+ * Every lane whose document a command reads from the store: the roadmap, the R&D lane (`rnd show --json`) and Arete's two
+ * lines (`arete show --json`, `housekeeping show --json`). The R&D and Arete pictures read no daemon lock, so only a store write the board gate lets through
  * and a re-armed watch poke them.
  */
-const STORE_LANES: readonly StoreWatchLane[] = ['roadmap', 'rnd', 'arete'];
+const STORE_LANES: readonly StoreWatchLane[] = ['roadmap', 'rnd', 'arete', 'housekeeping'];
 /** Every lane a blind watch may have missed a write for. */
-const REARM_LANES: readonly StoreWatchLane[] = ['status', 'roadmap', 'rnd', 'arete'];
+const REARM_LANES: readonly StoreWatchLane[] = ['status', 'roadmap', 'rnd', 'arete', 'housekeeping', 'cases'];
 /** The door's account files: the accounts module tells every tab. */
 const ACCOUNT_LANES: readonly StoreWatchLane[] = ['accounts'];
+/**
+ * The test suite's lane (`server/modules/test-suite`): poked by every store write, whatever the board counter says, because a
+ * case run moves no board counter and is exactly what the suite reads. Its poke marks the suite's reading stale and runs no command.
+ */
+const CASES_LANE: readonly StoreWatchLane[] = ['cases'];
 
 /** The keeper's folder under the home (`keeper_files.STATUS_DIR`) and the head it writes last (`keeper_files.INDEX`). */
 const KEPT_DIR = 'status';
@@ -100,7 +107,7 @@ const KEPT_INDEX = 'index.json';
 const DATABASE_FILES: ReadonlySet<string> = new Set(['dispatcher.db', 'dispatcher.db-wal']);
 /** The daemon's claim of its home, rewritten with its pid when it comes up. */
 const DAEMON_LOCK_FILE = 'daemon.lock';
-/** A write to the database files: the board gate pokes the lanes for it only if the board counter moved. */
+/** A write to the database files: the cases lane is poked for it at once, the store lanes only if the board counter moved. */
 const STORE_WRITE: Interest = { kind: 'store-write' };
 const ACCOUNT_FILES: ReadonlySet<string> = new Set(['accounts.json', 'chosen.json']);
 
@@ -123,8 +130,11 @@ export function createDispatcherStoreWatch(dependencies: DispatcherStoreWatchDep
   const pokes: Record<StoreWatchLane, Set<() => void>> = {
     status: new Set(),
     roadmap: new Set(),
-    rnd: new Set(), arete: new Set(),
+    rnd: new Set(),
+    arete: new Set(),
+    housekeeping: new Set(),
     accounts: new Set(),
+    cases: new Set(),
   };
 
   /** The one pending poke per lane: its due time and the timer that will fire it. */
@@ -169,10 +179,17 @@ export function createDispatcherStoreWatch(dependencies: DispatcherStoreWatchDep
    */
   let gate: BoardGate | null = null;
 
-  /** Where an event goes: a poke is gathered by `mark`, a write to the database files is the gate's to ask about. */
+  /**
+   * Where an event goes: a poke is gathered by `mark`. A write to the database files is the gate's to ask about for the store
+   * lanes, and pokes the cases lane directly, since no board counter moves for the case runs it is told about.
+   */
   const gather = (interest: Interest): void => {
-    if (interest.kind === 'poke') mark(interest);
-    else gate?.noteStoreWrite();
+    if (interest.kind === 'poke') {
+      mark(interest);
+      return;
+    }
+    gate?.noteStoreWrite();
+    mark(quickly(CASES_LANE));
   };
 
   /** A directory this watch keeps armed; its events are classified by `classify` and gathered by `gather`. */
@@ -208,7 +225,7 @@ export function createDispatcherStoreWatch(dependencies: DispatcherStoreWatchDep
         open(path.join(storeDir, KEPT_DIR), (_kind, name) => (name === KEPT_INDEX ? quickly(KEPT_LANES) : null)),
         // The store directory. SQLite files on `change` only (see the head of this file); the daemon's
         // socket on any event, since its creation is the daemon starting and its unlinking is the daemon going.
-        // The database and its WAL are not poked for directly: the board gate asks the counter first.
+        // The database and its WAL poke the cases lane directly and ask the board gate for the store lanes (`gather`).
         open(storeDir, (kind, name) => {
           if (name === 'wake.sock') return quickly(ROADMAP_LANE);
           if (kind !== 'change') return null;

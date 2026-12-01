@@ -1,6 +1,6 @@
 import type { MemoryCandidateFull, MemoryCandidateLean } from '@/shared/types.js';
 
-import { whenWords } from './eyes-answer.js';
+import { whenWords } from './eyes-caps.js';
 import { clipLine } from './line-words.js';
 
 /**

@@ -1,8 +1,8 @@
 // The engine's search gate and match test (rust-transcript-engine, interface 2) against their oracles: a file passes the
 // gate exactly when ripgrep --ignore-case --fixed-strings finds every word in its bytes, and a row's text is a hit
-// exactly when chat search's matchesQuery accepts it (createWordMatcher in session-conversations-search.service.ts as
-// it stood on 2026-11-28: the words regex-escaped and joined by JavaScript's \s+, flags iu; for one word, then the word
-// with no letter on either side in the lowercased text). The texts sit where Rust and JavaScript part: U+FEFF is a
+// exactly when chat search's matchesQuery accepts it (createWordMatcher in session-conversations-search.service.ts:
+// the words regex-escaped and joined by JavaScript's \s+, flags iu, with no letter beside an edge of the query that is itself a letter; Han, Kana and Thai letters
+// are no boundary). The texts sit where Rust and JavaScript part: U+FEFF is a
 // JavaScript \s and not a Rust one, U+0085 the reverse, the Kelvin sign and the long s fold case, a non-ASCII word is
 // written raw or JSON-escaped. Each text is one row in a file of its own. The server's judge drops what the engine sends
 // and matchesQuery refuses; this case holds the engine to sending exactly what the judge keeps.
@@ -73,11 +73,11 @@ const shown = (text) => asciiEscape(JSON.stringify(text));
 
 function chatSearchMatches(words, text) {
   if (typeof text !== "string" || text.length === 0) return false;
-  const phrase = new RegExp(words.map(escapeRegex).join("\\s+"), "iu");
-  if (words.length > 1) return phrase.test(text);
-  if (phrase.test(text)) return true;
-  const lower = text.toLowerCase();
-  return words.every((word) => new RegExp("(?<!\\p{L})" + escapeRegex(word) + "(?!\\p{L})", "u").test(lower));
+  const letter = "[^\\P{L}\\p{scx=Han}\\p{scx=Hiragana}\\p{scx=Katakana}\\p{scx=Thai}]";
+  const isLetter = (c) => new RegExp("^" + letter + "$", "u").test(c);
+  const before = isLetter([...words[0]][0] ?? "") ? "(?<!" + letter + ")" : "";
+  const after = isLetter([...words[words.length - 1]].pop() ?? "") ? "(?!" + letter + ")" : "";
+  return new RegExp(before + words.map(escapeRegex).join("\\s+") + after, "iu").test(text);
 }
 
 const QUERIES = [

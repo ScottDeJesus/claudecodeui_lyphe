@@ -62,12 +62,12 @@ The app does not load the bundle. It carries Astrolabe's values under its own na
 - [Button](astrolabe/components/Button/README.md): The dock's action button: one primary per view (Speak), quiet everywhere else.
 - [Composer](astrolabe/components/Composer/README.md): The line you talk or type through, and the sign of what became of what you sent.
 - [Dock](astrolabe/components/Dock/README.md): The row of controls at the foot of the instrument: centred, wrapping, `space-8` apart, at most `size-dock` wide.
-- [Fader](astrolabe/components/Fader/README.md): A value on a ticked hairline.
 - [FileButton](astrolabe/components/FileButton/README.md): Picks a local file from a button-shaped label; the real file input stays reachable by keyboard and screen readers.
 - [Files](astrolabe/components/Files/README.md): What rides with a line: each file a chip with its name, its size, and a thumbnail if it is a picture.
 - [Icon](astrolabe/components/Icon/README.md): The instrument's marks: two filled glyphs (play, stop), the stroke icons a control wears (mic, plus, back, send, close, trash, pin, chat, speaker, speaker-off, ear, ear-off, panel, lines, menu, settings), the select chevron, and the marks a ToolRow wears for what a session used.
 - [SegmentedControl](astrolabe/components/SegmentedControl/README.md): Picks one of a few named modes in place.
 - [Select](astrolabe/components/Select/README.md): A compact chooser for long lists (voices), labelled in the telemetry column.
+- [Slider](astrolabe/components/Slider/preview.html): One number out of a short run of stops: a square knob on a hairline track, its ticks the stops it lands on.
 - [Switch](astrolabe/components/Switch/README.md): A square knob in a square track: on is `accent` on `accent-tint`, and the knob springs across on `ease-lock`.
 - [TextField](astrolabe/components/TextField/README.md): The single line you give the voice.
 - [ToggleButton](astrolabe/components/ToggleButton/README.md): A two-state control that stays down while its mode is on — in the instrument, Listen.

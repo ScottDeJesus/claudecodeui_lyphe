@@ -127,6 +127,10 @@ function stateOf(rule: HealRule, t: TFn): { key: string; tone: Tone; words: stri
       return { key: 'discarded', tone: 'neutral', words: date
         ? t('heal.rules.state.discarded', { date, defaultValue: 'discarded {{date}}, its rows stay in the record' })
         : t('heal.rules.state.discardedUndated', { defaultValue: 'discarded, its rows stay in the record' }) };
+    case 'withdrawn':
+      return { key: 'withdrawn', tone: 'neutral', words: date
+        ? t('heal.rules.state.withdrawn', { date, defaultValue: 'withdrawn {{date}} by the session that queued it' })
+        : t('heal.rules.state.withdrawnUndated', { defaultValue: 'withdrawn by the session that queued it' }) };
     case 'unstaged':
       return { key: 'unstaged', tone: 'neutral', words: t('heal.rules.state.unstaged', { defaultValue: 'on its way to Memory' }) };
     case 'refused':

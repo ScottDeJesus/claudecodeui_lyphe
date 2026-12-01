@@ -160,7 +160,9 @@ button.ast-step-mark:hover .ast-step-ring { border-color: var(--ink); }
 .ast-step[data-state="next"] .ast-step-label { color: var(--ink-muted); }
 .ast-step[data-state="failed"] .ast-step-label { color: var(--danger-ink); }
 .ast-step-detail { color: var(--ink-muted); font-size: 12px; line-height: 17px; }
-@media (pointer: coarse), (max-width: 767.98px) { .ast-step-mark::before { content: ''; position: absolute; inset: -12px; } }
+/* Under a finger the mark catches 44 px through its ::before, 12 px past the circle each way, and a row whose mark is a press is
+   44 px tall: rows any closer would draw the next row's catch over this one's. */
+@media (pointer: coarse), (max-width: 767.98px) { .ast-step-mark::before { content: ''; position: absolute; inset: -12px; } .ast-step:has(> button.ast-step-mark) { min-height: 44px; } }
 
 /* ---------------- Trace ---------------- */
 /* What happened, newest first: beads on one hairline, the newest filled. */

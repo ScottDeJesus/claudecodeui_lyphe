@@ -1245,24 +1245,31 @@ One tracked helper and one probe, both run against a REAL server and REAL applic
 a test runner, and neither writes anything back into the repo.
 
 **`scripts/apps-probe-env.sh`** is sourced by every verify in the build, never executed as a
-program, and imported by no application code. It is a library of three functions: `mint_token`
+program, and imported by no application code. Its public functions: `mint_token`
 builds an HS256 JWT for the first user from the live database's own `jwt_secret`, so the token is
 one the running `authenticateToken` accepts; `boot_probe_server` boots a SECOND server on
 `$PROBE_PORT` (`7893` by default) and reuses one only when this script started it, because a phase
 that changed server code must not be verified against a process another phase left running;
-`stop_probe_server` kills that server and deletes its pid file, log, marker, sessions directory and Cerberus store (a caller that wants the log copies it BEFORE the stop). The probe writes its marker to a scratch path
+`stop_probe_server` kills that server and deletes its pid file, log, marker, sessions directory, Cerberus store and auth database copy (a caller that wants the log copies it BEFORE the stop). The probe writes its marker to a scratch path
 (`CLOUDCLI_LOCAL_SERVER_MARKER`) and keeps its chat hosts in a scratch sessions directory
 (`CLOUDCLI_SESSIONS_DIR`), so neither the operator's marker nor the operator's running chats are
-ever touched. It still runs against the live auth database; neither redirect isolates that. Cerberus's three roots are scratch values too (`CERBERUS_DB_PATH` and `CERBERUS_KEY_PATH` under `/tmp/apps-cerberus*`, `CERBERUS_LISTEN` on any free loopback port): `.env` carries the live `CERBERUS_LISTEN`, and without them this server would open the live Cerberus store and try the live tailnet address.
+ever touched. Its auth database is a copy too (`DATABASE_PATH` = `$APPS_AUTH_DB`): the boards, cards and checklists a probe server writes never reach `~/.cloudcli/auth.db`. why: a probe server on the live file let its card-dispatch write a second flow's steps onto live card c-1432 (2026-11-30). Cerberus's three roots are scratch values too (`CERBERUS_DB_PATH` and `CERBERUS_KEY_PATH` under `/tmp/apps-cerberus*`, `CERBERUS_LISTEN` on any free loopback port): `.env` carries the live `CERBERUS_LISTEN`, and without them this server would open the live Cerberus store and try the live tailnet address.
 
 **The probe server's environment.** `boot_probe_server` unsets the marks the plan runner stamps on a child (`PLAN_RUNNER_CHILD`, `PLAN_RUNNER_RUN_ID`, `PLAN_RUNNER_DACTYLS_MODE`, `PLAN_RUNNER_DEEPSEEK`, `MAIN_SHELVES_LOADER_DISABLE`, `JEV_*`, `PG_POOL_MAX`, `EIS_PG_POOL_*`) so the probe's chats are not taken for runner children; a seam a caller sets on purpose (`PLAN_RUNNER_CLAUDE_BIN`) is kept.
 
-**`PROBE_PORT` and the paths.** The six per-server paths (`APPS_PID_FILE`, `APPS_LOG`, `APPS_MARKER`, `APPS_SESSIONS_DIR`, `APPS_CERBERUS_DB`, `APPS_CERBERUS_KEY`) follow `PROBE_PORT`, so a second server on another port runs beside the first and neither `stop_probe_server` reaches the other's files:
+**`PROBE_PORT` and the paths.** The seven per-server paths (`APPS_PID_FILE`, `APPS_LOG`, `APPS_MARKER`, `APPS_SESSIONS_DIR`, `APPS_AUTH_DB`, `APPS_CERBERUS_DB`, `APPS_CERBERUS_KEY`) follow `PROBE_PORT`, so a second server on another port runs beside the first and neither `stop_probe_server` reaches the other's files:
 
 | `PROBE_PORT` | paths |
 | --- | --- |
-| unset or `7893` | bare: `/tmp/apps-server.pid`, `/tmp/apps-server.log`, `/tmp/apps-marker.json`, `/tmp/apps-sessions`, `/tmp/apps-cerberus.db`, `/tmp/apps-cerberus.key` |
+| unset or `7893` | bare: `/tmp/apps-server.pid`, `/tmp/apps-server.log`, `/tmp/apps-marker.json`, `/tmp/apps-sessions`, `/tmp/apps-auth.db`, `/tmp/apps-cerberus.db`, `/tmp/apps-cerberus.key` |
 | any other port, e.g. `7894` | `-<port>` before the extension: `/tmp/apps-server-7894.pid`, `/tmp/apps-sessions-7894`, … |
+
+**The auth database copy.**
+
+- `copy_live_auth_db` (run by `boot_probe_server`) makes `$APPS_AUTH_DB` only when the port has none, so a caller that kills its server and boots again (`chat-idle-restore.sh`) keeps the chats its first server wrote; the stop removes it (`remove_auth_db_copy`: the file, `-wal`, `-shm`, behind the same guarded `case` as the Cerberus store).
+- The copy is SQLite's backup API (`backup_sqlite_db`), never `cp`, owner-only (`umask 077`: it holds `jwt_secret`); the source opens read-only (`mode=ro`), so a missing source fails the boot and creates no empty database.
+- `APPS_AUTH_DB_SOURCE=<file>` makes the first copy from that file instead of the live one; `keep_probe_auth_db <file>` copies this port's database to `<file>`, which outlives the stop. why: a probe whose chat must outlive a stop or reach a second port's server (`.verify/custom-compaction-whole.sh`, `.verify/compaction-opening-history.sh`).
+- A verify that reads rows the probe server writes reads `"$APPS_AUTH_DB"`, never `~/.cloudcli/auth.db`.
 
 - Refused at source time (message on stderr, nothing derived, no function defined, the source returns 1): a value that is not ASCII digits, a leading zero, `3011` (the operator's own API: a server that cannot bind it dies unseen while the API answers the status check). The caller's next `boot_probe_server` then fails as "command not found".
 - Each removal in `stop_probe_server` sits in a `case` on that path's two literal shapes (bare, `-<digits>`) and turns away a second slash or a `..`; a path that drifted from them is left alone.
@@ -1293,7 +1300,7 @@ floating and a dock reading would pass by there being no dock on the page at all
 
 `CHROME_HEADLESS_SHELL` points the probe at a different browser; it defaults to playwright's own
 download, already on this box. A full invocation is the whole recipe: mint a token with the
-helper, boot a server against the real database, open the app in the browser, probe, stop.
+helper, boot a server on its copy of the real database, open the app in the browser, probe, stop.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/scripts/apps-probe-env.sh, /home/lyphe/.claude/claudecodeui_lyphe/scripts/apps-ui-probe.mjs
 
@@ -3479,14 +3486,14 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.cl
 ## MAN-9543 — The dispatcher lane — The store watch: what pokes the dispatcher and roadmap lanes
 section: dispatcher/000/008 The store watch. `dispatcher-store-watch.service.ts` pokes the dispatcher and roadmap lanes
 
-**The store watch.** `server/shared/dispatcher-store-watch.service.ts` (one instance, built in `server/index.ts` and handed to `createDispatcherModule` and `createRoadmapModule`) is what pokes the dispatcher lanes (`PolledLane.poke`, MAN-534): `status` and `roadmap` on the inputs below, and the twins `rnd` (`createRndModule`, MAN-10113) and `arete` (`createAreteModule`, MAN-10457), each on `STORE_LANES` alone — a store write the board gate lets through and a re-armed watch. The R&D document reads no keeper file, daemon lock or socket, so none of those pokes it. It is a set of `fs.watch`es on DIRECTORIES (`directory-watch.service.ts`: a WAL checkpoint or an atomic `os.replace` kills a watch on a file with its inode), filtered to the names below, coalesced into ONE poke per lane per burst (`SETTLE_MS` 300 ms from the first event; a source that asks for longer never delays a quicker one), and re-armed by event when its directory is deleted or moved (the parent is watched for the name; an unarmable watch is said once).
+**The store watch.** `server/shared/dispatcher-store-watch.service.ts` (one instance, built in `server/index.ts` and handed to `createDispatcherModule(storeWatch, followupsDoors)` and `createRoadmapModule`) is what pokes the dispatcher lanes (`PolledLane.poke`, MAN-534): `status` and `roadmap` on the inputs below, and the twins `rnd` (`createRndModule`, MAN-10113) and `arete` and `housekeeping` (`createAreteModule` once per line, MAN-10457), each on `STORE_LANES` alone — a store write the board gate lets through and a re-armed watch. The cases lane (`cases`, `createTestSuiteModule`, MAN-10544) is poked by every write to `dispatcher.db` or `dispatcher.db-wal` directly, beside the gate and whatever the board counter says (a case run moves no counter and is exactly the suite's news), and by a re-armed watch; its poke marks the test suite's reading stale and runs no command. The R&D document reads no keeper file, daemon lock or socket, so none of those pokes it. It is a set of `fs.watch`es on DIRECTORIES (`directory-watch.service.ts`: a WAL checkpoint or an atomic `os.replace` kills a watch on a file with its inode), filtered to the names below, coalesced into ONE poke per lane per burst (`SETTLE_MS` 300 ms from the first event; a source that asks for longer never delays a quicker one), and re-armed by event when its directory is deleted or moved (the parent is watched for the name; an unarmable watch is said once).
 
 THE INPUTS. The status lane has ONE: the keeper's index. The roadmap's, measured with strace over `dispatcher roadmap show --json`, are the rest:
 
 | input | read by | covered by |
 |---|---|---|
 | `status/index.json` under `$DISPATCHER_HOME` (`KEPT_DIR` `status`, `KEPT_INDEX` `index.json`) | status (`dispatcher-kept.reader.ts`, MAN-5634) and roadmap | any event on that directory filtered to that name (the keeper's tmp-then-rename arrives as a rename; plan files and tmp names pass by), `SETTLE_MS`. The keeper writes it LAST on every run, so its arrival is the whole picture landed. Every input of the status picture (a store write, a running phase's `chain.json`, the pacer's readings, the switches, an armed hour) is a keeper input, told to it by `hooks/dispatcher/keeper_tell.py`; the roadmap takes this poke too, since a walk's progress is a keeper input |
-| `dispatcher.db`, `dispatcher.db-wal` | roadmap, rnd, arete | `change` events (every commit lands in the WAL; a checkpoint writes the db), ASKED OF THE BOARD COUNTER FIRST: THE BOARD GATE, below |
+| `dispatcher.db`, `dispatcher.db-wal` | roadmap, rnd, arete, housekeeping, cases | `change` events (every commit lands in the WAL; a checkpoint writes the db): cases poked directly (`CASES_LANE`, 300 ms after a burst's first event); roadmap, rnd, arete and housekeeping ASKED OF THE BOARD COUNTER FIRST: THE BOARD GATE, below |
 | `daemon.lock` | roadmap, only while a phase is stalled (`report_stall` asks the daemon's state for the cause, and only then) | `change` (the daemon rewrites it with its pid at claim) |
 | `wake.sock` | nobody — it is the daemon's up/down ANNOUNCEMENT, watched and never read | any event pokes the roadmap (bound on the way up, unlinked on the way out, one rule pass before the lock is released) |
 | `claude_account/accounts.json`, `chosen.json` | the `accounts` lane, attached by `server/modules/accounts/accounts-lanes.ts`: each poke tells the paced hint `accounts_changed` (at most one per 2 s, to every socket) and, while a tab watches the usage window, pokes its lane, since a switch changes whose window it is | watch on that directory (`ACCOUNT_LANES`) |
@@ -3498,11 +3505,11 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/dispat
 ## MAN-9845 — The dispatcher lane — The store watch: what pokes the dispatcher and roadmap — THE BOARD GATE (`server/shared/dispatcher-board-gate.service.ts`, made by `start` and spent by
 section: dispatcher/000/008 The store watch. `dispatcher-store-watch.service.ts` pokes the dispatcher and roadmap lanes/001 THE BOARD GATE (`server/shared/dispatcher-board-gate.service.ts`, made by `start` and spent by
 
-THE BOARD GATE (`server/shared/dispatcher-board-gate.service.ts`, made by `start` and spent by `stop`). A write to `dispatcher.db` or `dispatcher.db-wal` pokes nobody directly: it is told to the gate, which runs `dispatcher board-version` (MAN-9840: the one number the store keeps for every row written to a table the board draws, and for none written to `intents`, `case_runs` or `case_triage`) and pokes the roadmap and R&D lanes only when that number differs from the one at the last poke the gate let through.
+THE BOARD GATE (`server/shared/dispatcher-board-gate.service.ts`, made by `start` and spent by `stop`). A write to `dispatcher.db` or `dispatcher.db-wal` pokes the cases lane directly (`gather` marks `CASES_LANE` beside the gate, so the test suite's reading goes stale 300 ms after a burst's first event whatever the counter says; that poke runs no command, MAN-10544) and, for every other store lane, is told to the gate, which runs `dispatcher board-version` (MAN-9840: the one number the store keeps for every row written to a table the board draws, and for none written to `intents`, `case_runs` or `case_triage`) and pokes the roadmap and R&D lanes only when that number differs from the one at the last poke the gate let through.
 - Why. Most store writes are case runs (2026-11-11: 7,217 `case_runs` rows against 452 rows in every other table together) and no board picture moves for one; each used to cost the roadmap's reads (about 1.2 s).
 - UNKNOWN COUNTS AS MOVED. The first check after `start`, a verb that fails, times out (5 s, `BOARD_VERSION_TIMEOUT_MS`, and then killed with SIGKILL: the gate stays shut while a check is out) or prints anything but one whole number, and a number that went down each poke, as the watch did before the gate existed; a failure is said once in the journal (`board counter unreadable, so the lanes are poked: …`). The gate may be too eager and is never blind. So each boot of the server spends one redundant read, on the first store write after it.
 - Pacing. The first write after a quiet spell waits `GATHER_MS` (50 ms) for the rest of its commit's events and is then checked; while writes keep coming, a check starts no sooner than `SETTLE_MS` after the last one ended (measured on the monotonic clock, so a step of the wall clock cannot stretch it), however many events arrive, so a sweep of case runs costs a `board-version` (about 0.15 s of CPU) about twice a second and not a read of the board per run. A write that lands DURING a check is not lost: one more check follows. The poke the gate makes goes through `mark` like any other source's (the 300 ms window), so it joins a poke another source already has waiting: a daemon settling a walk writes the store and the chain record in one breath, and that is one read of each lane, not two.
-- Not gated: `daemon.lock` (`change`) and `wake.sock` (roadmap), the keeper's `status/index.json` (status and roadmap), a directory watch re-armed after it was blind, and the roadmap's 60 s backstop.
+- Not gated: the cases lane (every write to the database files), `daemon.lock` (`change`) and `wake.sock` (roadmap), the keeper's `status/index.json` (status and roadmap), a directory watch re-armed after it was blind, and the roadmap's 60 s backstop.
 - DECISION (2026-11-12, reversible): the gate covers the roadmap and R&D lanes; the status lane is poked by the keeper's index alone. The roadmap reads `intents`, `case_runs` and `case_triage` once, for a case's standing (`store_case_words`), so a case's word and the cases standing of a feature, epic and roadmap now follow the roadmap lane's own 60 s backstop and not each run. To have the roadmap follow case runs again, give the three case tables a counter of their own in `store_board` and poke the roadmap lane alone when it moves; the status document reads none of them.
 - Not gated by this: ArchPulse's live `dispatcher` kind (`ArchPulse/server/live/kinds/dispatcher_watch.ts`) keeps its own count of writes to the same files and re-reads `roadmap --json` on it.
 
@@ -4979,7 +4986,7 @@ section: hosting/001 What runs
 |---|---|---|
 | `cloudcli-server-dev.service` | `/usr/bin/node deploy/dev-supervisor/supervisor.mjs` — the handover supervisor: it boots each edited server beside the running one and retires the old one only when the new one reports READY, and a builder's save waits until the running server says it is quiet (MAN-9553; his **Restart server** press, a reboot request and `systemctl restart` are never held); the API process — the HTTP API, the browser's WebSocket gateway and the warden gateway — is its child | `127.0.0.1:3011` (the API, loopback only) and `100.103.222.79:3012` (`CERBERUS_LISTEN`, tailnet-bound: the warden gateway — see below) |
 | `cloudcli-client-dev.service` | `node_modules/.bin/vite --host 0.0.0.0 --port 5183 --strictPort`, started plainly by its unit (template `deploy/systemd/cloudcli-client-dev.service`) — Vite 8.4.0's dev server, the client with HMR (resident memory 120 s after a restart and one full browser load, `ps -o rss=,etimes=`, 2026-11-28: 441 MB on Vite 8.4.0 against Vite 7.1.8's 349 MB; the long-run marks it is held against are 827 MB at ten days and 1,007 MB at 10.7 days), its responses compressed by `vite-plugins/compressResponses.js` (see Rules) | `0.0.0.0:5183`, minus the Docker bridges (see below) |
-| `cloudcli-client-prod.service` | `node_modules/.bin/vite preview --host 0.0.0.0 --port 5184 --strictPort --outDir .prod-client/current`, started plainly by its unit (a preview gets a cacheDir of its own in `vite.config.js`, so Vite 8's command lock never sets it against a scratch preview of this config) — the BUILT client, built by the same Vite 8.4.0 (`scripts/prod-client-build.sh`, `node_modules/.bin/vite build`): no modulepreload and no manual chunks, one entry chunk instead of ~700 unbundled modules (a forced build, `/usr/bin/time -v`, 2026-11-28: 1,630 MB max RSS in 71.4 s on Vite 8.4.0, against Vite 7.1.8's 2,408 MB in 91.1 s), Brotli-precompressed at build time (the page document included; a file whose bytes equal the previous build's file at the same path takes that build's `.br` when it still decompresses to those bytes and the previous build's stamp `.prod-client/builds/<id>.brotli-twins`, kept beside its folder so the preview never serves it, reads the same `quality 11`; the build prints `brotli twins: N reused from the previous build, M compressed`), every `/assets/*` file cached for a year and everything else revalidated by ETag, by `vite-plugins/precompressedAssets.js`. Same `.env`, so it proxies `/api`, `/ws`, `/shell` and `/plugin-ws` to :3011 exactly as :5183 does. No HMR: an edit reaches it through the rebuild below | `0.0.0.0:5184`, minus the Docker bridges |
+| `cloudcli-client-prod.service` | `node_modules/.bin/vite preview --host 0.0.0.0 --port 5184 --strictPort --outDir .prod-client/current`, started plainly by its unit (a preview gets a cacheDir of its own in `vite.config.js`, so Vite 8's command lock never sets it against a scratch preview of this config) — the BUILT client, built by the same Vite 8.4.0 (`scripts/prod-client-build.sh`, `node_modules/.bin/vite build`, run with `NODE_ENV=production` pinned: an inherited `development` once shipped React's dev bundle): no modulepreload and no manual chunks, one entry chunk instead of ~700 unbundled modules (a forced build, `/usr/bin/time -v`, 2026-11-28: 1,630 MB max RSS in 71.4 s on Vite 8.4.0, against Vite 7.1.8's 2,408 MB in 91.1 s), Brotli-precompressed at build time (the page document included; a file whose bytes equal the previous build's file at the same path takes that build's `.br` when it still decompresses to those bytes and the previous build's stamp `.prod-client/builds/<id>.brotli-twins`, kept beside its folder so the preview never serves it, reads the same `quality 11`; the build prints `brotli twins: N reused from the previous build, M compressed`), every `/assets/*` file cached for a year and everything else revalidated by ETag, by `vite-plugins/precompressedAssets.js`. Same `.env`, so it proxies `/api`, `/ws`, `/shell` and `/plugin-ws` to :3011 exactly as :5183 does. No HMR: an edit reaches it through the rebuild below | `0.0.0.0:5184`, minus the Docker bridges |
 | `cloudcli-client-prod-build-watch.service` | `/usr/bin/node deploy/prod-client-watch/watch-build.mjs` — the build watcher: it reads the build inputs from `scripts/prod-client-build.sh --inputs` (`src`, `public`, `shared`, `index.html`, `vite.config.js`, `vite-plugins`, `tsconfig.json`, `.env`, `package.json`, `package-lock.json`) and the paths under them the bundle never reads from `--not-bundled` (`NOT_BUNDLED`: every `*.md` under `src`, `shared` and `vite-plugins`, so a manual-page save neither starts a build nor passes the script's changed-check; public/'s `.md` stay inputs, being copied whole), watches each directory input as a tree (`deploy/tree-watch/tree-watch.mjs`: one inotify watch per directory) and the repo root for every input's name, and runs the script once at its own start and then once per burst of saves: 20 s (`QUIET_MS`) after the burst's last event, never later than 2 min (`MAX_WAIT_MS`) after its first. One build at a time; a burst that settles during a build runs the script once more when it ends. The script builds only when an input changed since the last build's START (~70 s when every Brotli twin is compressed fresh, 3.3 s forced with no source change and all 230 twins reused, `/usr/bin/time -v`, 2026-11-28; `Nice=10`; one build at a time under `flock`: a manual run skips while one builds, the watcher's `--wait-lock` run waits for it; a failed build leaves nothing behind), into `.prod-client/builds/<id>`, re-points the `.prod-client/current` symlink in one rename and prints `prod client built: <id>`. The previous build's hashed assets are carried forward for two days, so a tab opened before a swap can still load its lazy chunks. `--force` builds regardless. `Restart=always`; a stop (`KillMode=mixed`, `TimeoutStopSec=600`) waits for a running build to end | — |
 | Cerberus's keepers on eis1 | four checks (`cloudcli/dev-client.compiles`, `cloudcli/prod-client.ok`, `cloudcli/bridge.dropped`, `eis-app/dev.compiles`) whose auto-run entries run `deploy/heal/dev-unit.sh` to restart a client whose fresh module stops compiling — Vite's transform can wedge while systemd still reads `active` — and `deploy/heal/bridge-drop.sh` to put missing bridge drops back (MAN-10290); the API is kept by its supervisor (`deploy/dev-supervisor/README.md`) | — |
 
@@ -5506,8 +5513,8 @@ addTag(cardId, tag, context?) / removeTag(cardId, tag, context?) -> KanbanCardSu
 addCardTokens(cardId, delta: { tokensIn, tokensOut, cacheRead, cacheCreate }, context?) -> KanbanCardSummary
 ```
 
-## A detector's board — Cerberus's and Arete's
-`kanbanBoardsService.detectorBoard(detector: KanbanBoardDetector)` (`'cerberus'` or `'arete'`, `KANBAN_BOARD_DETECTORS`) answers the board carrying that word in `kanban_boards.detector`, making it the first time: name `Cerberus` or `Arete` (`DETECTOR_BOARD_NAMES`), autonomy on, `repos: []`, no project. The partial unique index keeps a second server process from making a second one; a create that loses the race reads the winner's board. Such a board:
+## A detector's board — Cerberus's, Arete's and Housekeeping's
+`kanbanBoardsService.detectorBoard(detector: KanbanBoardDetector)` (`'cerberus'`, `'arete'` or `'housekeeping'`, `KANBAN_BOARD_DETECTORS`) answers the board carrying that word in `kanban_boards.detector`, making it the first time: name `Cerberus`, `Optimizations` or `Housekeeping` (`DETECTOR_BOARD_NAMES`), autonomy on, `repos: []`, no project. The partial unique index keeps a second server process from making a second one; a create that loses the race reads the winner's board. Such a board:
 - is never answered by `boardForPath`;
 - may run itself with no repository named (`KANBAN_BOARD_NEEDS_REPOS` is not asked of it): each ticket's stamp names the folder it was filed for;
 - cannot be archived: 409 `KANBAN_BOARD_IS_DETECTORS`, "<board name>'s board cannot be archived. Switch it off instead." (boards have no delete);
@@ -10215,7 +10222,7 @@ Mount: `app.use('/api/agent-launch', authenticateToken, createAgentLaunchModule(
 | `PUT /api/agent-launch/defaults` | `{model?: string, effort?: {<model>: string\|null}, deepseek_effort?: string, dactyl_model?: string, dactyl_effort?: string, summarizer_model?: string, summarizer_effort?: string}`; at least one field | `defaults [--model M] [--effort <model>=<E\|none>]... [--deepseek-effort E] [--dactyl-model W] [--dactyl-effort E] [--summarizer-model W] [--summarizer-effort E]`; `null` → `none`; the dactyl's two and the summarizer's two cannot be cleared, and the CLI says so in a sentence |
 
 - A 200 body is the census the CLI printed, whole. A PUT answers the census read back AFTER the write, never the input (MAN-628).
-- `:name` matches `^(?:(?:hunt|rnd)\.)?[a-z][a-z0-9_]{0,63}$`: a soul's slug, `sorter`, `tweak`, one of the five hunt rows `hunt.<kind>` (`security`, `behaviour`, `ui`, `data`, `code`), or one of the two R&D rows `rnd.scout` and `rnd.spike`. The census carries each hunt row (`kind: "hunt"`, its `soul`) and `choices.hunt_souls`. The routes check transport shape only; the vocabulary is Python's, so `PUT /rows/hermes` with `{"effort":"loud"}` answers 400 carrying the CLI's sentence.
+- `:name` matches `^(?:(?:hunt|rnd|arete)\.)?[a-z][a-z0-9_]{0,63}$`: a soul's slug, `sorter`, `tweak`, one of the five hunt rows `hunt.<kind>` (`security`, `behaviour`, `ui`, `data`, `code`), one of the R&D rows `rnd.scout`, `rnd.spike` and `rnd.adopt`, or one of Arete's two rows `arete.scout` and `arete.judge`. The census carries each hunt row (`kind: "hunt"`, its `soul`) and `choices.hunt_souls`. The routes check transport shape only; the vocabulary is Python's, so `PUT /rows/hermes` with `{"effort":"loud"}` answers 400 carrying the CLI's sentence.
 
 | the CLI | reason | status | body |
 |---|---|---|---|
@@ -12031,7 +12038,7 @@ Files
 | file | owns |
 |---|---|
 | `index.ts` | exports `createRoadmapModule` and type `RoadmapModule` = `{ router, start(), stop(), picture() }`; `picture()` is the lane's picture behind `whenLanded(FIRST_READ_WAIT_MS)`, the call its router's `current` makes, which the entrypoint hands the companion's house (MAN-9142) |
-| `roadmap.module.ts` | composition root: the only file of the lane reading the environment (`CASES_BIN`, default `~/.claude/scripts/cases`; the dispatcher's own `bin` is `dispatcherBin()`, MAN-7633, which reads `DISPATCHER_BIN`); `sessionlessEnv()`, the constants, `createPolledLane`, `casesDependencies` (the lane's own plus the cases `bin` and `door: 'cases'`), the router |
+| `roadmap.module.ts` | composition root: the only file of the lane reading the environment (`bin: casesBin()` from `server/shared/cases-door.ts`, which reads `CASES_BIN`, default `~/.claude/scripts/cases`; the dispatcher's own `bin` is `dispatcherBin()`, MAN-7633, which reads `DISPATCHER_BIN`); `sessionlessEnv()`, the constants, `createPolledLane`, `casesDependencies` (the lane's own plus the cases `bin` and `door: 'cases'`), the router |
 | `roadmap-state.service.ts` | `readRoadmapState(dependencies)`: `dispatcher roadmap show --json` read field by field into `RoadmapPicture` |
 | `roadmap-cases.service.ts` | `readFeatureCases(dependencies, feature)`: the cases door's list read field by field into `RoadmapCase[]`; MAN-7658 |
 | `roadmap.routes.ts` | `createRoadmapRouter({ current, relay, poke, cases })`: two GETs, nine POSTs, `statusForWrite` |
@@ -12175,7 +12182,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/dispat
 | `DispatcherCommandResult` | `{ ok, exit, stdout, stderr, reason? }`; `reason` (`timeout` or `spawn-failed`) only when the dispatcher never answered |
 | `dispatcherBin(env?)` | the dispatcher's entry point, absolute: `~/.claude/scripts/dispatcher` unless `DISPATCHER_BIN` moved it — the one place that default is written. The dispatcher and roadmap modules, the settings module's `kickDispatcher` and `server/index.ts` (the store watch's board-counter reader) all call it; a copy in each lane drifts |
 | `dispatcherHome(env?)` | the dispatcher's store directory (`$DISPATCHER_HOME`, else the live one) — the one place the home is worked out; `readDispatcherDocument` and the store watch (MAN-9543, whose state root is its parent) both call it |
-| `runDispatcherCommand(argv, dependencies)` | relays one argv, NEVER throws, `maxBuffer` `VERB_MAX_BUFFER` (1 MiB), `cwd` the home, no stdin; outcome rules MAN-5636, MAN-5637 |
+| `runDispatcherCommand(argv, dependencies)` | relays one argv through `execFileViaHelper` (the spawn helper forks the child, never the server; `SPAWN_HELPER_LOST` lands on `spawn-failed`), NEVER throws, `maxBuffer` `VERB_MAX_BUFFER` (1 MiB), `cwd` the home, no stdin; outcome rules MAN-5636, MAN-5637 |
 | `readDispatcherJson(argv, dependencies, maxBuffer)` | runs a command that prints one JSON document and returns the parsed body; every failure is a throw; `maxBuffer` is the caller's |
 | `isText` `isCount` `isFlag` `isRecord` `isList` `isTextOrNull` `isCountOrNull` `field` `need` `each` `oneOf` | read a field or refuse it BY NAME; no coercion to a default. `need`, `each` and `oneOf` take an optional last argument `document` (default `'dispatcher status --json'`) that names the command in the refusal |
 | `isWholeFrom(floor)` | a reader for a whole number `>= floor` and `<= 2**53 - 1` (`isCount` plus `Number.isSafeInteger`): a PLACE counted from 1 (`arc.queue.position`) or a HEADCOUNT from 0 (`route.epics.running`). `isCount` alone passes `1.5` and `-1`; past 2**53 - 1 a JSON number no longer names one count (`9007199254740993` parses to `…992`) |
@@ -12787,7 +12794,7 @@ Props and the rules every dialog shares: MAN-7643. Words: MAN-7634.
 - Props `{ cases, loading, failure }`, the read `FeatureDialog` makes; drawn only under `FeatureFacts`' Cases heading. `data-roadmap-cases-read` names the state drawn (`loading`, `failed`, `listed`).
 - `loading` with no list yet: one `Shimmer` line, `roadmap.cases.loading`. A re-read keeps the list on screen, `aria-busy`. `failure`: one warn `Badge` soft block, `roadmap.cases.failed` with the reason in words (`roadmap.cases.unanswered`, `messages.networkError` or `messages.operationFailed`); it takes the list's place. The route's own sentence carries the argv, so it names the feature's slug (`cases list --plan <slug> …`): `useFeatureCases` logs it to the console and never draws it (INV-6394).
 - The list is in triage order by a stable sort (`WORD_RANK`): `broken` and `regressed`, then `can't run`, then `not run`, then `holding`. why: the cases door lists by case name, which the screen never shows.
-- Each case (`data-roadmap-case=<word>`): its `sentence`, whole; its word as a `Badge` (`roadmap.cases.word.*`) — filled `warn` for `broken`, `regressed` and `can't run`, hollow `outline` `neutral` for `holding`, and the same with `border-dashed` for `not run`. why: the neutral fill measures 4.46:1 under its ink in light. Then `roadmap.cases.lastRan` with `when` = `formatRelativeTime(last_run_at)` (`just now`, `4m ago`, `yesterday`, a locale date past 30 days) when `last_run_at` is set, and, for a warn word with a non-empty `last_saw`, `roadmap.cases.saw` quoted under a `border-l-2` rule in the muted ink.
+- Each case (`data-roadmap-case=<word>`): its `sentence`, whole; its word as `CaseWordBadge`, imported with `caseWordTone` from the test-suite barrel `@/modules/test-suite` (a kit `Badge`, `roadmap.cases.word.*`) — filled `warn` for `broken`, `regressed` and `can't run`, hollow `outline` `neutral` for `holding`, and the same with `border-dashed` for `not run`. why: the neutral fill measures 4.46:1 under its ink in light. Then `roadmap.cases.lastRan` with `when` = `formatRelativeTime(last_run_at)` (`just now`, `4m ago`, `yesterday`, a locale date past 30 days) when `last_run_at` is set, and, for a warn word with a non-empty `last_saw`, `roadmap.cases.saw` quoted under a `border-l-2` rule in the muted ink.
 - A case's `name` is never shown (INV-6394). It keys its row with its place in the list: a name is unique only within its suite.
 - `FeatureDialog` hands `FeatureFacts` a `FeatureCases` only when `feature.cases.total > 0`, else null. The cases are read as the dialog opens and never ride the polled picture (the door: MAN-7658).
 - Re-read: only when one of the six counts (`total holding broken regressed not_run cant_run`) differs BY VALUE from those the last read answered for; every frame hands a new `cases` object, so the object is never the trigger. The last list stays while a re-read is out; a failed read replaces it. why: a case that breaks while the dialog is open must not stay listed as holding beside a row saying `1 broken`.
@@ -13075,7 +13082,8 @@ Statuses
 The read, `readFeatureCases(dependencies, feature)` in `roadmap-cases.service.ts`
 - Runs `list --plan <feature> --state active --json` through `readDispatcherJson` with `CASES_MAX_BUFFER` (1 MiB; a case is about 890 bytes, so about 1,170 in one plan), then reads each item field by field.
 - Item fields: `name`, `sentence` (text); `word` (one of `holding` `broken` `regressed` `not run` `can't run`); `last_run_at` and `last_saw` from `newest_run.at` and `newest_run.saw`. A case with no `newest_run` reads both as `null`. Anything else refuses the whole read by path, `document` `cases list --plan <feature> --state active --json`.
-- `casesDependencies` (`roadmap.module.ts`) = the lane's `dependencies` with `bin` from `CASES_BIN` (default `~/.claude/scripts/cases`) and `door: 'cases'`; the same `READ_TIMEOUT_MS` and `sessionlessEnv()`.
+- `casesDependencies` (`roadmap.module.ts`) = the lane's `dependencies` with `bin: casesBin()` (`server/shared/cases-door.ts`: `CASES_BIN`, default `~/.claude/scripts/cases`, the one binary every cases reader composes) and `door: 'cases'`; the same `READ_TIMEOUT_MS` and `sessionlessEnv()`.
+- The cases door's house-wide readers live in server/shared beside `casesBin`: `readCasesList` (`cases list --json`) and `readCaseWhole` (`cases show NAME --suite SUITE --json`) in `cases-door.ts`, and the stats reader `readCasesStats` in `cases-stats.ts`. This lane's `readFeatureCases` keeps its own narrower read of its own document.
 - Client: `api.roadmap.cases(feature)` in `src/shared/api.ts` = GET with `encodeURIComponent(feature)`.
 
 Measured 2026-10-04 on the running API as `verve`
@@ -13845,7 +13853,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/followup
 ## MAN-9144 — Next steps — the followups lane: the table, every session-row removal, the — The house closes items — `closeForCompletions`
 section: Next steps — the followups lane: the table, every session-row removal, the service rules, both doors and the frame/002 The house closes items — `closeForCompletions`
 
-Nothing in a follow-up's text is a pointer, so "points at a feature" can only mean "names it". The dispatcher module's followups composition (`dispatcher-followups.module.ts`, `settle`) calls `closeFollowupsForCompletions(store.plans, store.arcs)` from the watcher's SNAPSHOT with the dispatcher's store WHOLE (`readDispatcherStore`), before the lane cuts its picture from it (`lanePictureOf`) and so before `endings.observe`, in its own try/catch (`[Dispatcher] could not close follow-ups for a completion: …`), so the "feature finished" alert no longer lists the items the completion settled. It runs on the first read after a boot and after that only when a stamp of the store differs (a sweep that throws is not remembered, so the next read tries again), and writes one journal line for the first sweep after a boot and for any sweep that closed something (`[Dispatcher] swept the follow-ups over 173 plans and 63 epics: closed 0`). It reads stamps and nothing else, so it is idempotent: no watermark, no "already swept" mark in the database, and NO AGE — a feature that finished while the server was down is settled however long ago it finished. The lane's picture, which forgets a plan 24 h after `completed_at` (`ENDED_KEEP_S`) and an epic with no plan left, is never what the sweep reads. The plan's `FollowupCompletionPlan` shape is deliberately narrow (`name`, `completed_at`, each phase's `key`, `status`, `done_at`); a `DispatcherPlan[]` is assignable. The epic's `FollowupCompletionArc` is as narrow (`name`, `status`, `completed_at`, `plans`: the names of its plans); a `DispatcherArc[]` is assignable. `closeForCompletions(plans, arcs)` takes both, required: the plans run FIRST and write their closures, then each epic reads its candidates from the database, so a feature or task claims an item before an epic can. A plan with nothing finished, and an epic whose `epicFinishedAt` is `null`, cost no query; otherwise one `listOpenNaming(name)` (open rows of ANY account and chat whose text contains the name, case-insensitive) and the rule decides.
+Nothing in a follow-up's text is a pointer, so "points at a feature" can only mean "names it". The dispatcher module's followups composition (`dispatcher-followups.module.ts`, `settle`; it imports the followups barrel for types only — `server/index.ts` hands it `closeFollowupsForCompletions`, `fileFollowupGapsForChat` and `FOLLOWUP_TEXT_MAX` as `DispatcherFollowupsDoors`, to break an import loop) calls `closeFollowupsForCompletions(store.plans, store.arcs)` from the watcher's SNAPSHOT with the dispatcher's store WHOLE (`readDispatcherStore`), before the lane cuts its picture from it (`lanePictureOf`) and so before `endings.observe`, in its own try/catch (`[Dispatcher] could not close follow-ups for a completion: …`), so the "feature finished" alert no longer lists the items the completion settled. It runs on the first read after a boot and after that only when a stamp of the store differs (a sweep that throws is not remembered, so the next read tries again), and writes one journal line for the first sweep after a boot and for any sweep that closed something (`[Dispatcher] swept the follow-ups over 173 plans and 63 epics: closed 0`). It reads stamps and nothing else, so it is idempotent: no watermark, no "already swept" mark in the database, and NO AGE — a feature that finished while the server was down is settled however long ago it finished. The lane's picture, which forgets a plan 24 h after `completed_at` (`ENDED_KEEP_S`) and an epic with no plan left, is never what the sweep reads. The plan's `FollowupCompletionPlan` shape is deliberately narrow (`name`, `completed_at`, each phase's `key`, `status`, `done_at`); a `DispatcherPlan[]` is assignable. The epic's `FollowupCompletionArc` is as narrow (`name`, `status`, `completed_at`, `plans`: the names of its plans); a `DispatcherArc[]` is assignable. `closeForCompletions(plans, arcs)` takes both, required: the plans run FIRST and write their closures, then each epic reads its candidates from the database, so a feature or task claims an item before an epic can. A plan with nothing finished, and an epic whose `epicFinishedAt` is `null`, cost no query; otherwise one `listOpenNaming(name)` (open rows of ANY account and chat whose text contains the name, case-insensitive) and the rule decides.
 
 The rule (`followups-completion-rule.service.ts`), stamps compared with `Date.parse` (the dispatcher's stamps carry no milliseconds, `created_at` does):
 
@@ -13880,7 +13888,7 @@ section: Next steps — the followups lane: the table, every session-row removal
 
 - WHEN: a plan's `complete` event is the finish. The filer keeps the highest event id handled in `app_config` (`dispatcher_build_gaps_through`, durable, written after the feature was handled); the first time it sees the store it writes the highest id the store holds and files NOTHING, so the features that finished before this are never filed (no backfill), and a throw leaves that feature due on the next read.
 - WHICH CHAT: the plan's `session` (`plans.session`: the session that owns the plan's rows — the design outing's chat, or the tell outing's when a tell made the plan; the document's planner entries carry no session), resolved to an app session id. A chat this house no longer holds files nothing and writes one journal line (`[Dispatcher] <plan> finished, but its chat (<id>) is not in this house: its build flags were not filed`).
-- WHICH LINES (`dispatcher-build-flags.reader.ts`): in the reports of the builder seats (stages `builder`, `fix-pass`, `fix-pass-r<N>`; never a reviewer's or a docs pass's), every TOP-LEVEL list item of a flags section, as its first sentence. A section opens on a heading with `flag` in it (`## Flags`, `## Flags for the caller`, `## Decisions and flags`) or on a LABEL LINE (`**Flags**`, `**Flags:**`, `**Flags and follow-ups** (named, not done)`, a plain `Flags:`; most recent builders write the label, and a quarter of the real flag lines sit under one); a heading's section runs to the next heading of its level or above, a label's to the next heading or bold label line, both to the `RESULT:` line. A report whose flags sections hold no bullet at all is read by their paragraphs. A bold label (`**Row split.** …`) stays and the sentence after it is the one taken; a list that only introduces a list (`Docs rows not updated:`) gives its bullets, each filed as `<introduction>: <bullet>`; a trailing `;` or `,` is taken off; a `none`, a "no Gemini" or "no follow-ups" line and a `CLOSED: 8 of 8` tally are no flags; each line once per plan. Each line is `[build] <feature>: <sentence>`, kind `gap`, cut at a word end with a `…` to fit `FOLLOWUP_TEXT_MAX` (240). The `[build]` marker is the smallest thing that tells a reader the gap came from a build.
+- WHICH LINES (`dispatcher-build-flags.reader.ts`): in the reports of the builder seats (stages `builder`, `fix-pass`, `fix-pass-r<N>`; never a reviewer's or a docs pass's), every TOP-LEVEL list item of a flags section, as its first sentence. A section opens on a heading with `flag` in it (`## Flags`, `## Flags for the caller`, `## Decisions and flags`) or on a LABEL LINE (`**Flags**`, `**Flags:**`, `**Flags and follow-ups** (named, not done)`, a plain `Flags:`; most recent builders write the label, and a quarter of the real flag lines sit under one); a heading's section runs to the next heading of its level or above, a label's to the next heading or bold label line, both to the `RESULT:` line. A report whose flags sections hold no bullet at all is read by their paragraphs. A bold label (`**Row split.** …`) stays and the sentence after it is the one taken; a list that only introduces a list (`Docs rows not updated:`) gives its bullets, each filed as `<introduction>: <bullet>`; a trailing `;` or `,` is taken off; a `none`, a "no Gemini" or "no follow-ups" line and a `CLOSED: 8 of 8` tally are no flags; each line once per plan. Each line is `[build] <feature>: <sentence>`, kind `gap`, cut at a word end with a `…` to fit `FOLLOWUP_TEXT_MAX` (240; the service imports no followups module, the ceiling arrives as `textMax` in the doors `server/index.ts` passes). The `[build]` marker is the smallest thing that tells a reader the gap came from a build.
 - NEVER TWICE: `fileGapsForChat` files only the lines the chat does not already hold in ANY state (`followupsDb.addUnheldMany`: same kind and text, open, ticked or closed by a completion; the check and the inserts are one `immediate` transaction, so the dev API's two servers side by side write a line once). A second pass over the same finish, a restart that lost the mark and a plan that finishes again file nothing new.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/followups-schema.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/repositories/followups.db.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/repositories/sessions.db.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/followups/
@@ -14479,3 +14487,107 @@ Every entry: node `eis1`, `when: failing`, `limit: { runs: 3, per: 3600 }`, `rec
 `GET /api/cerberus/checks/eis1/<key>` carries the check, its `fixes` and its last `run` (by `auto` or `you`, `result`, `lines`). Measured 2026-11-26 on eis1: `eis-app-dev.service` stopped by hand at 14:19:01; the check failed ("Connection refused"), the auto run restarted the unit ("restarting eis-app-dev.service (http://localhost:5190/src/main.jsx answered nothing, wanted 200)", "eis-app-dev.service answers again after 2s", exit 0) and the check read ok 37 s after the stop.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/deploy/heal/bridge-drop.sh, /home/lyphe/.claude/claudecodeui_lyphe/deploy/heal/dev-unit.sh
+
+## MAN-10529 — The sunset probe harness
+
+```bash
+set -e
+export SUNSET_SLOT=3        # optional: a slot of your own, set once, before the trap
+source scripts/sunset-probe.sh
+trap stop_probe_server EXIT
+probe_db
+boot_probe_server
+TOK=$(mint_token)
+# curl against "$SUNSET_API" (http://127.0.0.1:7893 with the slot unset) with "$TOK"
+```
+
+`scripts/sunset-probe.sh` is the harness the sunset work is proven with, and it is four SOURCEABLE
+functions and the helpers they share, with no top-level side effects of their own — it sets no shell
+option and boots nothing on source, so a probe sources it, calls what it needs and traps its own
+teardown.
+
+**The claim.** A slot is claimed before anything of it is touched, and the claim is what tells a
+probe's own boot from another plan's. `probe_db` claims the slot with `mkdir "<prefix>claim"`, which
+is atomic: of two probes starting together exactly one succeeds. The winner holds `SUNSET_CLAIMED=yes` with `SUNSET_CLAIMED_PREFIX` (the prefix it claimed)
+in its OWN shell (never exported, so a child never inherits a claim it did not make) until
+`stop_probe_server` ends it. The loser's `probe_db` prints "slot <N> is held by another probe"
+(`the default slot` for the unset slot), names the claim's path, returns 1 and touches nothing — not
+the database, not a journal, not the holder's server. A listener bound on the slot's API or gateway
+port with no claim (an older harness's probe, one started by hand, an orphan) is the holder too,
+whatever it answers — a 404, a wedge, nothing within 2 s: `probe_db` gives its claim back and refuses
+before it copies anything ("Port <api> or <gateway> of slot <N> is already listening and no claim
+holds it"). A leftover FILE with nothing listening is a crashed run's, and is overwritten. A shell
+holds ONE claim: `probe_db` for a second slot in a shell that holds another refuses. A probe whose claim was refused still exits through its own trap
+(set before `probe_db`), because `stop_probe_server` acts only on a claim its shell holds and answers
+0 for any other. A probe SIGKILLed past its trap leaves its claim: once nothing of it still runs, kill
+its server by hand and `rmdir` the claim the refusal names. The claim lives until
+`stop_probe_server`, not until the server stops, so a probe that stops its server by hand and boots
+again (`boot_probe_server --keep-store`) keeps it across the restart. Call `probe_db`,
+`boot_probe_server` and `stop_probe_server` in the probe's own shell, never inside `$( )`, a pipeline or
+`( … )`: the claim is the shell's. A subshell's stop removes the roots and the claim but cannot clear
+its parent's flag, so the parent's later trap would remove a successor's claim and roots; the claim
+carries no owner token to tell them apart.
+
+**The slot.** Plans run side by side and several of their phases boot a scratch center at the same
+moment, so every function reads `SUNSET_SLOT`. Unset, it is the default slot: API on **7893**, warden
+gateway on **7894**, scratch paths beginning `/tmp/sunset-`. `SUNSET_SLOT=N`, one digit 1 to 9, moves
+the API to `7893 + 2N`, the gateway to `7894 + 2N` and every scratch path to `/tmp/sunset<N>-`
+(`/tmp/sunset3-probe.db`, `/tmp/sunset3-state`, …). Any other value — an empty one too — makes the
+function print one sentence and return 2. **Export the slot once, before the trap, and never prefix a
+single call** (`SUNSET_SLOT=1 boot_probe_server`): the prefix is gone when the call returns, and the
+bare `stop_probe_server` the trap then runs names the DEFAULT slot, which this shell never claimed, so
+it stops nothing (and says so when the shell holds a claim on another slot). The
+helper `sunset_paths`, called first by each function, exports `SUNSET_API`
+(`http://127.0.0.1:<api port>`), `SUNSET_GATEWAY` (`127.0.0.1:<gateway port>`), `SUNSET_PREFIX`
+(`/tmp/sunset-` or `/tmp/sunset<N>-`) and `SUNSET_SLOT_NAME` (`slot <N>` or `the default slot`), which a
+probe reads after any function has run.
+
+- **`probe_db`** first CLAIMS the slot (above), then copies the live `~/.cloudcli/auth.db` to `<prefix>probe.db` and then DISARMS it
+  (`update kanban_boards set autonomy=0`), so no board on the scratch copy runs autonomously while a probe drives it. It COPIES the live file; nothing here opens it. A `-journal`, `-wal` or `-shm`
+  a killed run left beside the old copy is removed first, so it is never replayed onto the new one.
+- **`mint_token`** reads the JWT secret out of the SCRATCH database and prints a bearer for its first
+  user, so the token is valid only against the probe server it was minted alongside. With no scratch
+  database at the slot's path it says so and returns 1 — it creates nothing.
+- **`boot_probe_server`** boots a SECOND server on the slot's API port against the scratch database
+  and scratch roots — `DISPATCH_SOULS_STATE_DIR` and `UNIVERSE_STATE_DIR` (the caller's exported value when it set one, as a harness that seeds runs there does; else `<prefix>state/dispatch-souls` and `<prefix>state/universe`),
+  `KANBAN_ATTACHMENTS_ROOT`, `CLOUDCLI_SPILL_ROOT`, `CLOUDCLI_SESSIONS_DIR`,
+  `CLOUDCLI_LOCAL_SERVER_MARKER` and the three Cerberus roots — `CERBERUS_DB_PATH`
+  (`<prefix>cerberus.db`), `CERBERUS_KEY_PATH` (`<prefix>cerberus.key`) and `CERBERUS_LISTEN`
+  (`127.0.0.1:<gateway port>`), all under `/tmp` — and waits for `/api/auth/status` before returning.
+  It REFUSES a shell that holds no claim (a sentence on stderr, return 1, nothing started) and
+  records the pid it starts in the shell (`SUNSET_BOOTED_PID`) as well as in `<prefix>server.pid`.
+  The roots named here are the ones redirected; other roots the server reads (`DISPATCHER_HOME`, the heal and Jev ledgers, `CLAUDE_CONFIG_DIR`, `WORKSPACES_ROOT`, …) are not, so a probe that exercises them redirects them itself; the operator's own
+  server on 3011 never sees the scratch copy, no probe ever opens `~/.cloudcli/cerberus.db` or binds
+  3012, and the probe server is started with `tsx` directly rather than through `npm run dev`. The
+  roots are cleared before the boot, so a crashed run's leftovers never reach the next one (`boot_probe_server --keep-store` spares the Cerberus store and key, for a probe that stops its server and boots it again to see what a restart does to the nodes already enrolled) — but a
+  slot whose port already answers is REFUSED first (a sentence on stderr, return 1, nothing cleared):
+  another server holds it, and booting over it would delete its roots (`scripts/apps-probe-env.sh`
+  defaults `PROBE_PORT` to 7893, so its server there refuses a default-slot boot). Its pid and log are
+  `<prefix>server.pid` and `<prefix>server.log`. Two of the redirects protect the operator's server
+  rather than its data: `CLOUDCLI_SESSIONS_DIR`, because a server booted without a supervisor claims
+  the keepalive whenever the operator's server is not holding it (`readopt.ts`'s `.owner` claim fails
+  closed only while it is held, not across the restart every `server/` save causes) and then
+  re-adopts every host in the directory — retiring each one whose session row its scratch database
+  lacks, taking the socket of each one it finds; and `CLOUDCLI_LOCAL_SERVER_MARKER`, because a probe
+  that writes the real `~/.cloudcli/local-server.json` deletes it again at shutdown (measured
+  2026-09-18).
+- **`stop_probe_server`** acts only when THIS shell holds the claim. It kills the probe server its
+  own boot recorded (`SUNSET_BOOTED_PID`, never whatever `<prefix>server.pid` names), waits for it to
+  exit (SIGKILL after 10 s), deletes every scratch root — the Cerberus store with its `-wal` and `-shm`,
+  the key, the probe database's sidecars, the pid and the log among them (read `<prefix>server.log`
+  before the stop when a boot fails) — and last of all `rmdir`s the claim and unsets
+  `SUNSET_CLAIMED`. Each removal passes
+  `case "$path" in /tmp/sunset-*|/tmp/sunset[1-9]-*) rm -rf -- "$path" ;; esac`. It signals a pid only
+  when it holds plain digits (never `0`, `1` or a `-1`, which would reach every process the
+  user owns — measured 2026-10-05) AND `/proc/<pid>/cmdline` names `server/index.ts`, so a recycled
+  pid is never killed. That read is `tr … 2>/dev/null < /proc/<pid>/cmdline` — the `2>/dev/null` BEFORE the
+  `<`: bash opens the file first and writes its own "No such file or directory" for a server that already
+  exited to the stderr in force at that moment, so a `2>/dev/null` written after the `<` cannot swallow it. It runs on EVERY exit path, the aborted one included.
+
+**The rule is that no probe ever touches the live ones.** The live database, the live dispatch-souls and universe state roots and
+the live attachments root are never opened by a probe, and a probe's scratch database is disarmed
+before anything runs against it; a probe's own boards are named `probe-sunset<N>` so nothing it
+creates can be mistaken for the operator's. Nothing is left behind on a bad day: the teardown deletes
+the scratch database, every scratch root, and the Cerberus store and key.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/scripts/sunset-probe.sh
