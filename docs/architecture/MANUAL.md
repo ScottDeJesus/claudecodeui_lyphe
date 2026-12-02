@@ -477,9 +477,9 @@ section: 01-websocket-transport/015 The gateway writer
 **RULE: runtimes are handed a `ChatSessionWriter`, never a socket. It holds a *set* of
 sockets, and everything written to it is translated before it goes anywhere.**
 
-`ChatSessionWriter` (`chat-session-writer.service.ts:46`) deliberately mirrors
-`WebSocketWriter`'s surface (`send`, `setSessionId`, `getSessionId`, `updateWebSocket`,
-`userId`, `isWebSocketWriter`) so runtime adapters needed no changes. What differs:
+`ChatSessionWriter` (`chat-session-writer.service.ts:46`) exposes the writer surface the
+runtime adapters call (`send`, `setSessionId`, `getSessionId`, `updateWebSocket`,
+`userId`, `isWebSocketWriter`), so they needed no changes. What it adds:
 
 - `send` swallows `session_created` and turns it into a provider-id mapping (`:98-109`);
   everything else is decorated, then forwarded (`:111-114`).
@@ -2001,8 +2001,8 @@ run was running.**
 
 `ChatSessionWriter` holds a `Set` of connections and forwards to all of them, deleting any it
 finds closed during `forward()`. `chatRunRegistry.attachConnection` calls the writer's
-`updateWebSocket`, which *adds* rather than replaces — the method keeps that name only so the
-gateway writer stays a drop-in for `WebSocketWriter`, whose version does replace.
+`updateWebSocket`, which *adds* rather than replaces — the method keeps that name only because
+the runtime adapters already call it.
 `handleChatSubscribe` calls it only when the run is still running.
 
 | Tab B's situation when tab A sends | What tab B observes |
@@ -4424,7 +4424,7 @@ still, and a backgrounded agent that ended during a quiet stretch would read `ru
 main thread wrote again. `readHistoryCompanionStamp` (the newest write across the session's sidechains,
 with their count, from `readSubagentStamp`, plus the chat's compaction records, MAN-8054) rides into
 the cache key as `readCompanionStamp`; a sidechain write costs one re-parse, measured at 189 ms
-against 7 ms for a hit.
+against 7 ms for a hit. `readSubagentStamp` lists the Claude project folder (loose `agent-*.jsonl` names) only when its `mtimeMs` has moved since the cached listing (`listLooseAgentNames`; a hit is one stat); a listing is cached only once the mtime is over `COARSE_CLOCK_TICK_MS` (20 ms) old, and the session's own `subagents/` folder and every sidechain stat are read on every call.
 
 Every folded row is skipped by the second pass, so it never renders top-level. When a
 history load later attaches the server-indexed `subagentTools`, **the longer of the two
@@ -4838,7 +4838,7 @@ section: 07-live-widgets/002 The pieces
 | `src/modules/live-bus/topics.ts` | `LIVE_TOPIC_ALLOWLIST`, `isAllowedTopic`, `DISPATCHER_ALL_TOPIC`, `RND_ALL_TOPIC`, `ROADMAP_ALL_TOPIC`, `SOULS_ALL_TOPIC`, `UNIVERSE_ALL_TOPIC` — the whole vocabulary |
 | `src/modules/live-bus/context/LiveBusContext.tsx` | `LiveBusProvider` and `useLiveBus` — the retained values, the listener registry, `publish`/`subscribe`/`get` |
 | `src/modules/live-bus/hooks/useLiveTopic.ts` | `useLiveTopic` — the module's ONE render trigger, for a React component reading a topic |
-| `src/modules/live-bus/index.ts` | The barrel. The provider, the bus hook, `useLiveTopic`, and the vocabulary |
+| `src/modules/live-bus/index.ts` | The barrel. The provider, the bus hook, `useLiveTopic`, and the five `*_ALL_TOPIC` constants. `isAllowedTopic` is not re-exported: import it from `topics.ts` |
 | `src/modules/chat/transcript/shapes/code/index.tsx` | `CodeBlock` — the `code` override's routing decision, and the widget branch inside it, which hands `EmbedFrame` down as `WidgetFrame`'s `frame` |
 | `src/modules/chat/transcript/shapes/code/EmbedFrame.tsx` | `EmbedFrame` — the card a LIVE embed wears: the one `ShapeFrame` header every shape draws (flush), the way out (`Open in ArchPulse` for a block, `Open page` for an embed), and the fullscreen switch. It imports nothing from this module |
 | `src/modules/chat/transcript/shapes/ShapeFrame.tsx` | The card itself, and its `fullscreen` prop — the fixed panel at `z-[45]`, the flex chain that lets a frame fill it, the forced-open fold, the `data-owns-escape` claim, and the fold's chevron — the shared `FoldChevron` from `@/shared/ui` that the runner lane's cards wear too, not a glyph of its own |

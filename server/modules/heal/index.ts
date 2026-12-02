@@ -5,8 +5,7 @@
 // (`CompanionHouse.heal`, `server/modules/companion/house.ts`).
 export { createHealModule } from './heal.module.js';
 
-// What the worker's own answers look like, named once so the lane's callers do not re-spell them:
-// the whole `--status` payload, the pair an ignore add reports, and the service's shape. `HealService` is
-// also used by the companion's house (`house.ts`), which narrows it to `summary` and `kind`.
+// The service's shape, named once so the lane's callers do not re-spell it. `HealService` is also used
+// by the companion's house (`house.ts`), which narrows it to `summary` and `kind`.
 export { createHealService } from './heal.service.js';
-export type { HealIgnoreAdd, HealService, HealSummary } from './heal.service.js';
+export type { HealService } from './heal.service.js';

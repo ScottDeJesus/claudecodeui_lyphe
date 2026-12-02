@@ -982,7 +982,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/compaction/compac
 ## Where they live
 | consumer | reaches them by |
 |---|---|
-| `claude-runtime.provider.js` (`createPromptQueue(initialMessages)`, `createIdleCloser`, `resolveIdleCloseMs`) | `./chat-process.js`, which re-exports all of them and the two types from `@/shared/prompt-stream.js`; the runtime's import is unchanged |
+| `claude-runtime.provider.js` (`createPromptQueue(initialMessages)`, `createIdleCloser`, `resolveIdleCloseMs`) | `./chat-process.js`, which re-exports those three from `@/shared/prompt-stream.js`; the runtime's import is unchanged |
 | `companion/session/companion-process.ts` (her one streaming-input query) | `@/shared/prompt-stream.js` directly |
 - why shared: a second queue is a second answer to when the CLI sees EOF, and the companion must not import the Claude provider.
 - `chat-process.ts` keeps its own rule: which settings the SDK applies live and which force a fresh process.

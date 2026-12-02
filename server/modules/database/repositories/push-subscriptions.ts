@@ -47,12 +47,6 @@ export const pushSubscriptionsDb = {
     db.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?').run(endpoint);
   },
 
-  /** Deletes all subscriptions for a user. */
-  deletePushSubscriptionsForUser(userId: number): void {
-    const db = getConnection();
-    db.prepare('DELETE FROM push_subscriptions WHERE user_id = ?').run(userId);
-  },
-
   // Legacy aliases used by existing services/routes
   saveSubscription(
     userId: number,
@@ -72,9 +66,6 @@ export const pushSubscriptionsDb = {
   },
   removeSubscription(endpoint: string): void {
     pushSubscriptionsDb.deletePushSubscription(endpoint);
-  },
-  removeAllForUser(userId: number): void {
-    pushSubscriptionsDb.deletePushSubscriptionsForUser(userId);
   },
 };
 

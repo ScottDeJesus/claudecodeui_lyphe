@@ -6,10 +6,10 @@ import type { KanbanDecision, KanbanQuestion } from '@/shared/kanban-types.js';
  *
  * The two tables live in one repository because they are one subject: a question exists to be
  * answered, and the answer IS a decision row — every reader of one reads the other beside it
- * (the card's detail, the approve gate's unanswered count, the question verb that writes both).
+ * (the card's detail, the question verb that writes both).
  *
- * Consumers: `kanban-questions.service.ts` (every question verb, and every read the approve gate
- * makes), and `kanban-cards.service.ts`'s `getCard`. Reach it through
+ * Consumers: `kanban-questions.service.ts` (every question verb and the reads behind them), and
+ * `kanban-cards.service.ts`'s `getCard`. Reach it through
  * `@/modules/database/index.js`. Every statement runs on the caller's connection, so one issued
  * inside the write seam's transaction joins that transaction rather than opening a second one.
  */
@@ -188,20 +188,6 @@ export const kanbanQuestionsDb = {
       .run(JSON.stringify(input.selected), input.other, new Date().toISOString(), input.id);
 
     return result.changes > 0;
-  },
-
-  /**
-   * How many of a card's questions nobody has answered yet.
-   *
-   * This is the number the approve gate reads, and it counts the same rows the card's face shows
-   * as `openQuestions`: one query, `answered = 0`, so the gate and the badge cannot disagree.
-   */
-  countUnanswered(cardId: string): number {
-    const row = getConnection()
-      .prepare('SELECT COUNT(*) AS open FROM kanban_questions WHERE card_id = ? AND answered = 0')
-      .get(cardId) as { open: number } | undefined;
-
-    return row?.open ?? 0;
   },
 
   /** Writes one decision — an answer's, or a choice noted with no question behind it — and returns it as stored. */

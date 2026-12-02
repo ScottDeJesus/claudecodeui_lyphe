@@ -108,28 +108,6 @@ export const projectsDb = {
         `).all() as ProjectRepositoryRow[];
     },
 
-    getCustomProjectName(projectPath: string): string | null {
-        const db = getConnection();
-        const normalizedProjectPath = normalizeProjectPath(projectPath);
-        const row = db.prepare(`
-            SELECT custom_project_name
-            FROM projects
-            WHERE project_path = ?
-        `).get(normalizedProjectPath) as Pick<ProjectRepositoryRow, 'custom_project_name'> | undefined;
-
-        return row?.custom_project_name ?? null;
-    },
-
-    updateCustomProjectName(projectPath: string, customProjectName: string | null): void {
-        const db = getConnection();
-        const normalizedProjectPath = normalizeProjectPath(projectPath);
-        db.prepare(`
-            INSERT INTO projects (project_id, project_path, custom_project_name)
-            VALUES (?, ?, ?)
-            ON CONFLICT(project_path) DO UPDATE SET custom_project_name = excluded.custom_project_name
-        `).run(randomUUID(), normalizedProjectPath, customProjectName);
-    },
-
     updateCustomProjectNameById(projectId: string, customProjectName: string | null): void {
         const db = getConnection();
         db.prepare(`
@@ -139,16 +117,6 @@ export const projectsDb = {
         `).run(customProjectName, projectId);
     },
 
-    updateProjectIsStarred(projectPath: string, isStarred: boolean): void {
-        const db = getConnection();
-        const normalizedProjectPath = normalizeProjectPath(projectPath);
-        db.prepare(`
-            UPDATE projects
-            SET isStarred = ?
-            WHERE project_path = ?
-        `).run(isStarred ? 1 : 0, normalizedProjectPath);
-    },
-
     updateProjectIsStarredById(projectId: string, isStarred: boolean): void {
         const db = getConnection();
         db.prepare(`
@@ -156,16 +124,6 @@ export const projectsDb = {
             SET isStarred = ?
             WHERE project_id = ?
         `).run(isStarred ? 1 : 0, projectId);
-    },
-
-    updateProjectIsArchived(projectPath: string, isArchived: boolean): void {
-        const db = getConnection();
-        const normalizedProjectPath = normalizeProjectPath(projectPath);
-        db.prepare(`
-            UPDATE projects
-            SET isArchived = ?
-            WHERE project_path = ?
-        `).run(isArchived ? 1 : 0, normalizedProjectPath);
     },
 
     updateProjectIsArchivedById(projectId: string, isArchived: boolean): void {
@@ -231,15 +189,6 @@ export const projectsDb = {
             name: normalizeProjectDisplayName(row.project_path, row.custom_project_name),
             path: row.project_path,
         }));
-    },
-
-    deleteProjectPath(projectPath: string): void {
-        const db = getConnection();
-        const normalizedProjectPath = normalizeProjectPath(projectPath);
-        db.prepare(`
-            DELETE FROM projects
-            WHERE project_path = ?
-        `).run(normalizedProjectPath);
     },
 
     deleteProjectById(projectId: string): void {

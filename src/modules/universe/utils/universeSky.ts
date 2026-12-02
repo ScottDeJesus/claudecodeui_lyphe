@@ -2,8 +2,7 @@ import { createField } from '@/modules/universe/utils/universeStarfield';
 import type { SkyBand, SkyStar } from '@/modules/universe/utils/universeStarfield';
 
 // The sky is the field plus the tiles it is painted into: the field itself — the stars and the band —
-// is generated in `universeStarfield`, and is re-exported here so a caller has one place to ask.
-export type { SkyStar } from '@/modules/universe/utils/universeStarfield';
+// is generated in `universeStarfield`.
 
 /**
  * THE SKY BEHIND THE GALAXY — a star field, a milky-way band and a base wash, each rendered once

@@ -5,7 +5,7 @@ import { lazy } from 'react';
 export const FileEditor = lazy(() => import('@/modules/file-editor/FileEditor').then((m) => ({ default: m.FileEditor })));
 
 // The one edit session, as the file manager reads and steers it: whether a file is open and dirty,
-// and the save/discard/end acts its guards offer before another file takes that file's place.
+// and the save/discard acts its guards offer before another file takes that file's place.
 export {
   startEditSession,
   useEditSessionStatus,
@@ -13,5 +13,4 @@ export {
   saveOpenEditSession,
   canSaveOpenEditSession,
   discardEditSession,
-  endEditSession,
 } from '@/modules/file-editor/utils/editSessionStore';

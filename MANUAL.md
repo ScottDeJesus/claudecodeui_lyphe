@@ -16880,7 +16880,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/i
 ## MAN-10023 — Board roster read, addAttachmentFromPath's display name and DispatcherPicture.cards — the board-dispatch module's reads
 
 ## `kanbanRosterService.boardCards(boardId)` — `kanban-roster.service.ts`, `kanban-roster.db.ts`
-Every card of one board, archived and Done included (the lane reads drop archived), `updated_at` DESC then `id` DESC → `KanbanRosterCard[]` `{ id, title, status, description, closingRemarks, tags, archived, updatedAt }`. Tags in ONE batch query. Unknown board: 404 `KANBAN_BOARD_NOT_FOUND`. A read: no write seam, no frame. Exported by `server/modules/kanban/index.ts` with the type; its one consumer is the `board` note.
+Every card of one board, archived and Done included (the lane reads drop archived), `updated_at` DESC then `id` DESC → `KanbanRosterCard[]` `{ id, title, status, description, closingRemarks, tags, archived, updatedAt }`. Tags in ONE batch query. Unknown board: 404 `KANBAN_BOARD_NOT_FOUND`. A read: no write seam, no frame. Exported by `server/modules/kanban/index.ts`; `KanbanRosterCard` is exported by the database barrel (`@/modules/database/index.js`), not the kanban barrel. Its one consumer is the `board` note.
 
 ## `addAttachmentFromPath(cardId, filePath, context?, filename?)`
 The optional `filename` is the display name the attachment carries (the `shot` note's name); absent, the file's basename.

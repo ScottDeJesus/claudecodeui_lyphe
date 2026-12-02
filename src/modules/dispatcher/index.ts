@@ -17,21 +17,10 @@ export { useDispatcherVerbs } from '@/modules/dispatcher/hooks/useDispatcherVerb
 // the dispatcher's queue. Both lists that draw the queue's decks (In flight's, the gutter's column) press
 // through it, because a drop carries whichever epic was dragged and a hook cannot be called per card.
 export { useEpicQueueVerbs } from '@/modules/dispatcher/hooks/useEpicQueueVerbs';
-// The pure vocabulary of a plan, so a card never re-derives a tone or a progress count — and the
-// lane's own split, so the Roadmap tab's In flight face and the chat gutter's widget group the arcs'
-// plans and order every card by ONE rule instead of two. The station module's `CardStage` reads `byArc` for the one arc
-// on its stage, and `waitsOnSiblings` for a plan's waits.
-export {
-  byArc,
-  deckFocusIndex,
-  epochOf,
-  phaseProgress,
-  phaseStatusTone,
-  planLayer,
-  planStatusTone,
-  scheduleClock,
-  waitsOnSiblings,
-} from '@/modules/dispatcher/dispatcherState';
+// The lane's own split and a plan's waits, for the readers outside the module. `byArc` groups the arcs' plans and
+// orders every card by ONE rule: runner-tab's `RunnerPanel` reads it for both homes, and station's `CardStage` for
+// the one arc on its stage. `waitsOnSiblings` names what a plan waits on: read by `CardStage` and roadmap's `StackCard`.
+export { byArc, waitsOnSiblings } from '@/modules/dispatcher/dispatcherState';
 // The operator's arrangement of the lane's cards, the one thing that orders them: the saved ranks
 // both homes feed `byArc`, and the write a drop makes — one entry for the moved card, in the
 // `dispatcher` preference's `cardOrder`.

@@ -17,7 +17,6 @@ export { EpicPanel } from '@/modules/roadmap/panel/EpicPanel';
 // What the roadmap holds under one name, shaped for those two drawings (the feature with its Cases section; the epic with
 // its milestone's place and its features' dots). Its consumer is src/modules/station (`CardStage`).
 export { useRoadmapCard } from '@/modules/roadmap/hooks/useRoadmapCard';
-export type { RoadmapCardFacts } from '@/modules/roadmap/hooks/useRoadmapCard';
 // The roadmap's dialogs on a page with no Roadmap face: the presses of the two above (an epic's menu and Add a
 // feature, a feature's empty goal) open the roadmap's own dialogs under it. Its consumer is src/modules/station
 // (`CardStage`, around the stage's roadmap facts).

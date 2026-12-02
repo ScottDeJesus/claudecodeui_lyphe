@@ -21,5 +21,3 @@ export const kanbanRosterService = {
     return kanbanRosterDb.listBoardCards(boardId);
   },
 };
-
-export type KanbanRosterService = typeof kanbanRosterService;

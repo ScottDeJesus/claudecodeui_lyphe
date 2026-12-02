@@ -33,13 +33,7 @@ import { compactionTakenOverOf } from './claude-compaction-seams.js';
 import { accountRespawn } from './claude-launch-account.js';
 
 // The queue and the idle closer moved to the shared module; the runtime still reads them here.
-export {
-  DEFAULT_IDLE_CLOSE_MS,
-  createIdleCloser,
-  createPromptQueue,
-  resolveIdleCloseMs
-} from '@/shared/prompt-stream.js';
-export type { IdleCloser, PromptQueue } from '@/shared/prompt-stream.js';
+export { createIdleCloser, createPromptQueue, resolveIdleCloseMs } from '@/shared/prompt-stream.js';
 
 /** What a process was launched with, in the fields a later message may want to change. */
 export type LaunchProfile = {
