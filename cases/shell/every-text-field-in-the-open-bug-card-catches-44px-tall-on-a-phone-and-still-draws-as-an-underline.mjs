@@ -10,7 +10,7 @@
 // The board is lib/kanban_board.mjs's, every board request answered by the page itself; the card in Questions is answered
 // here with one open question that has options, so its Other press draws the answer field, and the Fix step's note press
 // opens the note field. Each field is found by its aria-label, read from en/common.json, scrolled to the middle and its catch
-// walked by elementFromPoint from its centre, up, down, left and right, 0.5 px a step. At 390x844 each must catch 44x44 or
+// walked by elementFromPoint from its rounded centre, up, down, left and right, a whole pixel a step. At 390x844 each must catch 44x44 or
 // more (a textarea too: .bug-opening textarea.bug-field's 42 px floor outranks a bare .bug-field rule). At both sizes each
 // draws as an underline (a 1 px bottom border, no other border, no fill); at 1440x900 a one-line input stays under 44 px
 // tall, the floor being the phone's alone.
@@ -85,14 +85,18 @@ const measure = (root, wanted) => (async () => {
     await frame();
     const r = el.getBoundingClientRect();
     const inside = (x, y) => { const hit = document.elementFromPoint(x, y); return hit !== null && (hit === el || el.contains(hit)); };
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    // HeadlessChrome hits a fractional y over snappedTop−1 < y < snappedBottom, one pixel taller than the box. Where the
+    // browser snaps the box to whole pixels, as it does in this drawer, a whole-pixel walk from the rounded centre counts
+    // exactly the box's pixels. At a fractional offset in an unsnapped layer it still reads one pixel more: the case
+    // the-open-bug-cards-two-hit-walk-rulers-… compares these readings with the box and is what notices that.
+    const cx = Math.round(r.left + r.width / 2), cy = Math.round(r.top + r.height / 2);
     let up = cy, down = cy, left = cx, right = cx, high = 0, wide = 0;
     if (inside(cx, cy)) {
-      while (cy - up < 80 && inside(cx, up - 0.5)) up -= 0.5;
-      while (down - cy < 80 && inside(cx, down + 0.5)) down += 0.5;
-      while (cx - left < 400 && inside(left - 0.5, cy)) left -= 0.5;
-      while (right - cx < 400 && inside(right + 0.5, cy)) right += 0.5;
-      high = down - up + 0.5; wide = right - left + 0.5;
+      while (cy - up < 80 && inside(cx, up - 1)) up -= 1;
+      while (down - cy < 80 && inside(cx, down + 1)) down += 1;
+      while (cx - left < 400 && inside(left - 1, cy)) left -= 1;
+      while (right - cx < 400 && inside(right + 1, cy)) right += 1;
+      high = down - up + 1; wide = right - left + 1;
     }
     const s = getComputedStyle(el);
     return {
