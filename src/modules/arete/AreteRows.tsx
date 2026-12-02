@@ -28,22 +28,27 @@ type TicketRowProps = {
  *
  * A batch ticket also says how many lines it holds and how many of them Athena struck.
  *
+ * A cut is meant only where a press opens the rest: in a row that opens its card the title, the line under it and the reasoning are
+ * clamped and marked data-cut="intended"; a ticket with no card draws every word whole.
+ *
  * Rendered by AreteStation, one for each ticket, newest first.
  */
 export function TicketRow({ ticket, open, busy, refusal, onOpen, onJudgeAgain }: TicketRowProps) {
   const { t } = useAreteWords();
   const reasoning = reasoningOf(ticket, t);
   const lines = linesOf(ticket, t);
+  /** The row is a press that opens its card: only there may its words be cut, the rest being one press away. */
+  const opens = ticket.card !== null;
   const words = (
     <>
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 text-sm font-medium text-foreground" title={ticket.title}>{ticket.title}</span>
-        <span className="mt-0.5 block truncate text-xs text-muted-foreground" data-cut="intended">
+        <span className={cn('text-sm font-medium text-foreground', opens ? 'line-clamp-2' : 'block break-words')} data-cut={opens ? 'intended' : undefined} title={opens ? ticket.title : undefined}>{ticket.title}</span>
+        <span className={cn('mt-0.5 block text-xs text-muted-foreground', opens && 'truncate')} data-cut={opens ? 'intended' : undefined}>
           {t('arete.tickets.meta', { project: ticket.project, ago: formatRelativeTime(ticket.filed_at) })}
         </span>
         {lines !== null && <span className="mt-0.5 block text-xs text-muted-foreground" data-arete-lines="">{lines}</span>}
         {reasoning !== null && (
-          <span className="mt-1 line-clamp-2 text-xs text-foreground" data-cut="intended" data-arete-reasoning="">{reasoning}</span>
+          <span className={cn('mt-1 text-xs text-foreground', opens ? 'line-clamp-2' : 'block break-words')} data-cut={opens ? 'intended' : undefined} data-arete-reasoning="">{reasoning}</span>
         )}
       </span>
       <Badge as="span" tone={STANDING_TONE[ticket.standing]} className="flex-none">
@@ -114,7 +119,7 @@ export function SuggestionRow({ suggestion, project, open, onOpen }: SuggestionR
         onClick={(event) => onOpen(event.currentTarget)}
       >
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-sm font-medium text-foreground" title={suggestion.title}>{suggestion.title}</span>
+          <span className="line-clamp-2 text-sm font-medium text-foreground" data-cut="intended" title={suggestion.title}>{suggestion.title}</span>
           <span className="mt-0.5 block truncate text-xs text-muted-foreground" data-cut="intended">
             {t('arete.suggested.meta', { project, ago: formatRelativeTime(suggestion.proposed_at) })}
           </span>
@@ -130,7 +135,7 @@ export function SuggestionRow({ suggestion, project, open, onOpen }: SuggestionR
 /**
  * ONE ENTRY OF THE LIST SHE WORKS: what costs this machine, its CPU over the list's window, how often it runs and the repo it
  * lives in, and where it stands at the row's end: hers to study, studied and sound, become a ticket, or in a repo she does not
- * scout. Once she has studied it, when and the first line of what she found. Words, no press.
+ * scout. Once she has studied it, when and the first line of what she found. Words, no press, so its name wraps whole.
  *
  * Rendered by AreteStation, one for each entry at the top of the list her newest run worked, most expensive first.
  */
@@ -139,7 +144,7 @@ export function ExpenseRow({ entry }: { entry: AreteExpenseEntry }) {
   return (
     <li className="border-b border-border py-2.5 last:border-b-0" data-arete-expense={entry.standing}>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate text-sm font-medium text-foreground" title={entry.title}>{entry.title}</span>
+        <span className="min-w-0 text-sm font-medium break-words text-foreground">{entry.title}</span>
         <span className="flex-none text-xs text-muted-foreground">{t('arete.expense.standing.' + entry.standing)}</span>
       </div>
       <p className="mt-0.5 text-xs text-muted-foreground">{expenseLine(entry, t, i18n.language)}</p>
@@ -153,7 +158,7 @@ export function ExpenseRow({ entry }: { entry: AreteExpenseEntry }) {
 /**
  * WHERE SHE LEFT OFF IN ONE PROJECT: its name and the pass she is on, how far through it she is (covered of total, skipped, not
  * reached) and how many of its files a finder flagged for her to check, and when she last marked a file, with that file's whole
- * path on a line of its own. A project she has not started says so in one line. Words, no press.
+ * path on a line of its own. A project she has not started says so in one line. Words, no press, so its name wraps whole.
  *
  * Rendered by AreteSweep's SweepGround, one for each project she sweeps, in her order.
  */
@@ -164,7 +169,7 @@ export function GroundRow({ ground }: { ground: AreteGround }) {
   return (
     <li className="border-b border-border py-2.5 last:border-b-0" data-arete-ground={line === null ? 'unstarted' : 'started'}>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate text-sm font-medium text-foreground" title={ground.project}>{ground.project}</span>
+        <span className="min-w-0 text-sm font-medium break-words text-foreground">{ground.project}</span>
         {line !== null && <span className="flex-none text-xs text-muted-foreground">{t('arete.ground.pass', { pass: ground.pass })}</span>}
       </div>
       <p className="mt-0.5 text-xs text-muted-foreground">

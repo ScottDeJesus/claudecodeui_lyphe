@@ -1,6 +1,6 @@
 import { sessionCompactionsDb, sessionsDb } from '@/modules/database/index.js';
 import { createNotificationEvent, notifyUserIfEnabled } from '@/modules/notifications/index.js';
-import { summarizerStatus } from '@/modules/settings/index.js';
+import { readCallLinesSwitch, summarizerStatus } from '@/modules/settings/index.js';
 import type {
   AnyRecord,
   ChatProcessActivity,
@@ -27,6 +27,9 @@ import {
 import type { CompactionFlight } from './compaction-registry.js';
 import { createSeedWriter } from './compaction-seed.js';
 import { IDLE_CHECK_MAX_TRIES } from './idle-restore.js';
+
+/** The share of the chat's context window the seed's calls block may fill (`--calls-tokens`). */
+const CALLS_WINDOW_FRACTION = 0.1;
 
 /**
  * THE COMPACTION: the nine steps of one run, in order. The decorator (`compaction-runtime.ts`) hands a
@@ -155,7 +158,9 @@ async function runSteps(run: Run): Promise<Ending> {
   await fireCompactHealTrigger({ oldProviderSessionId, oldTranscriptPath });
   if (flight.stopped) return ENDED;
 
-  // 5. THE VERB.
+  // 5. THE VERB. The call-lines switch is read here, at this compaction, so a flip reaches the next one with nothing restarted.
+  const callLines = await readCallLinesSwitch();
+  const callsTokens = callsTokensFor(lastTurnContext(sessionId).contextWindow);
   let stopVerb: (() => void) | null = null;
   flight.stop = async () => {
     flight.stopped = true;
@@ -166,6 +171,8 @@ async function runSteps(run: Run): Promise<Ending> {
     transcriptPath: oldTranscriptPath,
     providerSessionId: oldProviderSessionId,
     instructions: run.instructions,
+    callLines,
+    ...(callsTokens === null ? {} : { callsTokens }),
     onChild: (stop) => {
       stopVerb = stop;
       if (flight.stopped) stop();
@@ -192,6 +199,13 @@ async function runSteps(run: Run): Promise<Ending> {
   }
 
   return seedTheNewSession(run, { oldProviderSessionId, oldTranscriptPath, success });
+}
+
+/** The seed's calls budget: a tenth of the chat's window, or null when no turn has measured the window (the verb then uses its own). */
+function callsTokensFor(contextWindow: number | null): number | null {
+  if (contextWindow === null) return null;
+  const budget = Math.floor(contextWindow * CALLS_WINDOW_FRACTION);
+  return budget > 0 ? budget : null;
 }
 
 /** The summarizer cannot be served: record it, and either hand the chat to the CLI (manual) or end (automatic). */

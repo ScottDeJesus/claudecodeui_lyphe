@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { projectsDb, relayedSendsDb, sessionsDb } from '@/modules/database/index.js';
-import { CLAUDE_MODEL_VALUE_BY_ALIAS, diagnoseProjectFolder, readAccountDefaultModelAlias, sessionsService } from '@/modules/providers/index.js';
+import { CLAUDE_MODEL_VALUE_BY_ALIAS, diagnoseProjectFolder, readAccountDefaultModelAlias, sessionsService, providerModelsService } from '@/modules/providers/index.js';
 import type { ClaudeModelAlias } from '@/modules/providers/index.js';
 import { broadcastSessionUpserted, chatRunRegistry, runDetachedChatTurn, steerChatRun } from '@/modules/websocket/index.js';
 import type { ProviderRuntimeGateway } from '@/modules/websocket/index.js';
@@ -151,7 +151,7 @@ export function createDraftSender(deps: SenderDeps): DraftSender {
             resolve({ started: true, error: null });
           },
         },
-        { runtime },
+        { models: providerModelsService, runtime },
       )
         // A no-op once the hook has resolved; before it, the door's own refusal (or a hook that threw).
         .then((result) => {

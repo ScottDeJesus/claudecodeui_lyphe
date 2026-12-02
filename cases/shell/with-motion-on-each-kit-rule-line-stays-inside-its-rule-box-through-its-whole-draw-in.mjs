@@ -48,6 +48,20 @@ async function pickPlace(page, id, arrived) {
   return Boolean(await until(arrived, 10000));
 }
 
+/** The rail's Insights place, then its Analytics tab (Analytics sits beside Today and Spend there, no longer a place of its own). */
+async function pickAnalytics(page) {
+  if (!(await pickPlace(page, "insights", () => true))) return false;
+  const tab = page.getByRole("tab", { name: /^Analytics/ }).first();
+  if (!(await tab.waitFor({ state: "visible", timeout: 8000 }).then(() => true, () => false))) return false;
+  await tab.click();
+  for (let i = 0; i < 20; i += 1) {
+    const selected = await tab.getAttribute("aria-selected");
+    if (selected === "true" || selected === null) return true;
+    await sleep(250);
+  }
+  return false;
+}
+
 /** In the page: every drawn Rule's line seeked through its draw-in; how far past its Rule box it paints at worst. */
 function seekEveryRule(steps) {
   const rows = [];
@@ -95,8 +109,8 @@ async function measure(t, viewport) {
   page.on("response", (res) => {
     try { if (new URL(res.url()).pathname.startsWith("/api/analytics")) asked.push(res.status()); } catch { /* not a URL */ }
   });
-  if (!(await pickPlace(page, "analytics", () => asked.length > 0))) {
-    throw new CannotRun("at " + size + " the rail's Analytics place could not be picked — the rail is another case's promise");
+  if (!(await pickAnalytics(page))) {
+    throw new CannotRun("at " + size + " the rail's Insights place and its Analytics tab could not be picked — the rail is another case's promise");
   }
   const anyRule = page.locator(".ast-hrule .ast-hrule-line").first();
   if (!(await anyRule.waitFor({ state: "visible", timeout: 15000 }).then(() => true, () => false))) {

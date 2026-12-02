@@ -19,7 +19,7 @@ import { createNotificationEvent, notifyUserIfEnabled } from '@/modules/notifica
 // The pending-approval list: it is what tells a hung run apart from one that is
 // waiting for a person. Read inside the sweep, never at load — this import closes
 // the websocket/providers cycle that already exists in the other direction.
-import { providerRuntimeService } from '@/modules/providers/index.js';
+import type { ProviderRuntimeGateway } from '@/modules/websocket/services/chat-websocket.service.js';
 import { chatRunRegistry } from '@/modules/websocket/services/chat-run-registry.service.js';
 
 /**
@@ -74,7 +74,11 @@ function readStallMs(): number {
  * Called once from the server entrypoint after `listen`; the returned stop is
  * called on shutdown. The timer is `unref`ed, so it never holds the process open.
  */
-export function startRunStallWatchdog(options: { intervalMs?: number } = {}): () => void {
+// `approvals` is the providers' runtime, handed in by the entrypoint: importing the providers barrel closed a runtime import loop.
+export function startRunStallWatchdog(options: {
+  approvals: Pick<ProviderRuntimeGateway, 'getPendingApprovalsForSession'>;
+  intervalMs?: number;
+}): () => void {
   const intervalMs = options.intervalMs ?? DEFAULT_INTERVAL_MS;
 
   /**
@@ -106,7 +110,7 @@ export function startRunStallWatchdog(options: { intervalMs?: number } = {}): ()
       // by construction — the request went out and nothing more can happen until
       // a human answers, and the plan/question hook allows a full day for that —
       // so the person already holds the one push this session owes them.
-      if (providerRuntimeService.getPendingApprovalsForSession(run.sessionId).length > 0) {
+      if (options.approvals.getPendingApprovalsForSession(run.sessionId).length > 0) {
         continue;
       }
 

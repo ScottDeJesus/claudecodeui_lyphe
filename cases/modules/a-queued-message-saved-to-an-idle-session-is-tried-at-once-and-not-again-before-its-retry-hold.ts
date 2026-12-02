@@ -37,7 +37,7 @@ runCase(async (t: any) => {
     const s = app.listen(0, "127.0.0.1", () => resolve(s));
   });
   t.defer(() => server.close());
-  disp.initializeScheduledMessageDispatcher(h.runtime);
+  disp.initializeScheduledMessageDispatcher(h.runtime, (await import(SERVER + "/modules/user/index.ts")).tellDraftsChanged);
   t.defer(() => disp.closeScheduledMessageDispatcher());
   await sleep(800);
   const before = h.attempts().length;

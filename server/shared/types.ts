@@ -2732,7 +2732,7 @@ export type AgentLaunchRowChange = { model?: string | null; effort?: string | nu
  * "no `--effort` flag on that model"; `deepseek_effort` is the one house-wide DeepSeek effort; `dactyl_model` and
  * `dactyl_effort` are the two words every dactyl launches at (the table's `[dactyl]`), and `summarizer_model` and
  * `summarizer_effort` are the two that write a chat's compaction while Custom compaction is on (the table's
- * `[summarizer]`); none of the four can be cleared.
+ * `[summarizer]`), and `summarizer_lines_effort` the effort that summarizer's tool-call lines are written at; none of the five can be cleared.
  * A field left out is left alone. Read by the relay's routes (the body's shape) and its service (the argv).
  */
 export type AgentLaunchDefaultsChange = {
@@ -2743,6 +2743,7 @@ export type AgentLaunchDefaultsChange = {
   dactyl_effort?: string;
   summarizer_model?: string;
   summarizer_effort?: string;
+  summarizer_lines_effort?: string;
 };
 
 // ---------------------------
@@ -2828,7 +2829,7 @@ export type CronRegistrySnapshot = {
 // cover it with no new reader. These two types are that row's contents: `sessionCompactionsDb`
 // (`repositories/session-compactions.db.ts`) writes the facts and answers the record.
 
-/** What a custom compaction knew about itself at the moment the chat swapped onto its new session; `sessionCompactionsDb.swapToCompactedSession` writes it and every field lands in its own column. `trigger` is what started it: the operator pressing Compact (`manual`), a turn's end past the window fraction (`auto`), or the chat sitting idle (`idle`). `summarizerModel` is the word the summarizer was launched with and `summarizerServed` the model that actually answered (`null` when no reply named one) — the two are kept apart because a launch word can be an alias. `summarizerEffort` is the effort it ran at. `preTokens` is the chat's context before the compaction, `null` when no turn had reported it. `summarizerTokensIn` and `summarizerTokensOut` are summed over every summarizer call, failed ones included, and `chunks` is the number of calls the transcript was parted into (1 when it fit one). Tokens only, never dollars — the house is on a subscription. */
+/** What a custom compaction knew about itself at the moment the chat swapped onto its new session; `sessionCompactionsDb.swapToCompactedSession` writes it and every field lands in its own column. `trigger` is what started it: the operator pressing Compact (`manual`), a turn's end past the window fraction (`auto`), or the chat sitting idle (`idle`). `summarizerModel` is the word the summarizer was launched with and `summarizerServed` the model that actually answered (`null` when no reply named one) — the two are kept apart because a launch word can be an alias. `summarizerEffort` is the effort it ran at. `preTokens` is the chat's context before the compaction, `null` when no turn had reported it. `summarizerTokensIn` and `summarizerTokensOut` are summed over every summarizer call, failed ones included, and `chunks` is the number of calls the transcript was parted into (1 when it fit one). The five `callLines*` are the call-lines pass's (`--call-lines`): the tool calls it saw, the lines it kept, the calls carried into the seed's calls block, that block's tokens and the pass's milliseconds; all five `null` when no pass ran or its facts could not be read. Tokens only, never dollars — the house is on a subscription. */
 export type CompactionFacts = {
   trigger: 'manual' | 'auto' | 'idle';
   summarizerModel: string;
@@ -2838,6 +2839,11 @@ export type CompactionFacts = {
   summarizerTokensIn: number;
   summarizerTokensOut: number;
   chunks: number;
+  callLinesCalls: number | null;
+  callLinesWritten: number | null;
+  callLinesCarried: number | null;
+  callLinesCarriedTokens: number | null;
+  callLinesMs: number | null;
 };
 
 /** One compaction as `sessionCompactionsDb.listCompactions` and `listAllCompactions` answer it: the facts, plus where the chat came from. `oldProviderSessionId` and `oldJsonlPath` name the transcript the chat left (still on disk, still searchable); `sessionId` is the app session that left it; `createdAt` is the swap's time as ISO-8601 UTC. `postTokens` is the chat's context after the seed append, and `null` until the append's context count has reported (`setCompactionPostTokens` fills it in) — a record read between the swap and that report is not malformed, it is early. */
@@ -2857,7 +2863,7 @@ export type LatestCompaction = {
   seed: string[] | null;
 };
 
-/** The `compaction` row a chat's history and live stream draw where a custom compaction swapped the chat onto a new session. `NormalizedMessage.compaction` carries it on a row of `kind: 'compaction'` (`id: 'compaction-<old provider session id>'`), built from a `CompactionRecord` by the Claude history reader and, live, by the compaction run itself. `trigger` is what started the compaction (`manual`: the operator pressed Compact; `auto`: a turn ended past the window fraction; `idle`: the chat sat idle). `summarizerModel` is the word the summarizer launched with and `summarizerServed` the model that answered, `null` when no reply named one. `preTokens` is the chat's context before and `postTokens` its context after the seed append — `null` until known, so a marker read early is not malformed. `summarizerTokensIn`, `summarizerTokensOut` and `chunks` say what the summarizer read, wrote and in how many calls (tokens only, never dollars — the house is on a subscription). `at` is the swap's time as an ISO-8601 string. The client mirrors this type in `src/shared/types.ts`; keep the two identical. */
+/** The `compaction` row a chat's history and live stream draw where a custom compaction swapped the chat onto a new session. `NormalizedMessage.compaction` carries it on a row of `kind: 'compaction'` (`id: 'compaction-<old provider session id>'`), built from a `CompactionRecord` by the Claude history reader and, live, by the compaction run itself. `trigger` is what started the compaction (`manual`: the operator pressed Compact; `auto`: a turn ended past the window fraction; `idle`: the chat sat idle). `summarizerModel` is the word the summarizer launched with and `summarizerServed` the model that answered, `null` when no reply named one. `preTokens` is the chat's context before and `postTokens` its context after the seed append — `null` until known, so a marker read early is not malformed. `summarizerTokensIn`, `summarizerTokensOut` and `chunks` say what the summarizer read, wrote and in how many calls (tokens only, never dollars — the house is on a subscription). `at` is the swap's time as an ISO-8601 string. The five `callLines*` are `CompactionFacts`' own, `null` for a compaction with no call-lines pass. The client mirrors this type in `src/shared/types.ts`; keep the two identical. */
 export type ChatCompactionMarker = {
   trigger: 'manual' | 'auto' | 'idle';
   summarizerModel: string;
@@ -2868,6 +2874,11 @@ export type ChatCompactionMarker = {
   summarizerTokensIn: number;
   summarizerTokensOut: number;
   chunks: number;
+  callLinesCalls: number | null;
+  callLinesWritten: number | null;
+  callLinesCarried: number | null;
+  callLinesCarriedTokens: number | null;
+  callLinesMs: number | null;
   at: string;
 };
 
@@ -2890,6 +2901,8 @@ export type SummarizerStatus = {
   ready: boolean;
   why: string;
   cli: { path: string; size: number; mtime_ns: number; version: string };
+  /** `[summarizer]`'s `lines_effort`, the effort the call lines are written at; absent from a verb that predates them. */
+  lines_effort?: string;
 };
 
 // ---------------------------

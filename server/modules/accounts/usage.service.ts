@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { renewSavedLogin } from '@/modules/providers/index.js';
+import type { renewSavedLogin } from '@/modules/providers/index.js';
 import type { ClaudeUsage, ClaudeUsagePace, ClaudeUsageWindow } from '@/shared/types.js';
 import { claudeConfigDir, claudeConfigDirIsDefault } from '@/shared/utils.js';
 
@@ -353,6 +353,12 @@ function clockTime(ms: number): string {
 
 /** What a renewal attempt left in the file: a NEW pass to go on with, or none — and either way the
  *  stamp the file holds now, which the CLI may have rewritten (`null` when it cannot be read). */
+/**
+ * The providers module's `renewSavedLogin`, handed in by the entrypoint through the routes and the lane that read the meter:
+ * importing the providers barrel here closed a runtime import loop (providers -> accounts -> providers).
+ */
+export type LoginRenewer = typeof renewSavedLogin;
+
 type Renewal = { fresh: true; token: string; stamp: number | null } | { fresh: false; stamp: number | null };
 
 /**
@@ -365,8 +371,8 @@ type Renewal = { fresh: true; token: string; stamp: number | null } | { fresh: f
  * is per ATTEMPT — an answer from the renewal's cooldown started no CLI and says nothing — and its
  * detail is the verb's own words, which carry no token. Total: the verb never rejects.
  */
-async function renewLogin(why: string, staleToken: string): Promise<Renewal> {
-  const renewal = await renewSavedLogin();
+async function renewLogin(renew: LoginRenewer, why: string, staleToken: string): Promise<Renewal> {
+  const renewal = await renew();
   const { token, stamp } = readCredentials();
   const isNewPass = renewal.renewed && token !== null && token !== staleToken;
   if (renewal.attempted) {
@@ -404,7 +410,7 @@ function reboundTo(readUnder: number | null, leftBehind: number | null): LastGoo
  * back lets the caller install it under the same generation check that guards the cache, so there is
  * exactly one writer. Every leg is total; nothing here raises.
  */
-async function measure(): Promise<{ reading: Reading; stamp: number | null; good: LastGood | null }> {
+async function measure(renew: LoginRenewer): Promise<{ reading: Reading; stamp: number | null; good: LastGood | null }> {
   let now = Date.now();
   const first = readCredentials();
   let token = first.token;
@@ -428,7 +434,7 @@ async function measure(): Promise<{ reading: Reading; stamp: number | null; good
   // truth is an expiry. No request leaves this process with a dead token: the pass is renewed
   // first, and the fetch below goes on in this same call with the new one.
   if (stamp !== null && stamp <= now) {
-    const renewal = await renewLogin(`the saved login's pass expired at ${clockTime(stamp)}`, token);
+    const renewal = await renewLogin(renew, `the saved login's pass expired at ${clockTime(stamp)}`, token);
     now = Date.now(); // a renewal is a CLI run of up to 30 s; the reading is dated by when it ends
     carried = reboundTo(readUnder, renewal.stamp);
     if (!renewal.fresh) {
@@ -447,7 +453,7 @@ async function measure(): Promise<{ reading: Reading; stamp: number | null; good
   let { status, payload } = await fetchUsage(token);
   if (status === 401 || status === 403) {
     // A pass the clock trusts that the endpoint refuses: one renewal, and one retry if it came back new.
-    const renewal = await renewLogin(`the usage endpoint answered ${status} to the saved login's pass`, token);
+    const renewal = await renewLogin(renew, `the usage endpoint answered ${status} to the saved login's pass`, token);
     now = Date.now();
     carried = reboundTo(readUnder, renewal.stamp);
     if (renewal.fresh) {
@@ -519,7 +525,7 @@ export function onVendorReading(listener: () => void): () => void {
   return () => vendorReadingListeners.delete(listener);
 }
 
-export async function readUsage(): Promise<ClaudeUsage> {
+export async function readUsage(renew: LoginRenewer): Promise<ClaudeUsage> {
   const now = Date.now();
   const { stamp } = readCredentials();
   const cached = current;
@@ -553,7 +559,7 @@ export async function readUsage(): Promise<ClaudeUsage> {
 
   let outcome: Awaited<ReturnType<typeof measure>>;
   try {
-    outcome = await measure();
+    outcome = await measure(renew);
   } catch {
     // A belt. `measure`'s legs are already total, so this is unreachable by construction — but the
     // route is forbidden to fail, and a fuel gauge is not worth a traceback.

@@ -95,7 +95,11 @@ runCase(async (t: any) => {
   };
 
   const wrong: string[] = [];
-  const souls_ = soulsModule.createDispatchSoulsModule();
+  const providersModule: any = await import("/home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/index.ts");
+  const souls_ = soulsModule.createDispatchSoulsModule({
+    watchSubagentTranscripts: providersModule.defineSubagentTranscriptWatch,
+    readTranscript: providersModule.readClaudeTranscriptBySessionId,
+  });
   souls_.start();
   let specMs: number | null = null;
   let resultMs: number | null = null;

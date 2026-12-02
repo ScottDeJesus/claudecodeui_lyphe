@@ -69,6 +69,8 @@
 # DISPATCH_SOULS_STATE_DIR or UNIVERSE_STATE_DIR (a harness that seeds runs there) keeps it; unset, each
 # falls to <prefix>state/. Other roots the server reads (DISPATCHER_HOME, the heal and Jev ledgers,
 # CLAUDE_CONFIG_DIR, WORKSPACES_ROOT, …) are NOT redirected: a probe that exercises them redirects them itself.
+# So the board-dispatch lane is off (KANBAN_DISPATCH_LANE=off): over probe.db with the live dispatcher store it would apply
+# live notes to the copy and stamp them applied. A probe of the lane sets its own DISPATCHER_HOME and KANBAN_DISPATCH_LANE=on.
 #
 # WHAT IT LEAVES BEHIND ON A BAD DAY: nothing. `stop_probe_server` runs on every exit path, the
 # aborted one included, and deletes the scratch database, every scratch root, the Cerberus store and
@@ -216,7 +218,7 @@ boot_probe_server() {
   CLOUDCLI_LOCAL_SERVER_MARKER="${prefix}marker.json" CLOUDCLI_SESSIONS_DIR="${prefix}sessions" \
   SERVER_PORT="${SUNSET_API##*:}" DATABASE_PATH="${prefix}probe.db" \
   DISPATCH_SOULS_STATE_DIR="${DISPATCH_SOULS_STATE_DIR:-${prefix}state/dispatch-souls}" UNIVERSE_STATE_DIR="${UNIVERSE_STATE_DIR:-${prefix}state/universe}" \
-  KANBAN_ATTACHMENTS_ROOT="${prefix}att" \
+  KANBAN_ATTACHMENTS_ROOT="${prefix}att" KANBAN_DISPATCH_LANE="${KANBAN_DISPATCH_LANE:-off}" \
   CLOUDCLI_SPILL_ROOT="${prefix}spill" \
   CERBERUS_DB_PATH="${prefix}cerberus.db" CERBERUS_KEY_PATH="${prefix}cerberus.key" \
   CERBERUS_LISTEN="$SUNSET_GATEWAY" \

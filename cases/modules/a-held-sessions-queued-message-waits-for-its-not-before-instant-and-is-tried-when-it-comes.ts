@@ -30,7 +30,7 @@ runCase(async (t: any) => {
   if (typeof disp.requestQueuedPass !== "function") missing.push("requestQueuedPass (dispatcher)");
   if (missing.length > 0) return broken("missing: " + missing.join(", "));
   const sid = h.session("case-held-session");
-  disp.initializeScheduledMessageDispatcher(h.runtime);
+  disp.initializeScheduledMessageDispatcher(h.runtime, (await import(SERVER + "/modules/user/index.ts")).tellDraftsChanged);
   t.defer(() => disp.closeScheduledMessageDispatcher());
   await sleep(800);
   const T = Date.now();

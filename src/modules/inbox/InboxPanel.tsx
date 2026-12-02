@@ -91,9 +91,7 @@ const spinner = <div className="grid h-full place-items-center"><Spinner /></div
  * `data-inbox-panel` carries the section on screen (`deciding` until the entry is), the handle a browser probe finds the
  * Inbox by.
  *
- * Used by project-workspace's WorkspaceMain as the `inbox` view's pane, through this module's barrel (lazily). It is
- * handed the projects the workspace holds and passes them to the Heal section, which names a rule's project with them:
- * a module that cannot import the workspace (the workspace mounts it) is given what it needs, as Cerberus is.
+ * Used by project-workspace's WorkspaceMain as the `inbox` view's pane, through this module's barrel (lazily).
  */
 export default function InboxPanel({ only }: { projectChoices: readonly ProjectChoice[]; only?: InboxSection }) {
   const { t } = useTranslation();

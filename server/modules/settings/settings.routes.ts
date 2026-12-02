@@ -137,6 +137,8 @@ export function createSettingsRouter(
   // also carries the summarizer's words and readiness, which are not the file's to hold.
   router.get('/custom-compaction', respond(() => service.getCustomCompaction()));
   router.put('/custom-compaction', respond((req) => service.setCustomCompaction(req.body?.enabled)));
+  // Its second switch, the call lines: a file of its own holding the same one word, and the answer is the whole state above.
+  router.put('/custom-compaction/call-lines', respond((req) => service.setCompactionCallLines(req.body?.enabled)));
   // The Dactyls-for-the-main-session switch, host-wide like the ones above: it steers every main session on
   // this host, so no `userId` is read. One word on the PUT body, because the file holds one line. The GET
   // also carries the dactyl's words, its readiness and the week's hand ledger, which are not the file's.

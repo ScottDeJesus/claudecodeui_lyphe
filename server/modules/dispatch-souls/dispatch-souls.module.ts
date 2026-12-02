@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import type { Router } from 'express';
 
-import { defineSubagentTranscriptWatch } from '@/modules/providers/index.js';
+import type { defineSubagentTranscriptWatch } from '@/modules/providers/index.js';
 import { WS_OPEN_STATE, connectedClients } from '@/modules/websocket/index.js';
 import { createPolledLane } from '@/shared/polled-lane.service.js';
 import { createSettledCall, SETTLE_MS } from '@/shared/settled-call.service.js';
@@ -16,7 +16,7 @@ import { createDispatchSoulsRouter, isLaunchId } from './dispatch-souls.routes.j
 import { nextLaunchReadMs } from './launch-clock.service.js';
 import { createLaunchWatch } from './launch-watch.service.js';
 import { resumeChainOnHisWord } from './run-resume.service.js';
-import { readSoulTranscript, soulRecordDirectory } from './soul-transcript.service.js';
+import { readSoulTranscript, soulRecordDirectory, type ClaudeTranscriptReader } from './soul-transcript.service.js';
 import { snapshotLaunches } from './soul-launch.service.js';
 import { announceSoulLaunchesChanged } from './soul-launch-changes.js';
 
@@ -66,13 +66,19 @@ export type DispatchSoulsModule = {
  * `/desktop-notifications`, where it would be parsed and dropped, and on `/plugin-ws` handed to
  * third-party plugin frontends that have no business seeing it (`taskmaster.routes.ts:30-50`).
  */
-export function createDispatchSoulsModule(): DispatchSoulsModule {
+/** The providers' transcript doors, handed in by the entrypoint: importing the providers barrel closed a runtime import loop. */
+export type SoulTranscriptDoors = {
+  watchSubagentTranscripts: typeof defineSubagentTranscriptWatch;
+  readTranscript: ClaudeTranscriptReader;
+};
+
+export function createDispatchSoulsModule(transcripts: SoulTranscriptDoors): DispatchSoulsModule {
   const stateDir = dispatchSoulsStateDir();
   // Where a launch the runner is holding back for CPU keeps its marker: the pacer's own folder, beside the launch root's
   // parent (`pacerHomeDir` follows `PLAN_RUNNER_PACER_HOME`, as the pacer does), so a scratch state root has its own.
   const cpuWaitDir = path.join(pacerHomeDir(path.dirname(stateDir)), 'cpu-wait');
   // The subagent tail watches a soul's record directory by the rule its transcript route reads it by.
-  defineSubagentTranscriptWatch({
+  transcripts.watchSubagentTranscripts({
     soulRecordDirectory: (launchId) => (isLaunchId(launchId) ? soulRecordDirectory(stateDir, launchId) : null),
   });
 
@@ -137,7 +143,7 @@ export function createDispatchSoulsModule(): DispatchSoulsModule {
   return {
     router: createDispatchSoulsRouter({
       current: () => lane.current(),
-      transcript: (launchId) => readSoulTranscript(stateDir, launchId),
+      transcript: (launchId) => readSoulTranscript(stateDir, launchId, transcripts.readTranscript),
       cpuRelease: (launchId) => releaseCpuWait(launchId),
     }),
     start: () => {

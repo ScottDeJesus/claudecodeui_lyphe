@@ -65,7 +65,7 @@ async function rig(t: any) {
     attach: (lane: string, poke: () => void) => { if (lane === "accounts") pokes.push(poke); return () => {}; },
     followChains() {}, start() {}, stop() {},
   };
-  startAccountsLanes(storeWatch, (message: string) => console.error(message));
+  startAccountsLanes(storeWatch, (message: string) => console.error(message), (await import("/home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/index.ts")).renewSavedLogin);
   const watch = (type: string) => ws.laneWatch.handle(socket, { type, lane: "accounts_usage", key: null });
   t.defer(() => watch("watch.stop"));
   const kinds = (kind: string) => frames.filter((f) => f && f.kind === kind);

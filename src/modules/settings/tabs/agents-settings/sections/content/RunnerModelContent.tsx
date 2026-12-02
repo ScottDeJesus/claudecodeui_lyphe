@@ -5,6 +5,7 @@ import { useDeepSeekFlashSwitch } from '@/shared/hooks/useDeepSeekFlashSwitch';
 import { useHealMasterSwitch } from '@/shared/hooks/useHealMasterSwitch';
 import { Button, LLMProviderLogo, SettingRow } from '@/shared/ui';
 import SettingsToggle from '@/modules/settings/SettingsToggle';
+import RunnerCallLinesRow from '@/modules/settings/tabs/agents-settings/sections/content/RunnerCallLinesRow';
 import RunnerCompactionRow from '@/modules/settings/tabs/agents-settings/sections/content/RunnerCompactionRow';
 import RunnerGeminiBudgetRow from '@/modules/settings/tabs/agents-settings/sections/content/RunnerGeminiBudgetRow';
 import RunnerHealModelRow from '@/modules/settings/tabs/agents-settings/sections/content/RunnerHealModelRow';
@@ -115,6 +116,7 @@ export default function RunnerModelContent() {
         )}
       </SettingRow>
       <RunnerCompactionRow />
+      <RunnerCallLinesRow />
       <RunnerMainSessionDactylsRow />
       <RunnerCodeModeRow />
 

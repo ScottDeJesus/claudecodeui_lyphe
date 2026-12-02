@@ -75,22 +75,23 @@ function parseRowChange(body: unknown): Parsed<AgentLaunchRowChange> {
 
 /**
  * The defaults' body — `{ model?: string, effort?: { [model]: string | null }, deepseek_effort?: string,
- * dactyl_model?: string, dactyl_effort?: string, summarizer_model?: string, summarizer_effort?: string }` — with at
- * least one field. The dactyl's two and the summarizer's two are words and cannot be cleared, so there is no `null`
+ * dactyl_model?: string, dactyl_effort?: string, summarizer_model?: string, summarizer_effort?: string,
+ * summarizer_lines_effort?: string }` — with at
+ * least one field. The dactyl's two and the summarizer's three are words and cannot be cleared, so there is no `null`
  * for them here; the CLI says which words it accepts.
  */
 function parseDefaultsChange(body: unknown): Parsed<AgentLaunchDefaultsChange> {
   if (!isRecord(body)) return { error: 'the body must be a JSON object' };
   const stray = unknownKey(body, [
-    'model', 'effort', 'deepseek_effort', 'dactyl_model', 'dactyl_effort', 'summarizer_model', 'summarizer_effort',
+    'model', 'effort', 'deepseek_effort', 'dactyl_model', 'dactyl_effort', 'summarizer_model', 'summarizer_effort', 'summarizer_lines_effort',
   ]);
   if (stray !== null) {
     return {
-      error: `\`${stray.slice(0, 64)}\` is not a field of the defaults; they take model, effort, deepseek_effort, dactyl_model, dactyl_effort, summarizer_model and summarizer_effort`,
+      error: `\`${stray.slice(0, 64)}\` is not a field of the defaults; they take model, effort, deepseek_effort, dactyl_model, dactyl_effort, summarizer_model, summarizer_effort and summarizer_lines_effort`,
     };
   }
   const change: AgentLaunchDefaultsChange = {};
-  for (const field of ['model', 'deepseek_effort', 'dactyl_model', 'dactyl_effort', 'summarizer_model', 'summarizer_effort'] as const) {
+  for (const field of ['model', 'deepseek_effort', 'dactyl_model', 'dactyl_effort', 'summarizer_model', 'summarizer_effort', 'summarizer_lines_effort'] as const) {
     const value = body[field];
     if (value === undefined) continue;
     if (typeof value !== 'string' || !WORD.test(value)) return { error: `\`${field}\` must be a word` };

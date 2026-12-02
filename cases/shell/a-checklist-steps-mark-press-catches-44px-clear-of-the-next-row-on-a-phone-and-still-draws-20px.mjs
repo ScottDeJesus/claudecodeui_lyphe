@@ -11,7 +11,7 @@
 // The board is lib/kanban_board.mjs's, every board request answered by the page itself; the bug card's detail is answered
 // here with five steps (done, done, active, pending, pending), one-line labels, no notes and no feed, so no step draws stages.
 // At 390x844 each mark is scrolled to the middle and its catch walked by elementFromPoint from its centre, up, down, left and
-// right, 0.5 px a step: the run still landing on the mark must be 44 px each way. It is read twice: the drawer as drawn, then
+// right, a whole pixel a step: the run still landing on the mark must be 44 px each way. It is read twice: the drawer as drawn, then
 // the bare step list (a style the case adds hides every child of li.ast-step but the mark and the body, so the shared sheet
 // alone holds the rows apart). At 1440x900 and 390x844 each circle draws 20x20.
 // A BROKEN line names astrolabe.css for a catch or a circle, DrawerChecklist.tsx for a step drawn without its named mark.
@@ -75,14 +75,18 @@ const measure = (root) => (async () => {
     await frame();
     const r = btn.getBoundingClientRect();
     const inside = (x, y) => { const hit = document.elementFromPoint(x, y); return hit !== null && (hit === btn || btn.contains(hit)); };
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    // HeadlessChrome hits a fractional y over snappedTop−1 < y < snappedBottom, one pixel taller than the box. Where the
+    // browser snaps the box to whole pixels, as it does in this drawer, a whole-pixel walk from the rounded centre counts
+    // exactly the box's pixels. At a fractional offset in an unsnapped layer it still reads one pixel more: the case
+    // the-open-bug-cards-two-hit-walk-rulers-… compares these readings with the box and is what notices that.
+    const cx = Math.round(r.left + r.width / 2), cy = Math.round(r.top + r.height / 2);
     let up = cy, down = cy, left = cx, right = cx, high = 0, wide = 0;
     if (inside(cx, cy)) {
-      while (cy - up < 80 && inside(cx, up - 0.5)) up -= 0.5;
-      while (down - cy < 80 && inside(cx, down + 0.5)) down += 0.5;
-      while (cx - left < 80 && inside(left - 0.5, cy)) left -= 0.5;
-      while (right - cx < 80 && inside(right + 0.5, cy)) right += 0.5;
-      high = down - up + 0.5; wide = right - left + 0.5;
+      while (cy - up < 80 && inside(cx, up - 1)) up -= 1;
+      while (down - cy < 80 && inside(cx, down + 1)) down += 1;
+      while (cx - left < 80 && inside(left - 1, cy)) left -= 1;
+      while (right - cx < 80 && inside(right + 1, cy)) right += 1;
+      high = down - up + 1; wide = right - left + 1;
     }
     const top = li.getBoundingClientRect().top + window.scrollY;
     out.push({ label, name: btn.getAttribute("aria-label") ?? "", w: r.width, h: r.height, wide, high, liTop: top });

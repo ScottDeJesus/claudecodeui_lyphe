@@ -228,8 +228,8 @@ export function AreteSettingsSheet({ open, onClose, settings, board, launch, lau
               return (
                 <li key={project.name} className="flex items-center gap-1 border-b border-border py-2 last:border-b-0" data-arete-project={project.scouts ? 'scouts' : 'rests'}>
                   <span className="min-w-0 flex-1 pr-2">
-                    <span className={cn('block truncate text-sm', project.scouts ? 'text-foreground' : 'text-muted-foreground')} title={project.name}>{project.name}</span>
-                    <span className="block truncate font-mono text-xs text-muted-foreground" title={project.path}>{project.path}</span>
+                    <span className={cn('block text-sm break-words', project.scouts ? 'text-foreground' : 'text-muted-foreground')}>{project.name}</span>
+                    <span className="block font-mono text-xs break-all text-muted-foreground">{project.path}</span>
                   </span>
                   {project.scouts && (
                     <>

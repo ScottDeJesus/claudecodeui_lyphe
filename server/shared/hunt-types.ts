@@ -78,7 +78,8 @@ export type HuntStatus = {
   turns: (typeof HUNT_TURN_RULES)[number];
   night: HuntNight | null;
   sitting: { hunt: string; soul: string; project: string; started_at: string; deadline: string } | null;
-  next: { hunt: string; project: string; rehunt: boolean } | null;
+  /** `held` is the sweep's hold on this turn in the dispatcher's words (`queue: Pause all is on`), "" when nothing holds it. */
+  next: { hunt: string; project: string; rehunt: boolean; held: string } | null;
   hunts: HuntHunter[];
   skipped: HuntSkippedUnit[];
   sittings: HuntSittingRow[];

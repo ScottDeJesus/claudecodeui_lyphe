@@ -21,6 +21,7 @@ import { registerUpdatesService } from './updates.service.js';
 import { registerWardenFileRoutes } from './warden-files.js';
 import { parseListen, startWardenGateway, type WardenGateway } from './warden-gateway.js';
 import { wardenLinks } from './warden-links.js';
+import { type LaunchAccountDoor } from './diagnosis/diagnosis-agent.js';
 
 /**
  * The Cerberus composition root: the router for `/api/cerberus`, and the three things that are ARMED
@@ -81,7 +82,11 @@ function isApiOwnPort(listen: string): boolean {
  * `overview()` is the Cerberus tab's overview — `buildOverview(readInputs())`, what `GET /api/cerberus/overview` answers —
  * read straight from the module's own inputs. The entrypoint passes it on to the companion's house (`CompanionHouse.cerberus`).
  */
-export function createCerberusModule(dependencies: { supervised: boolean }): {
+export function createCerberusModule(dependencies: {
+  supervised: boolean;
+  /** The providers module's launch-account door, handed in by the entrypoint: importing it closed a runtime import loop. */
+  launchAccountEnv: LaunchAccountDoor;
+}): {
   router: Router;
   start: () => Promise<void>;
   soleDuties: () => void;
@@ -142,7 +147,7 @@ export function createCerberusModule(dependencies: { supervised: boolean }): {
       // say which runs it holds in its hello, and resend the `run.*` frames of a run that ended while it was away.
       registerCatalogHandlers();
       registerRunsService();
-      registerDiagnosisService();
+      registerDiagnosisService(dependencies.launchAccountEnv);
       stopAutoRun = startAutoRun();
 
       const listen = readConfiguredListen();

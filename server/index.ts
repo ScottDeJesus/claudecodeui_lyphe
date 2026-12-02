@@ -24,7 +24,15 @@ import {
     releaseKeepaliveOwnership,
     startSessionAutoClose,
     whenNodeSessionsReadopted,
-  createRunningSessionsLane,
+    createRunningSessionsLane,
+    providerModelsService,
+    sessionsService,
+    sessionHostLivenessSnapshot,
+    registerPermissionGateway,
+    defineSubagentTranscriptWatch,
+    readClaudeTranscriptBySessionId,
+    renewSavedLogin,
+    launchAccountEnv,
 } from '@/modules/providers/index.js';
 import { chatRunRegistry, createWebSocketServer, startRunStallWatchdog } from '@/modules/websocket/index.js';
 import { stopChatCompaction, withChatCompaction } from '@/modules/compaction/index.js';
@@ -47,7 +55,7 @@ import { createSystemModule } from './modules/system/index.js';
 import { createAgentModule } from './modules/agent/index.js';
 import projectModuleRoutes from './modules/projects/projects.routes.js';
 import notificationRoutes from './modules/notifications/notifications.routes.js';
-import { userRoutes } from './modules/user/index.js';
+import { userRoutes, tellDraftsChanged } from './modules/user/index.js';
 import {
     getPluginPort,
     pluginsRoutes,
@@ -166,6 +174,10 @@ createWebSocketServer(server, {
     chat: {
         runtime: chatRuntime,
         whenHostsReadopted: whenHostsHeld,
+        // The providers' doors, handed in: the websocket module importing the providers barrel closed a runtime import loop.
+        models: providerModelsService,
+        sessions: sessionsService,
+        hostLivenessSnapshot: sessionHostLivenessSnapshot,
     },
     shell: {
         resolveProviderSessionId: (sessionId, provider) => {
@@ -285,7 +297,7 @@ followChatRuns(chatRunRegistry);
 // (signed buttons), `/api/agent` and `/api/browser-use-mcp` are public by design.
 app.use('/api/accounts', authenticateToken);
 app.use('/api/usage', authenticateToken);
-app.use('/api', createAccountsModule());
+app.use('/api', createAccountsModule(renewSavedLogin));
 
 // The one reading the board cannot take for itself, built HERE because this is the one place that
 // may reach across modules: the memory-intake lane owns how many candidates are waiting on a
@@ -348,7 +360,7 @@ app.use('/api/session-panel-cmd', sessionPanel.commandRouter);
 // nothing a signed-in user holds opens it and `HOST` stays loopback. Built once here because its
 // store and gateway start after `listen`, its self-checks are a sole-server duty, and shutdown has
 // to stop all three.
-const cerberus = createCerberusModule({ supervised });
+const cerberus = createCerberusModule({ supervised, launchAccountEnv });
 app.use('/api/cerberus', authenticateToken, cerberus.router);
 // Cerberus's diagnoser in Code Mode reaches its six read-only tools here, through the house's `cm` server. Deliberately NO
 // `authenticateToken`: the caller is a CLI child holding no user token. The router's own checks are the gate: loopback only,
@@ -404,12 +416,13 @@ const dispatcherStoreWatch = createDispatcherStoreWatch({
   logError: (message) => console.error(message),
   readBoardVersion: createBoardVersionReader({ bin: dispatcherBin(), env: sessionlessEnv() }),
 });
-// The follow-ups doors are handed in, not imported by the dispatcher module: that import closed a loop through the followups service.
+// The follow-ups doors and the providers' permission registrar are handed in, not imported by the dispatcher module: each import
+// closed a runtime import loop (through the followups service; through cerberus, kanban and the providers barrel).
 const dispatcher = createDispatcherModule(dispatcherStoreWatch, {
   closeForCompletions: closeFollowupsForCompletions,
   fileGapsForChat: fileFollowupGapsForChat,
   textMax: FOLLOWUP_TEXT_MAX,
-});
+}, registerPermissionGateway);
 app.use('/api/dispatcher', authenticateToken, dispatcher.router);
 
 // The roadmap — the lane behind the `roadmap_state` frame, and the relay for the screen's nine
@@ -440,7 +453,7 @@ app.use('/api/kanban-dispatch', authenticateToken, kanbanDispatch.router);
 
 // The accounts' pushes, told by the same store watch: `accounts_changed` on a write to the door's
 // account files, and the usage window's lane, which reads the vendor only while a tab watches it.
-startAccountsLanes(dispatcherStoreWatch, (message) => console.error(message));
+startAccountsLanes(dispatcherStoreWatch, (message) => console.error(message), renewSavedLogin);
 
 // The heal reflex's ledger, the switches that steer it, and the door to a heal on demand
 // (protected — this is the operator's own friction record, and this app is reachable from a LAN).
@@ -505,7 +518,10 @@ app.use('/api/scheduling-report', authenticateToken, schedulingReport.router);
 // The launcher souls a session started by hand — the poll behind the `soul_launch_state` frame that
 // pins each one in its own chat's rows (protected). Built out here for the same
 // reason `dispatcher` is: its poll starts after `listen` and stops on shutdown.
-const dispatchSouls = createDispatchSoulsModule();
+const dispatchSouls = createDispatchSoulsModule({
+    watchSubagentTranscripts: defineSubagentTranscriptWatch,
+    readTranscript: readClaudeTranscriptBySessionId,
+});
 // The running sessions, sent as running_sessions_state whenever the answer changes; started after `listen` with the lanes below.
 const runningSessions = createRunningSessionsLane();
 app.use('/api/dispatch-souls', authenticateToken, dispatchSouls.router);
@@ -826,7 +842,7 @@ async function soleServerDuties() {
     if (soleServerDutiesRan) return;
     soleServerDutiesRan = true;
     try { // D-11: a browser that subscribes before this ran reads a live keepalive session as idle
-        const keepalive = await readoptKeepaliveSessions({ runtime: chatRuntime, supervised });
+        const keepalive = await readoptKeepaliveSessions({ runtime: chatRuntime, supervised, models: providerModelsService });
         // "swept" here is DEAD HOST FILES, not the version sweep: an idle host retired by the boot's
         // version test logs its own `retiring idle host …` line and is not counted in this one.
         console.log(`[keepalive] re-adopted ${keepalive.readopted} host(s), swept ${keepalive.swept} dead host file(s)`);
@@ -837,7 +853,7 @@ async function soleServerDuties() {
     // that loses its socket while this server shuts down is not heard either (`isApiExiting`, session-auto-close.service.ts).
     startSessionAutoClose();
     // Sends anything that came due while the server was not running, then keeps polling.
-    initializeScheduledMessageDispatcher(chatRuntime);
+    initializeScheduledMessageDispatcher(chatRuntime, tellDraftsChanged);
     // Start server-side plugin processes for enabled plugins
     startEnabledPluginServers().catch(err => {
         console.error('[Plugins] Error during startup:', err.message);
@@ -953,7 +969,7 @@ async function startServer() {
 
             // Watch live runs for silence. Same placement and the same reason: the
             // notification it sends is about runs this server is now able to host.
-            stopRunStallWatchdog = startRunStallWatchdog();
+            stopRunStallWatchdog = startRunStallWatchdog({ approvals: providerRuntimeService });
 
             // Keep what the house tells him: one row per notification the orchestrator is handed, written
             // at its listener seam before any push gate. Same placement: the events it hears are raised by

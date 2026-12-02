@@ -51,7 +51,18 @@
       "docstore": "DocStore",
       "docstoreHint": "The store’s rule rows, by package",
       "hooks": "Hooks",
-      "hooksHint": "What runs on each event"
+      "hooksHint": "What runs on each event",
+      "proposed": "Proposed",
+      "proposedHint": "Corrections you gave more than once, proposed as rules; not in force until filed"
+    },
+    "corrections": {
+      "lead": "Each card is a correction you gave more than once, in your own words, proposed as a rule. It binds no session until you file it; one whose words stand on a shelf links to its written rule.",
+      "toWritten": "See the written rule",
+      "closed_one": "{{count}} closed correction: discarded or withdrawn",
+      "closed_other": "{{count}} closed corrections: discarded or withdrawn",
+      "reading": "Reading your corrections…",
+      "unreadable": "Your corrections could not be read",
+      "retry": "Try again"
     },
     "readFailed": "This could not be read: {{sentence}}",
     "lastGood": "The rows below are the last good read.",
@@ -256,8 +267,6 @@
       "reading": "Reading this kind’s rows…"
     },
     "rules": {
-      "title": "Rules",
-      "hint": "corrections you said again, in your own words",
       "empty": {
         "title": "No correction has come back",
         "message": "Correct the same thing again in another chat and it lands here as one rule, in your own words, waiting in Memory for your press."
@@ -1099,6 +1108,8 @@
       "summarizerEffort": "Effort",
       "summarizerModelLabel": "Summarizer model",
       "summarizerEffortLabel": "Summarizer effort",
+      "summarizerLinesEffort": "Lines effort",
+      "summarizerLinesEffortLabel": "Summarizer lines effort",
       "summarizerHint": "The model that writes a chat’s compaction while Custom compaction is on; a model id runs only once the installed Claude Code knows it, and the Custom compaction row in Settings → Agents says whether this one does",
       "saving": "Saving…",
       "notSaved": "not saved"
@@ -1385,8 +1396,7 @@
       "autonomyOff": "Off",
       "autonomySwitch": "Turn this board on or off",
       "fixersLabel": "Fixers at once",
-      "fixersName": "Bug fixers running at once",
-      "fixersNameShared": "Bug fixers running at once, shared by all boards",
+      "fixersName": "Bug fixers running at once on this board",
       "fixersValue": "{{number}} at once",
       "fixersUnknown": "not known",
       "fixersRefused": "Not saved, still {{number}}. {{reason}}",
@@ -1402,6 +1412,9 @@
       "reposTitle": "Board repositories",
       "archiveTitle": "Archive this board?",
       "archiveMessage": "It leaves the switcher and every card stays where it is. Nothing is deleted.",
+      "deleteTitle": "Delete this board?",
+      "deleteMessage": "The board is removed for good, and only once it holds no cards. A board that still holds cards can be archived instead.",
+      "delete": "Delete board",
       "nameLabel": "Board name",
       "namePlaceholder": "What this board is for",
       "cancel": "Cancel",
@@ -1882,6 +1895,7 @@
           "hunting": "Hunting now: {{hunter}} on {{project}}, winds down at {{time}}",
           "next": "Next: {{hunter}} on {{project}}, tonight at {{time}} by the server's clock",
           "nextNow": "Next: {{hunter}} on {{project}}, starting now",
+          "held": "Held: {{held}} (next: {{hunter}} on {{project}})",
           "nothingNext": "Next: nothing is left to hunt",
           "off": "Nightly hunting is off",
           "offWhere": "It is switched on in Settings, under Agents.",
@@ -1981,6 +1995,8 @@
       "cardNotSaved": "The card was not saved",
       "boardNotSaved": "The board was not saved",
       "boardCreated": "Board created",
+      "boardDeleted": "Board deleted",
+      "boardNotDeleted": "The board was not deleted",
       "boardRenamed": "Board renamed",
       "boardArchived": "Board archived — nothing was deleted",
       "autonomyOn": "This board is on",

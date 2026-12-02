@@ -385,7 +385,7 @@ Module internals of the `/api/agent-launch` relay. Its contract (routes, bodies,
 |---|---|
 | row name | `^(?:(?:hunt\|rnd)\.)?[a-z][a-z0-9_]{0,63}$`; a shape, not a soul whitelist (`hunt.<kind>` names a hunt row, `rnd.scout` / `rnd.spike` an R&D row) |
 | `soul` | a word (below), never `null`: a hunt's soul cannot be cleared; whether the row takes one is the CLI's to say |
-| word (`model`, `effort`, an `effort` map key, `deepseek_effort`, `dactyl_model`, `dactyl_effort`, `summarizer_model`, `summarizer_effort`) | `^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`; a token fence, not the vocabulary — `-` first would read as a CLI flag; the dactyl's two and the summarizer's two have no `null` |
+| word (`model`, `effort`, an `effort` map key, `deepseek_effort`, `dactyl_model`, `dactyl_effort`, `summarizer_model`, `summarizer_effort`, `summarizer_lines_effort`) | `^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`; a token fence, not the vocabulary — `-` first would read as a CLI flag; the dactyl's two and the summarizer's three have no `null` |
 | unknown body key | 400 |
 | `effort` map | at most 16 models (`EFFORT_MAP_MAX_ENTRIES`); more would overrun the OS argv limit; `{}` counts as no field |
 | no field named | 400 "name at least one of …" (the defaults route's sentence lists all seven fields) |
@@ -411,9 +411,9 @@ An error thrown outside these branches goes to the app's error handler.
 ## shared types — `server/shared/types.ts`
 `AgentLaunchResult<T>` · `AgentLaunchRowChange` (`{model?, effort?, soul?}`; `soul` → `--soul`) · `AgentLaunchDefaultsChange`.
 
-`AgentLaunchDefaultsChange` = `{model?, effort?, deepseek_effort?, dactyl_model?, dactyl_effort?, summarizer_model?, summarizer_effort?}`; the argv flags are `--dactyl-model` / `--dactyl-effort` and `--summarizer-model` / `--summarizer-effort`.
+`AgentLaunchDefaultsChange` = `{model?, effort?, deepseek_effort?, dactyl_model?, dactyl_effort?, summarizer_model?, summarizer_effort?, summarizer_lines_effort?}`; the argv flags are `--dactyl-model` / `--dactyl-effort` and `--summarizer-model` / `--summarizer-effort` / `--summarizer-lines-effort`.
 
-The client mirror is `src/shared/agent-launch-types.ts`: the census key for key in the CLI's snake_case (`choices.dactyl_models`, `choices.summarizer_models`, `defaults.dactyl_model`, `defaults.dactyl_effort`, `defaults.summarizer_model`, `defaults.summarizer_effort`, `choices.sorter_models`, `choices.tweak_models`, `choices.hunt_souls` included; row `kind` is `soul`, `sorter`, `tweak` or `hunt` (a hunt row carries `soul`), lane `agent`, `dispatcher`, `chain`, `sorter` or `hunt`), plus `AgentLaunchRowChange` and `AgentLaunchDefaultsChange`.
+The client mirror is `src/shared/agent-launch-types.ts`: the census key for key in the CLI's snake_case (`choices.dactyl_models`, `choices.summarizer_models`, `defaults.dactyl_model`, `defaults.dactyl_effort`, `defaults.summarizer_model`, `defaults.summarizer_effort`, `defaults.summarizer_lines_effort`, `choices.sorter_models`, `choices.tweak_models`, `choices.hunt_souls` included; row `kind` is `soul`, `sorter`, `tweak` or `hunt` (a hunt row carries `soul`), lane `agent`, `dispatcher`, `chain`, `sorter` or `hunt`), plus `AgentLaunchRowChange` and `AgentLaunchDefaultsChange`.
 
 `resolve(name, 'claude')` reads `launch-table resolve <name> --side claude` at the edge into `{ model, effort }`: a model word always, an effort word or null (absent or empty reads null); a row without a model word is `unreadable`. The barrel lends it as `resolveLaunchRow(name)` to the R&D spike (`rnd.spike`) and to Cerberus's `diagnosis-launch.ts` (`diagnoser`).
 
@@ -2577,11 +2577,11 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/cerberus-diagnosis-words
 2. Guard `waitUntilQuiet`. Manual waits, subscribed to `activityChanged` BEFORE its first read (no timer, no poll), re-saying `Compaction waits until <why> — Stop cancels it` as the reason moves. Automatic never waits: busy → logged `left alone: the chat is busy (<why>)`, `complete` exit 0.
 3. Fresh `summarizerStatus()` → `noteSummarizerStatus`. Not ready → `refusedByReadiness`. Else status frame `Compacting with <model> · <effort>…`.
 4. `fireCompactHealTrigger`: `python3 ~/.claude/hooks/heal_trigger.py --reason compact`, the CLI's PreCompact payload with the OLD session id and transcript, 10 s bound, a failure is one log line. It fires before the verb: a refused or failed attempt fires it too.
-5. `runSummarizeVerb`: `~/.claude/scripts/summarize --transcript <path> --session <id> [--instructions -]`; 60-minute ceiling; SIGTERM, SIGKILL after 15 s; stdout cap 64 MiB. Only `signalOwnChild` signals, and only a plain pid above 1 of a child not yet exited. It takes an optional `env` beside `userFacingEnv()`; a compaction sets none. Its second caller, `summarizeTranscript` (`compaction-oneshot.ts`, MAN-8338), sets `SUMMARIZE_TAIL_TOKENS=0` and reads `summary`, not `seed`. Its answer:
+5. `runSummarizeVerb`: `~/.claude/scripts/summarize` with `summarizeVerbArgs`' argv, `--transcript <path> --session <id> [--instructions -] [--call-lines [--calls-tokens <n>]]`. The compaction reads the call-lines switch here, at this compaction (`readCallLinesSwitch`, MAN-8061), and passes `callLines`; `callsTokens` is `Math.floor(contextWindow * CALLS_WINDOW_FRACTION)` (0.1), the window from `lastTurnContext(sessionId)`, left out when no turn has measured it (the verb then uses its own budget). `--calls-tokens` rides only beside `--call-lines`; `compaction-oneshot.ts` passes neither. 60-minute ceiling; SIGTERM, SIGKILL after 15 s; stdout cap 64 MiB. Only `signalOwnChild` signals, and only a plain pid above 1 of a child not yet exited. It takes an optional `env` beside `userFacingEnv()`; a compaction sets none. Its second caller, `summarizeTranscript` (`compaction-oneshot.ts`, MAN-8338), sets `SUMMARIZE_TAIL_TOKENS=0` and reads `summary`, not `seed`. Its answer:
 
 | answer | do |
 |---|---|
-| exit 0, JSON `{seed: string[], model, served[], effort, chunks, tokens_in, tokens_out}` — `readVerbSuccess` takes `seed` as one or more non-empty strings (the verb gives 2 to 4: MAN-8133) and returns a copy | success |
+| exit 0, JSON `{seed: string[], model, served[], effort, chunks, tokens_in, tokens_out}` — `readVerbSuccess` takes `seed` as one or more non-empty strings (the verb gives 2 to 5: MAN-8133) and returns a copy. An optional `lines` object (`calls`, `written`, `carried`, `carried_tokens`, `duration_ms`, among others) becomes `callLines` `{calls, written, carried, carriedTokens, ms}`, null when absent or any of the five is not a count, so it never makes a success unreadable; `factsOf` carries it as the five `callLines*` facts (MAN-8046) | success |
 | exit 3 | `refusedByReadiness` |
 | exit 2 | `refuseAutomatic`; logged; error frame; no push |
 | any other exit, or exit 0 whose JSON does not read | logged; error frame `Compaction failed: <sentence>. The chat stays on its current session.`, `complete` exit 1, push |
@@ -7737,7 +7737,7 @@ The queued pass runs when it is told, never on a clock:
 - a run completes un-aborted (on the next turn of the event loop: completion is recorded inside the run's own event handling);
 - `appendQueuedMessage` saved a queued message: `user.service.ts` calls `requestQueuedPass()` (wired in `user.module.ts`);
 - a session's hold ends: the clock's second timer is armed at the earliest hold;
-- boot: `initializeScheduledMessageDispatcher` runs one catch-up pass.
+- boot: `initializeScheduledMessageDispatcher(runtime, tellDraftsChanged)` runs one catch-up pass; `tellDraftsChanged` is the drafts-changed notice `server/index.ts` hands in, kept beside the runtime and cleared on close.
 
 Holds — `holdQueued(sessionId, until)` / `mayStartQueued(sessionId, now)`, one not-before instant per session, kept in memory (a restart drops them; the boot pass then sends):
 | Cause | Hold | Why |
@@ -8599,6 +8599,7 @@ sqlite3 -readonly ~/.cloudcli/auth.db ".backup '$D/auth.db'" || exit 1
 DATABASE_PATH=$D/auth.db TSX_TSCONFIG_PATH=server/tsconfig.json node --import tsx .verify/companion-run-reads.mjs          # parts 1–4
 DATABASE_PATH=$D/auth.db TSX_TSCONFIG_PATH=server/tsconfig.json node --import tsx .verify/companion-run-reads.mjs --live   # + part 5
 ```
+Fixtures come from `~/.claude/state/dispatch-chains`, newest first, no dated id is named: the newest finished chain with an athena stage, a report with a gates line, a walker log and a completed hephaestus stage; the newest dead chain that records who stopped it and at which stage (none on record ⇒ the stopped-chain checks are skipped, "stopped none"). No finished chain ⇒ one line, exit 1.
 1 the launcher's reads; 2 the tools called directly (every `list_runs` scope, the `read_run` forms, refusals, `panel: true`; digests run through one dactyl each, no Gemini); 3 her prompt's pointer line and TOOLS lines; 4 a scan of every answer for cost, tokens, provider, a paid vendor, `wall <n>s` or the pacer's windows; 5 (`--live`) two typed questions to account 1's Kaylee on `haiku` on :3011, her tool calls read back from her CLI transcript. Prints `<n> of <m> checks passed.`, exits 1 on a FAIL. A server file saved during `--live` hands the dev server over and stops her turn in flight.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/run-list.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/run-reads.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/run-state.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-run-reads.mjs
@@ -12858,7 +12859,7 @@ Kit `EmptyState` (`src/shared/ui/EmptyState.tsx`) with its Verve styles (`.vv-em
 
 ## Sites
 - Many modules draw the default size (`grep -rl EmptyState src`).
-- `size="sm"` sites: the station's draft dock without a draft (MAN-9321; title only) and the heal Rules section's empty list (`src/modules/heal/HealRuleList.tsx`; icon, title and message).
+- `size="sm"` sites: the station's draft dock without a draft (MAN-9321; title only) and the Rules place's Proposed face's empty list (`src/modules/heal/HealRuleList.tsx`; icon, title and message).
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/EmptyState.tsx
 
@@ -15879,33 +15880,41 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/hooks/useExp
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/hooks/useSessionSelection.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/hooks/useSidebarController.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/SidebarModals.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/SidebarProjectSessions.tsx
 
-## MAN-9688 — src/modules/heal — the Rules section: HealPanel's mount, HealRuleList and the card
+## MAN-9688 — src/modules/rules, src/modules/heal — the Proposed face: CorrectionsFace, HealRuleList and the card
 
-The Rules section of the Inbox's Heal section (`HealPanel`, MAN-9013): the corrections he said again, one card each, in his own words, with the rows each came from and, on a rule waiting for him, the Memory door's two presses. The worker writes the shapes (`summary()`'s `rules` and `rules_more`, MAN-9677); `healRuleTypes.ts` types them key for key. Nothing here decides: the decision is the memory queue's, read when the summary is written. The presses, the project names and the summary's guard: MAN-9689.
+The Proposed face of the Rules place (`CorrectionsFace`, MAN-10538): the corrections he said again, one card each, in his own words, with the rows each came from and, on a rule waiting for him, the Memory door's two presses. The worker writes the shapes (`summary()`'s `rules` and `rules_more`, MAN-9677); `healRuleTypes.ts` types them key for key. Nothing here decides: the decision is the memory queue's, read when the summary is written. The presses, the project names and the summary's guard: MAN-9689.
 
 ## Where it stands
 | fact | value |
 |---|---|
-| mount | `HealPanel` body: the left wrapper (`data-heal-column="left"`) holds `HealSection id="heal-kinds"`, then `id="heal-rules"`; the heals keep the right column (`id="heal-heals"`) |
-| panel under 48rem | one scroll, source order kinds, rules, heals |
-| panel at 48rem or wider | two columns 3fr / 2fr, the pills across both; the left wrapper is a two-row grid, so kinds and rules each scroll in their half. why: 22 kinds overflow the column alone, and one shared scroll put the rules a screen below the fold |
-| head | `heal.rules.title` = `Rules`, a neutral `Badge` of `rules.length + rules_more` above zero, hint `heal.rules.hint` |
-| pills | none carries the reader to `heal-rules` (`PILL_TARGET`): `friction` → `heal-kinds`, `lastHeal` and `cycle` → `heal-heals`, `ignored` and `spend` → the settings dialog |
-| `rules` absent | reads as none: a worker that predates the section never breaks the tab |
+| mount | `RulesPlace`'s fourth tab `corrections`, label `rules.tabs.proposed` = `Proposed`, hint `rules.tabs.proposedHint`; `CorrectionsFace` draws `HealRuleList` (through the heal barrel `index.ts`) from `useHeal().state`. The Heal panel carries no Rules section |
+| lead | `rules.corrections.lead` above the cards: not in force until he files one |
+| `loading` | `Spinner` `rules.corrections.reading` |
+| `error` | `EmptyState` `rules.corrections.unreadable`, the reason as message, `rules.corrections.retry` → `useHeal().refresh()` |
+| `rules` absent | reads as none: a worker that predates the list never breaks the face |
 | none | `rules` empty and `rules_more` 0: `EmptyState size="sm"` (MAN-9320), `heal.rules.empty.title` = `No correction has come back`. `rules_more` above 0 with no rule is never drawn as none |
 | older | `rules_more` above 0: `heal.rules.more`, `{{count}} older rule is not shown` or `{{count}} older rules are not shown` |
-| phone | 2026-11-07, 390×844, live ledger, regression kinds open: the section began at 46,795 px, under a kinds list of ~46,300 px |
+| closed fold | `isClosed(rule)`: `decision.status` is `rejected` or `withdrawn`, whether the heal lifted the rule or a chat queued it. A rule with no decision, or any other status, stays open. Closed rules sit under a `Collapsible` (`data-rules-corrections-closed`, `rules.corrections.closed_one` / `closed_other`), shut on every visit; the open list is not drawn when every rule is closed and `rules_more` is 0 |
 
 ## `HealRuleList` — the wiring
-`HealRuleList({ rules, more, projectChoices })` gives `HealRuleListView({ rules, more, review, projectName })` the two things the drawing cannot know; the view is exported so a fixture draws every state on fake props.
+`HealRuleList({ rules, more, projectChoices, goToShelf? })` gives `HealRuleListView({ rules, more, review, projectName, goToShelf? })` the two things the drawing cannot know; the view is exported so a fixture draws every state on fake props.
 | prop of the view | read from |
 |---|---|
 | `review` | `useRuleReview()` |
 | `projectName` | `useMemo(() => projectNamer(projectChoices), [projectChoices])` |
-`projectChoices: readonly ProjectChoice[]` arrives by props: `WorkspaceMain` → `InboxPanel` → `HealPanel` → `HealRuleList` (MAN-9013), as Cerberus is handed its choices (MAN-7866). why: a read of the workspace's context from the heal module closes heal → workspace → inbox → heal through two lazy `import()`s, which `import/no-cycle` passes and which still breaks HMR (the comment on that rule in `.oxlintrc.json`).
+| `goToShelf` | the caller: `CorrectionsFace` |
+`projectChoices: readonly ProjectChoice[]` arrives by props: `WorkspaceMain` → `RulesTab` → `RulesPlace` → `CorrectionsFace` → `HealRuleList`, as Cerberus is handed its choices (MAN-7866). why: a read of the workspace's context from the heal or rules module closes a cycle through the workspace's lazy `import()`s, which `import/no-cycle` passes and which still breaks HMR (the comment on that rule in `.oxlintrc.json`). `CorrectionsFace` imports the card only through `@/modules/heal`.
+
+## The link to the written rule
+`goToShelf(rule)` returns `HealRuleShelfLink | null` (`{ label, title, onGo }`, `healRuleTypes.ts`); a non-null link draws a ghost `Button` under the card's lines, `data-heal-rule-shelf-link`, label `rules.corrections.toWritten` = `See the written rule`, `title` = the written rule's title.
+`CorrectionsFace`'s `writtenRuleOf(rule, sources)` (sources from `useWrittenRules`):
+1. `rule.shelf === 'memory'` or no source with `id === rule.shelf`: null.
+2. The probe words: `rule.quote` and every tail after a ` — ` (a chat candidate is quoted `<name> — <body>`, and a name may hold a dash), each plain (bold ticks, code ticks, bullet and heading marks dropped, one run of spaces, lower case), cut to `MATCH_PREFIX_CHARS` = 60 characters.
+3. The first rule of that source whose plain `title + ' ' + text` contains any probe: `onGo({ face: 'written', anchor: writtenAnchor(source, title) })` (MAN-10538); none: null.
+why: the ledger keeps no id for the shelf entry; a looser match is a guess. A failed shelf read costs only the links.
 
 ## The card
-Handles for a probe: on the card `data-heal-rule=<id>` and `data-heal-rule-state=<key>`; inside it `data-heal-rule-status`, `-shelf`, `-returned`, `-presses=<mc-n>`, `-file`, `-discard`, `-refusal`, `-said`, `-row=<id>` with `-row-how`; the list `data-heal-rules`, `-more`, `-empty`.
+Handles for a probe: on the card `data-heal-rule=<id>` and `data-heal-rule-state=<key>`; inside it `data-heal-rule-status`, `-shelf`, `-shelf-link`, `-returned`, `-presses=<mc-n>`, `-file`, `-discard`, `-refusal`, `-said`, `-row=<id>` with `-row-how`; the list `data-heal-rules`, `-more`, `-empty`.
 - Title: his sentence in quotes (`rule.quote`). A rule found on a shelf (`state` `shelf`) is titled with his newest row's words; the shelf's own line then stands under the state (`matches your shelf: …` with no decision, `matches what a chat queued: …` with one), two lines until pressed open. With no row words the shelf line is the title.
 - Lands: `your rules`, `your requirements`, or `<project> memory` (`a project’s memory` when the rule names none), the project by `projectNamer`.
 - `returned_after_filing` above 0: `you said it again after filing it`.
@@ -15927,11 +15936,11 @@ Handles for a probe: on the card `data-heal-rule=<id>` and `data-heal-rule-state
 
 Presses: only where `decision.status` is `pending` and `decision.candidate` is set — `file it` and `discard`, both disabled by `review.isBusy(candidate)`, each `aria-describedby` the shelf line when one stands under the title, else the title (on a `queuedByChat` card the press files what the chat queued, not his sentence). Under them the refusal: `review.refusals[candidate]`, else `decision.refusal`. No third verb; nothing detaches a row (discarding is how a wrongly grouped rule goes).
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/heal/HealPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/heal/HealRuleList.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/heal/healRuleTypes.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/heal/healTypes.ts
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/heal/HealRuleList.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/heal/healRuleTypes.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/heal/healTypes.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rules/CorrectionsFace.tsx
 
 ## MAN-9689 — src/modules/heal — the Rules cards' data: useRuleReview, projectNamer, the summary's rules guard and the proof
 
-The Rules section's data and its presses (the section and its card: MAN-9688). The `file it` press is never made on a scratch stack: INV-11365.
+The Proposed face's card data and presses (the face and its card: MAN-9688). The `file it` press is never made on a scratch stack: INV-11365.
 
 ## `useRuleReview()` — the presses
 `RuleReview = { isBusy(candidate): boolean; refusals: Record<string, string>; onReview(candidate, approve): void }`. It wraps `useMemoryReview()` from the memory-intake barrel (MAN-605): the Memory panel's own write, `POST /api/memory/<mc-n>/approve` or `…/reject`, so approval stays his press alone and a refusal speaks in the door's words. It raises no toast: the card's state and refusal lines are the answer.
@@ -15949,7 +15958,7 @@ The presses stay off past the door's own read, until the heal summary lands: INV
 `(slug) => string`. A transcript folder's slug is its project's `fullPath` with every non-alphanumeric character turned to `-` (`/home/me/.app` → `-home-me--app`); the project whose path makes the slug names it, by `displayName`. A slug no project holds stands as itself: a guessed name would be a fabricated one. Two paths making one slug: the first in the list wins. Built once per `projectChoices`, asked once per row.
 
 ## The summary's guard — `HealContext.tsx`
-`summaryOf` refuses a body the panel cannot draw, and the panel then says `The friction ledger could not be read` with `Try again`: a render throw would be answered by the workspace's boundary blanking the whole main region, kinds and heals with it. A refusal is `phase: 'error'`, so `useHeal().summary` is `null` and the Inbox's Heal count reads 0 until a good summary lands (MAN-9013).
+`summaryOf` refuses a body the Heal panel or the Proposed face cannot draw, and the Heal panel then says `The friction ledger could not be read` with `Try again`: a render throw would be answered by the workspace's boundary blanking the whole main region, kinds and heals with it. A refusal is `phase: 'error'`, so `useHeal().summary` is `null` and the Inbox's Heal count reads 0 until a good summary lands (MAN-9013).
 `rulesAreWalkable(rules, rules_more)`:
 | key | accepted |
 |---|---|
@@ -16776,9 +16785,26 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.
 | catch-up | `start()` tells `board-on` for every live To Do card of every self-running board (`teller.tellSelfRunningTodo('cloudcli')`, `kanban-dispatch.todo.ts`) and logs `start: board-on told for N To Do card(s)`: cards that entered To Do while the board was off are approved work; the dispatcher queues only a `withdrawn` or unknown card, so every later start queues 0 |
 | board listener | a second `onKanbanWrite` listener pokes `pokeWithUnplaced` for `board.created` and a `board.updated` whose `fields` hold `repos` or `archived` (MAN-10050) |
 | `stop()` | unsubscribes both listeners, detaches, then stops the applier |
+| refusal | the router is built first, then `laneRefusal(env)` (`kanban-dispatch.pairing.ts`) runs; a reason means the module mounts the routes only: no teller listener, no `storeWatch.attach`, no applier, placer or `board-on` catch-up, and one `[kanban-dispatch]` journal line says why |
+
+## Lane refusal — `kanban-dispatch.pairing.ts` (`laneRefusal`)
+Pure check of the environment (`dispatcherHome(env)` from `server/shared/dispatcher-command.ts`, `LIVE_DISPATCHER_HOME` its exported constant).
+| when | result |
+|---|---|
+| `KANBAN_DISPATCH_LANE=off` | refused, whatever stores are named |
+| `DATABASE_PATH` is not the live `~/.cloudcli/auth.db` AND the dispatcher home (`DISPATCHER_HOME`, or its fallback when unset) is the live `~/.claude/state/dispatcher` | refused |
+| any other pairing (live+live, scratch+scratch, live auth.db with a scratch home) | the lane runs |
+- Paths compare after symlinks are followed (`realpath`; an unresolvable path compares as written).
+- why: a server over a COPY of auth.db with the live store applied live notes into its copy and stamped them applied; the live board never got them (2026-12-01, six notes on two cards).
+- A rig or probe that wants the lane over a scratch auth.db sets its own scratch `DISPATCHER_HOME` (`placingRig` in `cases/lib/board_placing.mjs` does); a launcher that does not want it sets `KANBAN_DISPATCH_LANE=off`.
+- The live auth.db path is a copy of `load-env.ts`'s default (load-env runs side effects, so it is not imported).
 | timeouts | `card told` and `bug placed` 180 s (each sorts first: Jev, then maybe one tool-less Haiku); `notes`, `applied`, `config`, `bug pending` 20 s |
 
-## Tell — `kanban-dispatch.tell.ts` (`tellEventOf`, `createCardTeller`)
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.apply.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.cards.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.fields.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.fixers.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.notes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.tell.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.todo.ts
+
+## MAN-10565 — server/modules/kanban-dispatch — the board tells the dispatcher what a person — Tell — `kanban-dispatch.tell.ts` (`tellEventOf`, `createCardTeller`)
+section: server/modules/kanban-dispatch — the board tells the dispatcher what a person did to a card and applies the notes it writes back/001 Tell — `kanban-dispatch.tell.ts` (`tellEventOf`, `createCardTeller`)
+
 One `TELLS` table, first match wins; `write.actor === 'dispatcher'` (`DISPATCHER_ACTOR`), a write with no board, and a `card.created` whose actor is a ticket source (`chat`, `soul`, `nightly`, `cerberus`, `hunter`: `TICKET_SOURCES`, `isPlacedTicketCreation`) are never told; the placing stamp already wrote that card's row.
 | write | event |
 |---|---|
@@ -16789,6 +16815,7 @@ One `TELLS` table, first match wins; `write.actor === 'dispatcher'` (`DISPATCHER
 | `card.moved` to `not_ready` or `done`; `card.archived` | `stopped` |
 | `board.updated` with payload `autonomy === true` | `board-on`, one per live card in To Do, in the lane's order |
 | `board.updated` or `board.archived` with payload `autonomy === false` | `board-off` |
+- A `card.moved` carrying `fromBoard` (a move between boards) is told before the seam's table is read (`boardMoveTells`): `moved` whatever either switch reads, then `queued` when the card lands live in the To Do of a board that runs itself.
 - `created`, `queued`, `updated`, `answered`, `board-on` need `board.autonomy` on at the write AND at the send (`NEEDS_AUTONOMY_AT_SEND`); `stopped` and `board-off` are told whatever the switch reads. why: a stop is the only way to halt a walk once the switch is off.
 - The listener never blocks or throws into the write. One promise chain per card, one per board for `board-off` and `board-on` (a board's To Do is told one card at a time, in lane order, and an off after an on is told after it): tells of a subject go out in write order; a failed tell does not break the chain.
 - Card text (`title`, `description`, `body`, question texts) is cut at 20,000 code points (`TEXT_CHARS_MAX` = the dispatcher's `TEXT_MAX`); attachments go as absolute paths of the files they resolve to.
@@ -16800,10 +16827,15 @@ One `TELLS` table, first match wins; `write.actor === 'dispatcher'` (`DISPATCHER
 |---|---|
 | `board.updated` | `{ autonomy }` when the write set the switch, and `fields: [...]` the patch fields the write set (`name`, `autonomy`, `projectId`, `archived`, `repos`) |
 | `board.archived` | `{ autonomy: false }` for a board that ran itself, `{}` for a stopped one |
+| `board.deleted` | `{ name, board }`; the row's own `board_id` is null. Told nothing; `goneBoardOf` drops the board's fixers line |
 | `card.updated` | `{ fields: [...] }` the patch fields the write set |
 `PATCH /api/kanban/boards/:id` `{ autonomy: true }` on an archived board is 409 `KANBAN_BOARD_ARCHIVED` (inside the repos-check transaction); `archived: false` in the same patch lifts it.
 
-## Apply — `kanban-dispatch.apply.ts` (`createNoteApplier`)
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.apply.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.cards.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.fields.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.fixers.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.notes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.tell.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.todo.ts
+
+## MAN-10566 — server/modules/kanban-dispatch — the board tells the dispatcher what a person — Apply — `kanban-dispatch.apply.ts` (`createNoteApplier`)
+section: server/modules/kanban-dispatch — the board tells the dispatcher what a person did to a card and applies the notes it writes back/002 Apply — `kanban-dispatch.apply.ts` (`createNoteApplier`)
+
 0. PLACE: the placing pass (`kanban-dispatch.tickets.ts`, MAN-10050) runs first in every pass; its failures are logged and never stop the notes.
 1. `dispatcher card notes --json` → `readNotes` (`kanban-dispatch.notes.ts`, readers in `kanban-dispatch.fields.ts`); a note that does not read costs only itself (logged, skipped); a printout that is not a JSON list is refused whole.
 2. Notes apply in id order through the kanban services as actor `dispatcher` (`AS_DISPATCHER`).
@@ -16830,16 +16862,21 @@ One `TELLS` table, first match wins; `write.actor === 'dispatcher'` (`DISPATCHER
 | `close` | `closingRemarks`, then moves to `done` |
 
 ## Routes — `kanban-dispatch.routes.ts`
-`GET /api/kanban-dispatch/settings`, `PUT /api/kanban-dispatch/settings` `{ width?, threshold?, ageDays? }` → `{ width, threshold, ageDays }` relayed from `dispatcher card config --json` (MAN-10005; `--age-days` for `ageDays`). `width` whole 1–4, `threshold` 0.50–0.99, `ageDays` whole 0–30 (0 turns ageing off); a body naming none, a non-object body or an out-of-bound value is 400 (checked here and by the dispatcher: exit 2 → 400); an unreadable or failing dispatcher is 502. `ageDays` answers `null` when the dispatcher prints no `age_days` (an older build); the other two are still a reading.
+`GET /api/kanban-dispatch/settings`, `PUT /api/kanban-dispatch/settings` `{ threshold?, ageDays?, diagnosedWidth? }` → `{ threshold, ageDays, diagnosedWidth }` relayed from `dispatcher card config --json` (MAN-10005; `--age-days` for `ageDays`). `threshold` 0.50–0.99, `ageDays` whole 0–30 (0 turns ageing off); a body naming a `width` (each board's own: the `/boards/:boardId/fixers` route below), a body naming none, a non-object body or an out-of-bound value is 400 (checked here and by the dispatcher: exit 2 → 400); an unreadable or failing dispatcher is 502. `ageDays` answers `null` when the dispatcher prints no `age_days` (an older build); the others are still a reading.
 
 `GET /api/kanban-dispatch/dashboard` mounts `createDashboardHandler` (`kanban-dispatch.dashboard.ts`, MAN-10052).
 
 `/api/kanban-dispatch/hunts` (`createHuntsRouter`: the hunters' settings, `night`, `stop`, `reopen`) and `/api/kanban-dispatch/proposals` (`createProposalsRouter`: the proposed features' listing and its promote, send-back, dismiss and priority) are mounted with `router.use`; their contract is MAN-10066.
 
-## Settings: diagnosedWidth
-`GET` and `PUT /api/kanban-dispatch/settings` carry `diagnosedWidth` beside `width`: how many diagnosed cards (Cerberus's board) are walked at once, a whole number from 1 to 4, relayed as `dispatcher card config --diagnosed-width N` and read back from the printed `diagnosed_width` (null while the dispatcher prints none). A value out of range is a 400 `diagnosedWidth must be a whole number from 1 to 4` and never reaches the dispatcher. `width` bounds every lane but the diagnosed one.
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.apply.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.cards.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.fields.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.fixers.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.notes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.tell.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.todo.ts
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.apply.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.cards.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.fields.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.notes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.tell.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.todo.ts
+## MAN-10567 — server/modules/kanban-dispatch — the board tells the dispatcher what a person — Settings: diagnosedWidth
+section: server/modules/kanban-dispatch — the board tells the dispatcher what a person did to a card and applies the notes it writes back/003 Settings: diagnosedWidth
+
+`GET` and `PUT /api/kanban-dispatch/settings` carry `diagnosedWidth`: how many diagnosed cards (Cerberus's board) are walked at once, a whole number from 1 to 4, relayed as `dispatcher card config --diagnosed-width N` and read back from the printed `diagnosed_width` (null while the dispatcher prints none). A value out of range is a 400 `diagnosedWidth must be a whole number from 1 to 4` and never reaches the dispatcher.
+- EACH BOARD'S OWN FIXERS AT ONCE (`kanban-dispatch.fixers.ts`, mounted at `/boards` by the router): `GET` / `PUT /api/kanban-dispatch/boards/:boardId/fixers` relay `dispatcher card config --board <id> [--width N] --json` and answer `{board, width}` read back off the file (400 for an id outside `card_told.ID_RE`'s shape or a width outside 1–4, the dispatcher's refusal as a 400, anything else a 502 naming the exit). `PUT /settings` refuses a `width` with a 400 naming this route: no number is shared by every board. Only a board CloudCLI holds and has not archived is answered: any other id is a 404, so a tab left open on a gone board cannot write its entry back. A `board.archived` write, and a `board.deleted` write (its payload carries the id the board had, `{name, board}`), run `--board <id> --forget` (`forgetBoardFixers` via `goneBoardOf`, subscribed in `kanban-dispatch.module.ts`), so the file holds no archived or deleted board; a failure is one logged line.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.apply.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.cards.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.fields.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.fixers.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.notes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.tell.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.todo.ts
 
 ## MAN-10023 — Board roster read, addAttachmentFromPath's display name and DispatcherPicture.cards — the board-dispatch module's reads
 
@@ -16888,6 +16925,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/reposito
 
 ## `useKanbanBoards` — board writes
 - Writes return whether they landed. `createBoard` and repos edits send `repos`; the 409/400 route to the dialog (above), not a toast. `KanbanPanel` closes the dialog on the server's answer (`saveWithRepos`).
+- `deleteBoard(boardId) -> Promise<boolean>` (`api.kanban.deleteBoard`, MAN-582): the board menu's Delete board, after its confirm step. Landed: toast `kanban.toast.boardDeleted`. Refused (409 `KANBAN_BOARD_NOT_EMPTY`): toast `kanban.toast.boardNotDeleted` carrying the server's sentence. No control on the card moves it to another board; only the route does.
 
 ## `utils/walkModel.ts`
 - Stage-to-step rule. A running stage's status word is `waiting` (what the plan runner writes at launch). `DrawerChecklist.stepIndexOf(stageName, flow)` picks the step a stage is drawn under; its `WALK_INDEX`, `CURE_INDEX`, `roleOf` copy the dispatcher's `card_notes_owed` (`_WALK_INDEX`, `_CURE_INDEX`, `_role`, `_step_index`) — change both together.
@@ -16945,7 +16983,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/BugInstrument
 ## MAN-10070 — Bugs view faces — the Board | Dashboard | Proposed features strip — Hunters section — the presses in
 section: Bugs view faces — the Board | Dashboard | Proposed features strip, src/modules/kanban/dashboard/ and proposed/, their live reads and presses/002 Hunters section — the presses in `BugDashboard.tsx`
 
-- `hunts` is `reading.answer.hunts` (`dispatcher hunt status --json`); an `ok: false` part says its sentence and draws nothing. The next-night line says "by the server's clock" (`kanban.dashboard.hunters.tonight.next`), because `hunt status` gives `start` as the box's local `HH:MM`, not an instant.
+- `hunts` is `reading.answer.hunts` (`dispatcher hunt status --json`); an `ok: false` part says its sentence and draws nothing. The next-night line says "by the server's clock" (`kanban.dashboard.hunters.tonight.next`), because `hunt status` gives `start` as the box's local `HH:MM`, not an instant. An open night whose `next.held` is not empty reads `Held: <words> (next: <hunter> on <project>)` (`kanban.dashboard.hunters.tonight.held`, `data-hunters-tonight="held"`) in place of "starting now"; the words are the dispatcher's own (`hunt_rule.hold`). `readNext` (`kanban-dispatch.dashboard-hunts.ts`) copies `held` field by field, and `next.held: string` is in both `hunt-types.ts` and `src/shared/types.ts`.
 - `Run a night now` → `api.kanban.huntNight()` (no minutes: the night takes Settings' minutes); `Stop tonight's hunt` (behind its `ConfirmDialog`) → `api.kanban.huntStop()` (no `now`: the hunter winds down at its next clock). A 200 line counts as done only when it starts `OPENED night`, `CLOSED night` (a run past a stale night prints CLOSED first) or `STOPPED night` (`NIGHT_DONE`); any other line (`last night's hunter is still out — tonight opens nothing`, `tonight … is already open — nothing changed`, `no night is open`) and every 409 is said under the presses. Cleared by the next press and by an answer that did what was asked.
 - `Hunt it again` → `api.kanban.huntReopen({ hunt, project, unit })`. A skipped unit names its project by FOLDER and `hunt reopen` takes the config's NAME, so the name is looked up in `hunts.value.hunts[].projects[]` (that hunter's first); a folder with no match goes as it is and the dispatcher refuses it in its own words. A 409 is said on that unit's row.
 - `utils/dispatcherAnswer.ts`: `readDispatcherAnswer(request)` → `{ ok: true, line } | { ok: false, sentence | null }` for every press of both faces; `plainSentence` drops `REFUSED ` and the `hunt …:` / `bug …:` verb lead and capitalises.
@@ -17735,22 +17773,23 @@ Rules place wire contract: `server/shared/rules-types.ts`, mirrored byte for byt
 
 ## src/modules/rules — the Rules place
 - Public surface: `RulesTab` (barrel `index.ts`), a `lazy()` door defined once in `lazyRulesTab.ts`; it loads `RulesPlace`.
-- `RulesPlace.tsx` = three faces in `Tabs` (`RULES_FACES`: written, docstore, hooks), each drawn with `RulesFaceProps` = `{landOn, onGo}`; only the active face is mounted, so a face reads each time its tab opens.
+- `RulesPlace({ projectChoices })` (`RulesPlace.tsx`) = four faces in `Tabs` (`RULES_FACES`: written, docstore, hooks, corrections; the last tab reads `Proposed`); the first three are drawn with `RulesFaceProps` = `{landOn, onGo}`, `CorrectionsFace` with `{onGo, projectChoices}`; only the active face is mounted, so a face reads each time its tab opens.
 - `ruleAnchors.ts` = the row ids a link aims at and a row wears: `hookAnchor(hook)` (`rules-hook-<file>`), `writtenAnchor(source, title)` (shelf + URL-encoded title, never the rule id: the id moves with every text edit), `docstoreAnchor(token)`, `ruleLinkTarget(link)` (`null` for a broken link), `landHere` ref (scrollIntoView, focus, once). `RuleLanding` = `{face, anchor}`; `onGo(landing)` opens that face and the row there is highlighted. Two rules with one title on a shelf share an anchor.
+- `CorrectionsFace.tsx` = the Proposed face: the heal's returned corrections as `HealRuleList` cards, a link from a card to its written rule, closed ones folded: MAN-9688.
 - `HookMarks.tsx` = per rule, one ghost `Button` per enforcing hook (`IconWord`: icon + hook file at desk width, icon alone under a finger; label `rules.links.toHook`) landing on the hook's first line; a rule no hook enforces wears nothing. Used by `WrittenRulesFace` and `DocstoreRulesFace`.
 - `HooksFace` per registration: `EnforcedRules` back links (`rules.links.toRule`, label also names the hook; a broken link is plain text `rules.links.brokenWritten`/`brokenStore`), and on the hook's first registration only: the held list (`HeldList`, read-only) or a warn `Badge` `rules.links.listBroken` (reason on hover). A failed links read shows a warn `Banner` `rules.links.readFailed`.
 - `RemoveRuleDialog.tsx` = the one remove question (`ConfirmDialog`: Remove / Keep); both messages end with the hooks sentence.
 - `HooksFace` offers no removal: hooks are not removed here (a sentence says so); its only presses are the back links to rules; a failed read says `rules.hooks.openAgain`.
 - Written and DocStore faces keep a Read again press.
-- Locale: `rules` block and `tabs.rules` in `src/modules/i18n/locales/en/common.json` (en only).
+- Locale: `rules` block (`rules.tabs.proposed*`, `rules.corrections.*` for the Proposed face) and `tabs.rules` in `src/modules/i18n/locales/en/common.json` (en only).
 - `api.rules` (`src/shared/api.ts`): `written()`, `removeWritten(source, id)`, `docstore()`, `docstoreRow(token)`, `retire(token)`, `hooks()`, `links()`; routes in MAN-10536.
 - Hooks (`hooks/`): `useWrittenRules`, `useDocstoreRules`, `useHookRows`, `useRuleLinks` over `useRulesRead` (`rulesAnswer`); `useRuleBody` reads a DocStore row's body on first open. `useRuleLinks` returns `{byHook, hooksByRule, error}` (`hooksByRule` keyed by rule anchor); read once per face open.
   - Each reads once on mount, no timer; a failed read keeps the last good rows and shows the server's sentence (`error`).
   - `useWrittenRules` re-reads on `rules_changed` and `memory_changed`; `useDocstoreRules` on `rules_changed` only (`useServerFrame`).
 - Remove, Written: 200 draws the shelf the DELETE answers; 409 re-reads and says the rule had already changed; other answers show the server's sentence.
 - Retire, DocStore: 200 re-reads; 404 re-reads and says the row was already gone; 502 shows the server's sentence.
-- Registered, ungated: `'rules'` in `AppTab`, `PlaceId`, `VALID_TABS`, `PLACE_VIEWS`, `FRAMED_VIEWS`; `HOUSE_VIEWS` (`Scale`); `SCREEN_PLACES` (outer ring); `PLACE_GROUPS.cerberus.faces` after Jobs (strip: Cerberus · Jobs · Rules); `WorkspaceMain` draws `<RulesTab />` in a Suspense.
-- Walk: `[screen.rules]` in `walk/screens.toml`, landmark region "Rules" (exact).
+- Registered, ungated: `'rules'` in `AppTab`, `PlaceId`, `VALID_TABS`, `PLACE_VIEWS`, `FRAMED_VIEWS`; `HOUSE_VIEWS` (`Scale`); `SCREEN_PLACES` (outer ring); `PLACE_GROUPS.cerberus.faces` after Jobs (strip: Cerberus · Jobs · Rules); `WorkspaceMain` draws `<RulesTab projectChoices={projectChoices} />` in a Suspense.
+- Walk: `[screen.rules]` and `[screen.rules-proposed]` in `walk/screens.toml`, landmark region "Rules" (exact).
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/rules-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rules/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/rules/RulesPlace.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/rules-types.ts
 

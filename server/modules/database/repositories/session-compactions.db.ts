@@ -27,13 +27,19 @@ type CompactionRow = {
   summarizer_tokens_in: number;
   summarizer_tokens_out: number;
   summarizer_chunks: number;
+  call_lines_calls: number | null;
+  call_lines_written: number | null;
+  call_lines_carried: number | null;
+  call_lines_carried_tokens: number | null;
+  call_lines_ms: number | null;
 };
 
 const COMPACTION_SELECT_SQL = `
   SELECT provider_session_id, jsonl_path, session_id,
          strftime('%Y-%m-%dT%H:%M:%SZ', created_at) AS created_iso,
          compaction_trigger, summarizer_model, summarizer_served, summarizer_effort,
-         pre_tokens, post_tokens, summarizer_tokens_in, summarizer_tokens_out, summarizer_chunks
+         pre_tokens, post_tokens, summarizer_tokens_in, summarizer_tokens_out, summarizer_chunks,
+         call_lines_calls, call_lines_written, call_lines_carried, call_lines_carried_tokens, call_lines_ms
   FROM superseded_provider_sessions
   WHERE reason = '${REASON_COMPACTION}'`;
 
@@ -57,6 +63,11 @@ function toCompactionRecord(row: CompactionRow): CompactionRecord {
     summarizerTokensIn: row.summarizer_tokens_in,
     summarizerTokensOut: row.summarizer_tokens_out,
     chunks: row.summarizer_chunks,
+    callLinesCalls: row.call_lines_calls,
+    callLinesWritten: row.call_lines_written,
+    callLinesCarried: row.call_lines_carried,
+    callLinesCarriedTokens: row.call_lines_carried_tokens,
+    callLinesMs: row.call_lines_ms,
   };
 }
 
@@ -261,8 +272,9 @@ export const sessionCompactionsDb = {
         `INSERT INTO superseded_provider_sessions (
            provider_session_id, provider, session_id, jsonl_path, reason,
            compaction_trigger, summarizer_model, summarizer_served, summarizer_effort,
-           pre_tokens, post_tokens, summarizer_tokens_in, summarizer_tokens_out, summarizer_chunks, seed
-         ) VALUES (?, 'claude', ?, ?, '${REASON_COMPACTION}', ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)
+           pre_tokens, post_tokens, summarizer_tokens_in, summarizer_tokens_out, summarizer_chunks,
+           call_lines_calls, call_lines_written, call_lines_carried, call_lines_carried_tokens, call_lines_ms, seed
+         ) VALUES (?, 'claude', ?, ?, '${REASON_COMPACTION}', ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(provider_session_id, provider) DO UPDATE SET
            session_id = excluded.session_id,
            jsonl_path = excluded.jsonl_path,
@@ -276,6 +288,11 @@ export const sessionCompactionsDb = {
            summarizer_tokens_in = excluded.summarizer_tokens_in,
            summarizer_tokens_out = excluded.summarizer_tokens_out,
            summarizer_chunks = excluded.summarizer_chunks,
+           call_lines_calls = excluded.call_lines_calls,
+           call_lines_written = excluded.call_lines_written,
+           call_lines_carried = excluded.call_lines_carried,
+           call_lines_carried_tokens = excluded.call_lines_carried_tokens,
+           call_lines_ms = excluded.call_lines_ms,
            seed = excluded.seed,
            created_at = CURRENT_TIMESTAMP`
       ).run(
@@ -290,6 +307,12 @@ export const sessionCompactionsDb = {
         facts.summarizerTokensIn,
         facts.summarizerTokensOut,
         facts.chunks,
+        // `?? null`: a caller written before these facts (a case's fixture) binds NULL, as every earlier row reads.
+        facts.callLinesCalls ?? null,
+        facts.callLinesWritten ?? null,
+        facts.callLinesCarried ?? null,
+        facts.callLinesCarriedTokens ?? null,
+        facts.callLinesMs ?? null,
         JSON.stringify(input.seed),
       );
 

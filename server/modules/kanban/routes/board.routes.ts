@@ -180,6 +180,25 @@ export function createBoardRoutes(dependencies: BoardRouteDependencies): Router 
     })
   );
 
+  router.delete(
+    '/boards/:boardId',
+    handle<{ boardId: string }>((request, response) => {
+      response.json({ deleted: boards.deleteBoard(request.params.boardId).id });
+    })
+  );
+
+  router.post(
+    '/cards/:cardId/board',
+    handle<{ cardId: string }>((request, response) => {
+      const body = (request.body ?? {}) as { boardId?: unknown };
+      if (typeof body.boardId !== 'string' || body.boardId.length === 0) {
+        response.status(400).json({ error: 'boardId must be a board id' });
+        return;
+      }
+      response.json({ card: boards.moveCardToBoard(request.params.cardId, { boardId: body.boardId }) });
+    })
+  );
+
   router.post(
     '/boards/:boardId/select',
     handle<{ boardId: string }>((request, response) => {

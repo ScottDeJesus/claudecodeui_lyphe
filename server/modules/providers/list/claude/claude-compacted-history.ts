@@ -241,6 +241,11 @@ function toCompactionMarker(record: CompactionRecord): ChatCompactionMarker {
     summarizerTokensIn: record.summarizerTokensIn,
     summarizerTokensOut: record.summarizerTokensOut,
     chunks: record.chunks,
+    callLinesCalls: record.callLinesCalls,
+    callLinesWritten: record.callLinesWritten,
+    callLinesCarried: record.callLinesCarried,
+    callLinesCarriedTokens: record.callLinesCarriedTokens,
+    callLinesMs: record.callLinesMs,
     at: record.createdAt,
   };
 }

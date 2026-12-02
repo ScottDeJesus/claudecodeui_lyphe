@@ -35,7 +35,7 @@ import { Banner, Button, Dialog, DialogContent, Field, Input } from '@/shared/ui
  * the one thing it does do — it takes the whole board out of sight at once.
  */
 
-export type KanbanBoardDialogMode = 'new' | 'rename' | 'repos' | 'archive' | null;
+export type KanbanBoardDialogMode = 'new' | 'rename' | 'repos' | 'archive' | 'delete' | null;
 
 /** What the reader drafted. A row that does not ask for a field hands back what it was seeded with. */
 export type KanbanBoardDraft = { name: string; repos: string[] };
@@ -80,11 +80,14 @@ export function KanbanBoardDialog({
 
   const trimmed = name.trim();
   const archiving = mode === 'archive';
+  const deleting = mode === 'delete';
   const asksName = mode === 'new' || mode === 'rename';
   const asksRepos = mode === 'new' || mode === 'repos';
   const title = archiving
     ? t('kanban.board.archiveTitle')
-    : mode === 'rename'
+    : deleting
+      ? t('kanban.board.deleteTitle')
+      : mode === 'rename'
       ? t('kanban.board.renameTitle')
       : mode === 'repos'
         ? t('kanban.board.reposTitle')
@@ -103,6 +106,7 @@ export function KanbanBoardDialog({
         {notice !== null && <Banner tone="warn">{notice}</Banner>}
 
         {archiving && <p className="text-sm text-muted-foreground">{t('kanban.board.archiveMessage')}</p>}
+        {deleting && <p className="text-sm text-muted-foreground">{t('kanban.board.deleteMessage')}</p>}
 
         {asksName && (
           <Field label={t('kanban.board.nameLabel')} htmlFor={fieldId}>
@@ -129,7 +133,7 @@ export function KanbanBoardDialog({
         <div className="flex justify-end gap-2">
           <Button variant="outline" className="finger:h-11" onClick={onClose}>{t('kanban.board.cancel')}</Button>
           <Button
-            variant={archiving ? 'destructive' : 'default'}
+            variant={archiving || deleting ? 'destructive' : 'default'}
             className="finger:h-11"
             // An empty name is refused by the server too; refusing it here is the same verdict one
             // round trip earlier, and the disabled button is where the reader is already looking.
@@ -143,7 +147,7 @@ export function KanbanBoardDialog({
               onConfirm({ name: trimmed, repos: drafted });
             }}
           >
-            {archiving ? t('kanban.board.archive') : t('kanban.board.save')}
+            {archiving ? t('kanban.board.archive') : deleting ? t('kanban.board.delete') : t('kanban.board.save')}
           </Button>
         </div>
       </DialogContent>

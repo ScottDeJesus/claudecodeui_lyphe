@@ -7055,9 +7055,10 @@ Declared in `SUPERSEDED_PROVIDER_SESSIONS_TABLE_SCHEMA_SQL`; added to a database
 | `pre_tokens` | context before; NULL when no turn had reported it |
 | `post_tokens` | context after the seed append (the CLI's `getContextUsage` `full` count); NULL until `setCompactionPostTokens` |
 | `summarizer_tokens_in`, `summarizer_tokens_out`, `summarizer_chunks` | summed over every summarizer call, failed ones included; chunks = calls |
+| `call_lines_calls`, `call_lines_written`, `call_lines_carried`, `call_lines_carried_tokens`, `call_lines_ms` | the call-lines pass (the verb's `lines`, MAN-8065 step 5): calls seen, lines kept, calls carried into the seed's calls block, that block's tokens, the pass's milliseconds. NULL when no pass ran or its facts did not read, and on every row before the columns |
 | `seed` | the seed's blocks as a JSON array of strings, as the verb returned them and as appended to the new session. NULL on a rewind row and on a compaction recorded before the column. Written by the swap's upsert, so a redo overwrites it |
 
-`CompactionFacts.chunks` is `summarizer_chunks`; `CompactionFacts.trigger` is `compaction_trigger`. `CompactionRecord` = `CompactionFacts` + `oldProviderSessionId`, `oldJsonlPath`, `sessionId`, `createdAt`, `postTokens`. `createdAt` is ISO UTC at one-second resolution; `rowid` breaks ties.
+`CompactionFacts.chunks` is `summarizer_chunks`; `CompactionFacts.callLinesCalls`, `callLinesWritten`, `callLinesCarried`, `callLinesCarriedTokens` and `callLinesMs` (`number | null`) are the five `call_lines_*` columns, and ride `CompactionRecord` and `ChatCompactionMarker` (`markerOf`, `claude-compacted-history.ts`); `CompactionFacts.trigger` is `compaction_trigger`. `CompactionRecord` = `CompactionFacts` + `oldProviderSessionId`, `oldJsonlPath`, `sessionId`, `createdAt`, `postTokens`. `createdAt` is ISO UTC at one-second resolution; `rowid` breaks ties.
 
 ## Functions
 
@@ -7075,7 +7076,7 @@ Declared in `SUPERSEDED_PROVIDER_SESSIONS_TABLE_SCHEMA_SQL`; added to a database
 Writes nothing, throws:
 
 - an id that is not a bare file-name stem (`/^[A-Za-z0-9_-][A-Za-z0-9._-]*$/`), the new id equal to the old, a relative or empty `oldJsonlPath`
-- facts the columns would store wrong: `trigger` outside the three; counts not non-negative integers (`preTokens` may be null); `summarizerModel` / `summarizerEffort` empty; `summarizerServed` empty (null is fine)
+- facts the columns would store wrong: `trigger` outside the three; counts not non-negative integers (`preTokens` may be null; the five `callLines*` are not checked here: `readVerbSuccess` narrowed them, and an absent one binds NULL); `summarizerModel` / `summarizerEffort` empty; `summarizerServed` empty (null is fine)
 - a `seed` that is not an array of one or more non-empty strings (a sparse array's holes count as not strings)
 - a chat whose row is gone — a record for a deleted chat would keep the indexer refusing the old transcript, which nothing could then delete through the app
 - a chat that is not `claude`
@@ -7118,11 +7119,11 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/index.ts
 | --- | --- |
 | Heading | hairline, `Shrink` icon (the usage panel's Compact glyph), `compaction.heading`, hairline; label span is `text-center` so a heading too wide for one line wraps centred. `title` = the swap time (`marker.at`); no visible clock |
 | Line 1 | trigger (`compaction.trigger.manual` / `auto` / `idle`), then context `before → after tokens`: `before` = `preTokens`, the chat's last turn-end context; `after` = `postTokens`, the CLI's own count of the new session's context at the compaction's end (the runtime's one `getContextUsage` `full` count after the seed append, MAN-8055; every block of the seed is in it, no reply is). `after` null: `compaction.contextPending` holds its place with `…` plus an `sr-only` `compaction.afterPending`; `before` null: `compaction.contextAfterOnly` |
-| Line 2 | `compaction.summarizedBy` (model by catalog label, effort), `compaction.read`, `compaction.wrote`, `compaction.parts` only when `chunks > 1` |
+| Line 2 | `compaction.summarizedBy` (model by catalog label, effort), `compaction.read`, `compaction.wrote`, `compaction.parts` only when `chunks > 1`, then `compaction.callLines` — “<written> of <calls> tool calls in brief, <carried> carried into this session (<carriedTokens>), lines written in <seconds> s” — only when `callLinesCalls > 0` and none of the five (`callLinesCalls`, `callLinesWritten`, `callLinesCarried`, `callLinesCarriedTokens`, `callLinesMs`) is null; `carriedTokens` through `formatTokenCount`, `seconds` = `Math.round(callLinesMs / 1000)`. A marker from before the call-lines pass, or from one run without it, has all five null and draws as before. A fact longer than the line wraps inside itself |
 | Arrow | `ArrowRight` icon; the locale's `→` stays for screen readers (`<to>` slot) |
 | Numbers | tokens through `formatTokenCount` (`chat/utils/chatFormatting`); never dollars |
 | Colour | neutral only: a compaction asks nothing of the operator |
-| Wrap | each fact is an `inline-block` carrying its trailing `·`: a line breaks between facts, never inside one, never starts with a dot |
+| Wrap | each fact is an `inline-block` carrying its trailing `·`: a line breaks between facts, never inside one that fits on a line, never starts with a dot; the lines' fact (`compaction.callLines`) is wider than a phone's line and there wraps inside itself |
 | Hooks | root carries `data-compaction-marker` (trigger), `data-compaction-after` (`pending`/`known`), `data-compaction-chunks` |
 
 ## Rules for the wiring

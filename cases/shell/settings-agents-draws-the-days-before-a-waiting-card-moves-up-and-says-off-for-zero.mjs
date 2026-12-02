@@ -1,18 +1,18 @@
 // protects: src/modules/settings/tabs/agents-settings/sections/content/RunnerBugBoardRow.tsx, src/modules/settings/hooks/useBugBoardSettings.ts
 // writes: none
 //
-// Settings → Agents draws the dispatcher's third card number beside the two it already drew: the days a To Do card
-// waits before it is taken one priority higher (`age_days` in charters/cards.toml, 0 to 30). 0 turns ageing off, and
-// the row says Off for it, never "0 days", which reads as "moves up at once" (bug-board-ways-in-and-dashboard, seam 11).
-// An answer carrying the third number must still draw the other two as it did. Under a finger its control is a 44 px
+// Settings → Agents draws the dispatcher's age number under the Sort confidence: the days a To Do card waits before
+// it is taken one priority higher (`age_days` in charters/cards.toml, 0 to 30). 0 turns ageing off, and the row says
+// Off for it, never "0 days", which reads as "moves up at once" (bug-board-ways-in-and-dashboard, seam 11). An answer
+// carrying the age must still draw the confidence beside it as it did. Under a finger its control is a 44 px
 // press (INV-10275).
 //
-// The read is answered by the page (lib/agents_settings.mjs): width 3, threshold 0.91, ageDays 0. Nothing reaches the
+// The read is answered by the page (lib/agents_settings.mjs): threshold 0.91, ageDays 0. Nothing reaches the
 // dispatcher, and the case presses nothing that writes.
 
 import { withPage } from "../lib/app.mjs";
 import { broken, held, runCase } from "../lib/case.mjs";
-import { answerCardConfig, openAgents, THRESHOLD_ROW, until, WIDTH_ROW } from "../lib/agents_settings.mjs";
+import { AGE_DAYS_ROW, answerCardConfig, openAgents, THRESHOLD_ROW, until } from "../lib/agents_settings.mjs";
 
 const LABEL = "Days before a waiting card moves up a priority";
 const FINGER_PX = 43.5; // 44 px, less the half pixel a layout may round away
@@ -20,18 +20,20 @@ const CONTROL = 'button, input, select, [role="combobox"], [role="spinbutton"]';
 
 runCase(async (t) => {
   const page = await withPage(t, { viewport: { width: 1440, height: 900 } });
-  const { requests } = await answerCardConfig(page, { get: () => ({ status: 200, body: { width: 3, threshold: 0.91, ageDays: 0 } }) });
+  const { requests } = await answerCardConfig(page, { get: () => ({ status: 200, body: { threshold: 0.91, ageDays: 0 } }) });
   await openAgents(page);
 
+  const read = async () => [
+    await page.locator(THRESHOLD_ROW).first().getAttribute("data-runner-bug-board-threshold"),
+    await page.locator(AGE_DAYS_ROW).first().getAttribute("data-runner-bug-board-age-days"),
+  ];
   const drawn = await until(async () => {
-    const w = await page.locator(WIDTH_ROW).first().getAttribute("data-runner-bug-board-width");
-    const th = await page.locator(THRESHOLD_ROW).first().getAttribute("data-runner-bug-board-threshold");
-    return w === "3" && th === "0.91" ? [w, th] : null;
+    const [th, age] = await read();
+    return th === "0.91" && age === "0" ? true : null;
   });
   if (!drawn) {
-    const w = await page.locator(WIDTH_ROW).first().getAttribute("data-runner-bug-board-width");
-    const th = await page.locator(THRESHOLD_ROW).first().getAttribute("data-runner-bug-board-threshold");
-    return broken(`an answer carrying ageDays 0 draws width ${w} and threshold ${th}, not 3 and 0.91`);
+    const [th, age] = await read();
+    return broken(`an answer of threshold 0.91 and ageDays 0 draws threshold ${th} and age days ${age}, not 0.91 and 0`);
   }
 
   const label = page.getByText(LABEL, { exact: true }).first();
@@ -59,5 +61,5 @@ runCase(async (t) => {
 
   const writes = requests.filter((r) => r.method !== "GET");
   if (writes.length > 0) return broken(`reading the rows wrote ${writes.map((w) => JSON.stringify(w.body)).join(", ")}`);
-  return held(`3 cards and 0.91 drawn; "${LABEL}" says "${said.text}" for 0; its control ${Math.round(box.height)} px at 390`);
+  return held(`0.91 drawn; "${LABEL}" says "${said.text}" for 0; its control ${Math.round(box.height)} px at 390`);
 });

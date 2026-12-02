@@ -31,6 +31,10 @@ export { HealItemRow } from '@/modules/heal/HealItemRow';
 // The press a friction row's transcript ref makes — the workspace's own opener on the row's transcript line. Exported with the
 // row for the same reason as the brief's: the Uploads view hands this to `HealItemRow` as its `onOpen`.
 export { useOpenFrictionLine } from '@/modules/heal/hooks/useOpenFrictionLine';
+// The proposed rules' list, exported because the Rules place draws it as its Proposed face: the corrections he gave more than once,
+// one card each with the Memory door's two presses. Static, like the heal card: the place that renders it is itself lazy.
+export { HealRuleList } from '@/modules/heal/HealRuleList';
+export type { HealRule, HealRuleShelfLink } from '@/modules/heal/healRuleTypes';
 // The shapes that second surface reads: one friction row, one heal card, and the worker's answer for a set of Claude sessions
 // (`GET /api/heal/sessions`, through `api.heal.sessions`) — the rows filed in those sessions and the heals that claimed or cured them.
 export type { HealCard, HealItem, HealSessionsAnswer } from '@/modules/heal/healTypes';

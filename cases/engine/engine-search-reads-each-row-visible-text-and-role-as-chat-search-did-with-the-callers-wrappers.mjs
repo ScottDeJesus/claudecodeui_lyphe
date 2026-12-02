@@ -6,7 +6,7 @@
 // with one space and a user array loses a leading transparent wrapper. The job is run twice, with transparentWrappers
 // ["/plain"] and with [], so the wrapper list is the caller's and not the engine's own.
 //
-// protects: rust/transcript-engine/src/search/claude_row.rs, rust/transcript-engine/src/search/session_state.rs, server/shared/claude-transcript-rows.ts, server/shared/local-commands.ts
+// protects: rust/transcript-engine/src/search/claude_row.rs, rust/transcript-engine/src/search/session_state.rs, server/shared/claude-transcript-rows.ts, server/shared/local-commands.ts, rust/transcript-engine/src/search/matcher.rs
 // writes: none
 
 import { spawn, spawnSync } from "node:child_process";
@@ -77,7 +77,7 @@ const ROWS = [
   { s: "V1", row: { type: "assistant", isApiErrorMessage: true, message: { role: "assistant", model: "<synthetic>", content: [{ type: "text", text: "zqk api error" }] } }, hit: null },
   { s: "V2", row: { type: "user", isMeta: true, message: { role: "user", content: "zqk meta body" } }, hit: null },
   { s: "V3", row: { type: "user", isMeta: true, isCompactSummary: true, message: { role: "user", content: "zqk compact summary" } }, hit: ["zqk compact summary", "assistant"] },
-  { s: "V4", row: { type: "user", message: { role: "user", content: tags("/zqkcmd", "zqkcmd", "alpha") } }, hit: ["/zqkcmd alpha", "user"] },
+  { s: "V4", row: { type: "user", message: { role: "user", content: tags("/zqkcmd", "zqkcmd", "zqk alpha") } }, hit: ["/zqkcmd zqk alpha", "user"] },
   { s: "V5", row: { type: "user", message: { role: "user", content: tags("/plain", "plain", "zqk wrapped words") } }, hit: ["zqk wrapped words", "user"], bare: ["/plain zqk wrapped words", "user"] },
   { s: "V6", row: { type: "user", message: { role: "user", content: "<local-command-stdout>" + ESC + "[1mzqk" + ESC + "[22m out </local-command-stdout>" } }, hit: ["zqk out", "assistant"] },
   { s: "V7", row: { type: "user", message: { role: "user", content: "<system-reminder>zqk internal</system-reminder>" } }, hit: null },

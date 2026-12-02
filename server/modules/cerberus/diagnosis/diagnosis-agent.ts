@@ -5,13 +5,14 @@ import path from 'node:path';
 import { createSdkMcpServer, query, type SdkMcpToolDefinition } from '@anthropic-ai/claude-agent-sdk';
 
 import { cerberusResultsDb } from '@/modules/database/index.js';
-import { launchAccountEnv } from '@/modules/providers/index.js';
+import type { launchAccountEnv } from '@/modules/providers/index.js';
 import { userFacingEnv } from '@/shared/child-env.js';
 import { resolveClaudeCodeExecutablePath } from '@/shared/claude-cli-path.js';
 import type { CerberusCheckView, CerberusDiagnosisSubmission } from '@/shared/cerberus-types.js';
 
 import { fixesOfCheck } from '../read-model/catalog-views.js';
 
+import { DiagnosisAgentFailure } from './diagnosis-failure.js';
 import { diagnosisCodeMode } from './diagnosis-code-mode.js';
 import { effortLaunch } from './diagnosis-launch.js';
 import { leadLines } from './diagnosis-leads.js';
@@ -72,24 +73,7 @@ function sentenceFrom(message: string): string {
   return `${withoutAdvice.replace(/[.\s]+$/, '')}.`;
 }
 
-/**
- * Why a diagnosis agent ended without a submission, in the words the tab shows: `no_submission` (it
- * stopped talking without calling `submit_diagnosis`), `aborted` (the caller's signal fired — the silence
- * guard, a lost link, a shutdown),
- * `unexpected_tools` (the session held a tool it should not have) or `error` (the CLI or the API
- * failed). `message` is one sentence for a person.
- *
- * Consumers: the diagnosis service, which stores `message` as the failed diagnosis's `error`.
- */
-export class DiagnosisAgentFailure extends Error {
-  readonly reason: 'no_submission' | 'aborted' | 'unexpected_tools' | 'error';
-
-  constructor(reason: DiagnosisAgentFailure['reason'], message: string) {
-    super(message);
-    this.name = 'DiagnosisAgentFailure';
-    this.reason = reason;
-  }
-}
+export { DiagnosisAgentFailure } from './diagnosis-failure.js';
 
 /**
  * `~/.claude/state/cerberus-diag`, made if absent: a hidden root the agent is launched in and reads nothing from.
@@ -163,8 +147,15 @@ export function diagnosisPromptOf(input: {
  * when the agent submits nothing, is aborted or cannot run. `onActivity` is told of every message the session sends: the
  * service's silence guard is re-armed by it.
  */
+/**
+ * The providers module's `launchAccountEnv`: the account a diagnosis and its audit launch on. Handed in by the entrypoint
+ * (`createCerberusModule` -> `registerDiagnosisService`): importing the providers barrel here closed a runtime import loop.
+ */
+export type LaunchAccountDoor = typeof launchAccountEnv;
+
 export async function runDiagnosisAgent(input: {
   check: CerberusCheckView;
+  launchAccount: LaunchAccountDoor;
   siblings: CerberusCheckView[];
   node: string;
   diagnosisId: string;
@@ -201,7 +192,7 @@ export async function runDiagnosisAgent(input: {
   const cwd = diagnosisWorkingDirectory();
   const executable = resolveClaudeCodeExecutablePath(process.env.CLAUDE_CLI_PATH);
   // A diagnosis is a Claude launch like any other: it starts on the account the house chose.
-  const account = await launchAccountEnv();
+  const account = await input.launchAccount();
   // Off, unserved or any fault is null, and the launch is today's; it answers in bounded time and never throws.
   const codeMode = await diagnosisCodeMode({ diagnosisId: input.diagnosisId, model, tools, workingDirectory: cwd });
   // The signal may have fired during those awaits; none stands between this check and its follower below.

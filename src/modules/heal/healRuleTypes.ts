@@ -1,9 +1,9 @@
 /**
- * The Rules section's wire shapes — the heal summary's `rules` and `rules_more`, as the worker's
+ * The proposed rules' wire shapes — the heal summary's `rules` and `rules_more`, as the worker's
  * `heal_corrections.summary()` writes them.
  *
  * A RULE is one correction the operator made again in another chat, kept in HIS OWN QUOTED WORDS and
- * queued in Inbox → Memory for his press. The section reviews it — his words, where it would land, its
+ * queued in Inbox → Memory for his press. The Rules place's Proposed face reviews it — his words, where it would land, its
  * state, every row it came from — and nothing here decides anything: the decision is the memory queue's,
  * read where it lives when the summary is written.
  *
@@ -62,3 +62,9 @@ export type HealRule = {
   returned_after_filing: number;
   rows: HealRuleRow[];
 };
+
+/**
+ * Where a card reaches the written rule it stands as on a shelf: the drawing surface finds the rule and names the press; the card
+ * only draws it. Null from the finder: no written rule matches, so the card wears no link.
+ */
+export type HealRuleShelfLink = { label: string; title: string; onGo: () => void };

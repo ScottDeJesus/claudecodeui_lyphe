@@ -21,8 +21,8 @@ type CompanionCoreProps = {
   onPress: () => void;
   /**
    * Whether each ring keeps a press of its own: at a desk, round a core large enough for bands a pointer can tell apart. Otherwise the
-   * whole square is the body's press and only the account's band, outside it, is the account's (a phone: a ring's band is no target
-   * for a finger).
+   * whole square is the body's press and the core carries no account band at all (a phone: a ring's band is no target for a finger; the
+   * Places rail: its slot holds the core alone, beside the rail's own Account press).
    */
   layered: boolean;
   /**
@@ -46,7 +46,7 @@ type CompanionCoreProps = {
  * listens (the instrument's own rule).
  *
  * THE PRESSES, ONE INSIDE THE OTHER where the core is `layered`: the body (`onPress`), the inner ring's band (`context`, her
- * conversation), and the outer ring's band (`AccountWeekRing`, the account switcher). Each band runs from halfway to its inner neighbour
+ * conversation), and the outer ring's band (`AccountWeekRing`, the account switcher, mounted only here). Each band runs from halfway to its inner neighbour
  * to halfway to its outer one, so a press on a ring lands on that ring. Not layered, the whole square is the body's.
  *
  * Used, through the barrel, by the station module's `StationKaylee` (the core in the halo) and the project-workspace module's
@@ -75,11 +75,18 @@ export function CompanionCore({ size, label, onPress, layered, context: contextP
   const contextWords = counted === null
     ? t('companion.core.contextUncounted', { defaultValue: 'Context · not counted yet' })
     : t('companion.core.context', { defaultValue: 'Context · {{percent}}% used', percent });
+  const bodyTitle = [
+    label,
+    ...(layered && contextPress !== undefined ? [] : [contextWords]),
+    ...(layered ? [] : [week.words]),
+  ].join(' · ');
 
   return (
     <span data-companion-core="" data-companion-core-context={counted === null ? '' : percent} className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
       {/* The account's week: its name and its press, a clear band where the outer ring orbits. The ring itself is the core's drawing. */}
-      <AccountWeekRing radius={accountRadius} drawn={false} />
+      {/* Unlayered, the core carries no account band: its square is the body's press, and the place that holds it (the Places rail's
+          56 px slot, a phone) reserves room for the core alone and keeps its own Account press. */}
+      {layered && <AccountWeekRing radius={accountRadius} drawn={false} />}
       {layered && contextPress !== undefined && (
         <button
           type="button"
@@ -94,9 +101,10 @@ export function CompanionCore({ size, label, onPress, layered, context: contextP
       <button
         type="button"
         {...pressMarks}
-        aria-label={label}
-        // Where the inner ring has no press of its own, the body's title names it too: a pointer resting on it learns the reading.
-        title={layered && contextPress !== undefined ? label : `${label} · ${contextWords}`}
+        // Unlayered, no account band names the week: the body's name carries it, so a screen reader still learns the outer ring.
+        aria-label={layered ? label : `${label}. ${week.words}`}
+        // Where a ring has no press of its own, the body's title names it too: a pointer resting on it learns the reading.
+        title={bodyTitle}
         onClick={onPress}
         className={cn(PRESS, 'transition-transform duration-150 hover:scale-[1.04] focus-visible:ring-offset-4 focus-visible:ring-offset-background')}
         style={{ width: bodyPress, height: bodyPress }}

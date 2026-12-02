@@ -688,6 +688,15 @@
       "readinessUnread": "Whether this Claude Code can serve the summarizer could not be read.",
       "unreadable": "The switch could not be read from the server, so its position is unknown — this is not the same as off. It is retried whenever this page regains focus."
     },
+    "runnerCallLines": {
+      "label": "Tool calls in brief",
+      "description": "On: at compaction each tool call is kept as three things — a line saying why it was made, the call itself, and a line saying what it brought back — in place of its result cut to a character cap. The summarizer reads them, and so does the new session, which is handed the newest calls, up to a tenth of the chat’s context window, with commands whole so they can be run again.",
+      "lines": "The lines are written before the summary by the summarizer’s model at {{effort}} effort, in about half a minute. A call whose line does not come keeps its cut result.",
+      "linesBare": "The lines are written before the summary by the summarizer’s model, in about half a minute. A call whose line does not come keeps its cut result.",
+      "waitsForCompaction": "It takes effect once Custom compaction is on.",
+      "notGiven": "The server’s answer did not say where this switch is, so its position is unknown — this is not the same as off. A server on an older build gives no answer for it.",
+      "unreadable": "The switch could not be read from the server, so its position is unknown — this is not the same as off. It is retried whenever this page regains focus."
+    },
     "runnerMainSessionDactyls": {
       "label": "Dactyls for the main session",
       "description": "On: the main session — a chat here or a terminal session — changes a repository file only through a dactyl, a <model>{{model}}</model> child at {{effort}} that sees only its brief and the files it is given.",
@@ -721,14 +730,6 @@
     },
     "bugBoard": {
       "unreadable": "The setting could not be read from the dispatcher, so its value is unknown. It is retried whenever this page regains focus.",
-      "width": {
-        "label": "Cards walked at once",
-        "description_one": "The dispatcher works on {{count}} board card at a time, across every self-running board. The rest wait in To Do: high priority first, then the oldest. A card already being worked on is never stopped. Takes effect at the next card.",
-        "description_other": "The dispatcher works on {{count}} board cards at a time, across every self-running board. The rest wait in To Do: high priority first, then the oldest. A card already being worked on is never stopped. Takes effect at the next card.",
-        "option_one": "{{count}} card",
-        "option_other": "{{count}} cards",
-        "selectLabel": "Board cards walked at once"
-      },
       "threshold": {
         "label": "Sort confidence",
         "description": "A new card is sorted as a bug, a UI change or a tweak when Jev, or failing that Haiku, is at least {{threshold}} sure. Below that it is worked as a bug: confirmed and traced to its cause before anything is changed. Each card’s Sort step says how sure they were. Takes effect at the next card.",

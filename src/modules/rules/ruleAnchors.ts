@@ -6,8 +6,8 @@ import type { HookRuleLink, RuleSourceId } from '@/shared/rules-types';
  * in one place.
  */
 
-/** The three faces of the place, in the strip's order; the first is where the place opens. */
-export const RULES_FACES = ['written', 'docstore', 'hooks'] as const;
+/** The four faces of the place, in the strip's order; the first is where the place opens. The last holds what is proposed, not in force. */
+export const RULES_FACES = ['written', 'docstore', 'hooks', 'corrections'] as const;
 
 export type RulesFaceId = (typeof RULES_FACES)[number];
 

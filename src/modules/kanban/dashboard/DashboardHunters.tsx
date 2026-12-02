@@ -269,7 +269,7 @@ export function DashboardHunters({ hunts, night, reopen, onRunNight, onStopNight
     status.night !== null && !nightOpen && status.sittings.filter((sitting) => sitting.night === status.night?.night && sitting.outcome === 'failed').length >= 2;
 
   /** Tonight's line, and which of its wordings it is. */
-  const tonight = (): { mode: 'hunting' | 'next' | 'nothing' | 'off'; words: string } => {
+  const tonight = (): { mode: 'hunting' | 'held' | 'next' | 'nothing' | 'off'; words: string } => {
     const { sitting, next } = status;
     if (sitting !== null) {
       return { mode: 'hunting', words: t('kanban.dashboard.hunters.tonight.hunting', { hunter: hunterWord(sitting.hunt), project: nameOf(sitting.project), time: clock(sitting.deadline) }) };
@@ -277,6 +277,8 @@ export function DashboardHunters({ hunts, night, reopen, onRunNight, onStopNight
     if (!nightOpen && !status.nightly) return { mode: 'off', words: t('kanban.dashboard.hunters.tonight.off') };
     if (next === null) return { mode: 'nothing', words: t('kanban.dashboard.hunters.tonight.nothingNext') };
     const turn = { hunter: hunterWord(next.hunt), project: nameOf(next.project) };
+    // An open night whose turn the sweep holds (Pause all, the pacer) says so in the dispatcher's words, never "starting now".
+    if (nightOpen && next.held) return { mode: 'held', words: t('kanban.dashboard.hunters.tonight.held', { ...turn, held: next.held }) };
     // A night already open takes its next turn at once; one not yet open waits for the start Settings holds.
     return { mode: 'next', words: nightOpen ? t('kanban.dashboard.hunters.tonight.nextNow', turn) : t('kanban.dashboard.hunters.tonight.next', { ...turn, time: status.start }) };
   };

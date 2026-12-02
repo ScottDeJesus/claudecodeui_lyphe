@@ -6,7 +6,7 @@
 // "Not saved: use 0.50 to 0.99." until it is typed in again. A number inside is sent alone, `{ threshold }`, and the
 // field then reads the number read back at two decimals.
 //
-// The dispatcher is the page's (lib/agents_settings.mjs): it reads width 1 and threshold 0.80 and reads a write back
+// The dispatcher is the page's (lib/agents_settings.mjs): it reads threshold 0.80 and reads a write back
 // as sent. Nothing reaches the dispatcher.
 
 import { withPage } from "../lib/app.mjs";
@@ -18,8 +18,8 @@ const NOT_SAVED = /Not saved: use 0\.50 to 0\.99\./;
 runCase(async (t) => {
   const page = await withPage(t);
   const { requests } = await answerCardConfig(page, {
-    get: () => ({ status: 200, body: { width: 1, threshold: 0.8 } }),
-    put: (body) => ({ status: 200, body: { width: 1, threshold: body?.threshold ?? 0.8 } }),
+    get: () => ({ status: 200, body: { threshold: 0.8 } }),
+    put: (body) => ({ status: 200, body: { threshold: body?.threshold ?? 0.8 } }),
   });
   await openAgents(page);
   const field = page.locator(THRESHOLD_FIELD).first();

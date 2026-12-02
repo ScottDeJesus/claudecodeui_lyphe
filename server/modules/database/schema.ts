@@ -306,6 +306,13 @@ CREATE TABLE IF NOT EXISTS superseded_provider_sessions (
     summarizer_tokens_in INTEGER,
     summarizer_tokens_out INTEGER,
     summarizer_chunks INTEGER,
+    -- The call-lines pass of a 'compaction' row: calls seen, lines kept, calls carried
+    -- into the seed, their tokens, its milliseconds. NULL when no pass ran.
+    call_lines_calls INTEGER,
+    call_lines_written INTEGER,
+    call_lines_carried INTEGER,
+    call_lines_carried_tokens INTEGER,
+    call_lines_ms INTEGER,
     -- The seed's blocks as a JSON array of strings, as the summarizer returned
     -- them and as they were appended to the new session. NULL for an edit's
     -- rewind and for a compaction recorded before this column existed.

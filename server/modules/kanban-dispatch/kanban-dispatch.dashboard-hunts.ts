@@ -98,6 +98,7 @@ function readNext(raw: unknown, at: string, document: string): NonNullable<HuntS
     hunt: need(field(next, 'hunt'), isText, `${at}.hunt`, document),
     project: need(field(next, 'project'), isText, `${at}.project`, document),
     rehunt: need(field(next, 'rehunt'), isFlag, `${at}.rehunt`, document),
+    held: need(field(next, 'held'), isText, `${at}.held`, document),
   };
 }
 

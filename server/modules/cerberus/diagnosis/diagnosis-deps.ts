@@ -13,6 +13,7 @@ import { unreadQuotations, unreadQuotationsSentence } from './diagnosis-quotes.j
 import { isSizing, sizingRefusal } from './diagnosis-sizing.js';
 import { carriesCredential, maskedConclusion, oneMaskedLine } from './diagnosis-text.js';
 import { callNode } from './diagnosis-wire.js';
+import { type LaunchAccountDoor } from './diagnosis-agent.js';
 
 /**
  * What the agent's seven tools reach for one running diagnosis (`CerberusDiagnosisToolDeps`): the seam
@@ -85,6 +86,8 @@ function liveEntryIdsOf(diagId: string): string[] {
  */
 export function buildDiagnosisToolDeps(input: {
   diagId: string;
+  /** The account the summary's audit launches on (`unsupportedClauses`). */
+  launchAccount: LaunchAccountDoor;
   node: string;
   linked: boolean;
   canRunFixes: boolean;
@@ -149,7 +152,7 @@ export function buildDiagnosisToolDeps(input: {
       if (isOver()) throw new Error('the diagnosis has ended');
       if (auditRefusals >= AUDIT_REFUSALS_ALLOWED) return;
       steps.say('Checking the summary against the evidence');
-      const unsupported = await unsupportedClauses(submission, givenFactsOf(told.prompt), signal);
+      const unsupported = await unsupportedClauses(submission, givenFactsOf(told.prompt), signal, input.launchAccount);
       if (unsupported === null || unsupported.length === 0) return;
       auditRefusals += 1;
       throw new Error(unsupportedSentence(unsupported));

@@ -75,12 +75,14 @@ export const flag = (argv, name) => {
 
 /**
  * A scratch folder holding the board's database, its attachments root and the stand-in dispatcher seeded with
- * `tickets` and `notes`. Sets DATABASE_PATH, KANBAN_ATTACHMENTS_ROOT and DISPATCHER_BIN, so it must run before any
+ * `tickets` and `notes`. Sets DATABASE_PATH, DISPATCHER_HOME, KANBAN_ATTACHMENTS_ROOT and DISPATCHER_BIN, so it must run before any
  * server module is imported.
  */
 export async function placingRig(t, label, { tickets = [], notes = [] } = {}) {
   const folder = await scratchDir(t, label);
   process.env.DATABASE_PATH = path.join(folder, "auth.db");
+  // The board-dispatch lane refuses a scratch auth.db beside the live dispatcher store, so the rig names its own.
+  process.env.DISPATCHER_HOME = path.join(folder, "state", "dispatcher");
   process.env.KANBAN_ATTACHMENTS_ROOT = path.join(folder, "attachments");
   const bin = path.join(folder, "dispatcher");
   await writeFile(bin, STAND_IN);

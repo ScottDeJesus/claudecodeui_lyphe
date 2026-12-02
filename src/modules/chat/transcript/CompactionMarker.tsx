@@ -92,6 +92,7 @@ export default function CompactionMarker({ marker, resolveModelLabel }: Compacti
 
   // ── The wire: the marker's fields, read off its row. Everything below it is composition. ──
   const { trigger, summarizerModel, summarizerServed, summarizerEffort, preTokens, postTokens, summarizerTokensIn, summarizerTokensOut, chunks, at } = marker;
+  const { callLinesCalls, callLinesWritten, callLinesCarried, callLinesCarriedTokens, callLinesMs } = marker;
 
   // The model that answered, by the catalog's name for it, as a reply's caption names its model. When the
   // catalog does not know it, or no reply named one, the `[summarizer]` word stands in.
@@ -120,6 +121,19 @@ export default function CompactionMarker({ marker, resolveModelLabel }: Compacti
       ? t('compaction.contextAfterOnly', { after })
       : null;
 
+  // The call-lines pass, when one ran and saw a call. The five land together; a marker missing any of
+  // them (every compaction before the pass, or one run without it) draws as before.
+  const callLinesFact = callLinesCalls !== null && callLinesCalls > 0
+    && callLinesWritten !== null && callLinesCarried !== null && callLinesCarriedTokens !== null && callLinesMs !== null
+    ? t('compaction.callLines', {
+        written: callLinesWritten,
+        calls: callLinesCalls,
+        carried: callLinesCarried,
+        carriedTokens: formatTokenCount(callLinesCarriedTokens),
+        seconds: Math.round(callLinesMs / 1000),
+      })
+    : null;
+
   const triggerKey = TRIGGER_KEYS[trigger];
   const whyFacts = [triggerKey ? t(triggerKey) : null, contextFact].filter((fact) => fact !== null);
   const workFacts = [
@@ -134,6 +148,7 @@ export default function CompactionMarker({ marker, resolveModelLabel }: Compacti
     t('compaction.read', { tokens: formatTokenCount(summarizerTokensIn) }),
     t('compaction.wrote', { tokens: formatTokenCount(summarizerTokensOut) }),
     chunks > 1 ? t('compaction.parts', { count: chunks }) : null,
+    callLinesFact,
   ].filter((fact) => fact !== null);
 
   return (

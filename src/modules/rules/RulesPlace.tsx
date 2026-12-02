@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { CorrectionsFace } from '@/modules/rules/CorrectionsFace';
 import { DocstoreRulesFace } from '@/modules/rules/DocstoreRulesFace';
 import { HooksFace } from '@/modules/rules/HooksFace';
 import { RULES_FACES } from '@/modules/rules/ruleAnchors';
 import type { RuleLanding, RulesFaceId } from '@/modules/rules/ruleAnchors';
 import { WrittenRulesFace } from '@/modules/rules/WrittenRulesFace';
 import { SCREEN_FRAME } from '@/shared/constants';
+import type { ProjectChoice } from '@/shared/types';
 import { ScrollArea, Tabs } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 
@@ -27,7 +29,9 @@ function storedFace(): RulesFaceId {
 
 /**
  * The Rules place: everything a session is held to, by kind. Written (the three files every session reads), DocStore (the
- * store's rule rows) and Hooks (what runs on each event), on the kit's underline Tabs.
+ * store's rule rows) and Hooks (what runs on each event), on the kit's underline Tabs; then Proposed, the corrections he gave
+ * more than once, lifted as rules and not in force until he files one (CorrectionsFace). The workspace hands the place its
+ * projects (projectChoices), so a correction's rows name their project the way the sidebar does.
  *
  * IT OPENS ON WRITTEN, the rules a person wrote and can take out, and then on the tab last stood on (kept on this device as
  * rules.tab). ONLY THE ACTIVE FACE IS MOUNTED: each face reads when it is opened, and a face left is a face forgotten.
@@ -37,7 +41,7 @@ function storedFace(): RulesFaceId {
  *
  * The strip stands still in the place's head; the face scrolls under it in the page's frame (SCREEN_FRAME).
  */
-export function RulesPlace() {
+export function RulesPlace({ projectChoices }: { projectChoices: readonly ProjectChoice[] }) {
   const { t } = useTranslation();
   const [face, setFace] = useState<RulesFaceId>(storedFace);
   // Where the last link press asked to land: the face it opened and the row it marks there. A tab pressed by hand clears it.
@@ -47,6 +51,7 @@ export function RulesPlace() {
     { id: 'written', label: t('rules.tabs.written'), hint: t('rules.tabs.writtenHint') },
     { id: 'docstore', label: t('rules.tabs.docstore'), hint: t('rules.tabs.docstoreHint') },
     { id: 'hooks', label: t('rules.tabs.hooks'), hint: t('rules.tabs.hooksHint') },
+    { id: 'corrections', label: t('rules.tabs.proposed'), hint: t('rules.tabs.proposedHint') },
   ];
 
   const keepFace = (next: RulesFaceId) => {
@@ -85,6 +90,7 @@ export function RulesPlace() {
             {face === 'written' && <WrittenRulesFace landOn={landOn} onGo={onGo} />}
             {face === 'docstore' && <DocstoreRulesFace landOn={landOn} onGo={onGo} />}
             {face === 'hooks' && <HooksFace landOn={landOn} onGo={onGo} />}
+            {face === 'corrections' && <CorrectionsFace onGo={onGo} projectChoices={projectChoices} />}
           </div>
         </div>
       </ScrollArea>

@@ -41,6 +41,8 @@ const flag = (argv: string[], name: string): string | undefined => {
 runCase(async (t: { defer: (cleanup: () => unknown) => void }) => {
   const folder: string = await scratchDir(t, "stop-after-off");
   process.env.DATABASE_PATH = path.join(folder, "auth.db");
+  // The board-dispatch lane refuses a scratch auth.db beside the live dispatcher store, so the rig names its own.
+  process.env.DISPATCHER_HOME = path.join(folder, "state", "dispatcher");
   process.env.KANBAN_ATTACHMENTS_ROOT = path.join(folder, "attachments");
   const bin = path.join(folder, "dispatcher");
   await writeFile(bin, STAND_IN);

@@ -4,7 +4,7 @@ import { createPacedHint } from '@/shared/index.js';
 import { createPolledLane } from '@/shared/polled-lane.service.js';
 import type { AccountsUsageStateEvent, ClaudeUsage } from '@/shared/types.js';
 
-import { onVendorReading, readUsage } from './usage.service.js';
+import { onVendorReading, readUsage, type LoginRenewer } from './usage.service.js';
 
 /**
  * The accounts module's two pushes: `accounts_changed`, told when the door's account files move, and
@@ -39,7 +39,11 @@ function usageWithoutClock(usage: ClaudeUsage): string {
 }
 
 /** Wires both pushes; called once by the server entrypoint with the store watch every lane shares. */
-export function startAccountsLanes(storeWatch: DispatcherStoreWatch, logError: (message: string) => void): void {
+export function startAccountsLanes(
+  storeWatch: DispatcherStoreWatch,
+  logError: (message: string) => void,
+  renewLogin: LoginRenewer,
+): void {
   const hint = createPacedHint({ kind: 'accounts_changed', minGapMs: ACCOUNTS_HINT_GAP_MS, send: broadcastToAll });
 
   // A restarted polled lane re-announces its picture (it forgets what it sent on stop), and this lane
@@ -62,7 +66,7 @@ export function startAccountsLanes(storeWatch: DispatcherStoreWatch, logError: (
   const readUsageForLane = async (): Promise<ClaudeUsage> => {
     isLaneReading = true;
     try {
-      return await readUsage();
+      return await readUsage(renewLogin);
     } finally {
       isLaneReading = false;
     }

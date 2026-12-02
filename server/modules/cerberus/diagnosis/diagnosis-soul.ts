@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { DiagnosisAgentFailure } from './diagnosis-agent.js';
+import { DiagnosisAgentFailure } from './diagnosis-failure.js';
 
 /**
  * Asclepius's soul over Cerberus's diagnoser (ruling 2, 2026-11-28): the system prompt opens with his charter, then one

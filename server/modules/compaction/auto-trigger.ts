@@ -2,6 +2,7 @@ import { sessionCompactionsDb, sessionsDb } from '@/modules/database/index.js';
 import { broadcastSessionUpserted, chatRunRegistry, runDetachedChatTurn } from '@/modules/websocket/index.js';
 import type { ProviderRuntimeGateway } from '@/modules/websocket/index.js';
 import type { ChatCompactionHooks, ChatProcessActivity, ChatTurnReport, LLMProvider } from '@/shared/types.js';
+import { providerModelsService } from '@/modules/providers/index.js';
 
 import { logDecision } from './compaction-log.js';
 import { compactionMode, takeoverSnapshot, takesOver } from './compaction-mode.js';
@@ -131,7 +132,7 @@ export function createAutoTrigger(
           run.completionAlreadyRecorded = true;
         },
       },
-      { runtime: deps.runtime() },
+      { models: providerModelsService, runtime: deps.runtime() },
     ).then(
       (outcome) => {
         if (!outcome.started) logDecision(sessionId, trigger, report, report.activity, `did not start: ${outcome.error}`);

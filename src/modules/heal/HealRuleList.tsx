@@ -2,17 +2,18 @@ import {
   CheckIcon,
   ChevronDownIcon,
   ClipboardListIcon,
+  CornerDownRightIcon,
   MessageSquareQuoteIcon,
   RepeatIcon,
   ScrollTextIcon,
   StickyNoteIcon,
-  XIcon,
   type LucideIcon,
+  XIcon,
 } from 'lucide-react';
 import { useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { HealRule, HealRuleRow } from '@/modules/heal/healRuleTypes';
+import type { HealRule, HealRuleRow, HealRuleShelfLink } from '@/modules/heal/healRuleTypes';
 import { projectNamer } from '@/modules/heal/healState';
 import { useRuleReview, type RuleReview } from '@/modules/heal/hooks/useRuleReview';
 import type { ProjectChoice, Tone } from '@/shared/types';
@@ -21,6 +22,8 @@ import { cn, formatShortDate } from '@/shared/utils';
 
 type TFn = ReturnType<typeof useTranslation>['t'];
 
+/** Finds the written rule a card stands as, or null; given by the surface that knows the shelves. */
+type GoToShelf = (rule: HealRule) => HealRuleShelfLink | null;
 /** The project as CloudCLI names it, from a transcript folder's slug. */
 type ProjectName = (slug: string) => string;
 
@@ -28,14 +31,14 @@ type ProjectName = (slug: string) => string;
 const SHELF_ICONS: Record<HealRule['shelf'], LucideIcon> = { rules: ScrollTextIcon, requirements: ClipboardListIcon, memory: StickyNoteIcon };
 
 /**
- * The Rules section's list — mounted by HealPanel's Rules section, between Friction by kind and the heals. It wires the
- * two things the drawing cannot know: the Memory door's presses (`useRuleReview`) and CloudCLI's project names, drawn
- * from the projects the workspace holds, which HealPanel is handed and passes down.
+ * The proposed rules' list, drawn by the Rules place's Proposed face. It wires the two things the drawing cannot know: the Memory
+ * door's presses (useRuleReview) and a project's name from the projects the workspace holds, which the place is handed and passes
+ * down. `goToShelf`, when given, finds the written rule a card stands as on a shelf.
  */
-export function HealRuleList({ rules, more, projectChoices }: { rules: HealRule[]; more: number; projectChoices: readonly ProjectChoice[] }) {
+export function HealRuleList({ rules, more, projectChoices, goToShelf }: { rules: HealRule[]; more: number; projectChoices: readonly ProjectChoice[]; goToShelf?: GoToShelf }) {
   const review = useRuleReview();
   const projectName = useMemo(() => projectNamer(projectChoices), [projectChoices]);
-  return <HealRuleListView rules={rules} more={more} review={review} projectName={projectName} />;
+  return <HealRuleListView rules={rules} more={more} review={review} projectName={projectName} goToShelf={goToShelf} />;
 }
 
 /**
@@ -53,11 +56,11 @@ export function HealRuleList({ rules, more, projectChoices }: { rules: HealRule[
  * discard beside the state they act on, above the rows, so the rule said most often keeps them in view: discarding is
  * how a wrongly grouped rule goes. Nothing here detaches a row.
  */
-export function HealRuleListView({ rules, more, review, projectName }: { rules: HealRule[]; more: number; review: RuleReview; projectName: ProjectName }) {
+export function HealRuleListView({ rules, more, review, projectName, goToShelf }: { rules: HealRule[]; more: number; review: RuleReview; projectName: ProjectName; goToShelf?: GoToShelf }) {
   const { t } = useTranslation();
   // `more` without rules cannot be drawn as "none": the empty words are for a summary that holds no rule at all.
-  // The kit's quiet frame (`sm`, "a place that keeps its room while it holds nothing yet"): on the desktop grid this
-  // section shares a column with the kinds, and the full frame overflowed its half and squeezed them to four rows.
+  // The kit's quiet frame (`sm`, "a place that keeps its room while it holds nothing yet"): the face's lead sentence already
+  // says what the list is for, so the empty state stays small under it.
   if (rules.length === 0 && more === 0) {
     return (
       <div className="flex items-center justify-center px-4 py-8" data-heal-rules-empty>
@@ -75,7 +78,7 @@ export function HealRuleListView({ rules, more, review, projectName }: { rules: 
       <ul className="flex min-w-0 flex-col gap-3">
         {rules.map((rule) => (
           <li key={rule.id} className="min-w-0">
-            <RuleCard rule={rule} review={review} projectName={projectName} />
+            <RuleCard rule={rule} review={review} projectName={projectName} goToShelf={goToShelf} />
           </li>
         ))}
       </ul>
@@ -152,7 +155,7 @@ function rowsWord(rule: HealRule): 'open' | 'closed' | null {
   return null;
 }
 
-function RuleCard({ rule, review, projectName }: { rule: HealRule; review: RuleReview; projectName: ProjectName }) {
+function RuleCard({ rule, review, projectName, goToShelf }: { rule: HealRule; review: RuleReview; projectName: ProjectName; goToShelf?: GoToShelf }) {
   const { t } = useTranslation();
   const state = stateOf(rule, t);
   const word = rowsWord(rule);
@@ -175,6 +178,8 @@ function RuleCard({ rule, review, projectName }: { rule: HealRule; review: RuleR
   const candidate = rule.decision?.status === 'pending' ? rule.decision.candidate : null;
   // This tab's freshest refusal, else the copy the door recorded on the candidate — the Memory door's own fallback.
   const refusal = candidate === null ? null : review.refusals[candidate] || rule.decision?.refusal || null;
+  // The written rule this one stands as on a shelf, when the surface drawing the card can find it.
+  const link = goToShelf?.(rule) ?? null;
   // What each press is described by for a screen reader ("file it" alone, said eleven times, names nothing): the title,
   // which is what a queued rule files — but on a card matching a chat's candidate the press files the shelf's text.
   const quoteId = useId();
@@ -214,6 +219,12 @@ function RuleCard({ rule, review, projectName }: { rule: HealRule; review: RuleR
             <RepeatIcon className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
             {t('heal.rules.returned', { count: rule.returned_after_filing, defaultValue_one: 'you said it again after filing it', defaultValue_other: 'you said it again after filing it — {{count}} times' })}
           </p>
+        )}
+        {link !== null && (
+          <Button size="sm" variant="ghost" className="-ml-2 self-start text-muted-foreground finger:h-11" title={link.title} onClick={link.onGo} data-heal-rule-shelf-link>
+            <CornerDownRightIcon aria-hidden="true" />
+            {link.label}
+          </Button>
         )}
       </div>
 

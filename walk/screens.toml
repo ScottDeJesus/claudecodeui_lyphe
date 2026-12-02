@@ -12,7 +12,8 @@
 # (working, ...), so {mark = "working"} or {mark = "<a ticket id>"} finds a row by name.
 # The places rail's buttons: data-place reads a place's id (PlaceId), so {mark = "roadmap"} finds its button.
 # The station's shell: data-station-shell reads "The station" (StationShell.tsx), drawn in every state and at every size.
-mark = ["data-hoop-row", "data-hoop-row-state", "data-place", "data-station-shell"]
+# The Rules place's Proposed face: data-rules-face reads "corrections". Heal's sections: data-heal-section reads heal-kinds, heal-heals.
+mark = ["data-hoop-row", "data-hoop-row-state", "data-place", "data-station-shell", "data-rules-face", "data-heal-section"]
 theme = "light"
 
 [screen.home]
@@ -47,7 +48,7 @@ landmark = { role = "tablist", name = "Insights" }
 
 [screen.roadmap]
 says = "The roadmap: the house's plans and their phases."
-steps = [{ click = { mark = "roadmap" } }]
+steps = [{ click = { mark = "roadmap" } }, { wait = { role = "tab", name = "Roadmap", exact = false } }, { click = { role = "tab", name = "Roadmap", exact = false } }]
 landmark = { role = "heading", name = "Roadmap" }
 
 [screen.bugs]
@@ -79,7 +80,7 @@ landmark = { role = "heading", name = "Her tickets", exact = false }
 
 [screen.cerberus]
 says = "Cerberus: the fleet's health."
-steps = [{ click = { mark = "cerberus" } }]
+steps = [{ click = { mark = "cerberus" } }, { wait = { role = "tab", name = "Cerberus", exact = false } }, { click = { role = "tab", name = "Cerberus", exact = false } }]
 landmark = { role = "heading", name = "Cerberus" }
 
 [screen.analytics]
@@ -108,9 +109,19 @@ steps = [{ click = { mark = "cerberus" } }, { wait = { role = "tab", name = "Job
 landmark = { role = "heading", name = "Jobs" }
 
 [screen.rules]
-says = "Rules: what every session is held to: the written shelves, the store's rule rows and the hooks."
+says = "Rules: what every session is held to: the written shelves, the store's rule rows, the hooks, and the corrections proposed as rules (Proposed)."
 steps = [{ click = { mark = "cerberus" } }, { wait = { role = "tab", name = "Rules", exact = false } }, { click = { role = "tab", name = "Rules", exact = false } }]
 landmark = { role = "region", name = "Rules", exact = true }
+
+[screen.rules-proposed]
+says = "Rules, the Proposed face: the corrections he gave more than once, lifted as rules and not in force until filed."
+steps = [{ click = { mark = "cerberus" } }, { wait = { role = "tab", name = "Rules", exact = false } }, { click = { role = "tab", name = "Rules", exact = false } }, { wait = { role = "tab", name = "Proposed", exact = false } }, { click = { role = "tab", name = "Proposed", exact = false } }]
+landmark = { mark = "corrections" }
+
+[screen.heal]
+says = "Heal, a face of Autopilot: friction by kind and the heals."
+steps = [{ click = { mark = "autopilot" } }, { wait = { role = "tab", name = "Heal", exact = true } }, { click = { role = "tab", name = "Heal", exact = true } }]
+landmark = { mark = "heal-kinds" }
 
 [screen.accounts]
 says = "Accounts: the Claude sign-ins and their usage, a dialog over the page."

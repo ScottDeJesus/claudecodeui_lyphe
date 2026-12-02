@@ -129,6 +129,7 @@ export function AgentLaunchDefaults({ census, held, refused, onSave }: AgentLaun
             efforts={choices.efforts}
             model={defaults.summarizer_model}
             effort={defaults.summarizer_effort}
+            linesEffort={defaults.summarizer_lines_effort}
             held={held}
             onSave={save}
           />

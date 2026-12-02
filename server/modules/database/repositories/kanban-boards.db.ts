@@ -252,6 +252,24 @@ export const kanbanBoardsDb = {
     return row ? toKanbanBoard(row) : null;
   },
 
+  /** How many cards a board holds, archived ones included: a board is empty only when this is 0. */
+  countCards(boardId: string): number {
+    const row = getConnection()
+      .prepare('SELECT COUNT(*) AS total FROM kanban_cards WHERE board_id = ?')
+      .get(boardId) as { total: number };
+    return row.total;
+  },
+
+  /**
+   * Removes a board row and any setting whose value is its id (the current-board choice), so nothing is left naming
+   * it. The caller has checked it holds no card: `kanban_cards` cascades, and a card must never go that way.
+   */
+  deleteBoard(boardId: string): boolean {
+    const db = getConnection();
+    db.prepare('DELETE FROM kanban_settings WHERE value = ?').run(boardId);
+    return db.prepare('DELETE FROM kanban_boards WHERE id = ?').run(boardId).changes === 1;
+  },
+
   /** One settings value, or null when the key was never written. */
   getSetting(key: string): string | null {
     const db = getConnection();

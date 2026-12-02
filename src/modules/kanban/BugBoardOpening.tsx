@@ -12,12 +12,10 @@ type BugBoardOpeningProps = {
   board: KanbanBoard;
   /** Turns the board's running itself on or off; a board that names no repository is refused, and its repositories are asked for. */
   onAutonomy: (next: boolean) => void;
-  /** Whether the Opening hangs open: the fixers' number is asked for when it opens, since it can have moved from Settings or a terminal while this stayed mounted. */
+  /** Whether the Opening hangs open: the fixers' number is asked for when it opens, since it can have moved from another window or a terminal while this stayed mounted. */
   open: boolean;
-  /** Whether another board stands beside this one: the fixers' number is one for all of them, and the slider's name says so. */
-  shared: boolean;
-  /** The board dialog, on one of its four questions. */
-  onDialog: (mode: 'new' | 'rename' | 'repos' | 'archive') => void;
+  /** The board dialog, on one of its five questions. */
+  onDialog: (mode: 'new' | 'rename' | 'repos' | 'archive' | 'delete') => void;
   /** Archives every card in Done (nothing is deleted); absent while Done holds none. */
   onClearDone?: () => void;
 };
@@ -46,17 +44,17 @@ const CAPTION = 'font-mono text-[10px] uppercase leading-[14px] tracking-[0.24em
  * once). Switching boards is the head's (`BugHead`): the board's name there is its picker.
  *
  * HOW MANY FIXERS RUN AT ONCE stands in the switch's row, to its left: its caption, the number as a figure, and the kit's Slider with a
- * stop for each number the dispatcher takes. It is the dispatcher's one number for every board (`useFixerWidth`), so with a second board
- * beside this one the slider's name says "shared by all boards". It saves when the knob is let go and draws what the server read back; a
+ * stop for each number the dispatcher takes. It is this board's own number (`useFixerWidth`): how many of its cards are walked at once,
+ * whatever the other boards are doing, and the slider's name says "on this board". It saves when the knob is let go and draws what the server read back; a
  * refused save puts the old number back with the server's sentence under the row. It does not wait on the switch: off, it sets what
  * applies when the board is turned on. Raising it starts waiting cards at once; lowering it stops no fixer at work.
  *
  * Drawn inside the Opening the panel hangs from the core (`KanbanPanel`).
  */
-export function BugBoardOpening({ board, onAutonomy, open, shared, onDialog, onClearDone }: BugBoardOpeningProps) {
+export function BugBoardOpening({ board, onAutonomy, open, onDialog, onClearDone }: BugBoardOpeningProps) {
   const { t } = useTranslation();
   const { vitals } = useBoardVitals(board.id);
-  const fixers = useFixerWidth(open);
+  const fixers = useFixerWidth(board.id, open);
 
   // The line under the row while the number could not be read or a save did not land: what happened, then the server's own sentence.
   let fixersLine: string | null = null;
@@ -84,7 +82,7 @@ export function BugBoardOpening({ board, onAutonomy, open, shared, onDialog, onC
             max={CARD_WIDTH_MAX}
             onChange={fixers.move}
             onCommit={(next) => { void fixers.keep(next); }}
-            label={t(shared ? 'kanban.board.fixersNameShared' : 'kanban.board.fixersName')}
+            label={t('kanban.board.fixersName')}
             valueText={fixers.shown === null ? t('kanban.board.fixersUnknown') : t('kanban.board.fixersValue', { number: fixers.shown })}
             // No number, nothing to move: the slider is drawn empty and says "not known", and the line under the row says why and holds the retry.
             disabled={fixers.saved === null}
@@ -128,8 +126,8 @@ export function BugBoardOpening({ board, onAutonomy, open, shared, onDialog, onC
             <p className="text-xs text-muted-foreground">{t('kanban.ring.noRepos', { defaultValue: 'None yet — name one to let the board run itself.' })}</p>
           )}
         </div>
-        {/* The four things done to a board, behind its mark alone: its repositories, its name, another board, and archiving
-            this one, apart behind a rule because it is the one that takes the board out of sight (it deletes nothing). */}
+        {/* The things done to a board, behind its mark alone: its repositories, its name, another board; then, apart behind a
+            rule, archiving this one (out of sight, nothing deleted) and deleting it, which the server refuses while it holds a card. */}
         <ActionMenu
           label={t('kanban.board.actions')}
           ariaLabel={t('kanban.board.actions')}
@@ -145,6 +143,7 @@ export function BugBoardOpening({ board, onAutonomy, open, shared, onDialog, onC
             { key: 'rename-board', label: t('kanban.board.rename'), onSelect: () => onDialog('rename') },
             { key: 'new-board', label: t('kanban.board.newBoard'), onSelect: () => onDialog('new') },
             { key: 'archive-board', label: t('kanban.board.archive'), showDividerBefore: true, onSelect: () => onDialog('archive') },
+            { key: 'delete-board', label: t('kanban.board.delete'), isDanger: true, onSelect: () => onDialog('delete') },
             // What the old Done lane's menu offered: every finished card archived at once. Danger, because it moves many.
             ...(onClearDone ? [{ key: 'clear-done', label: t('kanban.laneMenu.clearDone'), isDanger: true, onSelect: onClearDone }] : []),
           ]}

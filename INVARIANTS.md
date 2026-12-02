@@ -620,29 +620,16 @@ probe-key: 5984e86a1cdc1efcb750386267e414d32efad24a
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-dismiss-done.mjs
 
-## INV-6519 — probe — MEDIUM — the builder's docs edits did not survive; the estate again teaches `ArcMark`, `data-arc-mark` and `dispatcher.arcMark`, and the new standing proof is undocumented
-
-MEDIUM — the builder's docs edits did not survive; the estate again teaches `ArcMark`, `data-arc-mark` and `dispatcher.arcMark`, and the new standing proof is undocumented
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe && echo "kind-tag mentions in docs/MANUAL.md: $(grep -c 'data-kind-tag\|probe-kind-tags' docs/MANUAL.md)"; echo "lines naming the deleted ArcMark / data-arc-mark / dispatcher.arcMark: $(grep -c 'data-arc-mark\|arcMark\|ArcMark' docs/MANUAL.md)"; for t in MAN-5706 MAN-5716 MAN-6797 MAN-6810; do printf '%s deleted-name hits: ' $t; (cd ~/.claude && docstore get $t | python3 -c "import sys,json; b=json.load(sys.stdin)['row']['body']; print(b.count('data-arc-mark')+b.count('arcMark')+b.count('ArcMark'))"); done
-echo "[probe exit $?]"
-expect: kind-tag mentions of 3 or more, then 0 deleted-name lines, and 0 hits in each of the four rows (today: 0, 4, and 3 / 1 / 2 / 1)
-```
-
-measured 2026-10-03 by chain chain-kind-tags-20261003-140320-3897, finding M1, MEDIUM
-probe-key: 9cbff8c793881d65d595db195c0d67ee7da0745b
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/verve/controls.css, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/verve/tokens.css, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-kind-tags.mjs
-
 ## INV-6548 — a new top-level server/shared/*.ts file must join .oxlintrc.json's backend-shared-utils list
 
 `boundaries/include` covers every `server/**/*.ts`, but a file directly in `server/shared/` is a known element only when `.oxlintrc.json` names it: `types`, `interfaces`, `index.ts` and the `backend-shared-utils` `pattern` array hold the list. A file outside it is an unknown element; every importer errors `boundaries(no-unknown)`.
 
 - symptom: `npx oxlint server/` reports `error boundaries(no-unknown): Dependencies to unknown elements are not allowed` on the import line of each importer, not on the new file.
-- fix: add the file's path to the `backend-shared-utils` `pattern` array in the same change that creates it. `server/shared/roadmap-types.ts`, `dispatcher-command.ts` and `document-fields.ts` are listed this way.
+- fix: add the file's path to the `backend-shared-utils` `pattern` array in the same change that creates it. `server/shared/roadmap-types.ts`, `dispatcher-command.ts`, `document-fields.ts`, `api-compression.ts` and `project-display-name.ts` are listed this way.
 - a folder under `server/shared/` is the same: add a glob to the `backend-shared-utils` `pattern` array (`"server/shared/spawn-helper/*.{js,ts}"` covers `index.ts` and its siblings, imports between them included).
 - measured 2026-10-03: `server/shared/roadmap-types.ts` removed from a copy of the config → `server/modules/roadmap/roadmap-write.service.ts:1:46: error boundaries(no-unknown)`, exit 1; with the entry, exit 0.
+- measured 2026-12-01: `server/shared/project-display-name.ts` unlisted → `boundaries(no-unknown)` errors in `projects-with-sessions-fetch.service.ts` and `session-upsert-broadcast.service.ts`; the pre-commit oxlint hook exited non-zero and the automatic save was refused. `api-compression.ts` was unlisted too, with no importer across the boundary yet, so it had not failed.
+- check the whole directory: compare every top-level `server/shared/*.ts` against the `backend-shared-utils` `pattern` array (`index.ts`, `types.ts`, `interfaces.ts` and `utils.ts` have their own elements).
 - measure with the scratch copy beside `.oxlintrc.json` and remove it by its literal name: 2026-10-03, the same copy under a `mktemp -d` directory exited 0 with and without the entry.
 - frontend counterpart: INV-5890.
 
@@ -1099,36 +1086,6 @@ measured 2026-10-04 by chain chain-roadmap--judgment--names-app-20261004-110113-
 probe-key: cf2235f7cd2664d7ac664e22e6cd013fe402b6b2
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
-
-## INV-6809 — probe — LOW — the purge grep looks for `swarm` only, so the other deleted name, `ceiling`, still stands in two places
-
-LOW — the purge grep looks for `swarm` only, so the other deleted name, `ceiling`, still stands in two places
-
-```probe
-cd /home/lyphe/.claude && grep -c 'width.route`/`ceiling`' hooks/dispatcher/report.py; echo "MAN-5604 route-and-ceiling lines: $(docstore get MAN-5604 | grep -c 'route and ceiling from')"
-echo "[probe exit $?]"
-expect: `0` and `0` (today: `1` and `1`) — neither names `ceiling` as something `width` hands the report
-```
-
-measured 2026-10-04 by chain chain-wip-3-retire-swarm-20261004-160207-cd7a, finding L1, LOW
-probe-key: 489b2fdafd17128b9c0d8202563ca59d607402c4
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/cardOrder.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/dispatcherState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/order-lane.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-card-order.mjs, /home/lyphe/.claude/hooks/dispatcher/report.py
-
-## INV-6811 — probe — LOW — INV-6509 and INV-6510 are executable probe rows of the retired swarm ladder; both crash on the deleted harness. The report filed them as "provenance identifiers".
-
-LOW — INV-6509 and INV-6510 are executable probe rows of the retired swarm ladder; both crash on the deleted harness. The report filed them as "provenance identifiers".
-
-```probe
-cd /home/lyphe/.claude && for t in INV-6509 INV-6510; do docstore get $t >/dev/null 2>&1 && echo "$t still filed" || echo "$t retired"; done; for m in a11y contrast; do printf 'marker.mjs %s: ERR_MODULE_NOT_FOUND lines: ' $m; (cd claudecodeui_lyphe && timeout 100 node /home/lyphe/.claude/state/pipeline-reviews/swarm-ladder/athena-probes/marker.mjs $m 2>&1 | grep -c ERR_MODULE_NOT_FOUND); done
-echo "[probe exit $?]"
-expect: both rows `retired` (today: `still filed` twice, and the crash-line count `3` for each mode)
-```
-
-measured 2026-10-04 by chain chain-wip-3-retire-swarm-20261004-160207-cd7a, finding L3, LOW
-probe-key: 7042a8fadf0f2d26e08ca0a7f1156feddcf11451
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/cardOrder.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/dispatcherState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/order-lane.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-card-order.mjs, /home/lyphe/.claude/hooks/dispatcher/report.py
 
 ## INV-6812 — probe — LOW — the one-command proof cannot fail: `exit 0` carries nothing, and the report's headline leans on it
 
@@ -3925,7 +3882,7 @@ W=$(mktemp -d /tmp/athena-pin2.XXXXXX) || exit 1
 mkdir -p "$W/myfolder" && echo '{"name":"pkg-display-name"}' > "$W/myfolder/package.json"
 cat > "$W/n.mjs" <<JS
 const m = await import("@/modules/database/index.js"); await m.initializeDatabase(); const p = m.projectsDb;
-const { generateDisplayName } = await import("@/modules/projects/services/projects-with-sessions-fetch.service.js");
+const { generateDisplayName } = await import("@/shared/project-display-name.js");
 const dir = "$W/myfolder";
 const id = p.createProjectPath(dir, null).project.project_id; p.setNode(id, "eis1");
 p.updateCustomProjectNameById(id, null);
@@ -23608,7 +23565,7 @@ why: `useMemoryReview`'s `busyId` is ONE id and ends when the MEMORY queue is re
 
 Measured 2026-11-07, chain heal-returning-corrections--heal-page-fill, finding M-1, MEDIUM: the first build held one settling id (`busyId ?? settling`), and two cards pressed within about a second gave the earlier card its presses for one summary read. The set cured it. One card with the summary held 1.5 s: presses off within 62 ms of the click and off for the 4,368 ms until the summary landed.
 
-The Memory panel differs on purpose: every row goes quiet during any write (MAN-605). A card holds only its own. A fixture that draws `HealRuleListView` passes `isBusy`; there is no `busyId` on `RuleReview`. The section: MAN-9688, MAN-9689.
+The Memory panel differs on purpose: every row goes quiet during any write (MAN-605). A card holds only its own. A fixture that draws `HealRuleListView` passes `isBusy`; there is no `busyId` on `RuleReview`. The face: MAN-9688, MAN-9689.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/heal/HealRuleList.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/heal/hooks/useRuleReview.ts
 
@@ -25024,3 +24981,19 @@ measured 2026-11-30 by chain chain-an-open-page-says-when-production-has-a-newer
 probe-key: 0b489bedf1b4733827bd00925251bd7c5d2f5dae
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/cases/prodclient/every-chunk-the-live-build-made-is-named-up-to-the-entry-the-open-page-compares.mjs, /home/lyphe/.claude/claudecodeui_lyphe/public/sw.js, /home/lyphe/.claude/claudecodeui_lyphe/scripts/prod-client-build.sh, /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/App.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/hooks/useServedBuildIsNewer.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/NewBuildNotice.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/build-freshness/utils/buildIdentity.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/de/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/es/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/fr/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/it/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/ja/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/ko/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/ru/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/tr/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/zh-CN/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/zh-TW/common.json
+
+## INV-12033 — server/shared/project-display-name.ts — generateDisplayName lives below projects and websocket
+
+`generateDisplayName(projectName, actualProjectDir = null): Promise<string>` — the name a sidebar shows for a project folder.
+
+| item | value |
+|---|---|
+| order | `name` of `<dir>/package.json`; else the last folder of an absolute path; else the path |
+| I/O | one `fs.readFile`; a missing or unreadable `package.json` falls through, never throws |
+| importers | `projects-with-sessions-fetch.service.ts` (projects list), `session-upsert-broadcast.service.ts` (websocket `session_upserted`) |
+
+Rule: both importers take it from `@/shared/project-display-name.js`, never through the `projects` barrel.
+why: the websocket importing the projects barrel closed a runtime import loop (websocket → projects → websocket).
+A new shared file here joins `backend-shared-utils` in `.oxlintrc.json`: INV-6548.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/project-display-name.ts

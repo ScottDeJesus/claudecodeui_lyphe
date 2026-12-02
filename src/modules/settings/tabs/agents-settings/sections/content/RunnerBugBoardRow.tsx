@@ -1,4 +1,4 @@
-import { Bug, Hourglass, RefreshCw, Tags } from 'lucide-react';
+import { Hourglass, RefreshCw, Tags } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -6,7 +6,6 @@ import {
   BUG_BOARD_AGE_DAYS_MIN,
   BUG_BOARD_THRESHOLD_MAX,
   BUG_BOARD_THRESHOLD_MIN,
-  BUG_BOARD_WIDTH_CHOICES,
   useBugBoardSettings,
 } from '@/modules/settings/hooks/useBugBoardSettings';
 import { Button, Field, Input, Select, SettingRow } from '@/shared/ui';
@@ -30,38 +29,30 @@ function Retry({ onRetry }: { onRetry: () => void }) {
 }
 
 /**
- * THE DISPATCHER'S THREE NUMBERS FOR BOARD CARDS, `~/.claude/charters/cards.toml`: how many cards it works at the same time across every
- * self-running board, how sure the sort must be before a card is taken as a bug, a UI change or a tweak, and how many days a card waits
- * in To Do for each priority it moves up.
+ * THE DISPATCHER'S TWO NUMBERS EVERY BOARD SHARES, `~/.claude/charters/cards.toml`: how sure the sort must be before a card is taken as a
+ * bug, a UI change or a tweak, and how many days a card waits in To Do for each priority it moves up. How many cards walk at once is not
+ * here: it is each board's own number, set on that board by the slider beside its switch (`BugBoardOpening`).
  *
- * THREE ROWS, ONE FILE AND ONE HOOK. They are three questions, so each is a row of its own with its own sentence and its own control: a
- * reader who wants one of them reads one row. They share a file because they share a read (`useBugBoardSettings` asks for all at once),
- * and they are drawn directly under the CPU limit, which asks the first row's question of the box: how much work to start.
+ * TWO ROWS, ONE FILE AND ONE HOOK. They are two questions, so each is a row of its own with its own sentence and its own control. They
+ * share a file because they share a read (`useBugBoardSettings` asks for both at once), and they are drawn directly under the CPU limit.
  *
  * DAYS BEFORE A WAITING CARD MOVES UP A PRIORITY IS A DROPDOWN OF EVERY VALUE THE FILE ACCEPTS, 0 to 30, each said with its noun, and 0
  * says Off: a number that turns the thing off is a word in the list, never a zero a reader has to know the meaning of. Every value is in
- * the list, so a number set from a terminal is always drawn as itself, and no pick can be out of bounds: the row has no "not saved" line
- * because it has no way to earn one. Its sentence says what the number does at the value it holds, and at Off says what Off means.
- * A DISPATCHER THAT DOES NOT REPORT THE NUMBER (one older than this row) is said in the row's own words, with the retry, while the two
- * rows above it draw what was read.
+ * the list, so a number set from a terminal is always drawn as itself, and no pick can be out of bounds. A DISPATCHER THAT DOES NOT REPORT
+ * THE NUMBER (one older than this row) is said in the row's own words, with the retry, while the row above it draws what was read.
  *
- * CARDS WALKED AT ONCE IS A DROPDOWN, as the CPU limit and the weekly stop are: four values, each said with its noun. SORT CONFIDENCE IS A
- * TYPED NUMBER, as the Gemini budget is, because it is tuned against the numbers a card's own Sort step prints (0.93, 0.61) and six stops
- * would not land between them. It is written in that same notation, never as a percent, so the two can be compared by eye. Its bounds are
- * the field's caption, said where the number is typed, and they are written once: the caption, the field's spoken name and the line
- * below all take them from the hook's two constants. A number outside them snaps back to the saved one AND SAYS SO, in the kit's own
- * amber line under the field, until the field is typed in again: the band is narrow and a percent (80) is the likely slip, and a
- * field that silently puts back the old number reads as a save that worked.
+ * SORT CONFIDENCE IS A TYPED NUMBER, as the Gemini budget is, because it is tuned against the numbers a card's own Sort step prints (0.93,
+ * 0.61) and six stops would not land between them. It is written in that same notation, never as a percent. Its bounds are the field's
+ * caption, taken from the hook's two constants. A number outside them snaps back to the saved one AND SAYS SO, in the kit's own amber
+ * line under the field, until the field is typed in again: a field that silently puts back the old number reads as a save that worked.
  *
- * ALL THREE CONTROLS ARE THE CPU LIMIT'S WIDTH (`w-44`), so the four end on one edge and are one width down the card, and on a phone
- * all four drop under their sentence together: at `w-32` they stayed beside it and squeezed it into a column of 25 characters, nine
- * lines tall (measured at 390 px).
+ * BOTH CONTROLS ARE THE CPU LIMIT'S WIDTH (`w-44`), so they end on one edge with it, and on a phone drop under their sentence together.
  *
  * NO NUMBER IS NOT THE DEFAULT. Until a read answers, each row says so in words and its slot holds the retry. Neither control is ever
  * `disabled` while a write is in flight (Chromium blurs a control the instant one lands): `aria-busy` tells assistive tech instead.
  *
- * The first row wears the board's own `Bug`; the second wears `Tags`, because the sort's answer is the tag a card carries; the third
- * wears `Hourglass`, because what it counts is waiting.
+ * The first row wears `Tags`, because the sort's answer is the tag a card carries; the second wears `Hourglass`, because what it counts
+ * is waiting.
  *
  * Used by `RunnerModelContent`, which draws it directly under `RunnerCpuLimitRow`.
  */
@@ -69,11 +60,10 @@ export default function RunnerBugBoardRow() {
   const { t } = useTranslation('settings');
 
   // ── The wires: one read of both numbers, and its acts. Everything below them is composition. ──
-  const { width, threshold, ageDays, unreadable, saving, thresholdText, thresholdOutOfBounds, setWidth, setAgeDays, typeThreshold, leaveThreshold, refresh } =
+  const { threshold, ageDays, unreadable, saving, thresholdText, thresholdOutOfBounds, setAgeDays, typeThreshold, leaveThreshold, refresh } =
     useBugBoardSettings();
   const onRetry = (): void => void refresh();
 
-  const widthLabel = t('agents.bugBoard.width.label', { defaultValue: 'Cards walked at once' });
   const thresholdLabel = t('agents.bugBoard.threshold.label', { defaultValue: 'Sort confidence' });
   // The bounds as every sentence of the confidence row prints them, from the hook's two constants and nowhere else.
   const bounds = { min: BUG_BOARD_THRESHOLD_MIN.toFixed(2), max: BUG_BOARD_THRESHOLD_MAX.toFixed(2) };
@@ -83,8 +73,8 @@ export default function RunnerBugBoardRow() {
       })
     : t('status.loading', { ns: 'common', defaultValue: 'Loading...' });
   const ageDaysLabel = t('agents.bugBoard.ageDays.label', { defaultValue: 'Days before a waiting card moves up a priority' });
-  // The other two numbers were read and this one was not in the answer: the dispatcher is older than the row, which is its own sentence.
-  const ageDaysUnknown = width !== null
+  // The confidence was read and this number was not in the answer: the dispatcher is older than the row, which is its own sentence.
+  const ageDaysUnknown = threshold !== null
     ? t('agents.bugBoard.ageDays.unreported', { defaultValue: 'This dispatcher does not report the number yet, so its value is unknown.' })
     : unknownSentence;
   const ageDaysChoices = Array.from({ length: BUG_BOARD_AGE_DAYS_MAX - BUG_BOARD_AGE_DAYS_MIN + 1 }, (_, index) => BUG_BOARD_AGE_DAYS_MIN + index);
@@ -94,35 +84,6 @@ export default function RunnerBugBoardRow() {
 
   return (
     <>
-      <SettingRow
-        data-runner-bug-board-width={width === null ? 'unknown' : width}
-        icon={<Bug className="h-4 w-4" />}
-        label={widthLabel}
-        description={width === null
-          ? unknownSentence
-          : t('agents.bugBoard.width.description', {
-              count: width,
-              defaultValue_one: 'The dispatcher works on {{count}} board card at a time, across every self-running board. The rest wait in To Do: high priority first, then the oldest. A card already being worked on is never stopped. Takes effect at the next card.',
-              defaultValue_other: 'The dispatcher works on {{count}} board cards at a time, across every self-running board. The rest wait in To Do: high priority first, then the oldest. A card already being worked on is never stopped. Takes effect at the next card.',
-            })}
-      >
-        {width === null ? (
-          <Retry onRetry={onRetry} />
-        ) : (
-          // A BLOCK wrapper at the CPU limit's own width: `Select`'s root is a block, and as a flex item it would shrink to its text.
-          <div aria-busy={saving} className="w-44">
-            <Select
-              options={BUG_BOARD_WIDTH_CHOICES.map((cards) => ({
-                value: String(cards),
-                label: t('agents.bugBoard.width.option', { count: cards, defaultValue_one: '{{count}} card', defaultValue_other: '{{count}} cards' }),
-              }))}
-              value={String(width)}
-              onChange={(next) => void setWidth(Number(next))}
-              ariaLabel={t('agents.bugBoard.width.selectLabel', { defaultValue: 'Board cards walked at once' })}
-            />
-          </div>
-        )}
-      </SettingRow>
 
       <SettingRow
         data-runner-bug-board-threshold={threshold === null ? 'unknown' : threshold}

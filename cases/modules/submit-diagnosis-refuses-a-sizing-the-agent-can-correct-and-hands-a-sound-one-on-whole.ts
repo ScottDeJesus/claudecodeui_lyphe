@@ -33,11 +33,13 @@ runCase(async (t: { defer: (cleanup: () => unknown) => void }) => {
   process.env.DATABASE_PATH = path.join(dir, "auth.db");
   let tools: any;
   let depsOf: any;
+  let launchAccount: any;
   let db: any;
   let z: any;
   try {
     tools = await import(ROOT + "/server/modules/cerberus/diagnosis/diagnosis-tools.ts");
     depsOf = await import(ROOT + "/server/modules/cerberus/diagnosis/diagnosis-deps.ts");
+    launchAccount = (await import(ROOT + "/server/modules/providers/index.ts")).launchAccountEnv;
     db = await import(ROOT + "/server/modules/database/index.ts");
     z = await import("zod").then((m: any) => m.z ?? m.default ?? m, () => createRequire(ROOT + "/package.json")("zod"));
     z = z.z ?? z;
@@ -55,7 +57,7 @@ runCase(async (t: { defer: (cleanup: () => unknown) => void }) => {
   const QUERY = { node: NODE, check: KEY, sinceMin: 120, limit: 50 };
   const depsFor = (kept: any[]) => {
     const real = depsOf.buildDiagnosisToolDeps({
-      diagId: "case-diag", node: NODE, check: KEY, checkKey: KEY, key: KEY, linked: false, canRunFixes: true,
+      diagId: "case-diag", launchAccount, node: NODE, check: KEY, checkKey: KEY, key: KEY, linked: false, canRunFixes: true,
       steps: { say: () => {} }, isOver: () => false, signal: new AbortController().signal, told: { prompt: "" },
     });
     const submit = real.submit;

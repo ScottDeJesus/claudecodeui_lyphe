@@ -53,7 +53,7 @@ export function CerberusFoot({ face, onFace, needs, onEnroll, docked }: Cerberus
       data-cerberus-foot=""
       className={cn(
         SCREEN_FRAME,
-        'grid h-[72px] flex-none grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-0 px-3 pb-safe-area-inset-bottom max-sm:px-1 md:h-[100px] md:gap-3 md:px-7 lg:px-6',
+        'grid h-[72px] flex-none grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-0 px-3 max-sm:px-1 md:h-[100px] md:gap-3 md:px-7 lg:px-6',
       )}
     >
       <div className="flex min-w-0 items-center">

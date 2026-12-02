@@ -25,7 +25,7 @@
 import { nodeSessions } from '@/modules/cerberus/index.js';
 import { sessionsDb } from '@/modules/database/index.js';
 import { chatRunRegistry, runDetachedChatTurn } from '@/modules/websocket/index.js';
-import type { ProviderRuntimeGateway } from '@/modules/websocket/index.js';
+import type { ProviderRuntimeGateway, SessionChoiceRecorder } from '@/modules/websocket/index.js';
 import type { CerberusNodeHostLastTurn } from '@/shared/cerberus-types.js';
 
 import { noteNodeHostsChanged } from './colocated-hosts.js';
@@ -39,8 +39,12 @@ import type { LiveHost } from './hosts.js';
  */
 export type ReadoptableHost = LiveHost & { lastTurnFinishedAt?: number | null; lastTurn?: CerberusNodeHostLastTurn | null };
 
-/** `supervised`: this boot is the systemd unit's own child (server/index.ts knows; this module is not told how). */
-export type ReadoptDeps = { runtime: ProviderRuntimeGateway; supervised: boolean };
+/**
+ * `supervised`: this boot is the systemd unit's own child (server/index.ts knows; this module is not told how). `models` is where the
+ * re-adopted turn records its choices: the providers' own `providerModelsService`, handed in by server/index.ts, because importing
+ * it here closed a runtime import loop through the provider registry.
+ */
+export type ReadoptDeps = { runtime: ProviderRuntimeGateway; supervised: boolean; models: SessionChoiceRecorder };
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 

@@ -10,6 +10,7 @@ import {
 } from '@/shared/kanban-types.js';
 import { AppError } from '@/shared/utils.js';
 
+import { kanbanBoardMoves } from './kanban-board-moves.service.js';
 import { requireBoardRepos } from './kanban-board-repos.js';
 import { writeKanban } from './kanban-write.service.js';
 
@@ -139,6 +140,8 @@ function setFieldsOf(patch: { name?: string; autonomy?: boolean; projectId?: str
  * in-process MCP adapter calls the same verbs.
  */
 export const kanbanBoardsService = {
+  // A card moved to another board, and an emptied board deleted: kanban-board-moves.service.ts.
+  ...kanbanBoardMoves,
   /**
    * The live board a detector's tickets land on, made the first time it is asked for: named for the detector, running
    * itself from the start, naming no folder (each ticket's stamp names the folder it was filed for) and no project.

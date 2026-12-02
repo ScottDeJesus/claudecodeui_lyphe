@@ -3,6 +3,7 @@ import { textResult, type ToolTextResult } from '@/shared/tool-text-result.js';
 import { describeToolCall } from '@/shared/tool-call-hint.js';
 import type { SubagentActivity } from '@/shared/types.js';
 import { dispatchSoulsStateDir } from '@/shared/utils.js';
+import { readClaudeTranscriptBySessionId } from '@/modules/providers/index.js';
 
 import type { CompanionToolDeps } from '../tools/companion-tools.js';
 
@@ -177,7 +178,7 @@ async function soulScope(scope: string, soul: SoulRun, state: RunState): Promise
     case 'findings':
       return [`${head} A soul alone has no review file; read_run with scope result gives its report.`];
     default: {
-      const transcript = await readSoulTranscript(dispatchSoulsStateDir(), soul.launch_id);
+      const transcript = await readSoulTranscript(dispatchSoulsStateDir(), soul.launch_id, readClaudeTranscriptBySessionId);
       const text = transcript.found ? transcriptText(transcript.activity) : '';
       if (text === '') return [head, 'No transcript is on record for this soul.'];
       return [head, { text, label: 'run-log', brief: LOG_BRIEF, intro: `Its transcript (${transcript.total} steps${transcript.inFlight ? ', still going' : ''}):` }];
