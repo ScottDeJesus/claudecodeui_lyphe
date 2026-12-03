@@ -553,7 +553,7 @@ export function isElementLike(target: EventTarget | null | undefined): target is
  * constructor six times, and one built by the opener's constructor NOT ONCE until the opener happened
  * to draw frames of its own — and a hidden opener draws none, which is exactly when the reader is
  * looking at the floating window. Build it from `useHostWindow()` and put that window in the effect's
- * dependencies, so a move builds a new one. Used by the kit's Tabs and `useZoomPan`.
+ * dependencies, so a move builds a new one. Used by the kit's Tabs and Tooltip and by `useZoomPan`.
  */
 export function resizeObserverIn(hostWindow: Window, callback: ResizeObserverCallback): ResizeObserver | null {
   const HostResizeObserver = (hostWindow as Window & typeof globalThis).ResizeObserver;

@@ -1,10 +1,11 @@
-import { type FocusEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type FocusEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useHostWindow } from '@/shared/context/HostWindowContext';
-import { cn, isNodeLike } from '@/shared/utils';
+import { placeBubble, type PlacedStyles, type TooltipSide } from '@/shared/ui/tooltipPlacement';
+import { cn, isNodeLike, resizeObserverIn } from '@/shared/utils';
 
-type TooltipPosition = 'top' | 'bottom' | 'left' | 'right';
+type TooltipPosition = TooltipSide;
 
 type TooltipProps = {
   children: ReactNode;
@@ -51,6 +52,10 @@ function getArrowClasses(position: TooltipPosition): string {
  * and leaves it standing until the next one (measured on a touch page whose mouse never moved), over words a touch screen
  * already draws in its place (the station's touch law, INV-10275).
  *
+ * WHERE IT STANDS is beside the control it wraps and inside the window it is in (tooltipPlacement.ts): on the side asked for
+ * when it fits there, else on the roomier one, wrapped when neither holds it on one line, and slid back inside along its
+ * press, its arrow kept on the press.
+ *
  * `showOnFocus` is the project-workspace views rail's: its buttons are glyphs, so a reader who tabs along it needs the
  * name a pointer reader hovers for.
  */
@@ -71,46 +76,18 @@ export function Tooltip({
   const longPressTriggeredRef = useRef(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
-  const [tooltipStyle, setTooltipStyle] = useState<React.CSSProperties | null>(null);
+  const bubbleRef = useRef<HTMLDivElement | null>(null);
+  const [placed, setPlaced] = useState<PlacedStyles | null>(null);
 
+  // Read off the drawn bubble each time: its size decides the side, the wrap and the slide that keep it in the window.
   const updateTooltipPosition = useCallback(() => {
     const container = containerRef.current;
-    if (!container) return;
+    const box = tooltipRef.current;
+    const bubble = bubbleRef.current;
+    if (!container || !box || !bubble) return;
 
-    const rect = container.getBoundingClientRect();
-    const spacing = 8;
-    const style: React.CSSProperties = {
-      position: 'fixed',
-      zIndex: 9999,
-    };
-
-    // Calculate tooltip position based on the specified position prop.
-    switch (position) {
-      case 'bottom':
-        style.left = rect.left + rect.width / 2;
-        style.top = rect.bottom + spacing;
-        style.transform = 'translateX(-50%)';
-        break;
-      case 'left':
-        style.left = rect.left - spacing;
-        style.top = rect.top + rect.height / 2;
-        style.transform = 'translate(-100%, -50%)';
-        break;
-      case 'right':
-        style.left = rect.right + spacing;
-        style.top = rect.top + rect.height / 2;
-        style.transform = 'translateY(-50%)';
-        break;
-      case 'top':
-      default:
-        style.left = rect.left + rect.width / 2;
-        style.top = rect.top - spacing;
-        style.transform = 'translate(-50%, -100%)';
-        break;
-    }
-
-    setTooltipStyle(style);
-  }, [position]);
+    setPlaced(placeBubble(position, container, box, bubble, hostWindow));
+  }, [position, hostWindow]);
 
   const clearTooltipTimer = () => {
     if (timeoutRef.current !== null) {
@@ -203,23 +180,25 @@ export function Tooltip({
     return () => hostDocument.removeEventListener('pointerdown', handlePointerDown, true);
   }, [isVisible, hostWindow]);
 
-  // A tooltip that goes away forgets where it stood, so the next one never flashes its old place before its own frame
-  // measures the new. A cleanup, which runs as `isVisible` changes, rather than a set in the body of the effect below.
-  useEffect(() => () => setTooltipStyle(null), [isVisible]);
-
-  useEffect(() => {
+  // Placed in the commit that draws it, before the browser paints, so it is never seen anywhere but where it stands;
+  // one that shows again is measured afresh here before its last place can be drawn.
+  useLayoutEffect(() => {
     if (!isVisible) {
       return;
     }
 
-    const rafId = hostWindow.requestAnimationFrame(updateTooltipPosition);
+    updateTooltipPosition();
     const handleViewportChange = () => updateTooltipPosition();
+    // Its words can change while it is open (a place's count, the head's state): the chip's size changing is the event
+    // that places it again. The placing reads the chip at its own width each time, so a second answer changes nothing.
+    const sizeWatch = resizeObserverIn(hostWindow, () => updateTooltipPosition());
+    if (bubbleRef.current) sizeWatch?.observe(bubbleRef.current);
 
     hostWindow.addEventListener('resize', handleViewportChange);
     hostWindow.addEventListener('scroll', handleViewportChange, true);
 
     return () => {
-      hostWindow.cancelAnimationFrame(rafId);
+      sizeWatch?.disconnect();
       hostWindow.removeEventListener('resize', handleViewportChange);
       hostWindow.removeEventListener('scroll', handleViewportChange, true);
     };
@@ -244,19 +223,22 @@ export function Tooltip({
     >
       {children}
       {isVisible && createPortal(
-        // Two elements, because one cannot do both jobs: `tooltipStyle` places the bubble with
-        // a `transform`, and `vv-pop` animates `transform` — on a single element the keyframe
-        // wins for its quarter second and the tooltip flies in from the viewport's top-left.
-        // The outer box positions, the inner box paints and pops (doctrine §4).
+        // Three boxes, because one cannot do the jobs together: the outer one is placed with a `transform`, and
+        // `vv-pop` animates `transform` — on a single element the keyframe wins for its quarter second and the
+        // tooltip flies in from the viewport's top-left. The outer box positions, the middle one pops and holds the
+        // arrow, the chip paints its words (doctrine §4).
         <div
           ref={tooltipRef}
-          style={tooltipStyle || { position: 'fixed', top: '-9999px', left: '-9999px', opacity: 0 }}
+          style={placed?.box ?? { position: 'fixed', top: '-9999px', left: '-9999px', opacity: 0 }}
           className="pointer-events-none"
         >
-          <div className={cn('vv-tooltip relative whitespace-nowrap', className)}>
-            {content}
-            {/* Arrow */}
-            <div className={cn('vv-tooltip__arrow absolute h-0 w-0', getArrowClasses(position))} />
+          <div className="vv-tooltip-pop relative">
+            <div ref={bubbleRef} style={placed?.bubble} className={cn('vv-tooltip whitespace-nowrap', className)}>
+              {content}
+              {/* Held by the popping box, which is the chip's own size, not by the chip: an arrow past the chip's edge
+                  is then no overflow of its words. */}
+              <div style={placed?.arrow} className={cn('vv-tooltip__arrow absolute h-0 w-0', getArrowClasses(placed?.side ?? position))} />
+            </div>
           </div>
         </div>,
         hostWindow.document.body

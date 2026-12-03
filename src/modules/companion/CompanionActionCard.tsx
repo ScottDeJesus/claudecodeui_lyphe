@@ -149,7 +149,7 @@ export function CompanionActionCard({ pending, name, onWithdraw }: CompanionActi
         {onWithdraw && (
           // Lent 6px of the padding above and below, so the row stands at its words' height and the × keeps its 28px.
           <div className="-my-1.5 flex shrink-0">
-            {/* To the ×'s left: it stands at the window's right edge, where a bubble centred over it runs off the screen. */}
+            {/* To the ×'s left: it stands at the window's right edge, where a bubble over it would be slid off its centre to stay on the screen. */}
             <Tooltip content={t('companion.action.withdrawHint', { name, defaultValue: 'Withdraw: {{name}} won\'t do it' })} position="left">
               <Button
                 variant="ghost"
