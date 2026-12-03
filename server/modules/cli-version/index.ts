@@ -8,4 +8,3 @@ export { readInstalledCliVersion } from './cli-version.service.js';
 // INSTALL rather than on a message — the keepalive's sweep over idle hosts (session-host's
 // idle-version-sweep.ts). consumer: session-host/index.ts
 export { observeInstalledCliVersionChanges } from './cli-version-change.js';
-export type { InstalledCliVersionChange } from './cli-version-change.js';

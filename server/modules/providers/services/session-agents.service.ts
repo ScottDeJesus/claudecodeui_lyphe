@@ -1,5 +1,6 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 import { readCompactionStamp } from '@/modules/providers/list/claude/claude-compacted-history.js';
 import type { AnyRecord, NormalizedMessage, SubagentActivity } from '@/shared/types.js';
@@ -252,16 +253,6 @@ export async function hasFreshSubagentSidechains(
 }
 
 /**
- * How fresh the session's subagent sidechains are, as one comparable value: the newest write among
- * them, with the count so a removal counts as a change. The history cache folds this into its key
- * (`readCompanionStamp`), because those files are the other half of what a Claude history read
- * parses and they move while the parent transcript is quiet.
- *
- * Both layouts Claude has used are checked: `<projectDir>/<providerSessionId>/subagents/` today,
- * and loose `agent-*.jsonl` beside the parent transcript before that. Empty when there are none —
- * a session with no agents pays one failed `readdir` and nothing else.
- */
-/**
  * Where Claude writes a session's subagent sidechains today: `<projectDir>/<providerSessionId>/subagents/`.
  * Read by the stamp below and by the subagent transcript tail, which watches this directory.
  */
@@ -269,37 +260,116 @@ export function subagentsDirectoryOf(transcriptPath: string, providerSessionId: 
   return path.join(path.dirname(transcriptPath), providerSessionId, 'subagents');
 }
 
+/**
+ * How fresh the session's subagent sidechains are, as one comparable value: the newest write among
+ * them, with the count so a removal counts as a change. The history cache folds this into its key
+ * (`readCompanionStamp`), because those files are the other half of what a Claude history read
+ * parses and they move while the parent transcript is quiet.
+ *
+ * Both layouts Claude has used are checked: `<projectDir>/<providerSessionId>/subagents/` today,
+ * and loose `agent-*.jsonl` beside the parent transcript before that. Empty when there are none.
+ * The session's own `subagents/` folder is small and listed on every call; the project folder can
+ * hold thousands of transcripts, so its loose agent names come from `listLooseAgentNames`, which
+ * lists it again only when its mtime moved. The sidechains themselves are stat'ed on every call.
+ */
 export async function readSubagentStamp(transcriptPath: string, providerSessionId: string): Promise<string> {
+  const subagentsDirectory = subagentsDirectoryOf(transcriptPath, providerSessionId);
   const projectDirectory = path.dirname(transcriptPath);
-  const directories = [
-    subagentsDirectoryOf(transcriptPath, providerSessionId),
-    projectDirectory,
+  const sidechainPaths = [
+    ...(await listSessionSidechainNames(subagentsDirectory)).map((name) => path.join(subagentsDirectory, name)),
+    ...(await listLooseAgentNames(projectDirectory)).map((name) => path.join(projectDirectory, name)),
   ];
+  if (sidechainPaths.length === 0) return '';
 
-  let newestMs = 0;
-  let count = 0;
-  for (const directory of directories) {
-    let names: string[];
-    try {
-      names = await fsp.readdir(directory);
-    } catch {
-      continue;
-    }
-    const sidechains = names.filter((name) => name.endsWith('.jsonl') && (directory === directories[0] || name.startsWith('agent-')));
-    const stats = await Promise.all(sidechains.map(async (name) => {
-      try {
-        return (await fsp.stat(path.join(directory, name))).mtimeMs;
-      } catch {
-        return 0;
-      }
-    }));
-    for (const mtimeMs of stats) {
-      if (mtimeMs > newestMs) newestMs = mtimeMs;
-    }
-    count += sidechains.length;
+  const mtimes = await Promise.all(sidechainPaths.map(readMtimeMsOrZero));
+  const newestMs = mtimes.reduce((newest, mtimeMs) => Math.max(newest, mtimeMs), 0);
+  return `${sidechainPaths.length}:${newestMs}`;
+}
+
+interface LooseAgentListing {
+  folderMtimeMs: number;
+  looseAgentNames: string[];
+}
+
+/**
+ * Per project folder, the loose `agent-*.jsonl` names seen at its last listing and the folder's mtime
+ * then. Adding or removing a file moves a folder's mtime, so an unchanged mtime means an unchanged
+ * name list — but only for a listing taken after the mtime's clock tick had passed: Linux stamps a
+ * directory from its COARSE clock (one tick is milliseconds, whatever digits the value carries), so
+ * a file added in the tick of the listing leaves the mtime as it was. `readSettledMtimeMs` holds
+ * every stored listing to that. One entry per Claude project folder: bounded by the folders.
+ */
+const looseAgentListings = new Map<string, LooseAgentListing>();
+
+/** Longer than one coarse-clock tick at any kernel HZ (100 Hz ticks are 10 ms). */
+const COARSE_CLOCK_TICK_MS = 20;
+
+/** A folder still changing after this many ticks is listed without being cached. */
+const MAX_SETTLE_ATTEMPTS = 3;
+
+/** The legacy loose agent sidechains beside a project's transcripts; empty when the folder is unreadable. */
+async function listLooseAgentNames(projectDirectory: string): Promise<string[]> {
+  let folderMtimeMs: number | null;
+  try {
+    const statedMtimeMs = (await fsp.stat(projectDirectory)).mtimeMs;
+    const cached = looseAgentListings.get(projectDirectory);
+    if (cached && cached.folderMtimeMs === statedMtimeMs) return cached.looseAgentNames;
+    folderMtimeMs = await readSettledMtimeMs(projectDirectory, statedMtimeMs);
+  } catch {
+    looseAgentListings.delete(projectDirectory);
+    return [];
   }
 
-  return count === 0 ? '' : `${count}:${newestMs}`;
+  // The mtime is read BEFORE the listing: a file added in between moves the mtime past the cached
+  // one, so the next call lists again instead of trusting a list that missed it.
+  let names: string[];
+  try {
+    names = await fsp.readdir(projectDirectory);
+  } catch {
+    looseAgentListings.delete(projectDirectory);
+    return [];
+  }
+  const looseAgentNames = names.filter((name) => name.startsWith('agent-') && name.endsWith('.jsonl'));
+  if (folderMtimeMs === null) {
+    looseAgentListings.delete(projectDirectory);
+  } else {
+    looseAgentListings.set(projectDirectory, { folderMtimeMs, looseAgentNames });
+  }
+  return looseAgentNames;
+}
+
+/**
+ * The folder's mtime once its clock tick has passed, so any later change stamps a different value;
+ * null when the folder kept changing. Waits at most a few ticks, and only for a folder whose entries
+ * changed in the last ~20 ms: a cached folder never reaches here.
+ */
+async function readSettledMtimeMs(directory: string, statedMtimeMs: number): Promise<number | null> {
+  let mtimeMs = statedMtimeMs;
+  for (let attempt = 0; attempt < MAX_SETTLE_ATTEMPTS; attempt += 1) {
+    const settlesInMs = mtimeMs + COARSE_CLOCK_TICK_MS - Date.now();
+    if (settlesInMs <= 0) return mtimeMs;
+    await sleep(Math.min(settlesInMs, COARSE_CLOCK_TICK_MS));
+    mtimeMs = (await fsp.stat(directory)).mtimeMs;
+  }
+  return null;
+}
+
+/** The sidechain transcripts in a session's `subagents/` folder; empty when it does not exist. */
+async function listSessionSidechainNames(subagentsDirectory: string): Promise<string[]> {
+  try {
+    return (await fsp.readdir(subagentsDirectory)).filter((name) => name.endsWith('.jsonl'));
+  } catch {
+    return [];
+  }
+}
+
+/** A sidechain removed between listing and stat still counts, as written at 0, so the count stays honest. */
+async function readMtimeMsOrZero(filePath: string): Promise<number> {
+  try {
+    return (await fsp.stat(filePath)).mtimeMs;
+  } catch {
+    return 0;
+  }
 }
 
 /**

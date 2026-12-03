@@ -830,7 +830,7 @@ One control, and it is the reader's way in and out of every pane.
   chat list beside it.
 - **The dock is a slot, not an import.** project-workspace's `WorkspaceRail` mounts `<AppSwitcherDock />` in
   its top cell, and `ProjectSidebarRegion.tsx` hands the rail to `Sidebar` through its `rail` slot, once
-  for both layouts (the docked column and the mobile drawer are one tree: INV-5768). The sidebar module
+  on every width (one tree: INV-5768; the region is `hidden` on every page). The sidebar module
   never imports the switcher, exactly as it never imports the tabs. Collapsing the list hides the list
   column only: the rail, and the dock in it, keep their place in the tree and their rect, so the FAB
   stays seated through a collapse and the dock never unmounts on one.
@@ -855,9 +855,7 @@ One control, and it is the reader's way in and out of every pane.
   floats where it was let go. A dock that is not on screen means the button floats at its clamped
   default rather than at a remembered point that no longer exists.
 - **`z-index: 60`**, a measured number with its neighbours in the comment beside it in
-  `src/shared/ui/verve/surfaces.css`: it beats the mobile sidebar drawer (`z-50`, in the same
-  stacking context) because a FAB under that backdrop is dimmed and unclickable exactly when the
-  reader is trying to leave a pane, and loses to the portalled drawer its Applications act opens and the menus inside
+  `src/shared/ui/verve/surfaces.css`: it sits above the layer (`z-40`) and loses to the portalled drawer its Applications act opens and the menus inside
   it.
 - **The dot (`indicator`) means it is the reader's turn** — an answer finished, a run waiting on them. It is a
   10px `span.vv-fab__dot[aria-hidden]` INSIDE the one button (`DockableFab.tsx`), hung on the rim's 45° point,
@@ -974,8 +972,9 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppDraw
 section: applications/010 The panes, and the layer
 
 `AppSwitcherLayer` renders `null` when nothing is open, and the workspace is untouched in every
-other state too: it is `absolute inset-0` at `z-40` over the MAIN REGION only. The sidebar is how
-the reader gets back to a project, so it is never covered, and a chat streaming underneath keeps
+other state too: it is `absolute inset-0` at `z-40` over the MAIN REGION only. The places rail
+(`PlacesRail`) stands beside the frame and is how the reader gets back to a place, so it is never
+covered; `ProjectSidebarRegion` stays `hidden` with an application up. A chat streaming underneath keeps
 streaming — this is a layer over the workspace, not a route away from it.
 
 One application open fills the layer. Dual screen on with two chosen composes `SplitPane` with the
@@ -3508,7 +3507,7 @@ section: dispatcher/000/008 The store watch. `dispatcher-store-watch.service.ts`
 THE BOARD GATE (`server/shared/dispatcher-board-gate.service.ts`, made by `start` and spent by `stop`). A write to `dispatcher.db` or `dispatcher.db-wal` pokes the cases lane directly (`gather` marks `CASES_LANE` beside the gate, so the test suite's reading goes stale 300 ms after a burst's first event whatever the counter says; that poke runs no command, MAN-10544) and, for every other store lane, is told to the gate, which runs `dispatcher board-version` (MAN-9840: the one number the store keeps for every row written to a table the board draws, and for none written to `intents`, `case_runs` or `case_triage`) and pokes the roadmap and R&D lanes only when that number differs from the one at the last poke the gate let through.
 - Why. Most store writes are case runs (2026-11-11: 7,217 `case_runs` rows against 452 rows in every other table together) and no board picture moves for one; each used to cost the roadmap's reads (about 1.2 s).
 - UNKNOWN COUNTS AS MOVED. The first check after `start`, a verb that fails, times out (5 s, `BOARD_VERSION_TIMEOUT_MS`, and then killed with SIGKILL: the gate stays shut while a check is out) or prints anything but one whole number, and a number that went down each poke, as the watch did before the gate existed; a failure is said once in the journal (`board counter unreadable, so the lanes are poked: …`). The gate may be too eager and is never blind. So each boot of the server spends one redundant read, on the first store write after it.
-- Pacing. The first write after a quiet spell waits `GATHER_MS` (50 ms) for the rest of its commit's events and is then checked; while writes keep coming, a check starts no sooner than `SETTLE_MS` after the last one ended (measured on the monotonic clock, so a step of the wall clock cannot stretch it), however many events arrive, so a sweep of case runs costs a `board-version` (about 0.15 s of CPU) about twice a second and not a read of the board per run. A write that lands DURING a check is not lost: one more check follows. The poke the gate makes goes through `mark` like any other source's (the 300 ms window), so it joins a poke another source already has waiting: a daemon settling a walk writes the store and the chain record in one breath, and that is one read of each lane, not two.
+- Pacing. The first write after a quiet spell waits `GATHER_MS` (50 ms) for the rest of its commit's events and is then checked; while writes keep coming, a check starts no sooner than `SETTLE_MS` after the last one ended (measured on the monotonic clock, so a step of the wall clock cannot stretch it), however many events arrive, so a sweep of case runs costs a `board-version` (about 0.05 s of CPU, MAN-9840) about twice a second and not a read of the board per run. A write that lands DURING a check is not lost: one more check follows. The poke the gate makes goes through `mark` like any other source's (the 300 ms window), so it joins a poke another source already has waiting: a daemon settling a walk writes the store and the chain record in one breath, and that is one read of each lane, not two.
 - Not gated: the cases lane (every write to the database files), `daemon.lock` (`change`) and `wake.sock` (roadmap), the keeper's `status/index.json` (status and roadmap), a directory watch re-armed after it was blind, and the roadmap's 60 s backstop.
 - DECISION (2026-11-12, reversible): the gate covers the roadmap and R&D lanes; the status lane is poked by the keeper's index alone. The roadmap reads `intents`, `case_runs` and `case_triage` once, for a case's standing (`store_case_words`), so a case's word and the cases standing of a feature, epic and roadmap now follow the roadmap lane's own 60 s backstop and not each run. To have the roadmap follow case runs again, give the three case tables a counter of their own in `store_board` and poke the roadmap lane alone when it moves; the status document reads none of them.
 - Not gated by this: ArchPulse's live `dispatcher` kind (`ArchPulse/server/live/kinds/dispatcher_watch.ts`) keeps its own count of writes to the same files and re-reads `roadmap --json` on it.
@@ -12348,7 +12347,7 @@ section: The roadmap module — RoadmapFeed and the roadmap:all topic, useRoadma
 Data layer
 | file | owns |
 |---|---|
-| `index.ts` | barrel: `RoadmapFeed`, lazy `RoadmapTab` (the `runner` tab's pane), `RoadmapWidgetBody`, `RoadmapWidgetFullscreenBody`, `useRoadmap` (also read by the station's left rail, `WhereThingsStand`, MAN-9288: the one roadmap he selected, the same on every device), and for the station's stage (MAN-9261) `FeatureFacts`, `EpicPanel`, `RoadmapDialogHost`, `useRoadmapCard` and the type `RoadmapCardFacts`; for the station's left rail (`RoadmapRows`, MAN-9290) `useStepPhrase` (MAN-7637), `dotStateOf` (MAN-7819) and `PanelDot` (MAN-7840), so a feature reads on the rail as the Roadmap tab says it |
+| `index.ts` | barrel: `RoadmapFeed`, lazy `RoadmapTab` (the `runner` tab's pane), `useRoadmap` (also read by the station's left rail, `WhereThingsStand`, MAN-9288: the one roadmap he selected, the same on every device), and for the station's stage (MAN-9261) `FeatureFacts`, `EpicPanel`, `RoadmapDialogHost` and `useRoadmapCard`; `RoadmapCircle` (the roadmap as one small circle that stands up as the whole stack when pressed: project-workspace's `WorkspaceHome` and the station's `StationShell`) and `RoadmapStanding` (the same roadmap already standing as the whole stack, drawn by `StationShell` while nothing is on the panel) |
 | `lazyRoadmapTab.ts` | `RoadmapTab = lazy(() => import('RoadmapTab'))`: the one lazy door to the tab's pane, re-exported by the barrel for `WorkspaceMain` and drawn by `RoadmapWidgetFullscreenBody` |
 | `RoadmapFeed.tsx` | headless feed: the only client code naming the `roadmap_state` frame |
 | `hooks/useRoadmap.ts` | read side: `RoadmapView` = `{ picture, roadmaps, selected, select }`; read by `RoadmapTab`, `RoadmapTreeFace`, `RoadmapPicker`, `ChatGutterLayout` and, through the barrel, the station's regions that name a roadmap thing (`grep -rn 'useRoadmap()' src/modules/station`) |

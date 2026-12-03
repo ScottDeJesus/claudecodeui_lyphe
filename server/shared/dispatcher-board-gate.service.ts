@@ -40,7 +40,7 @@ import {
 const BOARD_VERSION_VERB = 'board-version';
 
 /**
- * How long one `board-version` may take. The verb is the dispatcher's own start-up and one row read, about 0.15 s;
+ * How long one `board-version` may take. The verb is the dispatcher's own start-up and one row read, about 0.05 s CPU (measured 2026-12-02: the verb index loads only its own module);
  * this is a bound on a wedged one, short enough that a check which never answers delays the pokes it gates by
  * seconds and not by the lanes' backstop. A check past it is killed with SIGKILL, not asked to stop: the gate stays
  * shut for as long as a check is out, so a child that ignored SIGTERM must not be waited on until it chose to die.

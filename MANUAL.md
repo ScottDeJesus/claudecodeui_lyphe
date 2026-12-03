@@ -4658,8 +4658,8 @@ The sidebar's list column (`SidebarContent`) holds the wordmark header, the body
 |---|---|
 | desktop hide button | `onCollapseSidebar`; `tooltips.hideList` = "Hide the chat list" as `aria-label` and `title` (`sidebar.json`, all eleven locales) |
 | mobile header row | create project (`tooltips.createProject`), refresh (`tooltips.refresh`), then close (`tooltips.closeDrawer` = "Close the drawer", `PanelLeftClose`), left to right, each with an `aria-label` |
-| close press | runs `onCloseDrawer`: `ProjectSidebarRegion`'s `closeDrawer` = `setSidebarOpen(false)`, threaded `Sidebar` → `SidebarContent` → `SidebarHeader`. Optional: absent where the sidebar is not a drawer. The scrim (`handleBackdropClick`) closes it too |
-| `ProjectSidebarRegion` | one return (INV-5768); passes `rail={renderRail}` and `onCloseDrawer={closeDrawer}` to `Sidebar` |
+| close press | runs `onCloseDrawer`, threaded `Sidebar` → `SidebarContent` → `SidebarHeader`. Optional, and `ProjectSidebarRegion` passes none: the region is `hidden` on every page, so no drawer opens and no scrim exists |
+| `ProjectSidebarRegion` | one return (INV-5768); passes only `rail={renderRail}` to `Sidebar` |
 
 ## Stored view ids
 - `AppTab` and `VALID_TABS` hold no `memory` and no `heal`; `WorkspaceMain` mounts no Memory or Heal pane. Both are sections of the Inbox (`InboxPanel`, MAN-9013).
@@ -16881,7 +16881,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/i
 ## MAN-10023 — Board roster read, addAttachmentFromPath's display name and DispatcherPicture.cards — the board-dispatch module's reads
 
 ## `kanbanRosterService.boardCards(boardId)` — `kanban-roster.service.ts`, `kanban-roster.db.ts`
-Every card of one board, archived and Done included (the lane reads drop archived), `updated_at` DESC then `id` DESC → `KanbanRosterCard[]` `{ id, title, status, description, closingRemarks, tags, archived, updatedAt }`. Tags in ONE batch query. Unknown board: 404 `KANBAN_BOARD_NOT_FOUND`. A read: no write seam, no frame. Exported by `server/modules/kanban/index.ts` with the type; its one consumer is the `board` note.
+Every card of one board, archived and Done included (the lane reads drop archived), `updated_at` DESC then `id` DESC → `KanbanRosterCard[]` `{ id, title, status, description, closingRemarks, tags, archived, updatedAt }`. Tags in ONE batch query. Unknown board: 404 `KANBAN_BOARD_NOT_FOUND`. A read: no write seam, no frame. Exported by `server/modules/kanban/index.ts`; `KanbanRosterCard` is exported by the database barrel (`@/modules/database/index.js`), not the kanban barrel. Its one consumer is the `board` note.
 
 ## `addAttachmentFromPath(cardId, filePath, context?, filename?)`
 The optional `filename` is the display name the attachment carries (the `shot` note's name); absent, the file's basename.

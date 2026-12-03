@@ -12,4 +12,4 @@ export { SubagentPanel } from '@/modules/chat/tools/SubagentPanel';
 export { ToolErrorDisplay } from '@/modules/chat/tools/ToolErrorDisplay';
 export { getToolConfig, shouldHideToolResult } from '@/modules/chat/tools/configs/toolConfigs';
 export { ToolOutcomeBadge } from '@/modules/chat/tools/ToolOutcomeBadge';
-export { deriveToolOutcome, permissionKey } from '@/modules/chat/tools/toolOutcome';
+export { deriveToolOutcome } from '@/modules/chat/tools/toolOutcome';

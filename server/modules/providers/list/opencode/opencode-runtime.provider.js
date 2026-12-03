@@ -419,22 +419,7 @@ function abortOpenCodeSession(sessionId) {
   return true;
 }
 
-function isOpenCodeSessionActive(sessionId) {
-  return activeOpenCodeProcesses.has(sessionId);
-}
-
-function getActiveOpenCodeSessions() {
-  return Array.from(activeOpenCodeProcesses.keys());
-}
-
 export const opencodeRuntime = {
   run: spawnOpenCode,
   abort: abortOpenCodeSession,
-};
-
-export {
-  spawnOpenCode,
-  abortOpenCodeSession,
-  isOpenCodeSessionActive,
-  getActiveOpenCodeSessions,
 };

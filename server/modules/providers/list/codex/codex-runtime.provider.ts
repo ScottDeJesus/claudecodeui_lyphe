@@ -549,7 +549,7 @@ export const codexRuntime = {
 function sendMessage(ws: ProviderRuntimeWriter, data: unknown) {
   try {
     if (ws.isSSEStreamWriter || ws.isWebSocketWriter) {
-      // Writer handles stringification (SSEStreamWriter or WebSocketWriter)
+      // Writer handles stringification (SSEStreamWriter or ChatSessionWriter)
       ws.send(data);
     } else if (typeof ws.send === 'function') {
       // Raw WebSocket - stringify here

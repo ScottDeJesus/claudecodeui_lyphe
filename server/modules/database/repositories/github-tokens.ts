@@ -1,16 +1,13 @@
 /**
  * GitHub tokens repository.
  *
- * Backward-compatible helper layer over generic credentials storage.
- * Tokens are stored in `user_credentials` with `credential_type = 'github_token'`.
+ * Two GitHub-token lookups over generic credentials storage. Tokens are
+ * written and listed through credentialsDb and the credentials routes; they are
+ * stored in `user_credentials` with `credential_type = 'github_token'`.
  */
 
 import { getConnection } from '@/modules/database/connection.js';
 import { credentialsDb } from '@/modules/database/repositories/credentials.js';
-import type {
-  CredentialPublicRow,
-  CreateCredentialResult,
-} from '@/shared/types.js';
 
 const GITHUB_TOKEN_TYPE = 'github_token';
 
@@ -30,27 +27,6 @@ type GithubTokenLookup = CredentialRow & {
 };
 
 export const githubTokensDb = {
-  /** Creates a GitHub token credential entry. */
-  createGithubToken(
-    userId: number,
-    tokenName: string,
-    githubToken: string,
-    description: string | null = null
-  ): CreateCredentialResult {
-    return credentialsDb.createCredential(
-      userId,
-      tokenName,
-      GITHUB_TOKEN_TYPE,
-      githubToken,
-      description
-    );
-  },
-
-  /** Returns all GitHub tokens (safe shape: no credential value). */
-  getGithubTokens(userId: number): CredentialPublicRow[] {
-    return credentialsDb.getCredentials(userId, GITHUB_TOKEN_TYPE);
-  },
-
   /** Returns the most recent active GitHub token value for a user. */
   getActiveGithubToken(userId: number): string | null {
     return credentialsDb.getActiveCredential(userId, GITHUB_TOKEN_TYPE);
@@ -76,25 +52,6 @@ export const githubTokensDb = {
       ...row,
       github_token: row.credential_value,
     };
-  },
-
-  /** Updates active state for a GitHub token. */
-  updateGithubToken(
-    userId: number,
-    tokenId: number,
-    isActive: boolean
-  ): boolean {
-    return credentialsDb.toggleCredential(userId, tokenId, isActive);
-  },
-
-  /** Deletes a GitHub token. */
-  deleteGithubToken(userId: number, tokenId: number): boolean {
-    return credentialsDb.deleteCredential(userId, tokenId);
-  },
-
-  // Legacy alias used by existing routes
-  toggleGithubToken(userId: number, tokenId: number, isActive: boolean): boolean {
-    return githubTokensDb.updateGithubToken(userId, tokenId, isActive);
   },
 };
 

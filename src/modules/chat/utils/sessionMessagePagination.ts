@@ -28,10 +28,6 @@ export type OlderPageMergeResult = {
   prependedCount: number;
 };
 
-// The unified session-history URL is declared with the rest of the endpoints;
-// it is re-exported here because the pagination tests cover its shape.
-export { sessionMessagesUrl as buildSessionMessagesUrl } from '@/shared/api';
-
 function serializedValue(value: unknown): string {
   if (value === undefined) return '';
   try {

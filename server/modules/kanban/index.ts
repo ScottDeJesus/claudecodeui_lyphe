@@ -28,4 +28,3 @@ export type { KanbanChangelogEntry, KanbanStats } from '@/shared/kanban-types.js
 // The board's roster: every card of one board, archived and done ones included, read whole for the board-dispatch
 // module, which answers the dispatcher's `board` note with it.
 export { kanbanRosterService } from './kanban-roster.service.js';
-export type { KanbanRosterCard } from '@/modules/database/index.js';

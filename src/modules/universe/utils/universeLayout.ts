@@ -13,15 +13,11 @@ import { updateRegimes } from '@/modules/universe/utils/universeRegimes';
 import type { UniverseGraph } from '@/modules/universe/utils/universeGraph';
 import type { Viewport } from '@/modules/universe/utils/universeView';
 
-// The layout's public surface, unchanged by the split: this file is still where a caller asks for
-// the graph and for a frame of it. The graph itself lives in `universeGraph`, the relaxation in
-// `universeForces` — cut by cohesion, so the model, the forces and the frame each change together.
-export { applyDistance, applyGravity, buildGraph } from '@/modules/universe/utils/universeGraph';
-export type {
-  UniverseGraphLink,
-  UniverseGraphNode,
-  UniverseGraphSource,
-} from '@/modules/universe/utils/universeGraph';
+// This file is where the canvas asks for the graph and for a frame of it, so `buildGraph` is
+// re-exported here beside `stepLayout` and `dragTo`. The graph itself lives in `universeGraph`, the
+// relaxation in `universeForces` — cut by cohesion, so the model, the forces and the frame each
+// change together.
+export { buildGraph } from '@/modules/universe/utils/universeGraph';
 
 /**
  * ONE FRAME OF THE SKY — the port of the export's `step()`: the orbit, the temperature, the forces

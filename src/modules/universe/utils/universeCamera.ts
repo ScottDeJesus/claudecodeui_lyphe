@@ -1,27 +1,11 @@
 import { NARROW_WIDTH } from '@/modules/universe/utils/universeView';
 import type { CameraTarget, UniverseCamera } from '@/modules/universe/utils/universeView';
 
-// The lane asks THIS file for the camera — for its transform, for the machinery that moves it, and
-// for the hand that steers it — and the three files behind the name are cut by cohesion: the
+// The lane asks THIS file for the camera — for the machinery that moves it, the hand that steers it
+// and its `UniverseCamera` type — and the three files behind the name are cut by cohesion: the
 // transform and the vocabulary in `universeView`, the events in `universePointer`, the motion here.
 export { attachPointerHandlers } from '@/modules/universe/utils/universePointer';
-export {
-  MIN_ZOOM,
-  MAX_ZOOM,
-  NARROW_WIDTH,
-  clampZoom,
-  fitZoom,
-  screenToWorld,
-  worldToScreen,
-} from '@/modules/universe/utils/universeView';
-export type {
-  CameraHitTest,
-  CameraMayDrag,
-  CameraTarget,
-  CameraTrackInput,
-  UniverseCamera,
-  UniversePoint,
-} from '@/modules/universe/utils/universeView';
+export type { UniverseCamera } from '@/modules/universe/utils/universeView';
 
 /**
  * THE CAMERA'S MOTION — the port of the export's `select()` move, `fitZoom()`, `recenter()` and its
