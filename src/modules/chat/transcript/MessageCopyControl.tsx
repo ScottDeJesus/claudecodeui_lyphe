@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useHostWindow } from '@/shared/context/HostWindowContext';
 import { copyTextToClipboard } from '@/shared/utils';
+import { FINGER_CATCH } from '@/modules/chat/transcript/fingerCatch';
 
 const COPY_SUCCESS_TIMEOUT_MS = 2000;
 
@@ -79,7 +80,8 @@ const MessageCopyControl = ({
   const openDropdown = () => {
     const rect = triggerRef.current?.getBoundingClientRect();
     if (rect) {
-      const ESTIMATED_MENU_HEIGHT = 84;
+      // The two formats' rows are 28px at a mouse and 44px under a finger (`finger:min-h-11` on the options below).
+      const ESTIMATED_MENU_HEIGHT = hostWindow.matchMedia('(pointer: coarse), (max-width: 767.98px)').matches ? 100 : 84;
       // `min-w-36` on the panel below. Anchoring by `right` alone walks the menu off the LEFT
       // edge whenever the trigger sits near it: measured on a 390px phone this trigger opens at
       // x=75, which put the panel's left edge at -49. Capping `right` at
@@ -185,7 +187,7 @@ const MessageCopyControl = ({
     : 'text-muted-foreground hover:text-foreground';
   const copyTitle = copied ? t('copyMessage.copied') : t('copyMessage.copy');
   const rootClassName = canSelectCopyFormat
-    ? 'relative flex min-w-0 flex-1 items-center gap-0.5 sm:min-w-max sm:flex-none sm:w-auto'
+    ? 'relative flex min-w-0 flex-1 items-center gap-0.5 sm:min-w-max sm:flex-none sm:w-auto finger:gap-3.5'
     : 'relative flex items-center gap-0.5';
 
   return (
@@ -195,7 +197,7 @@ const MessageCopyControl = ({
         onClick={handleCopyClick}
         title={copyTitle}
         aria-label={copyTitle}
-        className={`inline-flex items-center gap-1 rounded px-1 py-0.5 transition-colors ${toneClass}`}
+        className={`inline-flex items-center gap-1 rounded px-1 py-0.5 transition-colors finger:min-w-11 ${toneClass} ${FINGER_CATCH}`}
       >
         {copied ? (
           <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
@@ -228,7 +230,7 @@ const MessageCopyControl = ({
             ref={triggerRef}
             type="button"
             onClick={() => (isDropdownOpen ? setIsDropdownOpen(false) : openDropdown())}
-            className={`rounded px-1 py-0.5 transition-colors ${toneClass}`}
+            className={`rounded px-1 py-0.5 transition-colors ${toneClass} ${FINGER_CATCH}`}
             aria-label={t('copyMessage.selectFormat', { defaultValue: 'Select copy format' })}
             title={t('copyMessage.selectFormat', { defaultValue: 'Select copy format' })}
           >
@@ -255,7 +257,7 @@ const MessageCopyControl = ({
                     key={option.format}
                     type="button"
                     onClick={() => handleFormatChange(option.format)}
-                    className={`block w-full rounded px-2 py-1.5 text-left transition-colors ${isSelected
+                    className={`block w-full rounded px-2 py-1.5 text-left transition-colors finger:flex finger:min-h-11 finger:items-center ${isSelected
                       ? 'bg-accent text-foreground'
                       : 'text-foreground hover:bg-accent'
                       }`}

@@ -226,9 +226,8 @@ export function PlacesRail({ places, waiting, corePlaced, acts, pulse, onFold, d
           );
         })}
         {acts.length > 0 && <span className="places-rail-gap" aria-hidden="true" />}
-        {/* HER DOOR, the way to her panel on every page: the views rail that held it (WorkspaceRail's CompanionDock) is drawn only
-            under an application since every screen stood alone, and her core opens the station. Named for her, lit by
-            aria-expanded, as the rail's door was; `data-companion-door` is what her panel hands focus back to as it closes. */}
+        {/* HER DOOR, the way to her panel on every page, and her core opens the station. Named for her, lit by
+            aria-expanded; `data-companion-door` is what her panel hands focus back to as it closes. */}
         <Tooltip position="right" showOnFocus content={doorWords}>
           <button
             type="button"

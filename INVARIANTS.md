@@ -158,9 +158,9 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/NtfySetting
 
 `ProjectSidebarRegion` returns ONE tree on every width: `<div data-sidebar-region="aside" className="hidden">` around `Sidebar`, on every page and with an application up alike. The sidebar takes no room and is never drawn; it stays mounted. Never give two widths separate `return`s, nor wrap `Sidebar` in a different element type per layout.
 
-The views rail lives inside `Sidebar`, beside the list, through the `rail(list)` slot (`ProjectSidebarRegion`'s `renderRail`; `Sidebar` draws `<div className="flex h-full">{rail(list)}{!isSidebarCollapsed && <SidebarContent …/>}</div>`). Collapsing the list hides the list column only and never swaps a subtree. `ProjectSidebarRegion` keeps its one `return`.
+`Sidebar` draws `<SidebarModals …/>` and `<div className="flex h-full">{!isSidebarCollapsed && <SidebarContent …/>}</div>`. Collapsing the list hides the list column only and never swaps a subtree. `ProjectSidebarRegion` keeps its one `return`.
 
-why: `Sidebar` hosts `SidebarModals`, which renders the Settings dialog, and the rail's disc dock and account panel; a swapped subtree would remount all three. Two returns put `Sidebar` at two positions in the React tree, so crossing 768px (a phone turning to landscape, a window dragged over the line, a tablet) unmounts the whole sidebar and mounts a new one. The dialog stays open (its flag lives in `useProjectsState`, above) but every bit of its state starts again: `useSettingsController` seeds `activeTab` from `initialTab`, so the open tab snapped back to Agents, and the sidebar's own draft state was lost with it. Measured before the fix: the `.modal-backdrop` node and the sidebar root were replaced on a 1440 → 700 resize; after it they are the same nodes. `Settings.tsx`'s `key={activeTab}` remounts the pane on a tab change only and is not part of this.
+why: `Sidebar` hosts `SidebarModals`, which renders the Settings dialog; a swapped subtree would remount it. Two returns put `Sidebar` at two positions in the React tree, so crossing 768px (a phone turning to landscape, a window dragged over the line, a tablet) unmounts the whole sidebar and mounts a new one. The dialog stays open (its flag lives in `useProjectsState`, above) but every bit of its state starts again: `useSettingsController` seeds `activeTab` from `initialTab`, so the open tab snapped back to Agents, and the sidebar's own draft state was lost with it. Measured before the fix: the `.modal-backdrop` node and the sidebar root were replaced on a 1440 → 700 resize; after it they are the same nodes. `Settings.tsx`'s `key={activeTab}` remounts the pane on a tab change only and is not part of this.
 
 how it holds: the region has one `return` and no width branch; `isMobile` reaches only `renderRail`.
 
@@ -9416,67 +9416,6 @@ probe-key: 5a170e582c0172a5691c5671e5138f9f02d3446a
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/pacer-door.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/usage.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-chat-readings.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-limit-memory.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-runtime.provider.js, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-runtime-signals.ts, /home/lyphe/.claude/hooks/plan_runner/pacer/door.py
 
-## INV-9289 — probe — the untrusted-wire rule the fix names was applied to one field, not the root: an absent figure still draws "NaN%", and an absent `at` still takes the whole app down
-
-the untrusted-wire rule the fix names was applied to one field, not the root: an absent figure still draws "NaN%", and an absent `at` still takes the whole app down
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'SH'
-#!/usr/bin/env bash
-set -u
-D=${1:?}
-cat > "$D/p.mjs" <<'EOF'
-import { openConsole } from '/home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/console.mjs';
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const nowS = () => Math.floor(Date.now() / 1000);
-const other = { slug: 'scottdejesus', digest: 'f9caa612', token: 'saved', expires_at: nowS() + 86400, chosen: false, live: true, in_use: false, wall: null,
-  reading: { week: 0.16, week_resets: nowS() + 86400, at: nowS() - 60, source: 'meter' }, pace: null, room: true, why: '' };
-const accountsWith = (row) => ({ reachable: true, accounts: [row, other], candidates: [], auto: true, held: false,
-  chosen: { slug: 'sdjesus89', digest: '8b907ae7', at: nowS() - 60, by: 'operator', why: '' }, last_switch: null });
-const usage = { reachable: true, account: 'f9caa612', degraded: false, reason: '', staleSince: null, checkedAt: nowS(), pace: null, windows: [] };
-async function run(row, label) {
-  const s = await openConsole({ viewport: { width: 1440, height: 900 } });
-  const { page } = s;
-  const pageErrors = [];
-  page.on('pageerror', (e) => pageErrors.push(String(e.message || e).split('\n')[0]));
-  await page.route(/\/api\/accounts(?:[/?#]|$)/, (r) => r.fulfill({ json: accountsWith(row) }));
-  await page.route(/\/api\/usage(?:[?#]|$)/, (r) => r.fulfill({ json: usage }));
-  await page.reload({ waitUntil: 'domcontentloaded' }); await sleep(2000);
-  const out = { label, trigger: await page.locator('[data-account-trigger]').count() };
-  await page.locator('[data-account-trigger]').click().catch((e) => pageErrors.push(`click-failed: ${e.message.split('\n')[0]}`));
-  await sleep(1200);
-  out.panel = await page.locator('#account-panel').count();
-  out.body = (await page.locator('body').innerText()).replace(/\n+/g, ' | ').slice(0, 90);
-  if (out.panel > 0) {
-    out.ring = await page.locator('#account-panel [data-account-slug="sdjesus89"] [data-usage-ring] [role="meter"]').evaluate((e) => [e.textContent.trim(), e.getAttribute('aria-valuenow'), e.getAttribute('aria-valuetext')]).catch(() => null);
-    out.meters = await page.locator('#account-panel [role="meter"]:not(.vv-meter--ring)').evaluateAll((els) => els.map((e) => [e.getAttribute('aria-label'), e.getAttribute('aria-valuenow'), e.querySelector('.vv-meter__value')?.textContent]));
-  }
-  out.pageErrors = pageErrors.slice(-1);
-  console.log(`${label} ${JSON.stringify(out)}`);
-  await s.browser.close();
-}
-await run({ slug: 'sdjesus89', digest: '8b907ae7', token: 'saved', expires_at: nowS() + 86400, chosen: true, live: false, in_use: true, wall: null,
-  reading: { week_resets: nowS() + 86400, at: nowS() - 60, source: 'meter' }, pace: null, room: true, why: '' }, 'ABSENT-week');
-await run({ slug: 'sdjesus89', digest: '8b907ae7', token: 'saved', expires_at: nowS() + 86400, chosen: true, live: false, in_use: true, wall: null,
-  reading: { week: 0.6, source: 'meter' }, pace: null, room: true, why: '' }, 'ABSENT-at');
-EOF
-cd /home/lyphe/.claude/claudecodeui_lyphe
-node "$D/p.mjs"
-SH
-bash "$D/p.sh" "$D"
-case "$D" in /tmp/athena-probe.??????) rm -rf "$D";; esac
-# expect: ABSENT-week {"label":"ABSENT-week","trigger":1,"panel":1,…,"ring":["—",null,"unknown"],"meters":[["This week",null,"—"]],"pageErrors":[]}; ABSENT-at {"label":"ABSENT-at","trigger":1,"panel":1,…,"ring":["60","60","60% used"],"meters":[["This week","60","60% used"]],"pageErrors":[]}. The defect: ABSENT-week carries `"NaN"` in the ring and the meter (`aria-valuenow="NaN"`, `NaN% used`), and ABSENT-at `{"panel":0,"body":"CloudCLI hit an error | …","pageErrors":["Invalid time value"]}`.
-```
-
-measured 2026-10-21 by chain chain-usage-limits--account-switch--panel-fill-20261021-193921-04ef, finding L1, LOW;
-re-pinned to the lane's top-level picture (no `door` envelope, `chosen` a record) 2026-10-21 by the
-old-switcher fix-pass, not re-measured (a LOW takes no proof run); re-pinned to the week alone and the rail's
-`[data-account-trigger]`, and run, 2026-11-07 against the dev app (:5183), by the five-hour-cloudcli doc sweep
-probe-key: e9633bd2babd88258ddd1436d550a5be4b8b76ce
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPopover.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountRailButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRows.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRowViews.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useAccountSetup.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useClaudeAccounts.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/utils/accountInUseUsage.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/panel-fill.mjs
-
 ## INV-9290 — probe — `healed means deleted` was not applied to the names of what this phase removed (LOW)
 
 `healed means deleted` was not applied to the names of what this phase removed (LOW)
@@ -9501,50 +9440,6 @@ case "$D" in /tmp/athena-probe.??????) rm -rf "$D";; esac
 
 measured 2026-10-21 by chain chain-usage-limits--account-switch--old-switcher-20261021-211135-37f2, finding L1, LOW
 probe-key: b0a33f825002044cc2f16dd32c6ac182a3f72f80
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/account-digest.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/account-door-relay.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/account-identity.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/accounts.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/accounts.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/usage.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-auth.provider.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPopover.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountRailButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRows.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/claude-accounts-fake.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useClaudeAccounts.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/UsageMeters.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/utils/accountInUseUsage.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/Settings.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Banner.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/panel-fill.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/phase-14.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/phase-19.mjs
-
-## INV-9293 — probe — an unreadable `last_switch.at` still takes the whole app down (LOW; predates this phase, measured on this ground)
-
-an unreadable `last_switch.at` still takes the whole app down (LOW; predates this phase, measured on this ground)
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.mjs" <<'EOF'
-import { openConsole } from '/home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/console.mjs';
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const nowS = () => Math.floor(Date.now() / 1000);
-const row = (slug, digest) => ({ slug, digest, token: 'saved', expires_at: nowS() + 86400, chosen: false, live: false, in_use: slug === 'beta', wall: null,
-  reading: { week: 0.6, week_resets: nowS() + 86400, at: nowS() - 60, source: 'meter' }, pace: null, room: true, why: '' });
-const picture = { reachable: true, accounts: [row('alpha', 'aaaa'), row('beta', 'bbbb')], candidates: [], auto: true, held: false,
-  chosen: { slug: 'alpha', digest: 'aaaa', at: nowS() - 30, by: 'auto', why: '' },
-  last_switch: { at: 'yesterday', from: 'aaaa', from_slug: 'alpha', to: 'bbbb', to_slug: 'beta', by: 'auto', why: 'the weekly window filled' } };
-const usage = { reachable: true, account: 'aaaa', degraded: false, reason: '', staleSince: null, checkedAt: nowS(), pace: null, windows: [] };
-const s = await openConsole({ viewport: { width: 1440, height: 900 } });
-const { page } = s;
-const pageErrors = [];
-page.on('pageerror', (e) => pageErrors.push(String(e.message || e).split('\n')[0]));
-await page.route(/\/api\/accounts(?:[/?#]|$)/, (r) => r.fulfill({ json: picture }));
-await page.route(/\/api\/usage(?:[?#]|$)/, (r) => r.fulfill({ json: usage }));
-await page.reload({ waitUntil: 'domcontentloaded' });
-await page.locator('[data-account-trigger]').waitFor({ timeout: 20000 });
-await sleep(600);
-await page.locator('[data-account-trigger]').click().catch(() => {});
-await sleep(1200);
-const body = (await page.locator('body').innerText()).replace(/\n+/g, ' | ').slice(0, 120);
-const panel = await page.locator('#account-panel').count();
-console.log(JSON.stringify({ panel, appError: body.includes('CloudCLI hit an error'), body, pageErrors }));
-await s.browser.close();
-EOF
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-node "$D/p.mjs"
-case "$D" in /tmp/athena-probe.??????) rm -rf "$D";; esac
-# expect: {"panel":1,"appError":false,…,"pageErrors":[]} — the panel opens over the unreadable `last_switch.at`. The defect: `{"panel":0,"appError":true,…,"pageErrors":["Invalid time value"]}`
-```
-
-measured 2026-10-21 by chain chain-usage-limits--account-switch--old-switcher-20261021-211135-37f2, finding L4, LOW; re-pinned to the week alone and the rail's `[data-account-trigger]`, and run, 2026-11-07 against
-the dev app (:5183), by the five-hour-cloudcli doc sweep
-probe-key: bda706a7a70fa1a3de7d7b31e8c4820d226f6238
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/account-digest.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/account-door-relay.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/account-identity.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/accounts.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/accounts.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/usage.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-auth.provider.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPopover.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountRailButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRows.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/claude-accounts-fake.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useClaudeAccounts.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/UsageMeters.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/utils/accountInUseUsage.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/Settings.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Banner.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/panel-fill.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/phase-14.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/phase-19.mjs
 
@@ -10517,49 +10412,6 @@ probe-key: 977f03f6fb8e2ab4bbd265cee69ac19828a8db63
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-rail-helpers.mjs
 
-## INV-9631 — probe — (MEDIUM) — the target script never judges a mount's usage reads; "one read at the mount … which is one poller" is only printed
-
-(MEDIUM) — the target script never judges a mount's usage reads; "one read at the mount … which is one poller" is only printed
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'SH'
-#!/usr/bin/env bash
-cd /home/lyphe/.claude/claudecodeui_lyphe
-grep -n "report.ok(.*\(loadReads\|beforeCollapse\)" .verify/account-rail-live.mjs || echo "no verdict on a mount's reads"
-grep -n "report.note(.*usage reading" .verify/account-rail-live.mjs
-SH
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe.??????) rm -rf "$D";; esac
-# expect: `no verdict on a mount's reads` then three report.note lines (:137 :194 :227) while the defect stands; cured: a report.ok line naming loadReads / the remount's reads.
-```
-
-measured 2026-10-25 by chain chain-sidebar-rail--account-20261025-120712-1ebd, finding M1, MEDIUM
-probe-key: 72f020d15f7f1e42a8ca1bda913bfb43ccee9356
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/account-rail-live.mjs
-
-## INV-9632 — probe — (MEDIUM) — `.verify/rail-live.mjs` (the rail's own probe) exits 1 after this phase: its foot assertion still says the rail ends `Inbox · Settings`
-
-(MEDIUM) — `.verify/rail-live.mjs` (the rail's own probe) exits 1 after this phase: its foot assertion still says the rail ends `Inbox · Settings`
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'SH'
-#!/usr/bin/env bash
-cd /home/lyphe/.claude/claudecodeui_lyphe
-timeout 280 node .verify/rail-live.mjs 2>&1 | grep -E "plugin run|^(PASS|FAIL) —" || echo none
-SH
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe.??????) rm -rf "$D";; esac
-# expect: two `[FAIL] …: the plugin run [none enabled] sits between API and the foot: Inbox · Settings` lines (1440x900, 390x844) and `FAIL — 49 ok, 0 skipped, 2 failed` while the defect stands; cured: those two lines read [OK] and the last line is PASS.
-```
-
-measured 2026-10-25 by chain chain-sidebar-rail--account-20261025-120712-1ebd, finding M2, MEDIUM
-probe-key: f137ef1b0db7eb86ac2a06d0da61d380d1ddd837
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/rail-live.mjs
-
 ## INV-9634 — probe — (LOW) — `probe-sidebar-chrome.mjs` passes by reading nothing (disclosed by the builder)
 
 (LOW) — `probe-sidebar-chrome.mjs` passes by reading nothing (disclosed by the builder)
@@ -10581,48 +10433,6 @@ case "$D" in /tmp/athena-probe.??????) rm -rf "$D";; esac
 
 measured 2026-10-25 by chain chain-sidebar-rail--account-20261025-120712-1ebd, finding L1, LOW
 probe-key: 4a37533ae4a7511d87d0f6a65bdf03d115a48c99
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/account-rail-live.mjs
-
-## INV-9635 — probe — (LOW) — the script excuses a class of console error: `/Failed to fetch/` is filtered from "no console errors" (:229)
-
-(LOW) — the script excuses a class of console error: `/Failed to fetch/` is filtered from "no console errors" (:229)
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'SH'
-#!/usr/bin/env bash
-cd /home/lyphe/.claude/claudecodeui_lyphe
-grep -n "Failed to fetch" .verify/account-rail-live.mjs || echo none
-SH
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe.??????) rm -rf "$D";; esac
-# expect: line 229 `const errors = session.errors.filter((line) => !/Failed to fetch/.test(line));` while the defect stands; cured: none.
-```
-
-measured 2026-10-25 by chain chain-sidebar-rail--account-20261025-120712-1ebd, finding L2, LOW
-probe-key: 58626851457dff890af1250c8a59e0d73dcf46d6
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/account-rail-live.mjs
-
-## INV-9636 — probe — (LOW) — the geometry assertions are looser than the design, and the hit test is blind to the strip past the list
-
-(LOW) — the geometry assertions are looser than the design, and the hit test is blind to the strip past the list
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'SH'
-#!/usr/bin/env bash
-cd /home/lyphe/.claude/claudecodeui_lyphe
-grep -n "panel.box.left >= opened.box.right" .verify/account-rail-live.mjs || echo none
-SH
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe.??????) rm -rf "$D";; esac
-# expect: line 112 with `panel.box.left >= opened.box.right - 0.5 &&` (one-sided) while the defect stands; cured: a two-sided `near(panel.box.left − button right, 8, 1)` or none.
-```
-
-measured 2026-10-25 by chain chain-sidebar-rail--account-20261025-120712-1ebd, finding L3, LOW
-probe-key: 080a7aebf9340c8debf3dbc4b7d63b8e627ba970
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/account-rail-live.mjs
 
@@ -10754,62 +10564,6 @@ probe-key: f6f68260ba9410d2a994cb59c5e8656d2404bbb2
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/composer/ComposerModelMenu.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/scratch-chat.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/whole-sidebar-rail.mjs
 
-## INV-9658 — probe — LOW — a mistyped `LEGS` runs nothing and prints `PASS`, exit 0
-
-LOW — a mistyped `LEGS` runs nothing and prints `PASS`, exit 0
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-#!/bin/bash
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-LEGS=typo node .verify/whole-sidebar-rail.mjs
-echo "exit $?"
-EOF
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe.*) cd /tmp && rm -rf "$D";; esac
-```
-
-measured 2026-10-25 by chain chain-sidebar-rail--whole-20261025-170311-1711, finding L2, LOW
-probe-key: b822c35d381f873489d3eb6ca055d6236b742b61
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/composer/ComposerModelMenu.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/scratch-chat.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/whole-sidebar-rail.mjs
-
-## INV-9659 — probe — LOW — the account's pin restore is a UI click-through in a `finally`; an interrupt leaves a pin behind
-
-LOW — the account's pin restore is a UI click-through in a `finally`; an interrupt leaves a pin behind
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-#!/bin/bash
-# Interrupts the Files leg of the walk 3s after its first pin, reads the account's pins, then cleans up by re-running the leg (its finally unpins).
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-OUT="$(dirname "$0")/out"
-pins() {
-  local t
-  t=$(curl -s -X POST http://127.0.0.1:3011/api/auth/login -H 'content-type: application/json' -d '{"username":"verve","password":"verve-dev-2026"}' | python3 -c 'import sys,json;print(json.load(sys.stdin).get("token",""))')
-  curl -s -H "Authorization: Bearer $t" http://127.0.0.1:3011/api/user/preferences | python3 -c 'import sys,json;d=json.load(sys.stdin);print(json.dumps((d.get("preferences") or d).get("filesPins")))'
-}
-LEGS=files node .verify/whole-sidebar-rail.mjs > "$OUT" 2>&1 &
-PID=$!
-case "$PID" in ''|*[!0-9]*|0|1|0[0-9]*) echo "bad pid"; exit 1;; esac
-timeout 150 bash -c 'until grep -q "is pinned on page A" "$0"; do sleep 1; done' "$OUT"
-python3 -c 'import time; time.sleep(3)'
-kill -INT "$PID"; wait "$PID" 2>/dev/null
-echo "filesPins after an interrupt: $(pins)"
-LEGS=files timeout 280 node .verify/whole-sidebar-rail.mjs > "$OUT.2" 2>&1
-echo "filesPins after the cleaning re-run: $(pins)"
-EOF
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe.*) cd /tmp && rm -rf "$D";; esac
-```
-
-measured 2026-10-25 by chain chain-sidebar-rail--whole-20261025-170311-1711, finding L3, LOW
-probe-key: 5bfe213acec8c4f29be1e5d6efb900d1072c463d
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/composer/ComposerModelMenu.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/scratch-chat.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/whole-sidebar-rail.mjs
-
 ## INV-9664 — probe — (MEDIUM) — rows still annotate the deleted strip and known-red harness legs instead of deleting the sentence (healed means deleted; intent item 14)
 
 (MEDIUM) — rows still annotate the deleted strip and known-red harness legs instead of deleting the sentence (healed means deleted; intent item 14)
@@ -10832,28 +10586,6 @@ measured 2026-10-25 by chain chain-sidebar-rail--docs-20261025-180958-6603, find
 probe-key: d7cf7dfe5806a795acc1dd28e0199013ac75527d
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/command-palette/CommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/DispatcherAskBell.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useRunnerLanding.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useWorkspaceViews.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectCommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceMain.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/RoadmapPicker.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/RoadmapTab.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/RoadmapTreeFace.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/UnplacedBanner.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Tabs.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/verve/feedback.css, /home/lyphe/.claude/claudecodeui_lyphe/.verify/phase-19.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-inbox.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-roadmap-tab.mjs
-
-## INV-9665 — probe — (MEDIUM) — MAN-6353 still tells a harness author to select views by `[role=tab][aria-label]`
-
-(MEDIUM) — MAN-6353 still tells a harness author to select views by `[role=tab][aria-label]`
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'SH'
-#!/usr/bin/env bash
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-echo "MAN-6353 lines telling a reader to select views by role=tab: $(~/.claude/scripts/docstore get MAN-6353 --text | grep -c 'Tabs are selected by `\[role=tab\]\[aria-label\]`' || true)"
-echo "RailButton / WorkspaceRail lines that set role=tab: $(grep -c 'role="tab"' src/modules/project-workspace/RailButton.tsx src/modules/project-workspace/WorkspaceRail.tsx | tr '\n' ' ')"
-echo "MAN-9012 trap row says no view is a strip tab: $(~/.claude/scripts/docstore get MAN-9012 --text | grep -c 'no view is a strip tab' || true)"
-SH
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe.??????) rm -rf "$D";; esac
-```
-
-measured 2026-10-25 by chain chain-sidebar-rail--docs-20261025-180958-6603, finding M3, MEDIUM
-probe-key: 7a6ee4966bb270efaf8050b85425c58c44400296
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/claude-cli-path.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/main.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Collapsible.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/uiPreferences.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/console.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/shapes-fixture.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/ntfy/settings-probe.mjs
 
 ## INV-9666 — probe — (LOW) — MAN-7866 says a project row is chosen first on a reload; the house views now open with none
 
@@ -10896,171 +10628,6 @@ measured 2026-10-25 by chain chain-sidebar-rail--docs-20261025-180958-6603, find
 probe-key: db11e066bcc3c2337a85dcf789c9c9377d4ffa81
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/electron/desktopNotifications.js, /home/lyphe/.claude/claudecodeui_lyphe/electron/main.js, /home/lyphe/.claude/claudecodeui_lyphe/public/sw.js, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/notifications/services/notification-landing.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/notifications/services/notification-orchestrator.service.js, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/notifications/services/ntfy-action-decisions.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/notifications/services/ntfy-channel.service.ts
-
-## INV-9668 — probe — (LOW) — MAN-9007 (and the builder's report) understate where INV-5768's probe goes red
-
-(LOW) — MAN-9007 (and the builder's report) understate where INV-5768's probe goes red
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'SH'
-#!/usr/bin/env bash
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-timeout 540 node .verify/probe-settings-rows.mjs after 2>&1 | grep -E '^agents +[0-9]+ ' | awk '$10>0{print $2,$3,$4,"dropped="$10}' | sort | uniq -c
-echo "row says: $(~/.claude/scripts/docstore get MAN-9007 --text | grep -o 'two Agents rows at 320px' || echo none)"
-SH
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe.??????) rm -rf "$D";; esac
-```
-
-measured 2026-10-25 by chain chain-sidebar-rail--docs-20261025-180958-6603, finding L3, LOW
-probe-key: 8980010a9caf79bb63a758bd85a2b4ca4b456fa8
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useRailBadges.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectSidebarRegion.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/RailButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceRail.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/Settings.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/SidebarModals.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/Sidebar.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Tooltip.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/rail-mockup.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/rail-read.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/sheet.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-settings-rows.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/rail-live.mjs
-
-## INV-9672 — probe — LOW — four doc statements still name the old owners of what the provider and the body now hold
-
-LOW — four doc statements still name the old owners of what the provider and the body now hold
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'SH'
-#!/usr/bin/env bash
-set -u
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-for t in MAN-1363 MAN-6357 MAN-8862; do
-  printf '%s: ' "$t"
-  docstore get "$t" --text | grep -oE "AccountRailButton. and .Onboarding. mount the modal|AccountRailButton. mounts in the views rail on every probe|Callers: .AccountPopover. \(.UsageMeters.\)|AccountPopover.'s .now." | tr '\n' ';'
-  echo
-done
-SH
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe.??????) rm -rf "$D";; esac
-echo "[probe exit $?]"
-# expect: while the defect stands, MAN-1363 prints the `AccountRailButton` and `Onboarding` mount the modal line, MAN-6357 the `AccountRailButton` mounts in the views rail line, MAN-8862 both `AccountPopover` lines; cured: all three rows print nothing after the colon
-```
-
-measured 2026-10-26 by chain chain-accounts-usage-widget-20261026-092630-176a, finding L1, LOW
-probe-key: 11d5846ce056e1447764b4aa47aad64bb84ed743
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/scripts/prod-client-build.sh, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPanelBody.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPopover.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/context/AccountsContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-accounts-widget.mjs
-
-## INV-9674 — probe — LOW — the refusal banner is one slot shared by two homes: it stands in the always-visible widget with nothing to end it, and opening and closing the popover wipes it
-
-LOW — the refusal banner is one slot shared by two homes: it stands in the always-visible widget with nothing to end it, and opening and closing the popover wipes it
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'SH'
-#!/usr/bin/env bash
-set -u
-D=${1:?}
-cat > "$D/p.mjs" <<'EOF'
-import { openConsole } from '/home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/console.mjs';
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const s = await openConsole({ viewport: { width: 1920, height: 1000 } });
-const { page } = s;
-// The switch is refused here and never sent: no account is touched.
-await page.route(/\/api\/accounts\/use/, (r) => r.fulfill({ status: 422, json: { error: 'no checked sign-in token — set it up first' } }));
-await page.locator('[data-widget="accounts"] [data-account-slug]').first().waitFor({ timeout: 30000 }).catch(() => {});
-const widget = '[data-widget="accounts"]';
-const banner = async () => (await page.locator(`${widget} [data-accounts-widget]`).innerText().catch(() => '')).includes('sign-in token — set it up first') ? 'standing' : 'gone';
-await page.locator(`${widget} button[aria-label^="Use "]`).first().click().catch(() => {});
-await sleep(1000);
-const out = { 'widget banner 1 s after the refused tap': await banner() };
-await sleep(20000);
-out['widget banner 21 s after']= await banner();
-await page.locator('[data-account-trigger]').first().click(); await sleep(700);
-await page.locator('[data-account-trigger]').first().click(); await sleep(700);
-out['widget banner after the popover was opened and closed'] = await banner();
-console.log(JSON.stringify(out, null, 1));
-await s.browser.close();
-EOF
-cd /home/lyphe/.claude/claudecodeui_lyphe
-node "$D/p.mjs" 2>&1 | tail -6
-SH
-bash "$D/p.sh" "$D"
-case "$D" in /tmp/athena-probe.??????) rm -rf "$D";; esac
-echo "[probe exit $?]"
-# expect: ~30 s. While the defect stands: "standing", "standing", "gone". Cured when the sentence leaves the widget on its own (second line "gone") or the popover's close no longer reaches it (third line "standing")
-```
-
-measured 2026-10-26 by chain chain-accounts-usage-widget-20261026-092630-176a, finding L3, LOW
-probe-key: 9c8a1c6bc101ac055a0aa75d8cec40160032b15d
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/scripts/prod-client-build.sh, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPanelBody.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPopover.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/context/AccountsContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-accounts-widget.mjs
-
-## INV-9717 — probe — MEDIUM — `UsageRings` trusts `reading.windows` and `percent`: a reply without them takes the whole app down on every page, and a window with no figure draws a green ring reading "NaN% used"
-
-MEDIUM — `UsageRings` trusts `reading.windows` and `percent`: a reply without them takes the whole app down on every page, and a window with no figure draws a green ring reading "NaN% used"
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'SH'
-#!/usr/bin/env bash
-set -u
-D=${1:?}
-DIGEST=$(~/.claude/scripts/claude-account status --json | python3 -I -c "import json,sys; print([a['digest'] for a in json.load(sys.stdin)['accounts'] if a.get('in_use')][0])") || exit 1
-cat > "$D/p.mjs" <<'EOF'
-import pw from '/opt/shadow-connector/node_modules/playwright/index.js';
-import { DEV_USER, PROJECT_ROW } from '/home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/console.mjs';
-import { closeBrowser } from '/home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/guard-route.mjs';
-import { pinPreferences } from '/home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/prefs-pin.mjs';
-const digest = process.argv[2];
-const base = { reachable: true, account: digest, degraded: false, reason: '', staleSince: null, checkedAt: 1 };
-const shapes = [
-  ['phone, reply with no windows key, panel never opened', { width: 390, height: 844 }, true, base],
-  ['desktop, windows with no percent', { width: 1920, height: 1000 }, false, { ...base, windows: [{ key: 'seven_day', label: 'y' }] }],
-];
-for (const [label, viewport, phone, body] of shapes) {
-  const browser = await pw.chromium.launch();
-  const context = await browser.newContext({ viewport, serviceWorkers: 'block', ...(phone ? { isMobile: true, hasTouch: true } : {}) });
-  await pinPreferences(context, () => ({ theme: 'light', themeFollowsSun: false, userLanguage: 'en', simpleChatList: false, uiPreferences: { sidebarVisible: true } }), { writes: 'drop', onRefuse: () => {} });
-  let fake = false;
-  await context.route(/\/api\/usage(?:[?#].*)?$/, (r) => (fake && r.request().method() === 'GET' ? r.fulfill({ json: body }) : r.fallback()));
-  const page = await context.newPage();
-  await page.goto('http://127.0.0.1:5184', { waitUntil: 'networkidle' });
-  await page.fill('#username', DEV_USER.username); await page.fill('#password', DEV_USER.password);
-  await page.click('button[type="submit"]');
-  await page.waitForFunction(() => Boolean(localStorage.getItem('auth-token')));
-  fake = true;
-  await page.goto('http://127.0.0.1:5184', { waitUntil: 'networkidle' });
-  await (await page.waitForSelector(PROJECT_ROW, { timeout: 20000 }).catch(() => null))?.click();
-  await page.waitForTimeout(3000);
-  const whole = (await page.locator('body').innerText()).includes('CloudCLI hit an error') ? 'WHOLE-APP-ERROR' : 'app drawn';
-  const rings = await page.evaluate(() => [...document.querySelectorAll('nav[aria-label="Views"] [role="meter"]')].filter((m) => !m.closest('#account-panel')).map((m) => `${m.textContent.trim()}:${m.closest('[data-tone]')?.dataset.tone ?? 'no-tone'}:${m.getAttribute('aria-valuetext')}`));
-  console.log(JSON.stringify({ shape: label, whole, rings }));
-  await closeBrowser(browser);
-}
-EOF
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-node "$D/p.mjs" "$DIGEST" 2>&1 | grep '^{'
-SH
-bash "$D/p.sh" "$D"
-case "$D" in /tmp/athena-probe.??????) cd /tmp && rm -r "$D";; esac
-echo "[probe exit $?]"
-# expect: ~40 s, against the prod client :5184. While the defect stands: the phone shape prints "whole":"WHOLE-APP-ERROR" with "rings":[], and the desktop shape prints "rings":["wk:positive:NaN% used"]. Cured: the phone shape prints "app drawn" with one ring (`wk`) and no tone, and the desktop shape prints that ring with no tone and valuetext "unknown"
-```
-
-measured 2026-10-26 by chain chain-usage-rings-rail-20261026-124656-8568, finding M1, MEDIUM
-probe-key: f5936709ce01ade0d275918602802de50f92df56
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/UsageMeters.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/UsageRings.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/utils/usageWindows.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Meter.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/verve/controls.css, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-usage-rings.mjs
-
-## INV-9718 — probe — LOW — the rings start a perpetual minute timer, which the brief and the break-it note said they would not (disclosed by the builder)
-
-LOW — the rings start a perpetual minute timer, which the brief and the break-it note said they would not (disclosed by the builder)
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe && grep -n "useMinuteTick()" src/modules/accounts/UsageRings.tsx || echo none
-echo "[probe exit $?]"
-# expect: a `<line>:  const now = useMinuteTick();` line while the ring owns a timer; `none` once it reads its age from data and not a clock (or the operator accepts it and the row is retired)
-```
-
-measured 2026-10-26 by chain chain-usage-rings-rail-20261026-124656-8568, finding L1, LOW
-probe-key: 7a8946f4883f25b5138b31b3934e98e5d405d439
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/UsageMeters.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/UsageRings.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/utils/usageWindows.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Meter.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/verve/controls.css, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-usage-rings.mjs
 
 ## INV-9719 — probe — LOW — in light mode two of the three tone arcs miss the house's own 3:1 graphics floor against the rail, and the yellow arc is 1.57:1 against its own track
 
@@ -13803,27 +13370,6 @@ probe-key: e0fca11415f2b93127f4a2376987af38370f5409
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/context/AppSwitcherContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-fab-motion.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-fab-presence-frames.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-fab-speaking.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/kaylee-fab-live.mjs
 
-## INV-9994 — probe — MEDIUM — MAN-9131 states an import boundary the code breaks
-
-MEDIUM — MAN-9131 states an import boundary the code breaks
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-R=/home/lyphe/.claude/claudecodeui_lyphe
-echo "sentence claims the rail module never imports the companion: $(~/.claude/scripts/docstore get MAN-9131 --text | grep -c 'rail modules register through .usePageAnchor. and never import the companion')"
-echo "project-workspace files importing the companion:"
-grep -rln "@/modules/companion" "$R/src/modules/project-workspace" | sed "s#$R/##" || echo none
-EOF
-bash "$D/p.sh"
-# expect: `1` and four files (WorkspaceFrame, CompanionHost, WorkspaceRail, ProjectCommandPalette) while it stands; cured when the sentence names only the registrar files (RailButton, the rows, ChatComposer, FileTree) or the count of the first line is 0.
-```
-
-measured 2026-10-27 by chain chain-kaylee--avatar--docs-20261027-224039-ed3f, finding M2, MEDIUM
-probe-key: 7c8d53e294fa5e6201cad093280ccb17c71e19a1
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
-
 ## INV-9995 — probe — LOW — "THE ONLY READER of the three sources" is contradicted by two readers and by MAN-9083
 
 LOW — "THE ONLY READER of the three sources" is contradicted by two readers and by MAN-9083
@@ -13931,25 +13477,6 @@ probe-key: a4ab06278eab3e207b41c8f30356fd59128165d5
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
 
-## INV-10001 — probe — LOW — MAN-9131 does not govern two of the registry's named sites
-
-LOW — MAN-9131 does not govern two of the registry's named sites
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-R=/home/lyphe/.claude/claudecodeui_lyphe
-for f in src/modules/project-workspace/WorkspaceRail.tsx src/shared/constants.ts; do echo "$f serves MAN-9131: $(~/.claude/scripts/docstore govern "$R/$f" --limit 40 --text | grep -c MAN-9131)"; done
-EOF
-bash "$D/p.sh"
-# expect: `0` and `0` while it stands; cured when WorkspaceRail.tsx prints 1.
-```
-
-measured 2026-10-27 by chain chain-kaylee--avatar--docs-20261027-224039-ed3f, finding L7, LOW
-probe-key: 58bc75659ea8e7694693d6eec1bef534403002ca
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
-
 ## INV-10010 — probe — LOW — MAN-9130's frames paragraph keeps a result the probe as it stands has not produced
 
 LOW — MAN-9130's frames paragraph keeps a result the probe as it stands has not produced
@@ -13968,30 +13495,6 @@ cd /tmp && case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
 
 measured 2026-10-28 by chain chain-kaylee--judgment--docs-20261028-011745-b759, finding L1, LOW
 probe-key: a9ac8467419bd9ce09bb89cce821213ea2d2b85e
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-wire-contract.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-one-state.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-sentence-replay.mjs
-
-## INV-10011 — probe — LOW — MAN-9091's "2026-10-26: 275 of 275 checks" no longer reproduces: 4 FAIL at 390 px
-
-LOW — MAN-9091's "2026-10-26: 275 of 275 checks" no longer reproduces: 4 FAIL at 390 px
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-OUT="$1/run"
-mkdir -p "$OUT"
-timeout 250 node .verify/companion-panel-scaffold.mjs --states closed --evidence "$OUT/ev" > "$OUT/run.txt" 2>&1
-echo "door checks failing at 390: $(grep -c '^FAIL  door .*-390' "$OUT/run.txt")"
-echo "all FAIL lines: $(grep -c '^FAIL' "$OUT/run.txt")"
-EOF
-bash "$D/p.sh" "$D"
-cd /tmp && case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-# expect: "door checks failing at 390: 4" and "all FAIL lines: 4" while it stands; 0 and 0 once the kit finds the fixture's door
-```
-
-measured 2026-10-28 by chain chain-kaylee--judgment--docs-20261028-011745-b759, finding L2, LOW
-probe-key: 5357103e60cdba8c4957ff5df5e3f3b2b412d8dc
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-wire-contract.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-one-state.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-sentence-replay.mjs
 

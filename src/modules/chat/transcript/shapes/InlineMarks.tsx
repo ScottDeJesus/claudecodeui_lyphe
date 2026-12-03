@@ -9,6 +9,15 @@ import { FILE_REF_SCAN, parseFileRef, previewKindOf } from '@/modules/chat/trans
 import { FilePreviewFrame } from '@/modules/chat/transcript/shapes/FilePreview';
 import { useFilePreview } from '@/modules/chat/transcript/shapes/useFilePreview';
 
+/**
+ * The chip's catch under a finger. A button is one box however its words wrap, so the catch is its own `::before`: as wide
+ * as the chip and at least 44px tall, anchored at the chip's top and grown downward, and the line it stands on is not raised.
+ * Anchored, not centred, because chips stand on following lines: a catch that reached up would lie over the chip above, and
+ * this one ends where the chip below is drawn (`relative` puts each chip over the catch of the one before it).
+ */
+const CHIP_CATCH =
+  "finger:relative finger:before:absolute finger:before:left-0 finger:before:top-0 finger:before:size-full finger:before:min-h-11 finger:before:min-w-11 finger:before:content-['']";
+
 type FileChipProps = {
   path: string;
   /** The line the reference named, or null when it named none — never 0, which is not a line. */
@@ -80,7 +89,7 @@ export function FileChip({ path, line, children, plain, alt }: FileChipProps) {
       title={label}
       aria-label={label}
       onClick={preview ? toggle : open}
-      className="inline max-w-full cursor-pointer rounded-md border border-border/70 bg-card px-1.5 py-0.5 text-left align-baseline font-mono text-[0.875em] text-accent-ink [overflow-wrap:anywhere] hover:border-accent-ink/50 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      className={`inline max-w-full cursor-pointer rounded-md border border-border/70 bg-card px-1.5 py-0.5 text-left align-baseline font-mono text-[0.875em] text-accent-ink [overflow-wrap:anywhere] hover:border-accent-ink/50 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${CHIP_CATCH}`}
     >
       <FileTextIcon aria-hidden="true" className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />
       {children}
@@ -108,7 +117,7 @@ export function FileChip({ path, line, children, plain, alt }: FileChipProps) {
         title={openLabel}
         aria-label={openLabel}
         onClick={open}
-        className="ml-0.5 inline-flex h-[1.6em] w-[1.6em] items-center justify-center rounded-md align-middle text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="ml-0.5 inline-flex h-[1.6em] w-[1.6em] items-center justify-center rounded-md align-middle text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring finger:relative finger:before:absolute finger:before:left-0 finger:before:top-[calc((100%_-_2.75rem)_/_2)] finger:before:size-11 finger:before:content-['']"
       >
         <ExternalLinkIcon aria-hidden="true" className="h-[0.9em] w-[0.9em]" />
       </button>

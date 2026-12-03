@@ -105,6 +105,7 @@ import { createSchedulingReportModule } from './modules/scheduling-report/index.
 import { createDispatcherModule } from './modules/dispatcher/index.js';
 import { sessionlessEnv } from './shared/child-env.js';
 import { createBoardVersionReader } from './shared/dispatcher-board-gate.service.js';
+import { createRoadmapFingerprintReader } from './shared/dispatcher-roadmap-fingerprint.service.js';
 import { dispatcherBin } from './shared/dispatcher-command.js';
 import { createDispatcherStoreWatch } from './shared/dispatcher-store-watch.service.js';
 import { endOpenEventStreams } from './shared/shadow-connector-lane-stream.js';
@@ -415,6 +416,7 @@ app.use('/api/deepseek', authenticateToken, createDeepseekModule());
 const dispatcherStoreWatch = createDispatcherStoreWatch({
   logError: (message) => console.error(message),
   readBoardVersion: createBoardVersionReader({ bin: dispatcherBin(), env: sessionlessEnv() }),
+  readRoadmapFingerprint: createRoadmapFingerprintReader({ bin: dispatcherBin(), env: sessionlessEnv() }),
 });
 // The follow-ups doors and the providers' permission registrar are handed in, not imported by the dispatcher module: each import
 // closed a runtime import loop (through the followups service; through cerberus, kanban and the providers barrel).

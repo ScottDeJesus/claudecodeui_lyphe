@@ -9,8 +9,10 @@ import path from 'node:path';
 import process from 'node:process';
 
 import { BOOT_TIMEOUT_MS, spawnServer } from './child.mjs';
+import { markDown, markUp } from './down.mjs';
 import { createHeals, createSilenceWatch, MAX_HEALS, RETRY_DELAY_MS, SILENCE_MS } from './heal.mjs';
 import { blockersOf, createSaveHold, describe, parseHoldReport } from './hold.mjs';
+import { createNativeHeal } from './native.mjs';
 import { watchServerDir } from './watch.mjs';
 
 const REPO = path.resolve(import.meta.dirname, '../..');
@@ -49,6 +51,8 @@ const GIVING_UP = `it died ${MAX_HEALS} times on this code, waiting for the next
 let retryTimer = null;  // the one pending retry of a boot that failed with nothing serving
 const silenced = new WeakSet();  // children killed for silence: their last SILENCE_MS was hung, not served
 const silence = createSilenceWatch({ onSilent: killSilent });
+// The rebuild owed a boot that died on an addon built for another Node (./native.mjs).
+const nativeHeal = createNativeHeal({ repo: REPO, log });
 
 /**
  * One line for a boot that never became the serving server, and returns the detail it logged.
@@ -87,19 +91,33 @@ function watchForCrash(attempt, pid) {
         if (pending !== null || queued) { log(`server pid ${pid} exited (${reason}): a boot is already on its way`); return; }
         const servedMs = Date.now() - servingSince - (silenced.has(attempt) ? SILENCE_MS : 0);
         const heal = heals.next(servedMs);
-        if (heal === null) { log(`server pid ${pid} exited (${reason}): ${GIVING_UP}`); return; }
+        if (heal === null) {
+            log(`server pid ${pid} exited (${reason}): ${GIVING_UP}`);
+            markDown({ repo: REPO, detail: `server pid ${pid} exited (${reason}) after serving`, log });
+            return;
+        }
         log(`server pid ${pid} exited (${reason}): heal ${heal} of ${MAX_HEALS}, booting it again`);
         requestCycle('immediate');
     });
 }
 
 /** A boot that failed with nothing serving is tried once more after RETRY_DELAY_MS, while the heals last. */
-function healFailedBoot() {
+function healFailedBoot(detail) {
     const heal = heals.next(0);
-    if (heal === null) { log(GIVING_UP); return; }
+    if (heal === null) {
+        log(GIVING_UP);
+        markDown({ repo: REPO, detail, log });
+        return;
+    }
     log(`heal ${heal} of ${MAX_HEALS}, booting again in ${RETRY_DELAY_MS / 1000} s`);
     clearRetry();
     retryTimer = setTimeout(() => { retryTimer = null; requestCycle('immediate'); }, RETRY_DELAY_MS);
+}
+
+/** The boot died on an addon compiled for another Node: rebuilt for this one, it boots again; a failed rebuild spends a heal. */
+async function rebootAfterRebuild(addon, detail) {
+    if (await nativeHeal.rebuild(addon)) { requestCycle('immediate'); return; }
+    if (serving === null) healFailedBoot(detail);
 }
 
 function clearRetry() {
@@ -206,7 +224,10 @@ async function bootOnce(kind) {
         // must not queue behind the stall it explains.
         if (!stopping) {
             const detail = reportFailedBoot(attempt, failure);
-            if (serving === null) healFailedBoot();
+            // An addon built for another Node fails every boot alike: it is rebuilt once and booted again (below),
+            // never a heal spent on code that cannot load.
+            const addon = failure.timedOut ? null : nativeHeal.owed(attempt.bootOutput());
+            if (addon === null && serving === null) healFailedBoot(detail);
             // The child that asked for this cycle is still on the port, and it is owed the answer:
             // the same words the journal just got, so both sides name one failure. Its channel is
             // checked, never `send` — the method outlives the channel (supervised-boot.ts:19-29).
@@ -218,6 +239,7 @@ async function bootOnce(kind) {
                 log(`reboot failed — told pid ${requesterPid}`);
                 rebootRequester = null;
             }
+            if (addon !== null) await rebootAfterRebuild(addon, detail);
         }
         // The old server is never touched on this path; a hung boot is, or it would linger forever.
         await attempt.stop();
@@ -240,6 +262,9 @@ async function bootOnce(kind) {
     const previous = serving;
     serving = attempt;
     watchForCrash(attempt, pid);
+    // A server serves: an open down incident is over, and an addon may be rebuilt again if it ever breaks again.
+    markUp(log);
+    nativeHeal.clear();
     if (previous) {
         log(`handover: pid ${pid} ready — retiring pid ${previous.child.pid}`);
         await retire(previous, attempt, pid);

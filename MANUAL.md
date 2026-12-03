@@ -595,7 +595,7 @@ Target project = the `projects` entry whose `fullPath === projectPath`, else `se
 | `'latest'` | nothing | its newest session (`getAllSessions(project)[0]`): `pointChatAtProject(project)` then `pointChatAtSession({ ...newest, __projectId })`; no session → a new chat there |
 | `'new'` | new chat there | new chat there |
 
-- The chat host never moves the screen behind it: the door, the floating header's New chat and its picker call the chat's own picks (`pointChatAtProject`, `pointChatAtSession`, `pointChatAtNewSession` in useProjectsState: the selection and the workspace's address only). The sidebar's `handleProjectSelect` / `handleSessionSelect` / `handleNewSession` are those plus `setActiveTab('chat')` and the phone's drawer closing. why: the sidebar's handlers brought the chat tab forward under the Roadmap, Bugs, R&D or Analytics screen the reader was looking at (2026-11-29).
+- The chat host never moves the screen behind it: the door, the floating header's New chat and its picker call the chat's own picks (`pointChatAtProject`, `pointChatAtSession`, `pointChatAtNewSession` in useProjectsState: the selection and the workspace's address only). The sidebar's `handleProjectSelect` / `handleSessionSelect` / `handleNewSession` are those plus `setActiveTab('chat')`. why: the sidebar's handlers brought the chat tab forward under the Roadmap, Bugs, R&D or Analytics screen the reader was looking at (2026-11-29).
 - New chat = `pointChatAtNewSession(project)`. With the simple chat list on (`useSimpleChatListPreferences().enabled`), `setProjectId(project.projectId)` runs first, in the same commit — the new-chat picker's own rule.
 - why: `SidebarSimpleList` re-selects the saved project whenever no chat is open; without the save, the workspace moves off the target one commit after the door answered `true`.
 - Every new-chat path writes the operator's saved simple-list project, a null or unknown path included (the fallback project); saving the value already held is a no-op.
@@ -1130,72 +1130,6 @@ Types in `src/shared/types.ts`, group `SIDEBAR`: `SessionPickerStatus` (`'ready'
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/FloatingChatHeader.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/hooks/useSessionPicker.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/SidebarSessionPicker.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/utils/sessionPickerGroups.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/session-picker-words.py
 
-## MAN-7475 — app-switcher radial — AppSwitcherRadial, radialLabels and the fixture that photographs them
-
-The switcher's radial: the acts that can run drawn on an arc around the FAB, each a disc the size of the FAB with an icon and a label pill, and the plan that puts each label on a side of its disc. Nothing up: Chat and Applications, two items together beside the FAB. An application up: all five. An act whose `disabled` is true is not drawn. A FAB tap opens it; a press on an item runs its act and closes it. Arc geometry (`radialLayout`): MAN-491. The FAB's press, drag and dot: MAN-486. The unread rule behind the dot: MAN-7464. The proof that presses the live FAB: MAN-7481.
-
-## Files
-
-| file | what |
-| --- | --- |
-| `AppSwitcherRadial.tsx` | `AppSwitcherRadial({ open, acts: SwitcherAction[], points: {x,y}[], origin: {x,y} | null, onClose, openedByKeyboard?: boolean })` — `acts` is what to draw (no `disabled` act); `points[i]` is the centre of `acts[i]`; an act with no point draws nothing; `origin` is the FAB's centre, which the label plan reads. `openedByKeyboard` (default false): the first item takes focus in the commit that opens it |
-| `utils/radialLabels.ts` | `estimateLabelWidth(label, shortcut, textClip = Infinity)`, `planRadialLabels(points, labels, viewport, centre)` → `RadialLabelPlan` (`{ sides, textClip }`), `labelTranslate(side, point)`, type `RadialLabelSide` (`right` \| `left` \| `above` \| `below`) |
-| `AppSwitcherFab.tsx` | mounts the radial as a sibling of `DockableFab`, never its parent: the FAB is one node for life, and a radial inside it would unmount it and the drag's pointer capture. Owns `radialOpenedBy: 'pointer' \| 'keyboard' \| null` (the input that opened it), `acts = useSwitcherActions(chatDoor)` less its `disabled` acts, `drawnActs` (those acts as last drawn while open; the close fades from them, so Close app, which takes the application down in the press that closes the radial, leaves the fading arc as it was), `points = radialLayout(fabRect, viewport, drawn count)` and `origin` from the rect the kit reports, and `open = radialOpenedBy !== null && !chatDoor.floating` |
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/radial-fab-chrome.mjs
-
-## MAN-9126 — app-switcher radial — AppSwitcherRadial, radialLabels and the fixture that — Open and close
-section: app-switcher radial — AppSwitcherRadial, radialLabels and the fixture that photographs them/001 Open and close
-
-1. `DockableFab` `onPress({ keyboard })`: chat floating → `chatDoor.collapse()`, no radial; else the press toggles `radialOpenedBy` (`'keyboard'` when `keyboard`, else `'pointer'`). The FAB's `active` (`aria-expanded`) is on while the radial or the drawer is up.
-2. The radial closes on: a second FAB press; `onDragStart`; the chat starting to float; Escape; a `pointerdown` outside the shell and the FAB; focus moving into an application's frame; Tab; an item's press.
-3. The chat starting to float is dropped in the render that finds `chatDoor.floating` (`setRadialOpenedBy(null)` during render), so no frame draws both. why: the radial would go on offering Chat for a chat already out.
-4. Escape: window capture listener, `preventDefault()`, `OWNS_ESCAPE` spread while open, focus back to the FAB. why: `useEscapeToAbortSession` stops a running turn and reads `defaultPrevented`; a running turn survives it.
-5. A `pointerdown` on the FAB is excluded from the outside press. why: the FAB's own press toggles; closing on the pointerdown lets the click reopen it. The radial finds the FAB with `FAB_SELECTOR = '.vv-fab:not([data-companion-fab] .vv-fab)'` (React 18 has no ref-as-prop; Kaylee's disc is the same kit piece inside her layer and is left out, so the match is the applications button whatever order the two mount in).
-6. Focus into a frame: window `blur` with `document.activeElement.tagName === 'IFRAME'`. why: a cross-origin frame never sends this page a `pointerdown`.
-7. Item `onClick`: `if (!open) return;`, then `act.run()`, `onClose()`; a keyboard click (`event.detail === 0`) gives the FAB its focus back. why `!open`: items stay hit-testable through the close fade (`visibility` waits `FADE_MS`), and a second click ran Reload and Open in a new tab twice. why FAB focus: the item is about to hide, and the drawer's close restores focus to what held it when it opened.
-8. Keyboard: items found with `querySelectorAll('[role="menuitem"]')` on the container ref, no per-item refs. ArrowDown/ArrowRight forward, ArrowUp/ArrowLeft back, over the drawn items, wrapping; from focus off an item, forward starts at the first and back at the last. Enter and Space are the focused item's click; a repeat of either (`event.repeat`) is ignored. why: a held Enter on the first item toggled Chat over and over.
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/radial-fab-chrome.mjs
-
-## MAN-9127 — app-switcher radial — AppSwitcherRadial, radialLabels and the fixture that — `AppSwitcherRadial` rules
-section: app-switcher radial — AppSwitcherRadial, radialLabels and the fixture that photographs them/002 `AppSwitcherRadial` rules
-
-1. Shell: `div[data-app-switcher-radial=open|closed]`, `pointer-events-none fixed inset-0 z-[60]`. Items are `pointer-events-auto`, so the FAB, the chat panel and the application stay pressable between them.
-2. `z-[60]` is the FAB's own level, later in the tree: over the application layer (40) and the floating chat's panel (45); dialogs and menus portal above it. Seventh neighbour in the note above `.vv-fab` in `src/shared/ui/verve/surfaces.css`.
-3. Shell is ALWAYS mounted, so the close can animate. `role="menu"` and `aria-label` = `applications.radialLabel` are spread only while `open`; closed it carries `aria-hidden` and no role, name or Escape claim. `OWNS_ESCAPE` spreads the same way. why: a claim on Escape is honest only while the radial is up. Never mount and unmount the radial.
-4. Item: `button[role="menuitem"][data-act=<key>]`, `tabIndex={-1}` (one Tab stop for the FAB, arrows inside the radial), class `vv-fab-disc` (surfaces.css): `--vv-fab-size` square, glyph `--vv-fab-glyph`, a 44px round `::before` catch like the FAB's (`--vv-fab-catch`); JS twins `FAB_SIZE_PX`, `FAB_CATCH_PX` in `shared/constants.ts`. Centred on its point. `aria-keyshortcuts` from `act.shortcut` (`Ctrl+` → `Control+`, `⌘` → `Meta+`).
-5. No greyed look: a `disabled` act is not handed to the radial, so there is no `aria-disabled`, dashed ring or `cursor-not-allowed`; the palette (MAN-7483) still greys it.
-6. Enabled acts are surface discs; `chat` (not disabled) is the one accent disc.
-7. Label: `span[data-radial-label=<side>]` INSIDE the button, so a press on either is the item's press and the item's name is the label. An opaque pill on the card ground (the radial floats over an application of any colour). The shortcut is a `kbd[aria-hidden]` chip after the word; `[@media(pointer:coarse)]:hidden`, and dropped from the plan when `(pointer: coarse)` matches.
-8. Motion: while `open`, item `i` waits `i × 35ms` (`BLOOM_STAGGER_MS`) to fade and grow, over `FADE_MS` 200ms; press (`transform`) and hover (`background-color`) take `FEEDBACK_MS` 150ms with no wait. `visibility` is on its own clock: flips at once on open, waits `FADE_MS` on close. why: a delayed `visibility` would hold the first item unfocusable until its stagger ran. `motion-reduce:transition-none` clears every transition.
-
-## Label plan — `planRadialLabels`
-
-1. `centre` (the FAB's centre, from the caller) is the arc's centre: "outward" is away from it and the labels keep clear of its 44px catch. No points → no sides.
-2. Side order per item: outward on the axis it leans along most, then the other axis (its own direction, then opposite), then the far side of the first axis.
-3. Search: depth-first over the sides, cost = area a label (plus `LABEL_CLEARANCE_PX` 4px) covers of any disc (its own too), the FAB's 44px catch and the labels already placed; stops at the first plan that covers nothing, else the least-covering stands.
-4. Widths are estimated, not measured: Latin 6.4px a character, CJK / Hangul / fullwidth 12px, +18px padding; the chip adds `chars × 6.4 + 18`. `LABEL_HEIGHT_PX` 24, `LABEL_GAP_PX` 6, `LABEL_EDGE_PX` 8.
-5. Whole words first; then `CLIPPED_TEXT_STEPS_PX = [64, 48]` in order. Stops at cost 0. A cut is kept only if it covers STRICTLY less than the plan before it. A cut word is `truncate` with `maxWidth: textClip`; the chip is never cut and the button's name stays the whole word.
-6. `labelTranslate` returns a CSS `transform` whose `clamp()` holds the pill `LABEL_EDGE_PX` inside the viewport walls; no measurement, no resize listener.
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/radial-fab-chrome.mjs
-
-## MAN-9128 — app-switcher radial — AppSwitcherRadial, radialLabels and the fixture that — Words
-section: app-switcher radial — AppSwitcherRadial, radialLabels and the fixture that photographs them/003 Words
-
-Keys under `applications` in `src/modules/i18n/locales/<lang>/common.json`, all 11 locales: `actChat`, `actCollapseChat`, `actApplications`, `actReload`, `actClose`, `actOpenInTab` (the act labels; en: Chat, Collapse chat, Apps, Reload app, Close app, Open in tab), `fabLabelMenu`, `fabLabelCollapse`, `radialLabel` (en: Quick actions), `fabUnread`. The FAB's label is `fabLabelCollapse` while the chat floats, else `fabLabelMenu`; while the dot shows, `<label> — <fabUnread>`. The label is the tooltip.
-
-## Proof — `node .verify/radial-fab-chrome.mjs`
-
-Mounts the real `AppSwitcherRadial` and the kit `DockableFab` over the running :5183 page (`.verify/lib/mountReact.mjs`); `points` = `radialLayout` of the real FAB's rect for the drawn count, `acts` = `useSwitcherActions` inside the real `AppSwitcherProvider` less the `disabled` ones (nothing up: two drawn; "an application up" = `disabled` cleared: five). Iframe of `http://127.0.0.1:8005/` at z-40, stand-in chat panel at z-45. Needs :5183 and :8005. Shots: `.verify/shots/radial-fab-*`.
-Covers, at 1440×900 and 390×844, light and dark, in each stance, nothing up and application up: every disc's box equals the FAB's box, keeps its 44px catch and 12px glyph; no `aria-disabled` inside the radial; no overlap of discs, labels, the FAB's catch or the viewport edge; discs on `radialLayout`'s points; hit tests through the layers, and 20px outward of each disc; label ≥ 4.5:1, icon ≥ 3:1; the arrow run covers exactly the drawn items; focus ring; first frame of an open; reduced motion; closed shell exposes nothing; a grid of stand-in FAB positions (walls and corners at the FAB's own extremes) for two items, five items and German words (light only); the dot; the live FAB's press. `fab-radial-door.mjs` (MAN-7481) covers the real FAB, including the close fade.
-Open:
-- Docked top-left with five items the corner arc reaches about 167px; open arcs reach 100px, two items always 100px. About 4% of the phone's FAB positions cut a word short. Narrower phones, five items near the screen's centre: INV-6057.
-- `.verify/` is gitignored; force-add to commit.
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/radial-fab-chrome.mjs
-
 ## MAN-7478 — chat-host floating — ChatHostFloating, useFloatingPanel, the anchor store, useChatDoor, useChatHotkey and the proof that floats the chat
 
 The floating chat: `ChatHostFloating` draws the in-page panel and its button, `ChatHostFab` (MAN-10247) (or the picture-in-picture window's header, the window manual), `useFloatingPanel` decides where it stands and how big it is, an external anchor store carries the FAB's rect to it, and `useChatDoor` + `useChatHotkey` press it from anywhere. Provider, slot, placement writers: MAN-7464. Geometry, size storage, `placeNode`: MAN-7446. Frame, header, placeholder: MAN-7467. FAB and switcher: MAN-491. The door's routing proof: MAN-7486.
@@ -1289,7 +1223,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat-host/ChatHostWi
 
 ## MAN-7481 — FAB door proof — fab-radial-door.mjs and lib/switcher.mjs
 
-Proof that the FAB is the door to the radial, the chat and the dot (MAN-7475, MAN-486, MAN-7464). `node .verify/fab-radial-door.mjs`:
+Proof that the FAB is the door to the radial, the chat and the dot (MAN-7464). `node .verify/fab-radial-door.mjs`:
 
 One run on the real app at :5183 (`lib/console.mjs` `openConsole`), 1440×900 then 390×844, with `documentPictureInPicture` deleted by an init script so every float lands in the in-page panel. The chat socket goes through `page.routeWebSocket`, forwarding to the real server, so the frames leg delivers a frame as the server would. Writes nothing to the registry: EIS App and ArchPulse are the operator's own rows, framed and taken down through the drawer. Exit 1 lists failures. Shots: `.verify/artifacts/fab-door-*.png`.
 
@@ -1313,7 +1247,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/fab-radial-door.mjs, /ho
 
 ## MAN-7482 — chat-host unread — useUnreadReply, the rule behind the FAB's dot
 
-`useUnreadReply({ sessionId: string | null, onScreen: boolean }): boolean` in `src/modules/chat-host/hooks/useUnreadReply.ts`: a reply landed in the chat's conversation while the chat was out of sight. `ChatHostProvider` calls it once and publishes the result as `unread` on `useChatHost()`; `useChatDoor` carries it as `ChatDoor.unread`; `AppSwitcherFab` draws it as the dot (MAN-486). Provider and slot: MAN-7464.
+`useUnreadReply({ sessionId: string | null, onScreen: boolean }): boolean` in `src/modules/chat-host/hooks/useUnreadReply.ts`: a reply landed in the chat's conversation while the chat was out of sight. `ChatHostProvider` calls it once and publishes the result as `unread` on `useChatHost()`; `useChatDoor` carries it as `ChatDoor.unread`; no button draws it as a dot now. Provider and slot: MAN-7464.
 
 ## Inputs
 
@@ -1336,7 +1270,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat-host/hooks/useU
 
 ## MAN-7483 — command palette — the Applications group: the switcher's five acts
 
-The command palette draws the application switcher's five acts as an `Applications` group. The list is the radial's (`useSwitcherActions`, MAN-491; the radial: MAN-7475), so a label and the order are written once; the palette greys a `disabled` act in place, and the radial does not draw it.
+The command palette draws the application switcher's five acts as an `Applications` group. The list is `useSwitcherActions`' (MAN-491), so a label and the order are written once; the palette greys a `disabled` act in place, and the radial does not draw it.
 
 ## Files
 
@@ -4441,14 +4375,14 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/affected-areas/FaceS
 
 ## MAN-8999 — command palette — the Navigate group: the views list `useWorkspaceViews`, `PaletteNavRow` and the Settings row
 
-The palette's `Navigate` group is the workspace's views list, one `Go to <label>` row per view, then a `Go to Settings` row. A view added to the list is a palette row with no second edit. The list is also the views rail's (`WorkspaceRail`, MAN-9005): the rail draws these views in this order, and the palette lists them by name.
+The palette's `Navigate` group is the workspace's views list, one `Go to <label>` row per view, then a `Go to Settings` row. A view added to the list is a palette row with no second edit.
 
 ## Pieces
 
 | piece | where | fact |
 |---|---|---|
-| `useWorkspaceViews()` | `src/modules/project-workspace/hooks/useWorkspaceViews.ts` | returns `{ views: WorkspaceView[], shouldShowShellTab, shouldShowTasksTab, preferencesSettled }`. Readers: `ProjectCommandPalette` (the rows), `WorkspaceMain` (the pane gates and the two snap-backs) and `WorkspaceRail` (the buttons, minus the views stamped `hiddenFromNav`) |
-| `WorkspaceView` | `src/shared/types.ts` | `{ id: AppTab, label, group: WorkspaceViewGroup, icon: ComponentType \| null, keywords, hiddenFromNav }`. `label` = `t('tabs.<id>')`; a count never rides here, so a reader does not re-render when a badge moves. `hiddenFromNav` is true for `files`, `git` or `browser` when its preference (`hideFilesTab`, `hideGitTab`, `hideBrowserTab`, default `false`) is on: only `WorkspaceRail` reads it, so the palette still lists the view and its pane still draws |
+| `useWorkspaceViews()` | `src/modules/project-workspace/hooks/useWorkspaceViews.ts` | returns `{ views: WorkspaceView[], shouldShowShellTab, shouldShowTasksTab, preferencesSettled }`. Readers: `ProjectCommandPalette` (the rows) and `WorkspaceMain` (the pane gates and the two snap-backs) |
+| `WorkspaceView` | `src/shared/types.ts` | `{ id: AppTab, label, group: WorkspaceViewGroup, icon: ComponentType \| null, keywords, hiddenFromNav }`. `label` = `t('tabs.<id>')`; a count never rides here, so a reader does not re-render when a badge moves. `hiddenFromNav` is true for `files`, `git` or `browser` when its preference (`hideFilesTab`, `hideGitTab`, `hideBrowserTab`, default `false`) is on: no component reads it, so the palette still lists the view and its pane still draws |
 | `WorkspaceViewGroup` | `src/shared/types.ts` | `'chat' \| 'tools' \| 'plans' \| 'house' \| 'plugins' \| 'foot'` — the run a view belongs to |
 | `PaletteNavRow` | `src/shared/types.ts` | `{ key, label, keywords, run }` — `key` is the React key, `label` the name after "Go to" |
 | `navRows` | `ProjectCommandPalette.tsx` | `useMemo` over `[views, t, setActiveTab, openSettings]`: each view → `{ key: view.id, label, keywords, run: () => setActiveTab(view.id) }`, then the Settings row |
@@ -4554,102 +4488,15 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/command-palette/Comm
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceHeader.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceStateView.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-house-views-no-project.mjs
 
-## MAN-9005 — The views rail, composed — `WorkspaceRail`, `RailButton`, the focus tooltip, the edge lines and the live rail probe
+## MAN-9011 — The chat list column — no tab rows, Settings or account in it; , the hide and close names, the footer banners, stored / ids, and
 
-`WorkspaceRail` is the views rail, live beside the chat list. `ProjectSidebarRegion` renders it into the sidebar's `rail` slot (`const renderRail = useCallback((list) => <WorkspaceRail list={list} isMobile={isMobile} />, [isMobile])`); `Sidebar` draws `<div className="flex h-full">{rail({ collapsed: isSidebarCollapsed, expand })}{!isSidebarCollapsed && <SidebarContent …/>}</div>`: collapsing hides the list column only, so the rail stands alone at 48px and nothing in it remounts (the switcher's dock and the account panel keep their place). `expand` is one identity across renders (`setSidebarVisible` is a `useCallback`). While the list is collapsed the rail hands the dock `pressOverride` "Show the chat list" (`rail.showList`), memoised on `list.collapsed` and `list.expand`; a press on the seated disc brings the list back, and with the disc dragged out the dock draws its own button with the same name and act (MAN-486). A 48px rail and the list's `md:w-[17.5rem]` make the docked sidebar's 20.5rem, so the main region does not move; on a phone the list is `min-w-0 flex-1` and fills what the rail leaves. The list's root carries the one hairline between the two (`border-l border-border/50`). The rail is the one place that switches `activeTab` by hand; the list column carries no tab row and no Settings button, and the list header's hide button is named "Hide the chat list" (`tooltips.hideList`, `aria-label` and `title`).
-
-## Pieces
-
-| piece | where | fact |
-|---|---|---|
-| `WorkspaceRail({ list, isMobile })` | `src/modules/project-workspace/WorkspaceRail.tsx`, default export | `<nav aria-label={t('rail.label')}>` ("Views"), `relative z-50 w-12 bg-background` (above the application layer, z-40, so the account panel it opens stands over an open application with the list collapsed), top padding `pt-2`, bottom `pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]`. Top to bottom: disc cell, scroll region, foot |
-| `RailButton({ label, viewId, icon, lit, badge, onPress })` | `src/modules/project-workspace/RailButton.tsx`, default export | one view's button; `icon` null (a plugin view) draws a `size-6` disc holding the label's first letter, uppercased |
-| `RailBadge` | `src/shared/types.ts` | `{ count: number, words: string }`: `count` above zero (a zero is no badge), `words` the sentence read through `aria-describedby`. `useRailBadges` builds exactly this shape |
-| `useRailBadges()` | `src/modules/project-workspace/hooks/useRailBadges.ts` | `Partial<Record<AppTab, RailBadge>>`: Cerberus = `useCerberusNeeds()` (`rail.badge.cerberus`, plural), Inbox = `useInboxWaiting().total` (read through the inbox barrel; `rail.badge.inbox`), Chat = the figure 1 while `useChatHost().unread` (`rail.badge.chat`). A zero has no entry. The views list carries no count, so a reader of it does not re-render when one moves |
-| `SidebarListState` | `src/shared/types.ts` | `{ collapsed: boolean, expand: () => void }`: the sidebar owns the collapse, the rail only reads it |
-| `Tooltip` prop `showOnFocus` | `src/shared/ui/Tooltip.tsx` | default `false`: MAN-9015 |
-| `accent-soft`, `accent-soft-hover` | `src/tailwind/names.css` | colour names over `--accent-soft`, `--accent-soft-hover` (MAN-739 rule 3) |
-| `rail.label`, `rail.showList`, `rail.badge.*` | `src/modules/i18n/locales/en/common.json` | "Views"; "Show the chat list" (the collapse phase's press override); the badge sentences. `rail.settings` belongs to MAN-8999 |
-
-## Layout
-
-| part | fact |
-|---|---|
-| disc cell | `size-11 md:size-10` (44px phone, 40px desktop) holding `<AppSwitcherDock />`: its 28px box is centred at (24, 28) on a desktop and the app switcher's FAB is drawn over it. While the disc is seated here it draws no dot (see MAN-486): the Chat glyph's badge says a reply landed |
-| scroll region | the runs of `SCROLL_GROUPS` in order: `chat`, `tools`, `plans`, `house`, `plugins`, of the views left once `WorkspaceRail` has dropped every one stamped `hiddenFromNav` (Settings → Appearance → Hide Files / Hide Git / Hide Browser; MAN-8999) — the same tree is the phone drawer's navigation, so one filter hides the link at both widths. A run with no view is dropped first; a `RailHairline` (`h-px w-6 bg-border`, `aria-hidden`, `my-1`) stands between two drawn runs |
-| foot | outside the scroll, `relative z-40`: the usage ring (`UsageRings` from the accounts barrel: the week's, labelled with its countdown to reset, a 28px ring in a 32px cell, a status and no button; MAN-9033), the views whose `group` is `foot` (Inbox: MAN-9013), the Settings button (`t('rail.settings')`, running `sidebarSharedProps.onShowSettings()`), then the account cell |
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useRailBadges.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/RailButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceRail.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Tooltip.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/rail-mockup.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/rail-read.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/sheet.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/rail-live.mjs
-
-## MAN-9006 — The views rail, composed — `WorkspaceRail`, `RailButton`, the focus tooltip, the — `RailButton`
-section: The views rail, composed — `WorkspaceRail`, `RailButton`, the focus tooltip, the edge lines and the live rail probe/001 `RailButton`
-
-| aspect | fact |
-|---|---|
-| size | `size-11` below md (touch floor), `md:size-10`; glyph `size-5`, stroke 1.75 |
-| name | `aria-label={label}` and nothing else; no native `title`. why: a `title` stacks a second tooltip on the kit's |
-| lit | `aria-current="page"`; `RAIL_BUTTON_LIT` (`src/shared/constants.ts`): `bg-accent-soft text-accent-ink hover:bg-accent-soft-hover`; a `before:` bar 2×20px on the rail's own left edge: `-left-0.5` on a phone (44px button in 48px), `md:-left-1` (40px in 48px). `forced-colors:before:bg-[Highlight]`: forced colours flatten ground and bar to the canvas and leave the lit view unmarked. The companion module's door (`CompanionDoorView`) lights with the same constant while her panel is open, its state `aria-expanded` |
-| unlit | `RAIL_BUTTON_UNLIT` (`src/shared/constants.ts`): `text-muted-foreground hover:bg-secondary hover:text-foreground` |
-| badge | `data-tone="warn"` with `bg-tone-dot border-tone-ink`, `h-4 min-w-4`, `text-[10.5px] leading-normal`. Figure `aria-hidden`, `99+` past 99; the sentence sits in an `sr-only` span (`useId()`) named by `aria-describedby`. Box at `right-[calc(50%-20px)] top-[calc(50%-25px)]`: its bottom edge stands 1px inside the glyph's top edge, so the pill hides none of the Inbox's tray and under 1% of Cerberus's radar at `99+` (measured on :5184 by comparing the glyph's pixels with and without the pill, 1440 and 390, both themes). A wider figure grows leftward along the strip above the glyph and stays inside the rail; the pill rises 5px above a 40px button (3px above a 44px one), into the foot of the button above. It cannot rise higher: the companion's 28px disc ends 6px above the Inbox button and the pill's top edge is 1px from it. No ring parts the pill from the glyph, since it barely touches it. Fill is 2.07:1 on the rail's ground, so the edge and the figure carry it |
-| focus | token ring, `focus-visible:z-10`; `max-md:focus-visible:outline-offset-0`. why: at the house's 2px offset a 44px button's ring is 52px wide in a 48px rail, clipped by the region |
-| plugin disc | unlit, `group-hover/rail-button:bg-background`. why: the hovered square turns `--surface2`, the disc's own colour |
-
-## Focus tooltip
-
-- The button is wrapped in `<Tooltip position="right" showOnFocus content={label}>`; what `showOnFocus` does: MAN-9015.
-- 2026-10-25: Tab onto Chat shows "Chat" 21–33ms after the key.
-
-## Scroll region and edge lines
-
-- Region: `scrollbar-hide mt-1 w-full flex-1 min-h-0 scroll-py-1.5 overflow-y-auto overflow-x-hidden overscroll-contain`, no padding. Full width, because a scroller clips at its own box and the bar, badges and rings reach the rail's edges. `.scrollbar-hide` (`src/index.css`): 48px has no room for a scrollbar; wheel, swipe and keyboard still scroll.
-- Without a scrollbar the edges say where runs are hidden. Each edge is a pair: a sticky line, and a cover in the flow at the runs' end that lies on the line once that end is in view.
-
-| edge | line | cover |
-|---|---|---|
-| top | `sticky top-0 z-20 h-px w-full bg-border` | `relative z-30 -mt-px h-px w-full bg-background` holding a centred `RailHairline`: it draws the hairline under the disc |
-| bottom | `sticky bottom-0 z-20 mt-1 h-px w-full bg-border` | `relative z-30 -mt-px h-px w-full bg-background` |
-
-- At rest neither line draws. On the first pixel of scroll the 24px hairline widens to the full width on the same row.
-- z-index inside the nav's own stacking context: focused button 10, edge lines 20, covers 30, foot 40. The nav is `z-50`: above the application layer (`z-40`), below the FAB (`z-60`). The account panel opens inside the foot, so it stands above the list and above an open application.
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useRailBadges.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/RailButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceRail.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Tooltip.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/rail-mockup.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/rail-read.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/sheet.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/rail-live.mjs
-
-## MAN-9007 — The views rail, composed — `WorkspaceRail`, `RailButton`, the focus tooltip, the — Rules
-section: The views rail, composed — `WorkspaceRail`, `RailButton`, the focus tooltip, the edge lines and the live rail probe/002 Rules
-
-1. The two edge pairs, the region's `mt-1` and its empty padding are the composition; the fill leaves them. why: the hairline under the disc is the top cover's, and padding would draw it twice.
-2. No fade at an edge. why: it washes the rings and glyphs of the buttons it crosses.
-3. The reveal is an effect on `activeTab` and on the lit button first appearing (a persisted plugin view lands with the plugin list), run in a `requestAnimationFrame`: `scrollIntoView({ block: 'nearest' })` on the region's `[aria-current="page"]` button, whatever moved the view (the rail, the palette); `scroll-py-1.5` keeps its ring 6px clear of the edge. why a frame later: a dialog closing on the same commit (the palette's "Go to") returns focus to the rail button that held it, and focusing it scrolls the region back to it; the reveal must come after that.
-4. The foot stays above both edges. why: a phone's focus ring sits on the button's edge, and the bottom line would cross it.
-5. An edge line says runs are hidden, not that one needs you: a badge on a hidden run shows no sign. The Chat badge is the exception, because while the disc is seated it is the only sign of a waiting reply: while a reply waits, the rail watches the Chat button (`data-view-id="chat"`) with an IntersectionObserver rooted at the region, and when it is not whole in the region (under 90%) the rail tells the dock (`unreadBadgeHidden`) and the seated disc draws its dot (MAN-486).
-
-## Readings
-
-`WorkspaceRail` reads `useProjectSidebarState()` (`activeTab`, `setActiveTab`, `setSidebarOpen`, `sidebarSharedProps.onShowSettings`), `useWorkspaceViews().views` (kept as `navViews`, the views not stamped `hiddenFromNav`: every run, the foot and the reveal read that list) and `useRailBadges()`. A view press is `setActiveTab(id)` and, on a phone (`isMobile`), `setSidebarOpen(false)` too: the drawer covers the view chosen.
-
-## Proof
-
-The collapse walk is `node .verify/rail-collapse-live.mjs` (MAN-486); the whole of the rail, palette, account panel, Inbox, Files and no-project views in one run is `node .verify/whole-sidebar-rail.mjs` (MAN-9012). `node .verify/rail-live.mjs` (gitignored; live client `:5183`; `ONLY=dark` for one theme) drives the rail in the sidebar through `openConsole`, at 1440×900 with the list shown and at 390×844 with the drawer open. It prints the nav's buttons in order with the names and descriptions Chrome computes, the lit one's `aria-current`, the computed colours of its bar and of a badge against the tokens, the Cerberus badge beside the Cerberus view's own headline and the Inbox badge beside the Inbox's three sections, a keyboard Tab bringing up a tooltip, a press on a rail view landing on it, and the Chat badge reading 1 with the docked disc dotless after one Haiku turn in a scratch chat whose reply lands while Files is showing (with the control: dragged out, the disc draws its dot). It then sets each layout beside the mockup's. The scratch chat is deleted at the end, and preference writes are dropped once the theme is set (`pinPreferences` with `writes: 'drop'`), so the collapse/expand pair leaves `sidebarVisible` as it found it. Every press goes through the rail's buttons; the 390×844 leg's second press is Kanban.
-
-| file | exports |
-|---|---|
-| `.verify/lib/rail-read.mjs` | `RAIL` (`nav[aria-label="Views"]`), `readRail`, `railAccessibility`, `visibleTooltips`, `railTokens` |
-| `.verify/lib/sheet.mjs` | `writeSheet` |
-| `.verify/lib/rail-mockup.mjs` | `MOCKUP_URL` (`/home/lyphe/.claude/state/mockups/sidebar-rail.html`), `shootMockup` |
-
-2026-10-25: `PASS — 51 ok, 0 skipped, 0 failed` in both themes. INV-5768's probe, `node .verify/probe-settings-rows.mjs after`, reads `pane kept=true` on all eight legs with the rail in place (2026-10-26); its verdict line reads `settings-rows=fail` for the Agents rows in which a "Saved …" badge sits below its label at phone widths (320px and 360px, and 390px at 1.072×; SettingRow, MAN-7425), not for the rail or the resize section. No standing leg runs a window short enough for the region to scroll.
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useRailBadges.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/RailButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceRail.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Tooltip.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/rail-mockup.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/rail-read.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/sheet.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/rail-live.mjs
-
-## MAN-9011 — The chat list column after the rail swap — no tab rows, Settings or account in it; `onCloseDrawer`, the hide and close names, the footer banners, stored `memory`/`heal` ids, and `swap-live.mjs`
-
-The sidebar's list column (`SidebarContent`) holds the wordmark header, the body and the footer, and nothing the views rail owns. Rail: MAN-9005. Views list: MAN-8999. One tree across 768px: INV-5768.
+The sidebar's list column (`SidebarContent`) holds the wordmark header, the body and the footer. Views list: MAN-8999. One tree across 768px: INV-5768.
 
 ## What the list holds
 | part | fact |
 |---|---|
 | tab rows | none. `Sidebar` and `SidebarContent` take no `tabs` prop; `SidebarHeader` imports no `useCompactSidebar` |
-| Settings button | none in the list. The rail's foot Settings button runs `sidebarSharedProps.onShowSettings()` (MAN-9005); `Sidebar` and `SidebarContent` take no `onShowSettings`; `actions.settings` is in no `sidebar.json` |
+| Settings button | none in the list. The places menu's Settings row opens it (`PlacesContext`); `Sidebar` and `SidebarContent` take no `onShowSettings`; `actions.settings` is in no `sidebar.json` |
 | account row | none in the list; the rail's foot holds the account cell |
 | footer (`SidebarFooter`) | the restart-required banner, `ClaudeUpdateFooterRow` (MAN-7404), the update-available banner. Empty (0px) when none shows |
 
@@ -4678,50 +4525,6 @@ Gitignored; dev client `:5183`; `ONLY=dark` for dark; `openConsole` from `.verif
 2026-10-25 light: 17 ok, 0 skipped, 0 failed.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectSidebarRegion.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/SidebarFooter.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/SidebarHeader.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/swap-live.mjs
-
-## MAN-9012 — The whole walk of the sidebar rail — `.verify/whole-sidebar-rail.mjs`: legs, env, exit codes, what each leg reads
-
-`node .verify/whole-sidebar-rail.mjs` walks the rail, the palette's Navigate rows, the account panel, the Inbox, Files' roots and the no-project views once, on the dev client `:5183` and the dev API `:3011`. Gitignored. Rail: MAN-9005. List column: MAN-9011. No-project views: MAN-9002.
-
-## Run
-| env | does |
-|---|---|
-| (none) | light; all four legs |
-| `ONLY=dark` | dark |
-| `LEGS=main,inbox,files,none` | only those legs. A key naming no leg, or an empty `LEGS=`, prints `LEGS names no leg called …; the legs are main, inbox, files, none` and exits 2 |
-
-- Exit 0 = `PASS`; exit 1 = failed readings counted; exit 2 = bad `LEGS`.
-- Four browsers in turn, one per subject that needs a world of its own. A leg that throws is reported as a failed reading, and the other legs still run.
-- 2026-10-26 light: 109 ok, 0 skipped, 0 failed. 2026-10-25 dark, main leg: 72 ok.
-- Screenshots: `.verify/shots/whole-sidebar-rail-<name>-<light|dark>.png`; each layout stands beside the mockup's in `…-sheet-light.png`.
-- Composed from the phases' own probes (same selectors, same readings): `rail-live`, `rail-collapse-live`, `account-rail-live`, `probe-inbox`, `probe-files-roots`, `probe-house-views-no-project`, `palette-navigate-views`, `swap-live`. They stay for a single-subject re-run.
-
-## Legs
-| `LEGS` key | world | reads |
-|---|---|---|
-| `main` | dev account, preference writes dropped; 1440×900 then 390×844 | rail buttons in order with accessible names beside the palette's Navigate rows (13 rows, 13 buttons, plus the account button, which has no row; Settings last); the lit glyph's bar and a badge's computed colours; a keyboard Tab bringing up a tooltip; Cerberus and Inbox badges beside their views' own counts; Go to Inbox / Browser / Settings from the palette; list collapsed (same rail node, 48px) and the seated disc "Show the chat list" bringing it back; account panel beside the rail inside the viewport, Escape returning focus to the avatar, one `[data-account-trigger]` and one usage poller across collapse and expand; stored `heal` / `memory` landing on the Inbox; drawer and header name on the phone; Chat badge after one short Haiku turn in a scratch chat |
-| `inbox` | `lib/ask-lane.mjs` fixture lane | the three sections add up to the rail badge and each equals its own panel's count; an Answer lands on its card in the Roadmap view's In flight face |
-| `files` | writes reach the account, one pin each way | the four git roots hold still across a chat switch; a pin made on one page shows on a second page after reload; a second pin made there leaves the first; both taken off again |
-| `none` | tree list pinned, reload at `/` | Kanban, Roadmap, Inbox and Files open with nothing selected; Chat shows "Choose Your Project"; the phone header reads "Files", "Roadmap" or "Kanban" on those views and the chat's title on Chat |
-
-## Rules the walk keeps
-- Heal figure: the Inbox strip's Heal figure is compared with the SUM of the "N live" badges on the Heal panel's "Friction by kind" rows, retried four times like the other badge checks. The "Friction" pill at the panel's head is `live_since_last_heal`, another cut: printed, never compared. 2026-10-25: strip 429 = sum over 22 kind rows; pill 172.
-- Pins: `clearFilesPins(token)` patches `{ filesPins: { pinned: { <path>: null } } }` through the API (the shape `unpinFolder` sends), using `devToken()`. It runs before the Files leg (a dead run's pin never fails "none pinned"), in the `finally` after the Unpin click-through, and on SIGINT before `exit(130)`. The last reading is "stored filesPins left standing after Unpin: `[]`".
-- Scratch chat: `lib/scratch-chat.mjs` (MAN-7452) in `lib/probe-project.mjs`'s project under `/tmp`; deleted at the end.
-
-## Known refusals
-- The walk fails on any refused response and on any console error.
-- Aborted fetches from the script's own navigation (`Failed to fetch`, `net::ERR_ABORTED`) are counted, not failed.
-
-## Not covered
-- Files' Edit-card and git-row opens: `probe-files-roots.mjs`.
-- The file is ~1,000 lines, over the 800 ceiling; one script by request, outside `src/`. Splitting it by leg into `lib/` is a follow-up.
-
-## Trap: probes that still find views by the deleted strip
-- 62 files under `.verify/` (25 in `cfep-scratch/`) carry `[role="tab"][aria-label="Roadmap"|"Runner"|"Kanban"|…]`, the old workspace strip; no view is a strip tab, the views are rail buttons (`railButton(label)` in `lib/console.mjs`; on a phone `openDrawer` from `lib/layout-nav.mjs` first). They fail on their first view press. Repointed: `rail-live.mjs`, `probe-house-views-no-project.mjs`, `lib/native-scroll-surfaces.mjs`, `lib/scratch-chat.mjs`.
-- The Inbox's own Memory / Heal strip (`[data-inbox-panel] [role="tab"]`) is real; those selectors are right.
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/whole-sidebar-rail.mjs
 
 ## MAN-9038 — The day-one sketch section — src/modules/affected-areas: DayOneSketch, DayOnePlan, DayOneRooms, DayOnePress, useDayOne, useLayoutPlan, useLayoutWalk, utils/dayOneModel.ts, dayOne-fake.ts and their probes
 
@@ -5311,7 +5114,6 @@ Three surfaces. Each is a VIEW that draws every state from props and a thin wrap
 | surface | view (all composition) | wrapper | mounted by |
 |---|---|---|---|
 | her panel | `CompanionPanelView` (`CompanionPanel.tsx`) | `CompanionPanel`: `CompanionPanelBoundary` around the private `CompanionPanelOnPage`, which reads `useCompanion()` and `useCompanionPresence()` and binds the verbs (the other rows' "the wrapper"); `targetWorking` = the draft's target chat is in the page's busy set (`useBusySessionIdSet`) | `WorkspaceFrame`, after the floating chat, ALWAYS rendered |
-| her door | `CompanionDoorView` (`CompanionDock.tsx`) | `CompanionDock`: draws it in her rail cell whenever her disc is out of its seat; the door's press is the disc's own (MAN-9125, MAN-9129) | `WorkspaceRail`'s foot, after `UsageRings`, above the Inbox |
 | her Settings section | `CompanionSettingsView` (`CompanionSettingsSection.tsx`) | `CompanionSettingsSection`: `useCompanionSettings` fetches `GET /api/companion` (her settings and `picture.face`), saves `PUT /api/companion/settings`; `useTalkBindingCapture` takes the next key or mouse button when Bind is pressed and saves it as `talkBinding` (MAN-9101); `CompanionFaceSettings` (her face card, MAN-9220, over `useCompanionFaceSettings`, MAN-9437: the face from that same read, then the account's `companion_face` frames, his pick of a look, his upload, the removal of his photo and the contact sheet) is the view's `face` slot, drawn directly after the talk button's card once the read has landed; `CompanionMemorySettings` (her memory card, MAN-9184) is the `memory` slot, drawn after the face card and above her four fields | `VoiceSettingsTab`, after its own sections, voice on or off |
 
 - Her panel floats, and so moves and resizes, from lg where a mouse or a pen drives the page (`(min-width: 1024px)` and `useFinePointer`, `hooks/useFinePointer.ts`): `useCompanionPanelPlace` (`hooks/useCompanionPanelPlace.ts`). `useFinePointer` is `useSyncExternalStore` over two things: the browser's `(any-pointer: fine)` claim, and a latch that the page's first pointer event of type `mouse` or `pen` sets and nothing clears (two capture-phase window listeners, `pointerdown` and `pointermove`, added when the module loads and removed at that first event; a touch event passes them by). why: a pointer query misses a mouse on some touchscreen computers (INV-11598). A page of fingers only never latches it, and a phone's page is below lg: both keep the column and the sheet. The same module's `mayFocusFieldOnOpen` (MAN-9089) reads that latch and a third `pointerdown` listener, kept for the page's life, which records the latest press's `pointerType`. Until such a page hears its mouse her default stance is drawn, and a stored box takes its place at the first move. With nothing stored nothing is drawn inline and her default stance is the panel's own classes (the right edge, 12px in, the full height less 12px top and bottom, 400px wide). A press on the header's empty space moves it (`CompanionHeader`'s `onMovePress`; `usePointerDrag` kind `move`; `isPlainPress` keeps every button, switch and row label the control's; the header wears `cursor-grab` and `touch-none`, so a finger's drag on it is the panel's and not the browser's pan, which would take the pointer away after a few pixels); `CompanionPanelGrips` stands the kit's `ResizeGrip` on its four edges (strips between the corners: 6px, and 12px where the browser names touch its primary pointer) and four corners (12px pointer-only squares, and the keyboard's glyph button, 16px and 24px under that same query, 2px in at the bottom corner that faces into the page: bottom-left with nothing stored or the panel in the room's right half, bottom-right in its left half; it keeps its corner while it holds the focus, so a keyboard resize never re-seats it), `z-20`, inside the border. While the panel floats, its log and its dock (the notes' scroller inside it) keep a transparent right border over their own ground, the right grip's width (the kit's `--vv-grip-edge`: 6px, and 12px where the browser names touch its primary pointer, which is where a touchscreen computer used as a tablet floats her), so the strip stands beside their scrollbars, never on one; under the same query her header's first row keeps 12px at its right, so the close button's whole box stands clear of that strip. The keys resize the panel (that one grip's arrows, 16px a press, its two sides) and never move it: the header is no tab stop. Every box is held 8px inside the workspace shell (its `offsetParent`) and is never narrower than 320px (measured: her header's rows hold whole to 310px, her name is cut at 300) nor shorter than its content's floor, measured off the panel as drawn (`contentFloor` over `floorOf`: a row that does not shrink stands at its height — the header, the composer, the walkthrough, the action card whole; one that shrinks and states a `min-height` stands at it — the log's 3.5rem, the notes' 4.75rem, the draft card's `useCardFloor`; one that states none, the dock, stands at its padding plus the floors of what it holds, so at the panel's least every docked card is in sight); a resize moves only the sides its handle names (`companionPanelGeometry.ts`). A drag is drawn straight onto the panel's style and put in state once at its release, written to `companion-panel` in this browser (`companionPanelStorage.ts`); a move keeps the size he chose. The stored box is drawn through `clampPanelRect` at every render against the room and floor measured after every render, on a ResizeObserver of the shell and the panel's rows, and at the `transitionend` of a dock fold's grid rows (MAN-9549), so a smaller window holds it in and a larger one gives it back, and nothing but his drag writes it. A floor within 1px of the one held is held (`FLOOR_NOISE_PX`): a panel held at its floor reads it a pixel off the box it has just drawn, because a row's height follows the panel's through a `cqh` cap and a card writes its floor from fractional boxes, and without the hold each read answers the last with a box one pixel off until React gives up on the page (measured: the draft card's `hover: none` words under a window shorter than her content). Her panel is drawn in a boundary of its own (`CompanionPanelBoundary`, which composes `ViewBoundary`, MAN-8917): every read and hook of hers sits inside it, in `CompanionPanelOnPage` and the view, never in `CompanionPanel` itself. A fault while she draws gives way her panel alone: a banner over the page at the shell's foot saying she could not be shown, and the page stands. A drag cut short by the panel closing or ceasing to float ends where it was; a panel that stops floating keeps no inline box. Below lg it is the sheet, with no grips and no move. Proof: `node .verify/kaylee-panel-move-fold.mjs` (desktop 1440×900 and phone 390×844, dark and light; it calls `.verify/lib/kaylee-draft-fold-legs.mjs`, whose legs assert each chevron's name ("Collapse notes" / "Expand notes", "Collapse draft" / "Expand draft"), open and folded, at both widths in both themes; the words are pinned in English), and `node .verify/kaylee-panel-move-mouse-on-touch.mjs [--app <client url>] [--only fixtures]` (his browser's answers: a coarse pointer, no hover, no fine pointer anywhere, 1.5 pixels to the CSS pixel, with a real mouse: the column until the page hears the mouse, then the move, the resize and the box kept across a reload; a page of fingers only and the phone's sheet stay as they were; and, on the real app tree at windows 620 and 740 px tall, her `dense` and `draftWorking` pictures with the draft's chat working, each opened by a real press with no page error, and a picture her panel cannot draw, which gives way her panel alone). `--only fixtures` runs that leg by itself; its pictures are read out of the dev client on :5183, the one that serves the kit's fake module, whatever `--app` names. 2026-11-09: ALL PASS, 34 checks, on the production client (:5184).
@@ -5370,7 +5172,7 @@ section: src/modules/companion — Kaylee's panel, rail door and Settings sectio
 - Her face card (`CompanionFaceSettings.tsx`; `CompanionSettingsView`'s `face?: ReactNode` slot, directly after the talk button's card; `CompanionSettingsSection` passes it once her read has landed, so the live section carries the card): MAN-9220. Proof: MAN-9221.
 - Her memory card (`CompanionMemorySettings.tsx`; `CompanionSettingsView`'s `memory?: ReactNode` slot, after the talk button's card and her face card, directly above her fields; `CompanionSettingsSection` passes it, so the live section carries the card): MAN-9184. Proof: MAN-9185.
 - `CompanionAvatar` (her face: the portrait under her marks, one SVG keyed by `data-state`): MAN-9124. `CompanionFace` (her face bound to the provider: the button's and the station's): MAN-9129. `CompanionPortrait`, `useFaceAtlas`, `useFaceSentences`, `useFaceLook`, `useReducedMotion`: MAN-9223.
-- Her disc and her rail cell (`CompanionFab.tsx`, `CompanionDock.tsx`): MAN-9125; what they read from the provider: MAN-9129; proof on the live page: MAN-9130.
+- What the provider keeps of her disc: MAN-9129; proof on the live page: MAN-9130.
 - `companion-fake.ts`: fixture pictures (`FAKE_PANEL`, `FAKE_SETTINGS`); only the fixtures import it.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionActionCard.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionComposer.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionDraftCard.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/companion-fake.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionHeader.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionLog.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionNotes.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionSentence.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionSettingsForm.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionSettingsSection.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionVoiceSwitch.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionWalkStrip.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useActionLapse.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useCardFloor.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useFollowNewest.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useGrowingField.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useTalkBinding.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useWithdraw.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/talkBinding.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-panel-scaffold.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/companion-action-kit.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/companion-kit.mjs
@@ -5378,8 +5180,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionA
 ## MAN-9089 — src/modules/companion — Kaylee's panel, rail door and Settings section: the — The door: an `aria-label`ed rail button, `data-companion-door`, `aria-expanded` = the open state
 section: src/modules/companion — Kaylee's panel, rail door and Settings section: the views, the stance, the status line, the rules and the fixture/006 The door: an `aria-label`ed rail button, `data-companion-door`, `aria-expanded` = the open state
 
-- The door: an `aria-label`ed rail button, `data-companion-door`, `aria-expanded` = the open state; `RAIL_BUTTON_LIT` while the panel is open, `RAIL_BUTTON_UNLIT` at rest. Its words carry `defaultValue`s: it stands in the rail before anything else of hers loads. Its name and tooltip are her name alone (`companion.door.label`, default `{{name}}`), as the rail's views are named for what they show: it opens and closes the panel, so no action word. "Talk to <name>" is the panel's talk button (MAN-9093).
-- `CompanionDoorView` is drawn in `CompanionDock.tsx`; `CompanionDockView` draws it in her rail cell whenever her disc is out of its seat (MAN-9125), and its press is the disc's own.
+- The door: a `places-rail-place` button of `PlacesRail` (`PlacesRail.tsx`), `data-companion-door`, `aria-expanded` = the open state, `data-here` while the panel is open. Its words carry `defaultValue`s: it stands in the rail before anything else of hers loads. Its name and tooltip are her name alone (`companion.door.label`, default `{{name}}`), as the rail's views are named for what they show: it opens and closes the panel, so no action word. "Talk to <name>" is the panel's talk button (MAN-9093).
 - The palette row ("Talk to Kaylee") and the wiring: MAN-9083.
 
 ## Status line (`statusOf`, `CompanionStatus.tsx`)
@@ -5413,7 +5214,7 @@ What she is doing is ONE value, `presence` (`CompanionPresence`, `src/shared/typ
 - Stays MOUNTED while closed (`hidden`): his unsent words and the log's scroll survive. why: render it always, never only when open.
 - The panel is `[container-type:size]`: anything placed inside it portals its overlays (a fixed child resolves against the panel). `ConfirmDialog`, menus and toasts already portal.
 - Escape: inside the panel it closes and is claimed (`preventDefault`, window capture phase); outside it is untouched. why: the chat aborts its turn on any unclaimed Escape.
-- Closing from inside returns focus to the first of `DOOR_SELECTOR` (`[data-companion-door], [data-companion-fab] > .vv-fab`: the rail's door, her disc) that `checkVisibility({ visibilityProperty: true })` finds on screen. why: below md the rail's door stands in the closed drawer under `visibility: hidden`, with an `offsetParent` and a refused focus; her disc in its corner takes it. Opening focuses her composer where a mouse or a pen drives the page and the page's latest press was not a finger's (`mayFocusFieldOnOpen`, `hooks/useFinePointer.ts`: the latch or `any-pointer: fine`, and the last `pointerdown`'s `pointerType`); a finger's press that opened her, or a page that has heard neither, leaves the focus where it was (no keyboard).
+- Closing from inside returns focus to the first of `DOOR_SELECTOR` (`[data-companion-door], [data-companion-fab] > .vv-fab`: the places rail's door) that `checkVisibility({ visibilityProperty: true })` finds on screen. why: a door under `visibility: hidden` (a closed drawer) has an `offsetParent` and refuses focus, so only one on screen takes it. Opening focuses her composer where a mouse or a pen drives the page and the page's latest press was not a finger's (`mayFocusFieldOnOpen`, `hooks/useFinePointer.ts`: the latch or `any-pointer: fine`, and the last `pointerdown`'s `pointerType`); a finger's press that opened her, or a page that has heard neither, leaves the focus where it was (no keyboard).
 - Height: header and composer stand. Composer field grows to 25% of the panel's height, then scrolls. Log keeps 3.5rem. Dock (walk, notes, action, draft) is `max-h-[max(55%,23rem)]`, gives way last. While an action card is drawn in it (`has-[[data-companion-action]]:max-h-none`) the dock has no cap of its own and may take every row but the log's floor. why: she has just read the action back and the card is what he reads; at 390×664 (an iPhone's Safari with its bars) 55% scrolled his own answers out of sight. A lapsed card draws nothing, so the cap returns with no word from the page.
 - Dock order of giving way: notes first (floor: first title + ✕ + count), then the draft's field (floor 88px). The dock scrolls only past those floors, the draft card whole inside it.
 - A failed process draws a warn `Banner` under the header (the server's sentence) beside the log's system line.
@@ -5437,7 +5238,7 @@ section: src/modules/companion — Kaylee's panel, rail door and Settings sectio
 | `ownSave` holds his latest save's words as the server stores them: `setOwnSave(words.trim())`, and so does her panel's draft fold (`useDraftFold`'s `onOwnSave`, which the panel's `onEdit` calls before every save). A change to what `PUT /draft` stores (more than `trim`) changes both lines with it. | an edit ending in a space or newline never equalled its echo, and read as "<name> changed the draft while you were editing" |
 | The draft card's rows stay in normal flow, `flex-col`, `justify-content` start; the dock, the card and its wrapper keep `min-h-0`, and in her panel so do the fold's `Collapsible` round the card and its `CardFoldBody`, whose rows are a column at the clip's full height (`h-full`), so the field still gives way first; `useCardFloor` stays. | the floor is measured from the last in-flow row's bottom; only out-of-flow rows (the field's `sr-only` label) are skipped |
 | `useCardFloor` writes `min-height` on every render but an opening fold's (MAN-9549) and on a width change with no render (`ResizeObserver` acting only when the width moved, a frame later). | `scrollHeight` lost the card's bottom padding once squeezed |
-| The door lights with `RAIL_BUTTON_LIT` and rests with `RAIL_BUTTON_UNLIT` (`src/shared/constants.ts`). | one lit look with the views rail (MAN-9006) |
+| The door is lit by `data-here` while `aria-expanded` is true (`PlacesRail.tsx`). | one lit look with the places rail's other marks |
 | Settings text fields take `SETTINGS_FIELD_WIDTH` (`src/shared/constants.ts`). | one width across Settings (MAN-7425) |
 | `SettingsSection` and `SettingsCard` come from `@/shared/ui`, never the settings module. | settings → companion → settings loops and breaks HMR |
 
@@ -5478,24 +5279,6 @@ section: src/modules/companion — Kaylee's panel, rail door and Settings sectio
 | Talk button | `CompanionTalkButton` stands in `PromptInputTools` (`data-companion-talk-slot`) after the paperclip and before Send, drawn from the panel's `talk?: TalkPress`; without `talk` the cluster holds the paperclip alone (MAN-9093, MAN-9424) |
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionActionCard.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionComposer.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionControls.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionDraftCard.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/companion-fake.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionHeader.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionLog.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionNotes.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionPanelGrips.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionSentence.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionSettingsForm.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionSettingsSection.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionStatus.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionVoiceSwitch.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionWalkStrip.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useActionLapse.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useCardFloor.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useCompanionPanelPlace.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useFollowNewest.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useGrowingField.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useNotesFold.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useTalkBinding.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useWithdraw.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/companionPanelGeometry.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/companionPanelStorage.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/talkBinding.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-panel-scaffold.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-panel-move-fold.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/companion-action-kit.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/companion-kit.mjs
-
-## MAN-9091 — src/modules/companion — Kaylee's panel, rail door and Settings section: the — Proof — `.verify/companion-panel-scaffold.mjs`
-section: src/modules/companion — Kaylee's panel, rail door and Settings section: the views, the stance, the status line, the rules and the fixture/010 Proof — `.verify/companion-panel-scaffold.mjs`
-
-```bash
-node .verify/companion-panel-scaffold.mjs [--states awakeIdle,dense,...] [--evidence <dir>]
-```
-- Gitignored (`.verify/`): exists on disk only. Live client `:5183`. Exits 1 on any FAIL; zero console errors required.
-- Mounts the three VIEWS on `companion-fake.ts` pictures through `lib/companion-kit.mjs`: panel in the workspace shell's fixed box (`.pwa-status-clear.fixed`), door (`CompanionDoorView`, imported from `CompanionDock.tsx`) in the rail's foot above the Inbox, section in a Settings-modal-width column at `z-9999`. Every press is recorded in `window.__companionKit.events`, none acted on. `window.__companionKit.updatePanel(change)` draws the mounted panel again on its picture with `change` (an object, or a function of the picture) laid over it: a note arriving on the mount, as `.verify/kaylee-panel-move-fold.mjs` uses it (MAN-9062).
-- Photographs 1440×900 and 390×844, light and dark: states `loading asleepEmpty waking awakeIdle thinking readingSession readingCode drafting walking failed longLog draftWorking draftNew walk notes dense closed`, the seven action states (`actionQueue actionAnswer actionRound actionRework actionOpen actionClose actionDraft`, spread in from `lib/companion-action-kit.mjs`'s `ACTION_EXPECT`; `actionRound` a three-question round at his real length, its third question unanswered), the door lit and unlit, the Settings states.
-- The action card's checks live in `lib/companion-action-kit.mjs` (`readActionCard`, `actionChecks`, re-exported through `lib/companion-kit.mjs`): its words in light (the head, the sentence, the facts, the well — folded in a round — his lines by group with their HH:MM, "Lapses at HH:MM", the Withdraw ×, the dock closing when left empty, a question he left unanswered said as "No answer — it goes as “(no answer)”" under it), and at every width and theme its place (whole in the dock above the composer with the dock not scrolling; above the draft in `actionDraft`; at his real length in `actionRound` the dock may scroll as one region with the lapse in sight), his lines whole in their well (it has no cap and never scrolls), and its words' contrast on their computed ground (≥ 4.5:1; 4.67 the lowest, the lapse on the warn wash in light). `actionsAtPhoneHeight` then mounts every action state at 390×664 (an iPhone's Safari with its bars showing), photographed, with his lines whole and the card whole in sight in the dock — above its draft for `actionDraft`; for `actionRound`, at his real length, the dock scrolls as one region and the lapse stays in sight.
-- Checks: status line per state; the stance and layers above; no sideways scroll; dock ≤ 55% with the draft whole; Escape claimed inside, ignored outside; draft saved before send; refusals keep words; settings limits; Restore asks first; a short panel (`--keyboard-height` 380px, 390×844) with a draft and a 12-line message cuts nothing; the card keeps its bottom padding, re-checked after narrowing to 320px with no render between.
-- 2026-10-28: 558 of 558 checks with the seven action states and their 390×664 pass, 144 photographs, zero console errors; the unanswered line 4.90:1 in light. The model check lists the fixture's four labels (Fable 5.1 among them since 372b8eb8). The door checks read the fixture's door inside `#companion-door`: below md the live dock draws its own door in the open drawer.
-- The script is 300 lines (the ceiling): any new check goes in `lib/companion-kit.mjs` or `lib/companion-action-kit.mjs`.
-- `.verify/companion-action-card-live.mjs [--evidence <dir>]`: her live panel on :5183 against :3011, signed in as account 1. While `GET /api/companion` answers `pending: null`, no action card is drawn and the dock stands only for a walkthrough, notes or a draft, at 1440×900 and 390×844 in light and dark, nothing scrolls sideways, zero console errors (10 checks).
-- Fragile against a server restart mid-run.
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionActionCard.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionComposer.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionDraftCard.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/companion-fake.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionHeader.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionLog.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionNotes.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionSentence.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionSettingsForm.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionSettingsSection.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionWalkStrip.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useCardFloor.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useFollowNewest.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useGrowingField.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-action-card-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-panel-scaffold.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/companion-action-kit.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/companion-kit.mjs
 
 ## MAN-9065 — server/modules/companion/tools — stop_session, rename_session, pin_session, close_session, reopen_session and answer_session: acting on a chat through the house's own verbs
 
@@ -6272,15 +6055,13 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/compani
 The views are MAN-9062. This row is the state they draw from and the places the workspace mounts them. Shapes: `src/shared/companion-types.ts`, mirrored field for field with `server/shared/companion-types.ts` (MAN-9086). Server side: MAN-9058, MAN-9059.
 
 ## Barrel (`src/modules/companion/index.ts`) — everything else is private
-`CompanionProvider`, `useCompanion`, `CompanionPanel`, `CompanionFab`, `CompanionDock`, `CompanionSettingsSection`, `CompanionActionCard` (her action waiting for his word: the panel's dock, and the head of the station's right rail, "What needs you": MAN-9186), `CompanionDraftCard` (her draft: the panel's dock, and the station's dock, which hands it `onTargetPress`: MAN-9090, MAN-9321), and the pieces the station composes: `useCompanionPresence` (the one state of hers, MAN-9089: the panel, the button and the face read it, and the station's head reads it for its status line), `CompanionFace` (her face bound to the provider: drawn by `CompanionFab` and the station), `CompanionStatus` (her state in words: `CompanionHeader` and the station), `CompanionControls` (Stop, model, Live, Clear, this device's voice and, given `ears`, her ears: MAN-9342; `CompanionHeader` and the station), `CompanionLog` (given `cards` it stands her cards in the log as chips; given `scrollRef` it hands the scroller to the caller beside its own, for the station's scroll memory), `CompanionTalkButton` (`size: 'large'` is the station's) and `CompanionComposer` (the panel's, and the station's conversation and talk control), `CompanionAvatar` (her face on fixture presences, for the station's fixtures). The barrel's consumers are the project-workspace module, the settings module and the station module (MAN-9250: its route mounts a provider of its own; the rail `WhatNeedsYou` reads `useCompanion` for her pending action and `cancelAction`, `useTakeHerFloor` and `useUnlockHerVoice` read it too, and her head (MAN-9314), conversation (MAN-9325), talk control (MAN-9324) and draft dock (MAN-9321) read it for her picture, her verbs, her voice, her one talk press and her draft with its edit, send and clear verbs).
+`CompanionProvider`, `useCompanion`, `CompanionPanel`, `CompanionSettingsSection`, `CompanionActionCard` (her action waiting for his word: the panel's dock, and the head of the station's right rail, "What needs you": MAN-9186), `CompanionDraftCard` (her draft: the panel's dock, and the station's dock, which hands it `onTargetPress`: MAN-9090, MAN-9321), and the pieces the station composes: `useCompanionPresence` (the one state of hers, MAN-9089: the panel and the face read it, and the station's head reads it for its status line), `CompanionFace` (her face bound to the provider: drawn by the station), `CompanionStatus` (her state in words: `CompanionHeader` and the station), `CompanionControls` (Stop, model, Live, Clear, this device's voice and, given `ears`, her ears: MAN-9342; `CompanionHeader` and the station), `CompanionLog` (given `cards` it stands her cards in the log as chips; given `scrollRef` it hands the scroller to the caller beside its own, for the station's scroll memory), `CompanionTalkButton` (`size: 'large'` is the station's) and `CompanionComposer` (the panel's, and the station's conversation and talk control), `CompanionAvatar` (her face on fixture presences, for the station's fixtures). The barrel's consumers are the project-workspace module, the settings module and the station module (MAN-9250: its route mounts a provider of its own; the rail `WhatNeedsYou` reads `useCompanion` for her pending action and `cancelAction`, `useTakeHerFloor` and `useUnlockHerVoice` read it too, and her head (MAN-9314), conversation (MAN-9325), talk control (MAN-9324) and draft dock (MAN-9321) read it for her picture, her verbs, her voice, her one talk press and her draft with its edit, send and clear verbs).
 
 ## Where each is mounted
 | surface | mounted by |
 |---|---|
 | `CompanionProvider` | the workspace: `project-workspace/CompanionHost.tsx`, which `ProjectWorkspaceShell` renders around `WorkspaceFrame`, inside `PageAnchorsProvider` (the shell's outermost: MAN-9131), `ChatHostProvider`, `AppSwitcherProvider` and `AccountsProvider`. The station is drawn inside that same provider (`ProjectWorkspaceShell` hosts `StationLayer` beside the frame, MAN-9426) and registers where her opens land on its stage. A page holds one provider. `useCompanion()` throws outside it |
-| `CompanionPanel` | `WorkspaceFrame`, after `ChatHostFloating`, before `AppSwitcherFab`; ALWAYS rendered |
-| `CompanionFab` | `WorkspaceFrame`, after `AppSwitcherFab`; ALWAYS rendered (her disc, over every application: MAN-9125) |
-| `CompanionDock` | `WorkspaceRail`'s foot: after `UsageRings`, before the foot views (the Inbox) and Settings (her cell; it draws her door while the disc is out: MAN-9125) |
+| `CompanionPanel` | `WorkspaceFrame`, before `AppSwitcherDrawer`; ALWAYS rendered |
 | palette row | `ProjectCommandPalette` builds `companionGroup` and passes it to `CommandPalette` (prop `companionGroup`), drawn between the Applications and Navigate groups when actions show and the group has rows. Two rows. `companion`: label `t('companion.palette.talk', { name })` ("Talk to Kaylee"), icon `AudioLines`, `run: setOpen(true)`. `station`: label `t('companion.palette.station')` ("Open Kaylee Station"), keywords `companion.palette.stationKeywords`, icon `LayoutDashboard`, `run: openStation(navigate)` (`openStation` is `src/shared/cloudcliDoors.ts`, MAN-9247: the station comes forward over the workspace in this tab, on every device). Her panel's head carries the same door (`CompanionPanel`'s wrapper, `CompanionHeader`'s `onOpenStation`). `name` = `picture?.settings.name`, else `t('companion.defaultName')` |
 | Settings section | `VoiceSettingsTab`, after its voice section, NOT gated by `voiceEnabled`; the section fetches and saves for itself (`useCompanionSettings`: `GET /api/companion` for her settings and `picture.face`, `PUT /api/companion/settings`); the face goes to "Her face" (`CompanionFaceSettings`, MAN-9220), which follows the `companion_face` frames itself and never reads the provider |
 - Opening for her: `CompanionProvider`'s prop `onOpen(target: CompanionOpenTarget, label: string)`, called by the provider only for a `companion_open` whose `floor` is this page's client id. `label` is the frame's spoken name the door resolved (`''` from a server that sends none). `CompanionHost.openOnThisPage(target, label)` first asks `openOnStage` (MAN-9426): while the station is on screen it takes the open. The workspace's own answers ignore the label. The station answers in `StageOpensForHer` (`station/StationRoute.tsx`): `chat` → `setFocus({ kind: 'chat', sessionId, label })`, `card` → `{ kind: 'card', plan, label }`, `page` → `{ kind: 'page', pageId, blockId, label }`, `check` → `{ kind: 'check', node, key, label }`, each `label` falling back to the id (a check's, to its key); the thing lands on the stage and the page does not move (MAN-9250). The workspace's answers, per target: `chat`: while his chat floats (`useChatHost().placement !== 'home'`: panel open or folded, or its own window) nothing: no tab, no route, no float (the chat she opened stays at its `/session/<id>` link, his chats, her panel's focus, the station); with the chat home, `setActiveTab('chat')`, `navigate('/session/<id>')`, and when an application covers the main region (`useCurrentApplication() !== null`) the chat host's `open()` floats the chat over it. `card`: when an application covers the workspace, `useBackToWorkspace()` first; then `setActiveTab('runner')` and `useRevealCard()` (a `navigate` to the current path with `?runner=<plan>`, which `useRunnerLanding` takes and strips; the Roadmap tab's In flight face scrolls to the plan's card, or to an epic's deck by its name). The face draws only what is live: a hidden or shipped plan has no card there, so an open of one brings the tab forward with nothing to scroll to. `page`: `useShowApplication()('archpulse', '/#page=<id>' + (blockId ? '&block=<id>' : ''))`, which puts ArchPulse up at the page or, when it is up, moves that pane there (MAN-491). `check`: when an application covers the workspace, `useBackToWorkspace()` first; then `setActiveTab('cerberus')` (the tab opens whole; it singles out no check). `isOpenTarget` (the reducer) accepts a `check` with a `node` and a `key` that are words. The callback changes identity as applications come and go and the route moves; the provider reads the newest at the moment a frame arrives.
@@ -6306,8 +6087,7 @@ section: src/modules/companion — the page's picture: CompanionProvider, the re
 | `cancelAction(actionId)` | `DELETE /action`: his × on the card of the action `actionId` waiting for his word. On the 2xx the provider clears that action from the picture itself, as `editDraft` folds its answer, so the card never stays up while its frame is in flight, and only while the page still holds `actionId`. The request names no action: the server withdraws whichever action stands when it handles `DELETE /action`, so a newer prepare that replaced the card he pressed × on before the request landed is withdrawn too — the page's echo keeps it for that instant (id mismatch) and the route's `companion_pending: null` frame removes it. Nothing fires either way. A refusal rejects with the server's sentence, or with an empty message when it sent none or never answered, which the card says in its own plain words. `CompanionPanel` passes it to the card as `onWithdraw`, bound to the action on screen |
 | `recentSend` | `string \| null`: the id of the chat she opened in the last `RECENT_SEND_MS` = 4000 ms — the chat a send went to, or one she was told to open (counted from the `companion_open` frame for a chat target that this page heard), else null. `useAvatarTarget` points the button at that chat's composer while it is set |
 | `fabPosition`, `moveFab(next)` | where her disc rests (`{ docked: true }` or a point) and its setter, which stores `companion-fab`: from `useCompanionFab()`, called once in the provider (MAN-9129) |
-| `dockRect`, `registerDock(rect)` | the rail cell's rect while on screen, and the cell's report of it (MAN-9129) |
-| `fabAway`, `setFabAway(away)` | a look holds her disc off its seat; set by `CompanionFab`, read by `CompanionDock` (MAN-9129) |
+| `fabAway`, `setFabAway(away)` | a look holds her disc off its seat; no reader since the disc was deleted (MAN-9129) |
 | `level()`, `progress()`, `mouth(turnId, index)` | the page player's level, 0..1; the sounding sentence's `{ turnId, index, elapsed, duration }` or null; and the timed mouth shapes the page has heard for a sentence, `[]` for none yet: what her face's mouth follows while she speaks (MAN-9112, MAN-9113, MAN-9239). One identity each for the page's life |
 | `talk` | `TalkPress` = `{ state: 'idle' \| 'listening' \| 'transcribing'; toggle(); error }`: this page's ONE talk press, from `useTalkPress(speech, finishNamePress)` called once in the provider (MAN-9101); her name opens the same press through the ears (`state` is `listening` while one is open). Readers: the panel's talk button, the bound key or mouse button, and `useCompanionPresence` (`state`, into the status line's Listening and Transcribing). Not part of the picture: it is this page's mic. A press cuts her off when this page's player sounds (MAN-9113) |
 | `voice` | `CompanionVoice` = `{ on, setOn, speaking, cut }`: this page's voice, from `useCompanionVoice` called once in the provider (MAN-9113). Readers: the panel (the switch, the log's mark) and `useCompanionPresence` (`speaking`, `cut`, into the status line's Speaking and Cut). Not part of the picture: it is this device's switch and this page's player |
@@ -6599,7 +6379,6 @@ section: Probing Kaylee — the rules every probe of her keeps, the hidden-chat 
 | `kaylee-alert-feed.ts`, `kaylee-hears-unasked.sh` | alerts and focus news (MAN-9069) |
 | `kaylee-p3-run-verbs.mjs` | the page's own stop and permission answer through the shared verbs (websocket MAN-710) |
 | `kaylee-through-mark.mjs`, `companion-permission-mode.mjs`, `prompt-stream-join.mjs` | the mark, `permission_mode`, the shared prompt stream (MAN-9084, MAN-9085, MAN-9078) |
-| `companion-panel-scaffold.mjs` | the views on fixture pictures (MAN-9062) |
 | `kaylee-talk-scaffold.sh` (`.mjs`) | the talk press, binding row, chat-mic picker and Gemini section on fixtures; her panel and Settings > Voice against an untouched client; no model turn, no Gemini call (MAN-9095) |
 | `kaylee-clip.mjs`, `kaylee-press-refused.sh`, `kaylee-press-live.sh`, `home-server-mic.mjs`, `kaylee-talk-whole.mjs`, `mic-recorder-move.mjs`, `kaylee-talk-binding-hook.mjs`, `kaylee-talk-binding-rule.ts` | the spoken probes: their one fixture clip, which of them calls Gemini and how often (MAN-9100) |
 | `kaylee-wake-door.sh` (under `kaylee-eyes-scratch.sh`) | the press door's name press (`opened=name`) on a scratch server and the 400 for `opened=other`; 3 Gemini calls (MAN-9341) |
@@ -6624,7 +6403,6 @@ section: Probing Kaylee — the rules every probe of her keeps, the hidden-chat 
 |---|---|
 | `kaylee-sentence-replay.mjs` (`node --import tsx`) | her recorded replies (`assistant` text blocks under `~/.claude/projects/-home-lyphe--claude-state-companion-*/`) through the sentence cut at `f82d09c7` and the tree's; the texts cut differently, and each text at delta sizes 1, 3, 7, 50 and whole; no server, no model call (MAN-9081) |
 | `kaylee-avatar-placement.mjs` (`node --import tsx`), `kaylee-avatar-target.mjs` | where her disc stands beside an anchor, on bare numbers; `useAvatarTarget` stepped through a scripted presence over four fixture anchors; no model call (MAN-9132) |
-| `kaylee-fab-chrome.mjs` | her disc and rail cell on fixtures: seated, dragged, gliding, at 1440 and 390; no model call (MAN-9125) |
 | `kaylee-fab-motion.mjs`, `kaylee-fab-presence-frames.mjs`, `kaylee-fab-speaking.mjs` | her button on the live page: where it goes on a read (Haiku); the status line and the face in the same frame (Haiku, voice off); the mouth while she speaks (Gemini speech, one sentence: run on purpose) (MAN-9130) |
 | `kaylee-fab-growth.mjs` (`node --import tsx`) | her disc grows while she is active and shrinks 2.5 s after: its width, left edge and centre in every animation frame through one typed turn at 1440 × 900 and 390 × 844, a resize while active, a drag taken while grown; Haiku on account 1, the page's voice switch off (MAN-9240) |
 | `kaylee-face-replay.ts` (`TSX_TSCONFIG_PATH=tsconfig.json node --import tsx`) | the face engine on a recorded turn at 60 steps a second, printing the frame names over time; no server, no model call (MAN-9238) |
@@ -7872,130 +7650,18 @@ section: src/modules/companion CompanionAvatar — Kaylee's face: props, the lay
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionAvatar.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-avatar-states.mjs
 
-## MAN-9125 — src/modules/companion — her disc and her rail cell: CompanionFabView, CompanionDockView, the layer, the glide and hop, her phone corner, stacking and the fixture
+## MAN-9129 — src/modules/companion — the provider's fab state, `companion-fab`, `presenceWords`, the face's bindings
 
-Live: `WorkspaceFrame` renders `CompanionFab` after `AppSwitcherFab`; `WorkspaceRail` renders `CompanionDock` in its foot after `UsageRings` (MAN-9083). What the two wrappers read and keep: MAN-9129. Her face: `CompanionFace` binds it to the provider (MAN-9129) and `CompanionAvatar` draws it (MAN-9124). Where a look sends her: MAN-9132 (`useAvatarTarget`, `avatarPlacement`), over the page's anchors (MAN-9131). Proof on the live page: MAN-9130.
-
-## Parts — `src/modules/companion/`
-| file | holds |
-|---|---|
-| `CompanionFab.tsx` | `CompanionFabView` (every state from props) · `CompanionFab` (binds it to the provider: MAN-9129) |
-| `CompanionFab.css` | `.companion-fab`: the glide, the hop, the reduced-motion jump |
-| `CompanionDock.tsx` | `CompanionDockView` (her rail cell) · `CompanionDock` (binds it to the provider: MAN-9129) · `CompanionDoorView` (the plain door the cell draws while the disc is out of its seat, MAN-9089) |
-
-## `CompanionFabView` props
-| prop | use |
-|---|---|
-| `label` | accessible name and tooltip ("Kaylee, reading Bugfixes") |
-| `face` | `ReactNode` handed to the kit's `icon`, filling the disc inside the kit's 1px accent rim by CSS, so it follows `size` as it eases. The disc's own ground shows until her sheets decode (MAN-9124) |
-| `size` | the disc's side in px as she is drawn now: 28 at rest, larger while she is active (`useCompanionSize`); it grows about her centre |
-| `position` | `DockableFabPosition`: docked, or a point |
-| `dockRect` | the rail cell's rect while the rail is docked (md+) and the rect is on screen, else `null` |
-| `active` | panel open: `aria-expanded`, the kit's pressed look |
-| `target` | `{ key, left, top } \| null`: a look, the disc's top-left in viewport px (what `avatarPlacement` returns plus the look's key). A new `key` = a new look = glide then hop |
-| `onPress` | a press that ended no drag: opens or closes her panel |
-| `onPositionChange(next)` | once per drag, at release: docked or the drop point |
-| `onRestChange(rect)` | her rest's box before any look's offset, each time it moves (drop, dock, resize): the `buttonRect` of `useAvatarTarget(presence, buttonRect)` |
-| `onLookDrawn(drawn)` | optional; called from an effect each time the look the disc draws changes: `null` when none is drawn (none holds, a drag is in hand, or a drag set it aside), else `{ key, landed }`, `landed` true once the glide has ended. Never during render. The fixture probes pass none |
-
-## The layer
-- `[data-companion-fab]`: `fixed inset-0 pointer-events-none`; the disc (`.vv-fab`, the kit's `DockableFab`, unchanged) takes `pointer-events: auto`. why a layer: the kit's button scales itself with its own `transform` and is one fixed node, so her glide cannot be its transform.
-- Its `translate` = 0 at rest, target − rest on a look. The layer is the disc's containing block and its box is the viewport, so the kit's `left`/`top` mean what they always mean.
-- Her rest is never worked out here: it is the kit's `onRectChange` rect less the layer's drawn offset at that instant (docked = the cell's centre; floating = the kit's CSS clamp).
-- `style="--companion-fab-size: <size>px"` on the layer is the disc's side; `CompanionFab.css` hands it to the kit as `.companion-fab > .vv-fab { --vv-fab-size: var(--companion-fab-size, 28px) }`, so only her disc grows and every other FAB keeps 28 px. The point handed to the kit is her stored rest shifted back by `(size − 28) / 2` (`restFor`); a release is shifted forward by the same (`storedFrom`): she grows about her centre. Rule, constants, 2.5 s shrink: MAN-9240.
-| attribute on the layer | set while |
-|---|---|
-| `data-target="<key>"` | a look is drawn |
-| `data-dragging` | a drag is in hand, first move to release |
-| `data-landing` | the hop runs |
-| `data-tracking` | she has landed at the look drawn |
-| `data-resizing` | the disc's size changed in the last 400 ms (`useSizeEasing`): its width, height, left and top ease (MAN-9224) |
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionDock.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-fab-chrome.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/kaylee-fab-kit.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/kaylee-fab-phone.mjs
-
-## MAN-9224 — src/modules/companion — her disc and her rail cell: CompanionFabView — Motion (`CompanionFab.css`)
-section: src/modules/companion — her disc and her rail cell: CompanionFabView, CompanionDockView, the layer, the glide and hop, her phone corner, stacking and the fixture/001 Motion (`CompanionFab.css`)
-
-- Glide: `translate` over 450 ms on `var(--ease-enter)`. `translate`, not `transform`, so the hop animates `transform` without fighting it.
-- Hop: 5 px up, `--dur-quick` (200 ms), once per look (on the glide's `transitionend` for `translate`). A look's re-measures (scroll, resize) carry her at once (`data-tracking`: `transition: none`), no second hop. Home: the glide back, no hop; the next look lands again.
-- Drag: the offset drops at once (`data-dragging`: `transition: none`); the look in hand is set aside (`cancelledKey`) until another key or none begins; the drop sets the new rest.
-- Growth: `.companion-fab[data-resizing] > .vv-fab` eases `width`, `height`, `left` and `top` together on `--dur-move` / `--ease-enter`, restating the kit's three transitions (`transform`, `background-color`, `box-shadow`), so the centre the kit gave the disc stays put as it grows. It runs only while the size is changing: `left` and `top` also move when the dock's cell arrives or the window resizes, and those stay instant. Under `[data-dragging]` the geometry does not ease. The face fills the disc by `.companion-fab .vv-fab__glyph > span > * { width: 100%; height: 100% }`.
-- `prefers-reduced-motion: reduce`: no transition, so no glide, no hop and no growth ease (the size jumps). The hop is declared only under `no-preference`.
-
-## Stacking — the workspace shell's stacking context
-| where | layer z |
-|---|---|
-| md and up | 59 |
-| below md, at rest | 49 |
-| below md, a look holds her (`data-target`) | 59 |
-- Classes: `z-[49] data-[target]:z-[59] md:z-[59]`.
-- 59 is over the applications (40), the floating chat and her desktop panel (45; the disc is how that panel closes) and the docked rail (50), under the applications button and its radial (60), which stay on top where they meet.
-- 49 is under the sidebar drawer (50): an open drawer covers her corner, its cell draws her door, and the controls of its rows stay pressable; over the floating chat (45) and the applications.
-- Below `lg` her panel is a sheet at 61 that covers both discs and has its own close.
-
-## Her corner — docked with `dockRect === null` (a phone: the rail is in the drawer)
-- `CORNER_INSET` = `{ x: 72 + FAB_CATCH_PX, y: 112 }`: rest = top-left at (`innerWidth` − 116, `innerHeight` − 112), on the applications button's line, one 44 px catch left of it; the catches meet edge to edge. Handed to the kit as a point, so its clamp holds her inside the safe area and she wears the floating look.
-- It follows the window's size (`useSyncExternalStore` on `resize`, subscribed only while in the corner). Opening or closing the drawer never moves her.
-- 72 and 112 are `FAB_DEFAULT_INSET_X` / `_Y` (`src/shared/constants.ts`), the applications button's phone default, read by its storage too: a change to the 72 overlaps the two catches with nothing to catch it (MAN-9010).
-- Measured at 390×844 on a chat: she hides ~4 characters of one line of his text ("ay f"), beside the 4 the applications button hides ("m th"); that line is a short message's only line, or the line before the one he types. Keyboard up on Android (390×508): she at y 396 on the field, the applications button at y 472.
-- Rejected spots: directly above the applications button (the conversation's newest lines and the thumb's scroll lane; `touch-action: none` makes a scroll that starts on a catch drag the disc); high in that column (Files chips, Git tabs: a press meant for them opens her panel).
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionDock.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-fab-chrome.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/kaylee-fab-kit.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/kaylee-fab-phone.mjs
-
-## MAN-9225 — src/modules/companion — her disc and her rail cell: CompanionFabView — `CompanionDockView({ seated, away, open, name, onPress, onRect })`
-section: src/modules/companion — her disc and her rail cell: CompanionFabView, CompanionDockView, the layer, the glide and hop, her phone corner, stacking and the fixture/002 `CompanionDockView({ seated, away, open, name, onPress, onRect })`
-
-- `[data-companion-dock-cell]`: `RAIL_BUTTON_BASE` (40 px; 44 below md), the rail foot's rhythm whether it holds her disc or her door. In it, a 28 px `size-7` `aria-hidden` box that paints nothing and reports its rect through `onRect`; the disc is drawn centred on that rect.
-| prop | cell draws |
-|---|---|
-| `seated` true (her rest is docked and the dock is believed) | the box only |
-| `seated` false (disc out, or no rect) | `CompanionDoorView` over the box, the disc's own press: the rail always has a way to her |
-| `away` true (a look holds her off the seat) | a dashed ring on the box, `border-muted-foreground/70`; her place kept |
-| `open` and `seated` | `RAIL_BUTTON_LIT` on the cell. why: the kit's pressed ring is too faint at 28 px. Unseated, the door lights itself |
-- A look keeps `seated` true. why: the door must not flicker into the rail each time she glides away and back.
-- `onRect` fires from a layout effect: on mount, on window `resize`, whenever the box enters or leaves the viewport (an `IntersectionObserver` on the box, disconnected on cleanup), and `null` on unmount and below md (`(min-width: 768px)` false). From md up nothing slides the sidebar, so a resize and the crossing of md are the movers. why the observer: `resize` fires BEFORE React draws the layout the new width asks for, so growing from a phone to a desktop width reads the drawer's off-screen box and the context refuses it; the observer reports after that layout. Nothing polls. The rect is reported as measured.
-
-## Seams to keep
-- Two `.vv-fab` discs stand in the page. `FAB_SELECTOR` (`src/shared/constants.ts`) is `.vv-fab:not([data-companion-fab] .vv-fab)`: the applications button, whatever order the two mount in (MAN-9014). A probe names the one it wants: `lib/switcher.mjs`'s `FAB` for the applications button, `lib/kaylee-fab-live.mjs`'s `FAB` (`[data-companion-fab] .vv-fab`) for hers.
-- `registerDock` believes a rect only through `dockableRect` (`src/shared/utils.ts`, shared with app-switcher). why: a phone's hidden rail keeps a layout box and would place her off screen.
-- Outside her module: with the keyboard up on Android the applications button's stored point is clamped onto the left half of Send (app-switcher's placement rule).
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionDock.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-fab-chrome.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/kaylee-fab-kit.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/kaylee-fab-phone.mjs
-
-## MAN-9226 — src/modules/companion — her disc and her rail cell: CompanionFabView — Proof — `.verify/kaylee-fab-chrome.mjs`
-section: src/modules/companion — her disc and her rail cell: CompanionFabView, CompanionDockView, the layer, the glide and hop, her phone corner, stacking and the fixture/003 Proof — `.verify/kaylee-fab-chrome.mjs`
-
-```bash
-node .verify/kaylee-fab-chrome.mjs
-```
-- Gitignored (`.verify/`). Live client `:5183`. PASS/FAIL per line, exit 1 on any FAIL; light and dark.
-- Mounts the app's own `CompanionFabView` and `CompanionDockView` (face: `CompanionAvatar`) through `lib/kaylee-fab-kit.mjs`: the dock in the rail foot's cell, the disc in the shell's fixed container (`.pwa-status-clear.fixed`) after the applications button. The LIVE cell and layer stand in the page too: the kit hides them and takes off the cell's `data-companion-dock-cell`, its door's `data-companion-door` and the layer's `data-companion-fab`, so every query finds the fixtures'. Two React roots, one fixture state in `window.__fabKit`. Real mouse drags; a real touch swipe through `lib/kaylee-fab-phone.mjs`.
-- 1440×900: seated (centred on the box, named "Kaylee, ready", z 59, no door in the cell) · press · out (door drawn, unlit; disc and door light together) · back (a drop near the cell docks) · glide (450 ms ease-out, one 200 ms hop, re-measure moves her at once) · cancel (drag during a look) · reduced motion.
-- 390×844 touch, on a chat, applications button seeded at its phone default: her corner, her catch on the composer and none of the conversation, a swipe where she rests (28 px) scrolls the conversation, the drawer's cell draws her door, the open drawer leaves her in her corner.
-- Shots: `.verify/shots/kaylee-fab-*-{light,dark}.png` (docked, docked-rail, open-rail, out, out-rail, out-open, glide-mid, glide-hop, glide-landed, visit-open, reduced, phone, phone-drawer).
-- The pointer: `.vv-fab:active` paints the disc at 0.92 about its centre, and `DockableFab` measures the press by the box's PLACED size (`placedRect`), so a dragged disc sits under the pointer at any size; the pointer checks allow 0.5 px (`POINTER_PX`) and the rests are read exactly against the point the kit stored.
-- 2026-10-30: ALL PASS, 64 of 64 checks, exit 0, 2 min 19 s, with the disc and the cell mounted live beside the fixtures.
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionDock.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-fab-chrome.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/kaylee-fab-kit.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/kaylee-fab-phone.mjs
-
-## MAN-9129 — src/modules/companion — her disc and her cell on the page: the provider's fab state, `companion-fab`, the button's label and look, the face's bindings
-
-What the live `CompanionFab` and `CompanionDock` read from `useCompanion()` and what the provider keeps for them. The views (`CompanionFabView`, `CompanionDockView`: MAN-9125) take everything as props; these wrappers bind them to the page. Mounted: `CompanionFab` by `WorkspaceFrame` after `AppSwitcherFab`, `CompanionDock` by `WorkspaceRail`'s foot after `UsageRings` (MAN-9083). Proof: MAN-9130.
+State her floating disc left in the provider, and what her face binds. Nothing draws the disc: `CompanionFab`, her rail cell `CompanionDock` and the dock rect state are deleted; 2026-12-03 grep: no file reads `fabPosition`, `moveFab`, `fabAway` or `setFabAway` outside `useCompanionFab` and the provider (MAN-9083).
 
 ## Provider state — `useCompanionFab()` (`hooks/useCompanionFab.ts`), called once by `CompanionProvider`
-| `useCompanion()` member | holds | written by |
-|---|---|---|
-| `fabPosition: DockableFabPosition` | where she rests: `{ docked: true }` or `{ docked: false, x, y }` | `moveFab` |
-| `moveFab(next)` | sets `fabPosition` and writes `companion-fab`, at the release of a drag | `CompanionFab` (`onPositionChange`) |
-| `dockRect: DOMRect \| null` | the rail cell's rect while the rail is docked (md and up) and the rect is on screen | `registerDock` |
-| `registerDock(rect)` | believes a rect only through `dockableRect`; keeps the held object when `sameRect` says the same place | `CompanionDock` (`onRect`) |
-| `fabAway: boolean` | a look holds the disc off its seat | `setFabAway` |
-| `setFabAway(away)` | `true` while a look holds her, `false` when `CompanionFab` unmounts | `CompanionFab` |
-| `level: () => number` | the page player's level, 0..1 | `useCompanionVoice` |
-| `progress: () => CompanionSoundProgress \| null` | the sounding sentence's `turnId`, `index`, seconds of its audio that have sounded (gaps excluded) and (once its body has ended) length | `useCompanionVoice` |
-| `mouth: (turnId, index) => readonly CompanionMouthPiece[]` | the timed mouth shapes the page has heard for that sentence, `[]` for none yet | `useCompanionVoice` (the pieces' store, MAN-9113) |
-- `moveFab`, `registerDock`, `setFabAway`, `level`, `progress` and `mouth` keep one identity for the page's life.
-- `dockableRect` and `sameRect` are `src/shared/utils.ts`'s, shared with app-switcher's provider (MAN-9010).
+| `useCompanion()` member | holds |
+|---|---|
+| `fabPosition: DockableFabPosition` | `{ docked: true }` or `{ docked: false, x, y }`; read once from `companion-fab` |
+| `moveFab(next)` | sets `fabPosition` and writes `companion-fab` |
+| `fabAway: boolean` | a look holds the disc off its seat; starts `false` |
+| `setFabAway(away)` | sets `fabAway` |
+- `level: () => number`, `progress: () => CompanionSoundProgress | null` and `mouth: (turnId, index) => readonly CompanionMouthPiece[]` come from `useCompanionVoice` (the pieces' store, MAN-9113); `CompanionFace` reads them.
 
 ## `companion-fab` — `utils/companionFabStorage.ts`
 - `localStorage` key `companion-fab`: per browser, never the server. why: it describes where a button was dropped in this window.
@@ -8003,40 +7669,23 @@ What the live `CompanionFab` and `CompanionDock` read from `useCompanion()` and 
 - `readFabPosition()`: the stored position, else `{ docked: true }` on absent, unparseable, not-a-position or storage refused. Never throws.
 - `writeFabPosition(position)`: a refused write is swallowed. why: the provider's state is the truth for the page's life.
 
-## `CompanionFab` — what binds each view prop
-| view prop | from |
-|---|---|
-| `label` | `presenceWords(t, name, presence)`; `name` = `picture.settings.name`, else `t('companion.defaultName')` |
-| `face` | `<CompanionFace size look />` (`CompanionFace.tsx`; the station draws it too): `size` = the disc's `size` less `FACE_RIM_PX` (2, the kit's accent rim, both edges); `look` = `useFaceLook({ anchor, rest, target, size, landed })` (MAN-9223), the one input the disc owns. `CompanionFace` binds `<CompanionAvatar presence faceId voice sentences look size name />` to the provider: `presence` = `useCompanionPresence()` (the one value the status line reads too: MAN-9134); `faceId` = `picture?.face.id ?? null`; `voice` = `{ level, progress, mouth }` (memo on the three stable functions); `sentences` = `useFaceSentences({ picture, voice, clientId })` (MAN-9223), `voice` and `clientId` from `useCompanion()`; `name` = `picture.settings.name`, else `t('companion.defaultName')` |
-| `size` | `useCompanionSize(presence)`: 28 at rest; `clamp(48, round(0.08 × innerWidth), 120)` while she is active; back to 28 px 2.5 s after the last active state (MAN-9240). The view writes it on its layer as `--companion-fab-size`, which hands the kit its own `--vv-fab-size` |
-| `position`, `dockRect`, `active` | `fabPosition`, `dockRect`, `open` |
-| `onPress`, `onPositionChange` | `setOpen(!open)`, `moveFab` |
-| `onRestChange` | state `restRect`, the `buttonRect` of `useAvatarTarget(presence, restRect)` |
-| `onLookDrawn` | state `drawn` (`{ key, landed } \| null`). `useFaceLook` gets `anchor` = the held look's rect only while `drawn.key` equals the held look's key, else null; `landed` = `drawn.landed \|\| useReducedMotion()` (reduced motion jumps: no glide ends). why: a drag sets the look aside, and her face must not keep turning toward an anchor she is no longer going to |
-| `target` | (MAN-9132) `useAvatarTarget` gives `look`; `avatarPlacement(look.rect, size, viewport)` gives `{ key, left, top }`, re-placed when `size` changes; `null` with no look |
-- `viewport` = `{ width, height, safe }`. Width and height come from `useSyncExternalStore` on `resize`, subscribed only while a look holds her. `safe` = `readSafeInsets()` (a hidden node wearing `env(safe-area-inset-*)`), read once per hold and again only when the window's size changes (memo on `holding`, width, height). why: a scroll frame re-measures the look and must not build a node each time.
-
-## The disc's size
-- One number, `size`, for everything that draws or places her: the view (`size`, `--companion-fab-size`), the placement (`avatarPlacement`), the stored rest (`restFor` / `storedFrom`: the stored rest is the 28 px disc's top-left, so it never depends on how big she was when left), the face (`size − 2`, the kit's rim, handed to `CompanionFace`) and `useFaceLook`. She grows about her centre; docked she stays inside the safe area (MAN-486).
-- It grows at once when the presence turns active and shrinks 2.5 s after the last active state, a deadline and never a poll; the window's width is read on `resize` only while she is active. The rule, its constants and the CSS that eases it: MAN-9240.
-- The look's two phases (`onLookDrawn` `{ key, landed }`, MAN-9125): while she glides her face turns toward where she is going (her rest's centre); landed, toward the anchor from where she stands (the target's centre, `target.left + size / 2`).
-
-## `CompanionDock` — what binds each view prop
-- `seated` = `fabPosition.docked && dockRect !== null`; `away` = `fabAway`; `open`; `name` = `picture?.settings.name ?? null`; `onPress` = `setOpen(!open)`; `onRect` = `registerDock`.
+## `CompanionFace` — what it binds (`CompanionFace.tsx`)
+- Props: `size` (px square), `look?` (anchor she looks at, else none), `bare?`, `gauges?`. Draws `<CompanionAvatar presence voice sentences look material size name bare gauges />`.
+- `presence` = `useCompanionPresence()` (the value the status line reads too: MAN-9134); `voice` = `{ level, progress, mouth, analyser }` (memo on four members of `useCompanion()`); `sentences` = `useFaceSentences({ picture, voice, clientId })` (MAN-9223); `material` = `useCompanionMaterial()`; `name` = `picture.settings.name`, else `t('companion.defaultName')`.
 
 ## `presenceWords(t, name, presence)` — `utils/presenceWords.ts`
-- One sentence, her name then what she is doing ("Kaylee, reading Bugfixes"): the face's accessible name and the button's label and tooltip. Words and keys: MAN-9124 §"Accessible name".
-- One word for each of the fourteen presence states. The four of her process: `loading` "{{name}}, loading", `failed` "{{name}}, stopped", `asleep` "{{name}}, asleep", `waking` "{{name}}, waking up" (keys `companion.avatar.loading`, `.failed`, `.asleep`, `.waking`; the English is in `en/common.json` too). Only `idle` says "ready": the button never says she is ready while her process has failed, is asleep or waking, or her picture is unread (ruling 19: never fake good news).
+- One sentence, her name then what she is doing ("Kaylee, reading Bugfixes"): the face's accessible name. Words and keys: MAN-9124 §"Accessible name".
+- One word for each of the fourteen presence states. The four of her process: `loading` "{{name}}, loading", `failed` "{{name}}, stopped", `asleep` "{{name}}, asleep", `waking` "{{name}}, waking up" (keys `companion.avatar.loading`, `.failed`, `.asleep`, `.waking`; the English is in `en/common.json` too). Only `idle` says "ready": her name is never followed by "ready" while her process has failed, is asleep or waking, or her picture is unread (ruling 19: never fake good news).
 - Exports `FILES_NAMED` = 2 and `baseName(path)` too; `CompanionStatus` imports both.
 
 ## The mouth
 - The portrait's loop reads `voice.level()`, `voice.progress()` and `voice.mouth(turnId, index)` while `presence` is `speaking` (MAN-9223); `CompanionAvatar` runs no loop of its own. `level` is 0..1 already (the player clamps it). Measured peaks of a spoken sentence: 0.38–0.42 (2026-10-27). Where `mouth` holds an announced piece at the audio's place the mouth is that shape's, and elsewhere the level's (MAN-9239).
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionDock.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionFace.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useCompanionFab.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/companionFabStorage.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/presenceWords.ts
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionFace.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useCompanionFab.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/companionFabStorage.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/presenceWords.ts
 
 ## MAN-9130 — src/modules/companion — Proof — .verify/kaylee-fab-motion.mjs, kaylee-fab-presence-frames.mjs, kaylee-fab-speaking.mjs (her button on the live page) and lib/kaylee-fab-live.mjs
 
-Her button on the live page: dev client `:5183`, server `:3011`, as the dev account `verve`. Gitignored (`.verify/`). PASS/FAIL per line, exit 1 on any FAIL. The fixture proof (no live turn): MAN-9226. What is proved: MAN-9125, MAN-9129. The whole face on the live page, one turn with speech: MAN-9254.
+Her button on the live page: dev client `:5183`, server `:3011`, as the dev account `verve`. Gitignored (`.verify/`). PASS/FAIL per line, exit 1 on any FAIL. What is proved: MAN-9129. The whole face on the live page, one turn with speech: MAN-9254.
 
 ## Scene — `.verify/lib/kaylee-fab-live.mjs`
 - `openLiveScene({ viewport, touch, dark, voice, speechModel, label, deviceScaleFactor, watchKinds, contextOptions, initScripts })` → `scene`: her model on Haiku; the speech model set when asked; a probe chat in `lib/probe-project.mjs`'s scratch project, given one turn and renamed; the simple list pinned on; the recorder installed.
@@ -8082,8 +7731,8 @@ The page's anchors: elements a floating guide can point at, registered under sta
 
 ## Mount
 - `ProjectWorkspaceShell` renders `PageAnchorsProvider` OUTERMOST: `PageAnchorsProvider` > `ChatHostProvider` > `AppSwitcherProvider` > `AccountsProvider` > `CompanionHost` (`CompanionProvider`) > `WorkspaceFrame`. why: registrars and the reader sit below it.
-- The registrars (`SidebarSimpleListRow`, `SidebarSessionItem`, `ChatComposer`, `FileTree`, `RailButton`) import `usePageAnchor` and nothing of the companion; the companion imports none of the `sidebar`, `chat`, `file-tree` or `project-workspace` modules (`chat-host`, which registers nothing, it does) and reads through `usePageAnchors`. why: both sides depend on `shared`, neither on the other.
-- Their modules' other files may import the companion: `project-workspace` mounts it (`WorkspaceFrame`, `WorkspaceRail`, `CompanionHost`, `ProjectCommandPalette`). The boundary is the registrar files, not the modules.
+- The registrars (`SidebarSimpleListRow`, `SidebarSessionItem`, `ChatComposer`, `FileTree`) import `usePageAnchor` and nothing of the companion; the companion imports none of the `sidebar`, `chat`, `file-tree` or `project-workspace` modules (`chat-host`, which registers nothing, it does) and reads through `usePageAnchors`. why: both sides depend on `shared`, neither on the other.
+- Their modules' other files may import the companion: `project-workspace` mounts it (`WorkspaceFrame`, `CompanionHost`, `ProjectCommandPalette`). The boundary is the registrar files, not the modules.
 
 ## Not the live bus
 - The bus retains JSON per allow-listed topic and compares readings by `JSON.stringify`; it is also the vocabulary the widget bridge shows untrusted frames. An element is not JSON; a rect published per scroll would stringify the sidebar sixty times a second.
@@ -8096,7 +7745,6 @@ The page's anchors: elements a floating guide can point at, registered under sta
 | `chatRow(id)` | `chat-row:<id>` | `SidebarSimpleListRow` (`row.sessionId`), `SidebarSessionItem` (`session.id`) | the row's root `div` |
 | `composer(id)` | `composer:<id>` | `ChatComposer`, `id` = its own `sessionId`; `null` without one (a new chat has no key) | the `div.relative.mx-auto.max-w-[54.25rem]` around the field |
 | `filesView` | `files-view` | `FileTree` | its root, one callback ref handing the node to the upload's `treeRef` and the anchor |
-| `railFiles` | `rail:files` | `RailButton` through its optional `anchorKey` prop (absent registers nothing); `WorkspaceRail` passes it for `view.id === 'files'` | the rail button |
 
 ## `data-page-anchor`
 - The provider stamps `data-page-anchor="<key>"` on each element it HOLDS and takes it off on release or displacement. why: one selector finds the registrations on screen, for a probe and for the console.
@@ -8127,7 +7775,6 @@ The page's anchors: elements a floating guide can point at, registered under sta
 | row scrolled out of the sidebar's own scroller | still held |
 | chat floated into another window | the same node under another `ownerDocument`; its rect is in that window's coordinates |
 | off the Files view | `files-view` absent: the tree unmounts. The only key that is "drawn or absent" |
-| Settings → Hide Files on (`hideFilesTab`) | `rail:files` absent: `WorkspaceRail` draws no Files button (MAN-8999), so the reader falls to the next anchor |
 - The reader refuses a rect with no area, one outside its viewport, an element whose `ownerDocument` is not its own, and one something stands over; it falls to the next anchor. `sightOf` in `useAvatarTarget`: MAN-9132 §"In sight".
 
 ## Proof — `node .verify/page-anchors-live.mjs`
@@ -8140,7 +7787,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/composer/ChatCo
 
 ## MAN-9132 — src/modules/companion — where she looks: useAvatarTarget, the targets and their order, the in-sight test, the 1.5 s hold, avatarPlacement
 
-Her button (`CompanionFab`, MAN-9125) is drawn at `avatarPlacement` of the rect `useAvatarTarget` returns while a look holds her, and rests otherwise. The anchors are the page's registry (MAN-9131). The presence it reads: MAN-9134. `CompanionFab` binds both: MAN-9129.
+Her button (`CompanionFab`) is drawn at `avatarPlacement` of the rect `useAvatarTarget` returns while a look holds her, and rests otherwise. The anchors are the page's registry (MAN-9131). The presence it reads: MAN-9134. `CompanionFab` binds both: MAN-9129.
 
 ## `useAvatarTarget(presence: CompanionPresence, buttonRect: DOMRect | null = null): { key: string; rect: DOMRect } | null` — `hooks/useAvatarTarget.ts`
 - `buttonRect`: her rest's box (`restRect` of `CompanionFab`), for in-sight test 4; null = nothing is under the button.
@@ -9467,7 +9114,7 @@ Clear (`CompanionControls.tsx`: the last button of the panel's controls row, whi
 - While it runs: the confirm is `busy`, Cancel is `disabled`, Escape and the backdrop do nothing. A refusal puts the toast up and keeps the question open.
 
 ## Prove it
-`.verify/companion-panel-scaffold.mjs` (MAN-9091) draws the panel on fixtures. `.verify/kaylee-memory-whole.mjs` step 5 (MAN-9193 §Prove it): on the scratch stack, Clear on the panel asks "Clear Kaylee's conversation?", and a typed "How long should a brief be?" afterwards still finds the memory.
+`.verify/kaylee-memory-whole.mjs` step 5 (MAN-9193 §Prove it): on the scratch stack, Clear on the panel asks "Clear Kaylee's conversation?", and a typed "How long should a brief be?" afterwards still finds the memory.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionControls.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionHeader.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-memory-whole.mjs
 
@@ -10549,48 +10196,6 @@ section: src/modules/companion — her face engine: createFaceEngine, FaceInput 
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-face-replay.ts
 
-## MAN-9240 — src/modules/companion — her disc grows: useCompanionSize, the 28 px rest, activeFabSize, the 2.5 s shrink, --companion-fab-size, restFor and storedFrom, and the CSS that eases it
-
-Her disc is 28 px at rest and grows while she is active, about its own centre, on whichever face is drawn. One number, `size`, comes from `useCompanionSize(presence)` and is handed to everything that draws or places her. Files in `src/modules/companion/`: `hooks/useCompanionSize.ts`, `hooks/useSizeEasing.ts`, `utils/fabGrowth.ts`, `CompanionFab.tsx`, `CompanionFab.css`. The kit side: MAN-486. Where a look sends her at this size: MAN-9132. Her disc and its layer: MAN-9125.
-
-## `useCompanionSize(presence: CompanionPresence): number`
-| when | size (px) |
-|---|---|
-| at rest | 28 (`FAB_SIZE_PX`, the kit's) |
-| active | `activeFabSize(window.innerWidth)` = `clamp(48, round(0.08 × width), 120)` |
-- The rule's four numbers are the hook file's own constants, its one owner: `ACTIVE_MIN_PX` 48, `ACTIVE_MAX_PX` 120, `ACTIVE_WIDTH_SHARE` 0.08, `SHRINK_DELAY_MS` 2500. `activeFabSize` is exported (a width that is not a number gives 48); `.verify/kaylee-fab-growth.mjs` imports it to know the size to measure.
-- 1440 wide ⇒ 115; 1024 ⇒ 82; 390 ⇒ 48. 120 is a layout choice, not a sharpness limit: at twice the pixel density it is 240 device pixels, which the 256 px tier of her portrait still covers (`useFaceAtlas` picks the tier from this size and the ratio), so a 1x or 2x screen draws her grown disc from the small sheets, and a 3x screen's 345 to 360 px takes the 448 px tier. 48 on a phone reaches 2 px into the applications button's 44 px catch (the drawn disc stays 6 px clear); the applications button is on the higher layer and takes that press. Measured 2026-10-30 from 390 to 600 px wide: −2.0 px to the catch, 6.0 px to the drawn disc; at 767 px (a 61 px disc) −8.5 px to the catch and the drawn disc overlaps the applications box by 0.5 px.
-- Active: `listening`, `transcribing`, `thinking`, `speaking`, `reading_session`, `reading_code`, `drafting`, `walking`, `cut`. Not: `idle`, `asleep`, `loading`, `failed`, and `waking` (she wakes small and grows as she thinks).
-- GROWS AT ONCE, in the render that finds the presence active. SHRINKS 2.5 s AFTER the last active state: a deadline set when the presence leaves them and cleared if one returns, so a pause between turns never pulses her. Checked by `.verify/kaylee-fab-growth.mjs`: back at 28 px between 2.5 s and 3 s after the turn ends.
-- The window's width is read on `resize` only while she is active (`useSyncExternalStore` subscribes only then). The pause before the shrink draws the width the last active render read: a resize in the pause, or a re-render, keeps the size she has.
-
-## Who reads `size` — `CompanionFab`
-| reader | use |
-|---|---|
-| `CompanionFabView` (`size`) | writes `--companion-fab-size` on the layer; `restFor(position, size)` for the point handed to the kit; `storedFrom(next, size)` for a release |
-| `avatarPlacement(look.rect, size, viewport)` | where she stands beside a look (MAN-9132) |
-| `CompanionAvatar` `size` | `size − FACE_RIM_PX` (2, the kit's accent rim, both edges) |
-| `useFaceLook` | her target's centre is `size / 2` from its corner |
-- `fabGrowth.ts`: a rest is STORED as the 28 px disc's top-left (`companion-fab`, MAN-9129), so it never depends on how big she was when left. `restFor` shifts a point back by `(size − 28) / 2` on each axis, so the larger disc grows about the same centre; `storedFrom` shifts a release forward by the same. A docked position stays docked: the kit centres the disc on its cell at any size.
-- Her phone corner is the point `CORNER_INSET` from the window's corner, handed through `restFor` too (MAN-9224).
-
-## CSS — `CompanionFab.css`
-- `.companion-fab > .vv-fab { --vv-fab-size: var(--companion-fab-size, 28px) }`: the kit's box, floating `clamp()` and docked centring all read that one variable. Only her disc grows; the applications button and every other FAB keep 28 px.
-- `.companion-fab .vv-fab__glyph > span > * { width: 100%; height: 100% }`: her face fills the disc and follows it frame for frame.
-- `.companion-fab[data-resizing] > .vv-fab` eases `width`, `height`, `left` and `top` together on `--dur-move` / `--ease-enter`, restating the kit's three transitions (`transform`, `background-color`, `box-shadow`). Under `[data-dragging]` the geometry does not ease. Under `prefers-reduced-motion: reduce` nothing eases: the size jumps.
-- `data-resizing` is `useSizeEasing(size)`: true for 400 ms after the size changes (the ease and a margin; a deadline). why scoped: `left` and `top` also move when the dock's cell arrives or the window resizes, and those stay as instant as they are for every other FAB.
-- The kit reports its rect while the size eases (`ResizeObserver` in `DockableFab`), so the glide to a look is measured from the disc's real place.
-
-The whole run with her voice on, on the live page (28 px, 115 px at +419 ms from Enter, 28 px again 2.88 s after her voice ended; 2026-10-30): MAN-9254.
-
-## Proof — `node --import tsx .verify/kaylee-fab-growth.mjs` (live :5183, dev API :3011, account 1, Kaylee on Haiku, the page's voice switch off)
-- Records the disc's left edge, centre and width in every animation frame through a typed turn at 1440 × 900 (docked) and 390 × 844 (her phone corner):
-  1. 28 px before the turn. 2. `activeFabSize(width)` (115; 48 on the phone) within a third of a second of the turn's first active frame, and it stays through the pause. 3. The docked disc's left edge is never under 8 px; in her phone corner she grew about her own centre (read at the first full-size frame with no look drawn: a turn that reads a chat sends her to its row, which is not the growth). 4. Back to 28 px between 2.5 s and 3 s after the turn. 5. A window narrowed to 1024 px and widened again while active: 82 px, then 115. 6. A real drag taken at 115 px and released stores the 28 px top-left of the same centre.
-- 2026-10-30: ALL PASS, 28 checks, 1 min 25 s. 1440 × 900: 28.00 px in all 74 rest frames; growing from +149 ms and 115 px at +365 ms after the turn's first active frame; 114.6–115.0 over the 171 frames to the end of the pause; docked left edge least 8.00 px; 28 px again +2853 ms after the turn's last frame; 1024 px wide 82.0 px, back at 1440 115.0 px; a drag taken at 113.8 px stored `{"docked":false,"x":686.2,"y":416.0}` and, shrunk, her centre was 0.23 px off the drop. 390 × 844: 48 px at +263 ms, 47.6–48.0 to the end of the pause, centre moved 0.02 px, 28 px again +2796 ms.
-- `node --import tsx .verify/kaylee-avatar-placement.mjs` (bare numbers, no page): 28 px numbers unchanged, and 48, 82, 115 and 120 px discs overlap a row by 12 px and a box by 14 px. 2026-10-30: ALL PASS.
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-fab-growth.mjs
-
 ## MAN-9247 — src/shared/cloudcliDoors.ts — routerBasename, openStation and backToCloudcli: the doors between the workspace and the station, in one tab
 
 CloudCLI's address book and the two doors between its workspace and Kaylee Station. Pure functions of the router and the window: no React, no state. Listed in `.oxlintrc.json`'s shared files. The workspace and the station are two pages of ONE tab (the layout: MAN-9426), so a door is the app's own `navigate` and nothing else: no window is opened, nothing is loaded again.
@@ -10878,7 +10483,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/station-doors.mjs
 
 ## MAN-9254 — src/modules/companion — Proof — .verify/kaylee-face-whole.mjs: her face, whole and live (one typed turn, her disc, mood, mouth, giggle and shrink)
 
-Her face, whole and live: ONE typed turn on the dev account `verve` (account 1), :5183 at 1440×900, her model on Haiku, the page's voice switch on and this page holding the floor. `node --import tsx .verify/kaylee-face-whole.mjs`; PASS/FAIL per line, exit 1 on any FAIL. Gitignored (`.verify/`). Files: `.verify/kaylee-face-whole.mjs` (the steps and the checks), `.verify/lib/kaylee-face-whole-kit.mjs` (the speech store, a synthetic voice, the reading of frame names, the ffmpeg calls), `.verify/lib/kaylee-face-whole-capture.mjs` (the screen capture). The scene is `openLiveScene` (MAN-9130). What is proved: MAN-9125, MAN-9129, MAN-9240. The face it draws is the account's pick (`GET /api/companion` `.face`), whichever look that is; the probe never picks (MAN-9416).
+Her face, whole and live: ONE typed turn on the dev account `verve` (account 1), :5183 at 1440×900, her model on Haiku, the page's voice switch on and this page holding the floor. `node --import tsx .verify/kaylee-face-whole.mjs`; PASS/FAIL per line, exit 1 on any FAIL. Gitignored (`.verify/`). Files: `.verify/kaylee-face-whole.mjs` (the steps and the checks), `.verify/lib/kaylee-face-whole-kit.mjs` (the speech store, a synthetic voice, the reading of frame names, the ffmpeg calls), `.verify/lib/kaylee-face-whole-capture.mjs` (the screen capture). The scene is `openLiveScene` (MAN-9130). What is proved: MAN-9129, MAN-9240. The face it draws is the account's pick (`GET /api/companion` `.face`), whichever look that is; the probe never picks (MAN-9416).
 
 ## Modes
 | flag | her speech route | Gemini |
@@ -11050,7 +10655,7 @@ Two files or more read each, so they sit in the shared types.
 | `StationRegionProps` | `{ tier: StationTier; density: StationDensity }`: the props every registered region takes; a region draws differently only where it reads `density` (MAN-569) | `STATION_REGIONS`, the fixtures |
 | `LocaleWords` | `{ key: string; english: string }`: a locale key with its English, drawn `t(words.key, words.english)` | the station's tables of words: `STATION_NEED_KINDS`, the rail's fault lines and status words, the ask's wells |
 | `StationNeedKind` | `Exclude<StationNeed['kind'], 'ask'> \| StationAskKind`: seven (`accept`, `questions`, `permission`, `question`, `plan`, `followups`, `check`); a chat's ask is told apart by its own kind | the key of `STATION_NEED_KINDS`; `NeedItem`, `AskStageView` |
-| `StationHerMark` | `{ sessionId, initial, words }`: the chat her activity names (reading, drafting for or walking it), her name's first letter, her words for it | built by `WhereThingsStand` (`herMarkOf`, MAN-9305); drawn by `SessionRows` (MAN-9289); held by `fake/sessions.ts` for `walkthrough` |
+| `StationHerMark` | `{ sessionId, initial, words }`: the chat her activity names (reading, drafting for or walking it), her name's first letter, her words for it | built by `WhereThingsStand`; drawn by `SessionRows` (MAN-9289); held by `fake/sessions.ts` for `walkthrough` |
 
 ## Glyph maps — `src/shared/constants.ts`
 `Record<Kind, { icon: LucideIcon; wordKey: string }>`, each in its own group: a kind is always drawn with its word beside the mark (MAN-578).
@@ -11960,40 +11565,6 @@ The `sessions` slot: his chats over the roadmap he selected, one rail. Every row
 - States and empty state: the rail draws none of its own; its two sections draw theirs (MAN-9289: reading, failed, none, nothing running, rows; MAN-9290: reading, none, nothing open, epics). Touch: MAN-9306.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-rail-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-rail-turn.mjs
-
-## MAN-9305 — src/modules/station — WhereThingsStand and RailRow: the left rail, "Where things — `WhereThingsStand` — the live binding
-section: src/modules/station — WhereThingsStand and RailRow: the left rail, "Where things stand"/001 `WhereThingsStand` — the live binding
-
-| field | `live` reads |
-|---|---|
-| `tier`, `density` | the props the station hands every region (`StationRegionProps`, MAN-9264) |
-| `sessions`, `failure`, `reread` | `useStationSessions()` (`context/StationSessionsContext.tsx`) |
-| `roadmap` | `useRoadmap()`: `picture` null → `undefined`; `picture.roadmaps` empty → `null`; else `selected ?? undefined` |
-| `her` | `herMarkOf(t, activity, name)` from `useCompanion().picture.activity` and `.settings.name` |
-| `focus`, `setFocus`, `scrollMemory('sessions')` | `useStation()`; `onPress` = `setFocus` (a session's row stages `{ kind: 'chat', sessionId, label: name }`, a feature's or epic's `{ kind: 'card', plan: name, label: title }`) |
-| `asleepOpen`, `completeOpen` | `useStationPref('asleepOpen', false)`, `useStationPref('completeOpen', false)` |
-- THE SCROLL MEMORY IS BOUND ONLY ONCE BOTH SECTIONS ARE DRAWN (`sessions !== null && roadmap !== undefined`; otherwise `scrollRef` is `undefined`). why: `followScroll` puts the remembered place back as soon as the content is tall enough, and the roadmap alone is; the chats landing above it afterwards grew the content over the reader's place and the browser's scroll anchoring carried the view down with them (measured: 400 px remembered, 546 to 2098 px restored). Bound late it comes back to 400 exactly. A rail that never draws both (a failed first read) restores nothing and leaves the stored place alone.
-- `herMarkOf`: only three phases name a chat she looks at.
-| phase | key | English |
-|---|---|---|
-| `reading_session` | `station.sessions.her.reading` | {{name}} is reading {{chat}} |
-| `drafting` | `station.sessions.her.drafting` | {{name}} is drafting for {{chat}} |
-| `walking` | `station.sessions.her.walking` | {{name}} is walking {{chat}} |
-- Any other phase, or `activity.session` null (a draft for a chat not yet started): no mark. `initial` = first letter of her name, upper-cased.
-- A press only stages its thing. In compact the stage is a section: a different thing put on it pulls the switch to Stage (`useStationSection`, once, for every region), never this rail's work.
-
-## `RailRow.tsx` — the shared pieces
-| export | what |
-|---|---|
-| `RailRow({ kind, name, current, onPress, children })` | a real `<button>`: `data-station-row=<session\|epic\|feature>`, `data-station-name=<id or name>`, `aria-current="true"` while `current` |
-| `RailFold({ kind, label, open, onOpenChange, closedMark?, current?, children })` | the kit's `Collapsible`: `data-station-fold=<asleep\|complete>`, head `data-station-fold-head`, body `CardFoldBody` (closed rows are out of the tab and reading order) |
-| `RailEyebrow({ as, id?, children })` | small capitals, muted, `px-2.5`; `h2` where it names the section, `p` over a heading of its own |
-- Press box (`PRESS`): `relative flex w-full min-w-0 gap-2.5 rounded-lg px-2.5 py-2 text-left`, `finger:min-h-11` (44 px catch under a finger). The ring is drawn inside (`focus-visible:-outline-offset-2`). why: a row is flush in a scroller and a fold clips its body; the house's outer ring is cut in half.
-- Lit (`LIT` = `RAIL_BUTTON_LIT` + `before:left-0 md:before:left-0`): soft green ground, green ink, a 2 px bar inside the row's left edge. why: the look's own bar stands outside a rail button and a fold's body would clip it; the bar is the sign without colour (and under forced colours). At most one row is lit, because one thing is on the stage.
-- Unlit: `text-foreground hover:bg-muted/60`.
-- Fold head: `flex-col items-start justify-center gap-1`, `FoldChevron` and the label (`text-sm font-medium`); while closed, `closedMark` stands on a line of its own under the label with `pl-6`. why: the mark never shares the label's line, so a narrow rail cuts the mark, not the label.
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-rail-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-rail-turn.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/rail-whole-recorder.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/station-rail-whole.mjs
 
 ## MAN-9306 — src/modules/station — WhereThingsStand and RailRow: the left rail, "Where things — Words (`en/common.json`)
 section: src/modules/station — WhereThingsStand and RailRow: the left rail, "Where things stand"/002 Words (`en/common.json`)

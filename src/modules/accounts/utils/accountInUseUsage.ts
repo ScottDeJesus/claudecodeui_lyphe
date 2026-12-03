@@ -263,8 +263,8 @@ export function accountInUseUsage(
 
 /**
  * How old a reading the meters draw is, in words, or `null` when it is current: "as of 5d ago", or "age unknown" for a
- * degraded reading with no stamp. Used by the accounts module's UsageRings and useAccountWeek, so the rail ring and the
- * core ring say what the meters' *As of* line says.
+ * degraded reading with no stamp. Used by the accounts module's useAccountWeek, so the core ring says what the meters'
+ * *As of* line says.
  */
 export function usageAgeWords(usage: ClaudeUsage | null, nowMs: number): string | null {
   if (usage === null || !usage.reachable || !usage.degraded) return null;

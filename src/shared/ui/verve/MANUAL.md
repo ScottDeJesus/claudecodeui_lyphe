@@ -626,10 +626,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/sphere/fixedContai
 - The wrapper is a div. A div between `role="tablist"` and `role="tab"` breaks the relationship a screen reader announces the strip by, so `Tabs` titles its tabs natively instead.
 
 ## Sites that set `showOnFocus`
-All with `position="right"`: `RailButton` (every view button of the views rail), `AccountRailButton` and the dock's own button (`AppSwitcherDock`). The accessible name of each is its `aria-label`; the tooltip repeats it and no native `title` stands beside it (MAN-9006).
-
-## Proof
-2026-10-25: Tab onto the rail's Chat button shows "Chat" 21–33ms after the key (`node .verify/rail-live.mjs`, MAN-9005).
+Sites: `CompanionControls`, `StationStage` and `PlacesRail`; the accessible name of each is its `aria-label`, which the tooltip repeats, with no native `title` beside it.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Tooltip.tsx
 

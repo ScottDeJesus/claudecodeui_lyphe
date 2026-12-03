@@ -613,10 +613,12 @@ export default function ChatComposer({
 
           {/* ONE ROW: the plus (attach) at its start, the field, the talk button, and the one button that sends or stops. Everything
               that sets the chat up rather than writes to it stands behind the chat's core (`settings`, below). */}
-          <div className="flex items-end gap-1 py-1 pl-1.5 pr-2">
+          {/* Under a finger the presses stand a full catch apart (the 44px catches of the plus, the talk button and Send meet neither
+              the field nor each other), and the field is 44px tall with its neighbours centred on its one line. */}
+          <div className="flex items-end gap-1 py-1 pl-1.5 pr-2 finger:gap-2">
             {/* The plus (attach), before the words it goes with. The kit's 32px button keeps its size to the eye and takes a
                 44px catch under a finger. */}
-            <span className="mb-1 flex-none">
+            <span className="mb-1 flex-none finger:mb-1.5">
               <PromptInputButton
                 data-composer-attach=""
                 tooltip={{ content: t('input.attachFiles') }}
@@ -629,7 +631,7 @@ export default function ChatComposer({
             </span>
             <PromptInputBody className="min-w-0 flex-1">
               <div ref={inputHighlightRef} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
-                <div className="chat-input-placeholder block w-full whitespace-pre-wrap break-words px-4 py-2 text-sm leading-6 text-transparent">
+                <div className="chat-input-placeholder block w-full whitespace-pre-wrap break-words px-4 py-2 text-sm leading-6 text-transparent finger:py-2.5">
                   {renderInputWithMentions(input)}
                 </div>
               </div>
@@ -652,11 +654,11 @@ export default function ChatComposer({
                 onInput={onTextareaInput}
                 placeholder={placeholder}
                 // A placeholder longer than the line is cut with an ellipsis, never wrapped under itself: the line is one line until it is typed in.
-                className="[&::placeholder]:overflow-hidden [&::placeholder]:text-ellipsis [&::placeholder]:whitespace-nowrap"
+                className="[&::placeholder]:overflow-hidden [&::placeholder]:text-ellipsis [&::placeholder]:whitespace-nowrap finger:py-2.5"
               />
           </PromptInputBody>
 
-            <PromptInputTools className="mb-1 min-w-0 gap-0.5">
+            <PromptInputTools className="mb-1 min-w-0 gap-0.5 finger:mb-1.5 finger:gap-3">
               {/* Speech to text, where the plus stood: beside the button that sends. */}
               {voiceShown && (
                 <VoiceInputButton state={voiceState} onToggle={voiceToggle} />
@@ -669,6 +671,8 @@ export default function ChatComposer({
                   <PromptInputButton
                     tooltip={{ content: t('input.clearInput', { defaultValue: 'Clear input' }) }}
                     onClick={onClearInput}
+                    aria-label={t('input.clearInput', { defaultValue: 'Clear input' })}
+                    className="relative before:absolute before:inset-0 before:content-[''] finger:before:-inset-1.5"
                   >
                     <XIcon />
                   </PromptInputButton>
@@ -725,7 +729,7 @@ export default function ChatComposer({
               aria-label={sendLabelWithHint}
               title={sendLabelWithHint}
               // The kit's 32px send keeps its size to the eye and takes a 44px catch under a finger.
-              className="relative mb-1 before:absolute before:inset-0 before:content-[''] finger:before:-inset-1.5"
+              className="relative mb-1 before:absolute before:inset-0 before:content-[''] finger:mb-1.5 finger:ml-1 finger:before:-inset-1.5"
             >
               {isTranscribing ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

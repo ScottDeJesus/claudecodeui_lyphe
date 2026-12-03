@@ -20,8 +20,7 @@ import { useMemoryIntake } from '@/modules/memory-intake';
  * with something waiting, because a section not yet read is not a section with nothing waiting. A reading that came
  * back refused or unreachable has still landed (its figure is the honest zero); only "not asked yet" has not.
  *
- * Used by this module's InboxPanel for its strip's counts and its entry rule, and through the barrel by
- * project-workspace's useRailBadges, which draws `total` as the Inbox glyph's badge.
+ * Used by this module's InboxPanel for its strip's counts and its entry rule.
  */
 export function useInboxWaiting(): {
   memory: number;

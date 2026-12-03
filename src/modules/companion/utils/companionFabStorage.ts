@@ -13,7 +13,7 @@ import type { DockableFabPosition } from '@/shared/ui';
  */
 const STORAGE_KEY = 'companion-fab';
 
-/** Docked is where a reader who never moved her finds her: in the rail's cell, or in her phone corner where the rail is tucked away. */
+/** Docked is where a reader who never moved her finds her: in her corner. */
 const DEFAULT_POSITION: DockableFabPosition = { docked: true };
 
 /**

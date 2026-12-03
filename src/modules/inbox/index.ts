@@ -5,6 +5,5 @@ import { lazy } from 'react';
 // open, so importing this barrel for anything else never pulls it into the first page load.
 export const InboxPanel = lazy(() => import('@/modules/inbox/InboxPanel'));
 
-// What waits on the operator, per section and in all. Read by project-workspace's useRailBadges for the Inbox glyph's
-// badge: the hook's first reader outside this module.
+// What waits on the operator, per section and in all.
 export { useInboxWaiting } from '@/modules/inbox/hooks/useInboxWaiting';

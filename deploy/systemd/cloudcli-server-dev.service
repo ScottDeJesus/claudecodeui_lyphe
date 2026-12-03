@@ -24,7 +24,9 @@ Environment=PATH=__REPO__/node_modules/.bin:__HOME__/.npm-global/bin:__HOME__/.l
 # port unanswered and a broken edit is a logged line instead of an outage
 # (deploy/dev-supervisor/README.md). It OUTLIVES a dead, failed or silent child and boots it again
 # itself, three times in a row at most, so Restart= only ever restarts the supervisor: 5 s first,
-# growing in four steps to 60 s.
+# growing in four steps to 60 s. When those heals are spent it stays up (its watcher is how a fix
+# boots), writes ~/.claude/state/dev-supervisor/down.json and launches ONE repair chain
+# (deploy/dev-supervisor/down.mjs); an addon built for another Node is rebuilt first (native.mjs).
 ExecStart=/usr/bin/node __REPO__/deploy/dev-supervisor/supervisor.mjs
 Restart=always
 RestartSec=5

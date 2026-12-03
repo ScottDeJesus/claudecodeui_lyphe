@@ -173,9 +173,7 @@
     }
   },
   "rail": {
-    "label": "Views",
     "settings": "Settings",
-    "showList": "Show the chat list",
     "badge": {
       "cerberus_one": "{{count}} needs you",
       "cerberus_other": "{{count}} need you",

@@ -108,7 +108,7 @@ export function BoardChatRow({
         aria-label={`${row.sessionTitle}: ${row.pinned ? t('simpleList.unpin') : t('simpleList.pin')}`}
         title={row.pinned ? t('simpleList.pinned') : t('simpleList.pin')}
         onClick={onTogglePin}
-        className="group/pin absolute -left-[13px] top-1/2 grid h-11 w-[26px] -translate-y-1/2 place-items-center"
+        className="group/pin absolute -left-[13px] top-1/2 grid h-11 w-[26px] -translate-y-1/2 place-items-center finger:w-11 finger:justify-items-start finger:pl-[9.5px]"
       >
         <span
           aria-hidden="true"

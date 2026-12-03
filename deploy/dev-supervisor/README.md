@@ -333,3 +333,29 @@ Prove a handover: `bash .verify/handover/smoke.sh` → `HANDOVER old=<pid> new=<
   seam probe that reaches the modes a working supervisor never produces.
 - [`server/modules/providers/list/claude/session-host/MANUAL.md (README)`](../../server/modules/providers/list/claude/session-host/MANUAL.md)
   §"Re-adoption, on boot" — the duty `takeover` releases, and why it cannot be released sooner.
+
+## When Node changed, and when the heals run out
+
+Two failures used to leave `:3011` dead behind a unit that read `active` (2026-12, the operator's other machine: an
+`apt-get install novnc` replaced `/usr/bin/node` 24 with Ubuntu's 22, and at the next restart every boot died on
+better-sqlite3's "Module did not self-register").
+
+- **A native addon built for another Node** ([`native.mjs`](native.mjs)). A boot whose stderr carries Node's ABI
+  words (`did not self-register`, `NODE_MODULE_VERSION`, `was compiled against a different Node.js version`) names
+  the addon's package, and the supervisor runs that package's own install script (better-sqlite3's: `prebuild-install || node-gyp rebuild
+  --release`) in its folder, with its own Node first on `PATH` (the Node every child runs) and the repo's
+  `node_modules/.bin` after it — never npm, which the apt swap that changes Node takes away (NodeSource's nodejs owns
+  `/usr/bin/npm`), then boots again without spending a heal. Once per package until a server
+  serves; a rebuild that fails spends a heal, like any failed boot.
+- **Heals spent** ([`down.mjs`](down.mjs)). The supervisor still stays up: its watcher is how a cure boots, and an
+  exit would only have `Restart=always` boot the same failure again (the unit never latches failed, by design).
+  It writes `~/.claude/state/dev-supervisor/down.json` (`since`, `detail`, `node`, `repo`; journal line `DOWN — …`),
+  which is what a health check reads, and launches ONE repair chain through `~/.claude/scripts/dev_api_repair.py`
+  (the heal reflex's chain door) carrying the failure's first error line. The file is created exclusively and names its
+  supervisor: a later supervisor on the same failure launches again only when that one is gone (a unit restart
+  ends the repair with it), keeping `since`; the next server that serves removes it (`UP — …`).
+  `CLOUDCLI_SUPERVISOR_STATE` moves that state for a scratch supervisor, and `CLOUDCLI_REPAIR_DRY_RUN=1` makes the
+  launcher record the chain without starting it.
+
+The apt side is refused before it happens: `~/.claude/hooks/enforce_node_package_guard.py` (PreToolUse → Bash)
+refuses a session's apt command whose dry-run would change `nodejs`, and any rewrite of `/usr/bin/node`.

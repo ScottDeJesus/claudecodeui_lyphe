@@ -20,6 +20,7 @@ import StreamingMarkdown from '@/modules/chat/transcript/StreamingMarkdown';
 import MessageCopyControl from '@/modules/chat/transcript/MessageCopyControl';
 import MessageSpeakControl from '@/modules/chat/transcript/MessageSpeakControl';
 import CollapsibleUserText from '@/modules/chat/transcript/CollapsibleUserText';
+import { FINGER_CATCH } from '@/modules/chat/transcript/fingerCatch';
 import { useIsExportingTranscript } from '@/modules/chat/context/TranscriptRenderContext';
 import { MemoryCitations } from '@/modules/chat/transcript/MemoryCitations';
 import CompactionMarker from '@/modules/chat/transcript/CompactionMarker';
@@ -208,7 +209,9 @@ const MessageComponent = memo(({ message, prevMessage, previewAnchor = '', isRun
                     </Markdown>
                   </div>
                 </CollapsibleUserText>
-                <div className="mt-1 flex items-center justify-end gap-1 text-xs text-muted-foreground">
+                {/* Under a finger the row is a 44px band sunk into the bubble's bottom padding, so the icons keep their place; its presses
+                    stand a catch apart and are drawn at rest, because a finger cannot hover them into view. */}
+                <div className="mt-1 flex items-center justify-end gap-1 text-xs text-muted-foreground finger:-mb-3 finger:min-h-11 finger:gap-6">
                   {message.spokenVia === 'kaylee' && (
                     /* A brief the voice companion relayed into this chat. Always visible, and drawn in an
                        export too: it says where the message came from, which is a fact of the row, not a
@@ -224,7 +227,7 @@ const MessageComponent = memo(({ message, prevMessage, previewAnchor = '', isRun
                       onClick={() => onEditMessage(message)}
                       title={t('message.editAndResend')}
                       aria-label={t('message.editAndResend')}
-                      className="rounded p-1 opacity-0 transition-opacity hover:bg-muted focus-visible:opacity-100 group-hover:opacity-100"
+                      className={`rounded p-1 opacity-0 transition-opacity hover:bg-muted focus-visible:opacity-100 group-hover:opacity-100 finger:opacity-100 ${FINGER_CATCH}`}
                     >
                       <PencilIcon className="h-3.5 w-3.5" />
                     </button>
@@ -235,7 +238,7 @@ const MessageComponent = memo(({ message, prevMessage, previewAnchor = '', isRun
                       onClick={() => onForkFromMessage(message)}
                       title={t('message.forkFromHere')}
                       aria-label={t('message.forkFromHere')}
-                      className="rounded p-1 opacity-0 transition-opacity hover:bg-muted focus-visible:opacity-100 group-hover:opacity-100"
+                      className={`rounded p-1 opacity-0 transition-opacity hover:bg-muted focus-visible:opacity-100 group-hover:opacity-100 finger:opacity-100 ${FINGER_CATCH}`}
                     >
                       <GitBranchIcon className="h-3.5 w-3.5" />
                     </button>
@@ -438,7 +441,8 @@ const MessageComponent = memo(({ message, prevMessage, previewAnchor = '', isRun
             )}
 
             {(shouldShowAssistantCopyControl || shouldShowResponseTime) && (
-              <div className="mt-1 flex w-full items-center gap-2 text-[11px] text-ink-faint">
+              /* Under a finger the row is a 44px band, the room its presses' catches take. */
+              <div className="mt-1 flex w-full items-center gap-2 text-[11px] text-ink-faint finger:min-h-11 finger:gap-3.5">
                 {shouldShowAssistantCopyControl && (
                   <MessageCopyControl content={assistantCopyContent} messageType="assistant" />
                 )}

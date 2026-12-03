@@ -1,6 +1,5 @@
-// The switcher's four doors, and every one is a mount. The project-workspace shell wraps its tree in
-// the provider, renders the layer over the main region and the drawer beside the command palette, and
-// the workspace rail mounts the dock in its top cell, in the sidebar's rail. The switcher has no
+// The switcher's three doors, and every one is a mount. The project-workspace shell wraps its tree in
+// the provider and renders the layer over the main region and the drawer beside the command palette. The switcher has no
 // floating button: its acts are the sessions home's menu's and the command palette's.
 //
 // EXACTLY FOUR THINGS ELSE LEAVE, and each is one of the two shapes a decision can take across a
@@ -17,7 +16,6 @@
 // hook, not the url and storage utils, not the drawer or the pane. A fifth export is how a rule that
 // must be decided in one place starts being read in two.
 export { AppSwitcherProvider } from '@/modules/app-switcher/context/AppSwitcherContext';
-export { AppSwitcherDock } from '@/modules/app-switcher/AppSwitcherDock';
 // The drawer, mounted on its own: there is no floating button on this app any more, so the shell mounts the list of applications
 // directly (it must open with no application up), and the sessions home's menu opens it (`useSwitcherActions`' Applications act).
 export { AppDrawer as AppSwitcherDrawer } from '@/modules/app-switcher/AppDrawer';

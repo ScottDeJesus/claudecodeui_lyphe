@@ -2293,12 +2293,6 @@ export type PaletteGroup = {
   }>;
 };
 
-/** One view's badge on the workspace rail: `count` is the figure the badge draws (above zero — a zero is no badge at all), `words` the sentence a screen reader hears for it through the button's `aria-describedby`, since the drawn figure is hidden from it. `useRailBadges` builds them; RailButton draws them. */
-export type RailBadge = {
-  count: number;
-  words: string;
-};
-
 // ---------------------------
 
 //----------------- PROVIDER AUTHENTICATION ------------
@@ -2533,12 +2527,6 @@ export type ProjectSortOrder = 'name' | 'date';
 
 /** Which list the sidebar is currently showing: projects, conversation search results, running sessions or archived items. */
 export type SidebarSearchMode = 'projects' | 'conversations' | 'running' | 'archived';
-
-/** The sidebar's chat list as `Sidebar` hands it to its `rail` slot: whether the list is collapsed (the rail then stands alone), and the act that brings it back. The sidebar owns the collapse, so the rail reads it here and never decides it. */
-export type SidebarListState = {
-  collapsed: boolean;
-  expand: () => void;
-};
 
 /** A Project narrowed to the archived state so archived entries can be listed and restored without being mistaken for active projects. */
 export type ArchivedProjectListItem = Project & { isArchived: true };
@@ -4177,9 +4165,6 @@ export type SwitcherAction = {
   shortcut: string | null;
   run: () => void;
 };
-
-/** What a press on the seated disc does INSTEAD of opening the radial, with the name it carries: `label` is the disc's tooltip and accessible name, `run` the act. Handed to `AppSwitcherDock` as `pressOverride` by the owner of the rail (the workspace rail names "Show the chat list" while the list is collapsed), written to the switcher's context as `dockPress`, and read back by the FAB. Null is no override. */
-export type DockPress = { label: string; run: () => void };
 
 // ---------------------------
 //----------------- AUTH TRACE: why a page ended, or refused to end, its session ------------

@@ -10,7 +10,7 @@ import { lazy } from 'react';
 // inside the tab's own tree.
 export { CerberusProvider } from '@/modules/cerberus/context/CerberusProvider';
 
-// Read by src/modules/project-workspace (useRailBadges, for the Cerberus glyph's badge on the views rail): how many checks need a person right now, `0` until the first read answers.
+// How many checks need a person right now, `0` until the first read answers.
 export { useCerberusNeeds } from '@/modules/cerberus/context/CerberusContext';
 // Read by src/modules/station (CheckStage): one check's entry in "Needs you" by its node and key (`undefined` until the overview is
 // read, `null` once the check needs no one, which is how the stage knows the check it was opened on has recovered), whether the

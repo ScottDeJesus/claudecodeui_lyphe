@@ -3,7 +3,7 @@
 //
 // CloudCLI's walk adapter tells an outage from a workspace control it no longer finds (card: the app sometimes fails to load
 // the workspace for a while, then the check gives up). ready() is driven in a real browser on two pages the case serves
-// itself, never the app: one draws the shell (the Views navigation attached, hidden) and no workspace control, the other
+// itself, never the app: one draws the shell (the sidebar region attached, hidden) and no workspace control, the other
 // draws nothing. The first must fail naming the control it sought, with a fault that is not app-down and that faultOf
 // turns into a kind settled.py counts as the helper's; the second must still fail as app-down. Both waits run side by
 // side, so the case takes one ready limit (45 s), not two.
@@ -19,7 +19,7 @@ const SETTLED = "/home/lyphe/.claude/hooks/web_walk/settled.py";
 const PLAYWRIGHT = "/home/lyphe/.claude/hooks/web_walk/node/node_modules/playwright/index.mjs";
 const BASE = "http://walk-case.test";
 const SERVED = /^http:\/\/walk-case\.test\//;
-const SHELL_ONLY = '<!doctype html><html><body><nav aria-label="Views" hidden><a href="/">Chat</a></nav><main><p>workspace body</p></main></body></html>';
+const SHELL_ONLY = '<!doctype html><html><body><div data-sidebar-region="aside" class="hidden" hidden><aside>sidebar</aside></div><main><p>workspace body</p></main></body></html>';
 const NOTHING = "<!doctype html><html><body></body></html>";
 /** The controls ready() seeks for the workspace: the rail head, the Places Menu button, the phone's Open menu. */
 const NAMES_A_CONTROL = /\bmenu\b|places-rail-head|rail head|\brail\b/i;

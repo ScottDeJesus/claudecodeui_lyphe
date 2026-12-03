@@ -1,7 +1,7 @@
 import { LLMProviderLogo } from '@/shared/ui';
 import { getSessionTitle } from '@/shared/utils';
 import type { Project, ProjectSession } from '@/shared/types';
-import MobileMenuButton from '@/modules/project-workspace/MobileMenuButton';
+import { PlacesMenu } from '@/modules/project-workspace/PlacesMenu';
 import { ChatExportMenu, TokenUsageSummary, type ChatExportSurface, type TokenUsageSurface } from '@/modules/chat';
 
 type WorkspaceHeaderProps = {
@@ -14,7 +14,6 @@ type WorkspaceHeaderProps = {
    */
   viewLabel: string | null;
   isMobile: boolean;
-  onMenuClick: () => void;
   newSessionLabel: string;
   /** The open chat's token count and its breakdown opener; `null` off the chat tab. */
   tokenUsage?: TokenUsageSurface | null;
@@ -25,10 +24,9 @@ type WorkspaceHeaderProps = {
 /**
  * The strip above the active pane — on mobile only.
  *
- * It carries the drawer button and a name. On DESKTOP it renders nothing: the sidebar is docked
- * one column to the left and already names the chat, so a second copy would be a full-width bar
- * repeating the line beside it. On mobile that sidebar is a slide-over, so both things here are
- * the only ones on screen — the only way to reach navigation, and the only place the screen is named.
+ * It carries the menu's press (`PlacesMenu`, which brings the places out as a drawer) and a name. At a
+ * desk it renders nothing: the places rail stands beside the page and its own head is that press. On a
+ * phone both things here are the only ones on screen: the way to every place, and the name of the screen.
  *
  * WHAT IT NAMES DEPENDS ON THE VIEW. On Chat (`viewLabel` null) it is the open chat: the provider's
  * logo, the chat's title, and — with a project selected — the project's name underneath. On any other
@@ -48,7 +46,6 @@ export default function WorkspaceHeader({
   selectedSession,
   viewLabel,
   isMobile,
-  onMenuClick,
   newSessionLabel,
   tokenUsage = null,
   chatExport = null,
@@ -60,7 +57,7 @@ export default function WorkspaceHeader({
 
   return (
     <header className="pwa-header-safe flex shrink-0 items-center gap-2 border-b border-border/60 bg-background/95 px-3 py-1.5 backdrop-blur-xs">
-      <MobileMenuButton onMenuClick={onMenuClick} />
+      <PlacesMenu />
       {onChat && selectedSession && (
         <LLMProviderLogo provider={selectedSession.__provider} className="h-4 w-4 flex-none" />
       )}

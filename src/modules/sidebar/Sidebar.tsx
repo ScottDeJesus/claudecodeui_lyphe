@@ -1,5 +1,4 @@
 import { memo, useCallback } from 'react';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useDeviceSettings } from '@/shared/hooks/useDeviceSettings';
@@ -12,7 +11,7 @@ import { useSidebarController } from '@/modules/sidebar/hooks/useSidebarControll
 import { useTaskMaster, useTasksSettings } from '@/modules/task-master';
 import { usePaletteOps } from '@/modules/command-palette';
 import { useBusySessionIdSet, useRunningSessions } from '@/shared/context/SessionProtectionContext';
-import type { LLMProvider, LoadingProgress, MCPServerStatus, Project, ProjectSession, SidebarListState, SidebarProjectListProps } from '@/shared/types';
+import type { LLMProvider, LoadingProgress, MCPServerStatus, Project, ProjectSession, SidebarProjectListProps } from '@/shared/types';
 import SidebarContent from '@/modules/sidebar/SidebarContent';
 import SidebarModals from '@/modules/sidebar/SidebarModals';
 import SidebarSimpleList from '@/modules/sidebar/SidebarSimpleList';
@@ -39,10 +38,6 @@ type SidebarProps = {
   settingsInitialTab: string;
   onCloseSettings: () => void;
   isMobile: boolean;
-  // A slot, not an import: the views rail down the list's left edge is built by project-workspace and rendered here,
-  // so the dependency keeps pointing one way. A function, not a node: the collapse is this
-  // component's to decide, so it tells the rail through `list` and the rule is computed once, here.
-  rail: (list: SidebarListState) => ReactNode;
   /** Puts the mobile drawer away — what the list header's close button runs. Absent where the sidebar is not a drawer. */
   onCloseDrawer?: () => void;
 };
@@ -72,7 +67,6 @@ function Sidebar({
   settingsInitialTab,
   onCloseSettings,
   isMobile,
-  rail,
   onCloseDrawer,
 }: SidebarProps) {
   const { t } = useTranslation(['sidebar', 'common']);
@@ -83,8 +77,7 @@ function Sidebar({
   const preferences = useUiPreferences();
   const setPreference = useSetUiPreference();
   const { sidebarVisible } = preferences;
-  // One identity across renders: the controller's `expandSidebar` is built on it, and the rail hands `expand` on to the
-  // switcher's dock, which writes it into a context from a layout effect keyed on it.
+  // One identity across renders: the controller's `expandSidebar` is built on it.
   const setSidebarVisible = useCallback((visible: boolean) => setPreference('sidebarVisible', visible), [setPreference]);
   const { setCurrentProject, mcpServerStatus } = useTaskMaster() as TaskMasterSidebarContext;
   const { tasksEnabled } = useTasksSettings();
@@ -272,10 +265,8 @@ function Sidebar({
         t={t}
       />
 
-      {/* ONE TREE WHETHER THE LIST SHOWS OR NOT (INV-5768). Collapsing hides the list column only: the rail, and the
-          switcher's dock and the account panel in it, keep their place in the tree, so nothing in the rail remounts. */}
+      {/* ONE TREE WHETHER THE LIST SHOWS OR NOT (INV-5768): collapsing hides the list column only, so nothing around it remounts. */}
       <div className="flex h-full">
-        {rail({ collapsed: isSidebarCollapsed, expand: handleExpandSidebar })}
         {!isSidebarCollapsed && (
           <SidebarContent
             isPWA={isPWA}

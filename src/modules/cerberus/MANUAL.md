@@ -2,12 +2,12 @@
 
 ## MAN-7868 — Cerberus — the tab: `CerberusProvider`, the status table and the views, where each subject is documented, and the rules of the module
 
-The Cerberus tab: the fleet's health, on the views rail's house run. One provider reads `GET /api/cerberus/overview` and holds it for every reader; the views draw from it, and a check's sheet reads one check. The tab is composed from `@/shared/ui`, with five pieces added to the library for it (Sheet, Timeline, Steps, Checkbox, DialogFrame: every module with a panel to raise or a feed to draw composes them); TextArea came for the roadmap and the Mute dialog takes it too. Server module: MAN-7815. Wire shapes: MAN-7807. Design: `design/cerberus/Cerberus Spec.dc.html`, whose Table 8 makes it reference for layout, copy and motion only: no prototype markup or script is in `src/`.
+The Cerberus tab: the fleet's health. One provider reads `GET /api/cerberus/overview` and holds it for every reader; the views draw from it, and a check's sheet reads one check. The tab is composed from `@/shared/ui`, with five pieces added to the library for it (Sheet, Timeline, Steps, Checkbox, DialogFrame: every module with a panel to raise or a feed to draw composes them); TextArea came for the roadmap and the Mute dialog takes it too. Server module: MAN-7815. Wire shapes: MAN-7807. Design: `design/cerberus/Cerberus Spec.dc.html`, whose Table 8 makes it reference for layout, copy and motion only: no prototype markup or script is in `src/`.
 
 ## Where each subject lives
 | subject | row | code |
 |---|---|---|
-| the view on the rail: `AppTab`, `VALID_TABS`, the rail badge, pane, palette row | MAN-7866 | `hooks/useRailBadges.ts`, `hooks/useWorkspaceViews.ts`, `WorkspaceMain.tsx`, `useProjectsState.ts`, `ProjectCommandPalette.tsx` |
+| the view on the rail: `AppTab`, `VALID_TABS`, pane, palette row | MAN-7866 | `hooks/useWorkspaceViews.ts`, `WorkspaceMain.tsx`, `useProjectsState.ts`, `ProjectCommandPalette.tsx` |
 | the root, the header, the clock pill, the passing count | MAN-7891 | `CerberusPanel.tsx`, `CerberusHeader.tsx`, `hooks/useClock.ts`, `hooks/useCountTo.ts` |
 | the provider, `useCerberusNeeds`, what triggers a read, `useCheckDetail` and `?end=`, `api.cerberus`, `cerberusTime` | MAN-7871 | `context/CerberusContext.ts`, `context/CerberusProvider.tsx`, `hooks/useCheckDetail.ts`, `utils/cerberusTime.ts`, `index.ts`, `src/shared/api.ts` |
 | the status table, the four marks, minute cells, lookup moment, recorded results | MAN-7873 (marks MAN-7874, lookup MAN-7875, traps MAN-7876) | `utils/cerberusStatus.ts`, `StatusMarks.tsx`, `sheet/MinuteCells.tsx`, `sheet/LookupMoment.tsx`, `sheet/RecordedResults.tsx` |
@@ -44,9 +44,9 @@ The Cerberus tab: the fleet's health, on the views rail's house run. One provide
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/
 
-## MAN-7866 — Cerberus — the view on the rail: `AppTab`, `VALID_TABS`, the rail badge, the pane, the palette row
+## MAN-7866 — Cerberus — the view on the rail: , , the rail badge, the pane, the palette row
 
-Where the Cerberus view stands in the workspace and what feeds its badge. The tab's own tree: MAN-7891. The reader behind the count: MAN-7871. The words: MAN-7870. Row map: MAN-7868. The rail: MAN-9005.
+Where the Cerberus view stands in the workspace and what feeds its badge. The tab's own tree: MAN-7891. The reader behind the count: MAN-7871. The words: MAN-7870. Row map: MAN-7868.
 
 ## Placement
 | piece | fact |
@@ -62,8 +62,7 @@ Where the Cerberus view stands in the workspace and what feeds its badge. The ta
 | step | file | holds |
 |---|---|---|
 | 1 | `CerberusContext.ts` | `useCerberusNeeds()` = `overview?.counts.needsYou ?? 0` |
-| 2 | `useRailBadges.ts` | `badges.cerberus = { count: cerberusNeeds, words: t('rail.badge.cerberus', { count }) }` while `cerberusNeeds > 0`; a zero has no entry. The words: `{{count}} needs you` (one), `{{count}} need you` (other), read through the button's `aria-describedby` |
-| 3 | `WorkspaceRail.tsx`, `RailButton.tsx` | draw the badge on the Cerberus button, in the house run: the amber pill (`data-tone="warn"`) with the figure. Colour is never the whole signal: the number is in it. MAN-9005 |
+
 
 - The badge's number and the tab headline's number are one value: `CerberusHeader` reads `counts.needsYou` from the same overview (MAN-7891).
 - Zero until the first read answers: no badge.
@@ -74,7 +73,7 @@ Where the Cerberus view stands in the workspace and what feeds its badge. The ta
 | pane (`WorkspaceMain.tsx`) | `activeTab === 'cerberus'` → `<div className="h-full overflow-hidden"><CerberusPanel projectChoices={isLoading ? null : projectChoices} /></div>`: `null` while the startup projects read is out, so the panel never says "No other project to run here." of a list nobody read; `cerberus` is in `PLACE_VIEWS`, so the pane draws at once, not behind the loading screen. It sits after the API pane, inside the file's `Suspense`; the panel is the barrel's `lazy` export, its own chunk, loaded on the first open. The "No gate" comment sits above it |
 | `HOUSE_VIEWS` (`project-workspace/hooks/useWorkspaceViews.ts`) | the entry above; ungated. `ProjectCommandPalette.tsx` makes it the `Go to Cerberus` row (MAN-8999) |
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/command-palette/CommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useProjectsState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useRailBadges.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useWorkspaceViews.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectCommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceMain.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/command-palette/CommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useProjectsState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useWorkspaceViews.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectCommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceMain.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
 
 ## MAN-7867 — Cerberus — the slots later plans fill: every `SLOT:` and `FILL:` comment, the `VIEWS` table and `activityEvents`
 
@@ -222,7 +221,7 @@ The browser's one reader of Cerberus: a provider holds the overview for every re
 - The barrel exports `CerberusPanel` too, as `lazy(() => import(...))`: the panel is the tab's whole tree, its own chunk, loaded on the tab's first open (`WorkspaceMain` renders it inside its `Suspense`). The barrel also re-exports `NeedCard` and `CheckSheet`, both reading the provider App mounts. Nothing else. Module files import siblings by path, never through the barrel.
 - `useCerberus()` throws outside the provider (`useCerberus must be used within a CerberusProvider`).
 - `useCerberusNeedOf(node, key)` → `{ need, unreachable, retry }`, read by the station's `CheckStage` (MAN-9283): `need` is the entry of `overview.needsYou` whose `check.node` and `check.key` (`<service>/<id>`) match, in whatever status it holds now; `undefined` while the overview has not been read, `null` once the check needs no one (recovered, a mute covers it, or gone). `unreachable` is the provider's own (no read has ever answered and the last one failed); `retry()` reads the overview again (`refresh`). why: not asked yet is not "recovered", and a failed read is not "waiting".
-- `useCerberusNeeds()` = `overview?.counts.needsYou ?? 0`. Read by `useRailBadges` for the Cerberus button's badge on the views rail (MAN-7866), so the rail and the tab's headline are the same number.
+- `useCerberusNeeds()` = `overview?.counts.needsYou ?? 0`: how many checks need a person right now.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/App.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/context/CerberusContext.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/context/CerberusProvider.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/context/ProjectChoicesContext.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/hooks/useCheckDetail.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/utils/cerberusTime.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
 

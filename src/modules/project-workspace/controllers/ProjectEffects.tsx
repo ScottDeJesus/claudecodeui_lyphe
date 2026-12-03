@@ -13,7 +13,6 @@ export default function ProjectEffects({
     openSettings,
     refreshProjectsSilently,
     setActiveTab,
-    setSidebarOpen,
   } = useProjectEffectsState();
 
   usePaletteOpsRegister({
@@ -37,7 +36,6 @@ export default function ProjectEffects({
       }
 
       setActiveTab('chat');
-      setSidebarOpen(false);
       void refreshProjectsSilently();
 
       // The push's own landing, when it carries one: a plan's prompt lands on
@@ -62,7 +60,7 @@ export default function ProjectEffects({
     return () => {
       navigator.serviceWorker.removeEventListener('message', handleServiceWorkerMessage);
     };
-  }, [navigate, refreshProjectsSilently, setActiveTab, setSidebarOpen]);
+  }, [navigate, refreshProjectsSilently, setActiveTab]);
 
   return null;
 }

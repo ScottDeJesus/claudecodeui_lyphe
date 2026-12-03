@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useTts } from '@/modules/chat/hooks/useTts';
 import { useVoiceAvailable } from '@/modules/chat/hooks/useVoiceAvailable';
+import { FINGER_CATCH } from '@/modules/chat/transcript/fingerCatch';
 
 // Tap-to-speak button beside the copy control on assistant messages.
 // Renders nothing unless the optional voice feature is enabled.
@@ -32,7 +33,7 @@ const MessageSpeakControl = ({ content }: { content: string }) => {
         onClick={toggle}
         title={title}
         aria-label={title}
-        className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-muted-foreground transition-colors hover:text-foreground"
+        className={`inline-flex items-center gap-1 rounded px-1 py-0.5 text-muted-foreground transition-colors hover:text-foreground ${FINGER_CATCH}`}
       >
         {state === 'playing' ? (
           <Square className="h-3.5 w-3.5" />

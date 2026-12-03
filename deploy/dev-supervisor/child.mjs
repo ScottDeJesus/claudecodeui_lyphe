@@ -33,13 +33,17 @@ const ERROR_LINE = /\b[A-Za-z]*Error\b/;
 // host) can hold it open long after the API is gone, and a boot verdict must never hang on one.
 const STDERR_DRAIN_MS = 250;
 
+// Lines of a boot's stderr kept for the supervisor to read whole: Node's ABI error spans four lines, and only the
+// later ones say it is one (./native.mjs). Bounded, since a boot can print without end before it fails.
+const BOOT_OUTPUT_LINES = 200;
+
 /**
  * Spawns one server process.
  *
  * @param {{ repo: string, handover: boolean }} options `handover` iff a serving predecessor still
  *   holds the port, which makes the child defer its sole-server duties until the takeover message.
  * @returns {{ child: import('node:child_process').ChildProcess, ready: Promise<number>,
- *   firstErrorLine: () => string|null, stop: () => Promise<void> }}
+ *   firstErrorLine: () => string|null, bootOutput: () => string, stop: () => Promise<void> }}
  */
 export function spawnServer({ repo, handover }) {
     const tsxDist = path.join(repo, 'node_modules', 'tsx', 'dist');
@@ -67,6 +71,7 @@ export function spawnServer({ repo, handover }) {
     let stopping = null;
     let firstError = null;
     let firstLine = null;
+    const bootLines = [];
 
     let resolveReady;
     let rejectReady;
@@ -128,6 +133,7 @@ export function spawnServer({ repo, handover }) {
     function consume(rawLine) {
         const line = rawLine.trimEnd();
         if (!line.trim()) return;
+        if (bootLines.length < BOOT_OUTPUT_LINES) bootLines.push(line);
         if (firstLine === null) firstLine = line;
         if (firstError === null && ERROR_LINE.test(line)) firstError = line;
     }
@@ -170,6 +176,8 @@ export function spawnServer({ repo, handover }) {
         ready,
         // The Error line if the boot produced one, else whatever it said first.
         firstErrorLine: () => firstError ?? firstLine,
+        // Everything the boot said on stderr until it settled, up to BOOT_OUTPUT_LINES.
+        bootOutput: () => bootLines.join('\n'),
         stop,
     };
 }

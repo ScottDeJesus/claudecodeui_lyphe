@@ -48,7 +48,7 @@ export function announceAccountsChanged(): void {
  * The Claude accounts the door holds, and the three writes that change them.
  *
  * Used by the accounts module's AccountsProvider, which owns the single instance — it is mounted once
- * above the views rail and the main region, so there is exactly one reader in the app however many
+ * above the whole workspace, so there is exactly one reader in the app however many
  * places draw the panel.
  *
  * ONE PICTURE, THREE WRITES. `GET /api/accounts` answers the door's own picture, tagged with
