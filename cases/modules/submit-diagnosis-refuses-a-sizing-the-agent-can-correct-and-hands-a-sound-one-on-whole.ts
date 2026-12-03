@@ -1,4 +1,4 @@
-// protects: server/modules/cerberus/diagnosis/diagnosis-sizing.ts, server/modules/cerberus/diagnosis/diagnosis-deps.ts, server/modules/cerberus/diagnosis/diagnosis-tools.ts, server/shared/cerberus-fix-types.ts
+// protects: server/modules/cerberus/diagnosis/diagnosis-audit.ts, server/modules/cerberus/diagnosis/diagnosis-sizing.ts, server/modules/cerberus/diagnosis/diagnosis-deps.ts, server/modules/cerberus/diagnosis/diagnosis-tools.ts, server/shared/cerberus-fix-types.ts
 // writes: none
 //
 // THE SIZE IS HIS, AND THE TOOL HOLDS IT TO WHAT CAN BE ACTED ON (cerberus--fix-pipeline, rulings 2 and 3). submit_diagnosis
@@ -7,8 +7,9 @@
 // empty string anywhere. A sound sizing is kept whole: nothing after him re-sizes.
 //
 // The tool is built over the service's own deps (buildDiagnosisToolDeps), as a running diagnosis builds it; the evidence is a
-// line a history_read of the scratch store returned, so the evidence gate passes; the summary audit is skipped by the deps'
-// own rule (under a minute left). Its zod shape is applied as the MCP server applies it, then its handler is called.
+// line a history_read of the scratch store returned, so the evidence gate passes; the diagnosis's signal is handed
+// already aborted, so the summary audit (unsupportedClauses, a Haiku launch) returns null before it launches and the submission goes
+// through unaudited, as the deps let it. Its zod shape is applied as the MCP server applies it, then its handler is called.
 // No model, no node, scratch stores.
 
 import fs from "node:fs";
@@ -58,7 +59,7 @@ runCase(async (t: { defer: (cleanup: () => unknown) => void }) => {
   const depsFor = (kept: any[]) => {
     const real = depsOf.buildDiagnosisToolDeps({
       diagId: "case-diag", launchAccount, node: NODE, check: KEY, checkKey: KEY, key: KEY, linked: false, canRunFixes: true,
-      steps: { say: () => {} }, isOver: () => false, signal: new AbortController().signal, told: { prompt: "" },
+      steps: { say: () => {} }, isOver: () => false, signal: AbortSignal.abort(), told: { prompt: "" },
     });
     const submit = real.submit;
     return { ...real, submit: async (s: any) => { await submit(s); kept.push(s); } };

@@ -16804,7 +16804,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/i
 ## MAN-10565 — server/modules/kanban-dispatch — the board tells the dispatcher what a person — Tell — `kanban-dispatch.tell.ts` (`tellEventOf`, `createCardTeller`)
 section: server/modules/kanban-dispatch — the board tells the dispatcher what a person did to a card and applies the notes it writes back/001 Tell — `kanban-dispatch.tell.ts` (`tellEventOf`, `createCardTeller`)
 
-One `TELLS` table, first match wins; `write.actor === 'dispatcher'` (`DISPATCHER_ACTOR`), a write with no board, and a `card.created` whose actor is a ticket source (`chat`, `soul`, `nightly`, `cerberus`, `hunter`: `TICKET_SOURCES`, `isPlacedTicketCreation`) are never told; the placing stamp already wrote that card's row.
+`createCardTeller` returns `onWrite`, the listener the module subscribes to `onKanbanWrite` at construction (Wiring, MAN-10022), and each tell it queues runs `dispatcher card told --event <event> --by <actor>` through `runDispatcherCommand` (the `card told` timeout, 180 s). One `TELLS` table, first match wins; `write.actor === 'dispatcher'` (`DISPATCHER_ACTOR`), a write with no board, and a `card.created` whose actor is a ticket source (`chat`, `soul`, `nightly`, `cerberus`, `hunter`: `TICKET_SOURCES`, `isPlacedTicketCreation`) are never told; the placing stamp already wrote that card's row.
 | write | event |
 |---|---|
 | `card.created` | `created` |
