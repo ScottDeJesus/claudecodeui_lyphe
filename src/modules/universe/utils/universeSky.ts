@@ -34,7 +34,7 @@ import type { SkyBand, SkyStar } from '@/modules/universe/utils/universeStarfiel
  * The palette as the token reader hands it over: custom property name to its current value, exactly
  * what `readUniverseTokens()` returns. A name that resolves to nothing paints `transparent`.
  */
-export type SkyTokens = Record<string, string>;
+type SkyTokens = Record<string, string>;
 
 export type UniverseSky = {
   /** The base wash — a radial, lighter at the centre — drawn first and opaque. */

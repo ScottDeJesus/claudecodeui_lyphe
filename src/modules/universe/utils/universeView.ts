@@ -36,19 +36,19 @@ import type { UniverseTweaks } from '@/modules/universe/utils/universeTweaks';
  */
 
 /** A point in world units, or on the canvas in CSS pixels — the function's name says which. */
-export type UniversePoint = { x: number; y: number };
+type UniversePoint = { x: number; y: number };
 
 /** Where the camera is heading: the live view eases toward this, never jumping. */
 export type CameraTarget = { x: number; y: number; z: number };
 
 /** The owner's answer to which node sits under a world point at a zoom, or `null` for none. */
-export type CameraHitTest = (worldX: number, worldY: number, zoom: number) => number | null;
+type CameraHitTest = (worldX: number, worldY: number, zoom: number) => number | null;
 
 /** The owner's answer to whether a drag may move a node: `false` for one the layout holds in place. */
-export type CameraMayDrag = (id: number) => boolean;
+type CameraMayDrag = (id: number) => boolean;
 
 /** What the frame hands the camera so it can pick its own target. */
-export type CameraTrackInput = {
+type CameraTrackInput = {
   tweaks: Pick<UniverseTweaks, 'drift'>;
   /** The followed node's live world position, or `null` when nothing is followed. */
   followAt: UniversePoint | null;
@@ -137,8 +137,8 @@ export function viewportBounds(
 
 /** The floor is what fits the whole sky on a laptop: the rooms `universeBirth` measures put the outermost
  *  ring some nine thousand world units out on the merged map, and a 900-pixel canvas frames that at 0.04. */
-export const MIN_ZOOM = 0.01;
-export const MAX_ZOOM = 5;
+const MIN_ZOOM = 0.01;
+const MAX_ZOOM = 5;
 /** Below this the chrome takes a third of the height, and the fit has to allow for it. */
 export const NARROW_WIDTH = 720;
 

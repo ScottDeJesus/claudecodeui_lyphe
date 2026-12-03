@@ -72,7 +72,7 @@ export type PerfSample = {
 };
 
 /** The published reading: the live scalars, the three rolling means, and the frame count. */
-export type PerfReading = {
+type PerfReading = {
   /** Frames completed since the counter was made — the probe's proof that the sky is still moving. */
   frames: number;
   /** Frames a second, from the mean interval between the frames the counter was handed. */
@@ -97,12 +97,12 @@ export type PerfReading = {
  * it is allowed to touch in one place — and it is a plain value spread by any reader that copies the
  * reading, since a method has no state of its own.
  */
-export type PublishedPerf = PerfReading & {
+type PublishedPerf = PerfReading & {
   /** Forget the window: the three means start again at the next frame, the frame count does not. */
   reset(): void;
 };
 
-export type UniversePerf = {
+type UniversePerf = {
   /** The frame began. */
   begin(): void;
   /** The layout step is over — everything from here to `end` is the draw. */

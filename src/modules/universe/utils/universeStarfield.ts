@@ -25,16 +25,16 @@ export type SkyStar = {
 
 /** The band's own parts: its stars, its haze and its dust lanes, and the galaxies scattered off it.
  *  Each carries a `tint` — a slot in the palette, resolved when the band is painted. */
-export type BandStar = { t: number; o: number; s: number; a: number; tint: number };
-export type BandHaze = { t: number; o: number; r: number; a: number; tint: number };
-export type BandDust = { t: number; o: number; rx: number; ry: number; a: number; rot: number };
-export type BandGalaxy = { x: number; y: number; r: number; e: number; rot: number; a: number };
+type BandStar = { t: number; o: number; s: number; a: number; tint: number };
+type BandHaze = { t: number; o: number; r: number; a: number; tint: number };
+type BandDust = { t: number; o: number; rx: number; ry: number; a: number; rot: number };
+type BandGalaxy = { x: number; y: number; r: number; e: number; rot: number; a: number };
 export type SkyBand = {
   ang: number; off: number;
   stars: BandStar[]; haze: BandHaze[]; dust: BandDust[]; gal: BandGalaxy[];
 };
 
-export type SkyField = { stars: SkyStar[]; band: SkyBand };
+type SkyField = { stars: SkyStar[]; band: SkyBand };
 
 /** The field: 760 stars, the far 400 on the far layer, the next 240 mid, the rest near. */
 const STAR_COUNT = 760;

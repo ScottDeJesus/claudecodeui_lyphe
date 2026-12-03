@@ -23,7 +23,7 @@ import { isFileKind } from '@/modules/universe/utils/universeBirth';
 export const TWEAKS_STORAGE_KEY = 'universe.tweaks.v1';
 
 /** A numeric tunable's domain. A value outside it is clamped into it, never refused. */
-export type UniverseTweakRange = { readonly min: number; readonly max: number };
+type UniverseTweakRange = { readonly min: number; readonly max: number };
 
 /** A tunable's domain: a range for a number, a word list for an enum, a flag for a boolean. */
 type UniverseTweakDomain =
