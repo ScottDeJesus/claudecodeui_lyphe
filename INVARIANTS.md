@@ -4353,84 +4353,6 @@ probe-key: 346f35eacef80ff3af0fc384a53525e8111f3e23
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/auto-run.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/catalog-ack.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/read-model/run-views.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/run-ending.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/run-frames.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/run-reconcile.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/runs.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/cerberus-runs.sh, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/cerberus-ws-tap.mjs
 
-## INV-7115 — probe — a message that starts a turn in the window between a node's link-up and its re-adoption runs a SECOND CLI beside the live host, and the live host is orphaned (S15)
-
-a message that starts a turn in the window between a node's link-up and its re-adoption runs a SECOND CLI beside the live host, and the live host is orphaned (S15)
-
-```probe
-bash /home/lyphe/.claude/state/pipeline-reviews/cerberus--sessions--readopt/athena-probes/run.sh p-race.mjs s15
-expect: while the defect stands the line shows two hosts for the session ("prov-s15-aaa" and "prov-s15-mux…"), "retires sent: []" and "runs started: 1"; cured, one of the two hosts is gone or the old one is the one the run holds
-```
-
-measured 2026-10-07 by chain chain-cerberus--sessions--readopt-20261006-231514-92cf, finding M1, MEDIUM
-probe-key: b14d6c6b2e5a5080c1a39e9f8a641f16399513d1
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/session-host/colocated-hosts.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/session-host/node-readopt.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/session-host/readopt-host.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/cerberus-node-readopt.mjs
-
-## INV-7116 — probe — `watchNodeLinks` is unguarded, so a relay that cannot arm rejects `readoptKeepaliveSessions` BEFORE the local re-adoption loop (S14)
-
-`watchNodeLinks` is unguarded, so a relay that cannot arm rejects `readoptKeepaliveSessions` BEFORE the local re-adoption loop (S14)
-
-```probe
-bash /home/lyphe/.claude/state/pipeline-reviews/cerberus--sessions--readopt/athena-probes/run.sh p-race.mjs s14
-expect: the line reads RESULT s14: "REJECTED: The node-session relay cannot arm: …" while the defect stands; cured, it prints {"readopted":0,"swept":0}
-```
-
-measured 2026-10-07 by chain chain-cerberus--sessions--readopt-20261006-231514-92cf, finding L1, LOW
-probe-key: 8ed717340323a3b943724ed7fc52995978a0b193
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/session-host/colocated-hosts.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/session-host/node-readopt.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/session-host/readopt-host.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/cerberus-node-readopt.mjs
-
-## INV-7117 — probe — a link-up after the process is marked exiting still re-adopts and attaches `hello { fromSeq: "acked" }` (S20, D-10)
-
-a link-up after the process is marked exiting still re-adopts and attaches `hello { fromSeq: "acked" }` (S20, D-10)
-
-```probe
-bash /home/lyphe/.claude/state/pipeline-reviews/cerberus--sessions--readopt/athena-probes/run.sh p-ad.mjs s20
-expect: "opens: [[\"attach\",{\"t\":\"hello\",\"fromSeq\":\"acked\"}]]" while the defect stands; cured, "opens: []"
-```
-
-measured 2026-10-07 by chain chain-cerberus--sessions--readopt-20261006-231514-92cf, finding L2, LOW
-probe-key: a34c0c98ebf1787974d6c11a88986d72b88cddae
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/session-host/colocated-hosts.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/session-host/node-readopt.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/session-host/readopt-host.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/cerberus-node-readopt.mjs
-
-## INV-7127 — probe — step 3's verdict "the recheck passed the check" passes without a recheck
-
-step 3's verdict "the recheck passed the check" passes without a recheck
-
-```probe
-D=$(mktemp -d /tmp/athena-p.XXXXXX) && cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe
-grep -n 'the recheck passed the check' .verify/cerberus-fixes-whole-scratch.sh | grep -c 'ended_at' || true
-EOF
-bash "$D/p.sh"; case "$D" in /tmp/athena-p.?*) rm -r "$D";; esac
-expect: 0 while the defect stands (the verdict's SQL never mentions the run's end); 1 once it compares to ended_at
-```
-
-measured 2026-10-07 by chain chain-cerberus--fixes--whole-20261007-021025-89aa, finding L1, LOW
-probe-key: dd32c416bdbf275f1b2307b54583728ac5004ce4
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/cerberus-fixes-refused-shot.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/cerberus-fixes-whole-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/cerberus-fixes-whole-scratch.sh
-
-## INV-7128 — probe — the narrative line "the rule did not run it again" is printed whatever the data
-
-the narrative line "the rule did not run it again" is printed whatever the data
-
-```probe
-D=$(mktemp -d /tmp/athena-p.XXXXXX) && cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe
-grep -c '^echo .*the rule did not run it again' .verify/cerberus-fixes-whole-scratch.sh || true
-EOF
-bash "$D/p.sh"; case "$D" in /tmp/athena-p.?*) rm -r "$D";; esac
-expect: 1 while the line is printed unconditionally; 0 once it is behind a test of $COUNT
-```
-
-measured 2026-10-07 by chain chain-cerberus--fixes--whole-20261007-021025-89aa, finding L2, LOW
-probe-key: 8fb0a48bce4c8a566f185970ef2a8fcb9c001d38
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/cerberus-fixes-refused-shot.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/cerberus-fixes-whole-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/cerberus-fixes-whole-scratch.sh
-
 ## INV-7129 — probe — a refusal's reason is asserted by neither script
 
 a refusal's reason is asserted by neither script
@@ -4753,25 +4675,6 @@ expect: 04 → 0, 05 → 382 (a few hundred), 07 → 1
 
 measured 2026-10-07 by chain chain-cerberus--updates--whole-20261007-060811-0c47, finding L5, LOW
 probe-key: c54903aecfb9f34f6eb2930df672268dde32134f
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/cerberus-updates-whole-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/browser-frames.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/update-run-kit.mjs
-
-## INV-7195 — probe — LOW — `recordFrames` is dead code
-
-LOW — `recordFrames` is dead code
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX)
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe
-grep -rn 'recordFrames' .verify --include=*.mjs --include=*.sh | cut -c1-110
-EOF
-bash "$D/p.sh"
-expect: exactly one line, the definition at .verify/lib/update-run-kit.mjs:47, and no caller
-```
-
-measured 2026-10-07 by chain chain-cerberus--updates--whole-20261007-060811-0c47, finding L6, LOW
-probe-key: 57a645ad30914ee338ed5bebbf9339405cfca991
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/cerberus-updates-whole-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/browser-frames.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/update-run-kit.mjs
 

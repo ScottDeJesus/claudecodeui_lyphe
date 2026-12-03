@@ -1,5 +1,6 @@
 import { createField } from '@/modules/universe/utils/universeStarfield';
 import type { SkyBand, SkyStar } from '@/modules/universe/utils/universeStarfield';
+import type { UniverseTokens } from '@/modules/universe/utils/universeTokens';
 
 // The sky is the field plus the tiles it is painted into: the field itself — the stars and the band —
 // is generated in `universeStarfield`.
@@ -30,12 +31,6 @@ import type { SkyBand, SkyStar } from '@/modules/universe/utils/universeStarfiel
  * tokens are always the DARK ones (`readUniverseTokens`): the sky has no light form.
  */
 
-/**
- * The palette as the token reader hands it over: custom property name to its current value, exactly
- * what `readUniverseTokens()` returns. A name that resolves to nothing paints `transparent`.
- */
-type SkyTokens = Record<string, string>;
-
 export type UniverseSky = {
   /** The base wash — a radial, lighter at the centre — drawn first and opaque. */
   bg: HTMLCanvasElement;
@@ -56,7 +51,7 @@ export type UniverseSky = {
    *  texels would be thrown away by the sampler. */
   small(color: string): HTMLCanvasElement;
   /** Repaint the tiles for a viewport and a palette. A no-op when neither has changed. */
-  refresh(w: number, h: number, dpr: number, tokens: SkyTokens): void;
+  refresh(w: number, h: number, dpr: number, tokens: UniverseTokens): void;
 };
 
 /** How much larger and brighter a nearer layer's stars are drawn — far, mid, near. */
@@ -81,7 +76,8 @@ type SkyPalette = {
   haze: string[]; stars: string[];
 };
 
-const token = (tokens: SkyTokens, name: string): string => tokens[name] ?? 'transparent';
+/** A name that resolves to nothing paints `transparent`. */
+const token = (tokens: UniverseTokens, name: string): string => tokens[name] ?? 'transparent';
 
 /**
  * The palette, read out of the tokens in one place. The pale inks carry the starlight, the charts
@@ -89,7 +85,7 @@ const token = (tokens: SkyTokens, name: string): string => tokens[name] ?? 'tran
  * wash. `--ink` is listed twice because the export's own star palette weighted its white double,
  * which is what keeps most of the field neutral.
  */
-function paletteFrom(tokens: SkyTokens): SkyPalette {
+function paletteFrom(tokens: UniverseTokens): SkyPalette {
   const bgInner = token(tokens, '--surface');
   const bgOuter = token(tokens, '--canvas');
   const dust = token(tokens, '--canvas');

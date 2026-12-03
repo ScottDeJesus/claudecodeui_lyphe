@@ -632,31 +632,6 @@ probe-key: 7948e198a2c88c584ec500a3db868ee344ba27a8
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/read-model/overview.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/cerberus-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/cerberus-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
 
-## INV-7150 — probe — (LOW) — nothing says where `paused` sits against a real reading inside one cell
-
-(LOW) — nothing says where `paused` sits against a real reading inside one cell
-
-```probe
-D=$(mktemp -d /tmp/athena-p6.XXXXXX) || exit 1
-case "$D" in /tmp/athena-p6.*) ;; *) exit 1;; esac
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-f=server/shared/cerberus-types.ts
-cell=$(awk '/^\/\*\*/{b=""} {b=b $0 "\n"} /^export type CerberusCell /{printf "%s", b; exit}' "$f" | tr '\n' ' ' | sed 's/ \* / /g; s/  */ /g')
-printf 'paused in the CerberusCell doc: '; printf '%s\n' "$cell" | grep -c paused
-echo "the read model's ranking (paused 1 < unknown 2 < warn 3 < failing 4):"; grep -n -E "^  (paused|unknown|warn|failing):" server/modules/cerberus/read-model/status-rules.ts
-echo "silence today overrides every status in its window:"; grep -n "windowEnd > silentSince" server/modules/cerberus/read-model/overlays.ts | cut -c1-120
-EOF
-bash "$D/p.sh"
-cd /tmp && case "$D" in /tmp/athena-p6.*) rm -r "$D";; esac
-expect: `paused in the CerberusCell doc: 0` plus the four ranking lines and the overlay line; cured when the count is above 0
-```
-
-measured 2026-10-07 by chain chain-cerberus--updates--contract-20261007-023832-1d31, finding L5, LOW
-probe-key: e2021d6038429f57dffeba0b9aa0e4026e45ebb4
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/read-model/overview.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/cerberus-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/cerberus-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
-
 ## INV-7151 — probe — (LOW) — neither contract file passes the file's own formatter
 
 (LOW) — neither contract file passes the file's own formatter
