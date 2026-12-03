@@ -50,6 +50,11 @@ const exitReason = (child) => child.signalCode ?? String(child.exitCode);
 // The heals of a dead, failed or silent child (./heal.mjs).
 const heals = createHeals();
 const GIVING_UP = `it died ${MAX_HEALS} times on this code, waiting for the next change`;
+// A native addon built for another Node ABI (better-sqlite3 after /usr/bin/node was swapped under us) fails every boot
+// the same way, and no edit under server/ cures it: waiting for the next change would leave the unit 'active' over a
+// dead port. The supervisor exits 1 instead, so Restart=always retries on whatever node is installed by then and
+// StartLimitBurst latches 'failed' if it is still wrong.
+const WRONG_NODE_ABI = /did not self-register|NODE_MODULE_VERSION|compiled against a different Node\.js version/;
 let retryTimer = null;  // the one pending retry of a boot that failed with nothing serving
 const silenced = new WeakSet();  // children killed for silence: their last SILENCE_MS was hung, not served
 const silence = createSilenceWatch({ onSilent: killSilent });
@@ -216,6 +221,11 @@ async function bootOnce(kind) {
         // must not queue behind the stall it explains.
         if (!stopping) {
             const detail = reportFailedBoot(attempt, failure);
+            if (serving === null && WRONG_NODE_ABI.test(detail)) {
+                log(`native module built for another Node than ${process.execPath} (${process.version}) — exiting 1 so systemd shows it`);
+                await shutdown('wrong Node ABI', 1);
+                return;
+            }
             if (serving === null) healFailedBoot();
             // The child that asked for this cycle is still on the port, and it is owed the answer:
             // the same words the journal just got, so both sides name one failure. Its channel is
@@ -327,7 +337,7 @@ function requestCycle(kind) {
     void cycle(kind);
 }
 
-async function shutdown(signal) {
+async function shutdown(signal, code = 0) {
     if (stopping) return;
     stopping = true;
     log(`stopping (${signal})`);
@@ -340,7 +350,7 @@ async function shutdown(signal) {
     // reachable only from retire()'s own frame. Awaited, never fired and forgotten — exiting first
     // would orphan a server on the port with its own SIGKILL timer dead alongside this process.
     await Promise.all([...children].map((child) => child.stop()));
-    process.exit(0);
+    process.exit(code);
 }
 
 log(`watching ${WATCH_DIR}`);
