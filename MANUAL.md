@@ -4658,8 +4658,8 @@ The sidebar's list column (`SidebarContent`) holds the wordmark header, the body
 |---|---|
 | desktop hide button | `onCollapseSidebar`; `tooltips.hideList` = "Hide the chat list" as `aria-label` and `title` (`sidebar.json`, all eleven locales) |
 | mobile header row | create project (`tooltips.createProject`), refresh (`tooltips.refresh`), then close (`tooltips.closeDrawer` = "Close the drawer", `PanelLeftClose`), left to right, each with an `aria-label` |
-| close press | runs `onCloseDrawer`: `ProjectSidebarRegion`'s `closeDrawer` = `setSidebarOpen(false)`, threaded `Sidebar` → `SidebarContent` → `SidebarHeader`. Optional: absent where the sidebar is not a drawer. The scrim (`handleBackdropClick`) closes it too |
-| `ProjectSidebarRegion` | one return (INV-5768); passes `rail={renderRail}` and `onCloseDrawer={closeDrawer}` to `Sidebar` |
+| close press | runs `onCloseDrawer`, threaded `Sidebar` → `SidebarContent` → `SidebarHeader`. Optional, and `ProjectSidebarRegion` passes none: the region is `hidden` on every page, so no drawer opens and no scrim exists |
+| `ProjectSidebarRegion` | one return (INV-5768); passes only `rail={renderRail}` to `Sidebar` |
 
 ## Stored view ids
 - `AppTab` and `VALID_TABS` hold no `memory` and no `heal`; `WorkspaceMain` mounts no Memory or Heal pane. Both are sections of the Inbox (`InboxPanel`, MAN-9013).

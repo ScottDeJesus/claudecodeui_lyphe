@@ -23,10 +23,7 @@
  * no caller's layout to sit in. It is one node for life; docked or floating, only its inline
  * left/top change.
  *
- * `60` is measured rather than chosen (2026-09-16), against five neighbours:
- *   - the mobile sidebar drawer, `fixed inset-0 z-50`, IN THE SAME TREE (ProjectSidebarRegion.tsx:86).
- *     The one it must beat: under that backdrop the FAB is dimmed, blurred and unclickable at the
- *     exact moment the reader is trying to leave a pane.
+ * `60` is measured rather than chosen (2026-09-16), against four neighbours:
  *   - Dialog, z-50, portalled to <body> (Dialog.tsx:224,244): the drawer the FAB's Applications act opens.
  *   - ActionMenu (ActionMenu.tsx:307), two branches on one line, and the default moved to the
  *     portalled one on 2026-09-25: `portal` is now ON unless a mount asks for `false`, and all but
@@ -43,7 +40,7 @@
  * makes it a stacking context, so the FAB mounted in it is weighed against in-tree layers only; the
  * portalled ones sit in the root context, above the whole shell.
  *
- * The drawer is not the only in-tree `fixed inset-0 z-50` overlay. Five hand-rolled modals render
+ * In the same tree, `fixed inset-0 z-50`, five hand-rolled modals render
  * without a portal — TaskMasterSetupModal, CreateTaskModal and TaskHelpModal (task-master/modals),
  * VersionUpgradeModal (rendered by SidebarModals.tsx) and BrowserUsePanel.tsx's fullscreen view —
  * so the FAB stays sharp and clickable over their backdrops too. That is accepted: pressing it opens

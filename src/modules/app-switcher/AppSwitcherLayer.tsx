@@ -22,15 +22,12 @@ type PaneApps = { left: PaneApp | null; right: PaneApp | null };
  * The open applications, over the MAIN REGION only.
  *
  * Mounted by the project-workspace shell as the last child of the main-region wrapper, which is
- * `relative` for it. It never covers the sidebar: the sidebar is how the reader gets back to a
- * project, and CloudCLI stays the shell while an application is up. The workspace underneath keeps
+ * `relative` for it. It never covers the places rail (`PlacesRail`), which stands beside the frame and is
+ * the way back to every place, so CloudCLI stays the shell while an application is up. The workspace underneath keeps
  * running — a streaming chat keeps streaming — because this is a layer over it, not a route.
  *
- * `z-40` sits over everything the main region draws (its sticky rows are z-10 and z-20) and under
- * the mobile sidebar drawer (z-50, the same stacking context), so the drawer still slides in over
- * an open application on a phone. The views rail is z-50 too: with the chat list collapsed the layer begins
- * where the rail ends, and the account panel the rail opens beside itself stands over it. The FAB, at 60,
- * stays above all three.
+ * `z-40` sits over everything the main region draws (its sticky rows are z-10 and z-20), and the
+ * FAB, at 60, stays above it.
  */
 export function AppSwitcherLayer() {
   const { t } = useTranslation();

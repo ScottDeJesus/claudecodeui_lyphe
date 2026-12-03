@@ -156,13 +156,13 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/NtfySetting
 
 ## INV-5768 — the sidebar keeps one place in the tree across 768px
 
-`ProjectSidebarRegion` returns ONE tree for the docked sidebar (from 768px) and the mobile drawer; only classes and the scrim change. Never give the two layouts separate `return`s, nor wrap `Sidebar` in a different element type per layout.
+`ProjectSidebarRegion` returns ONE tree on every width: `<div data-sidebar-region="aside" className="hidden">` around `Sidebar`, on every page and with an application up alike. The sidebar takes no room and is never drawn; it stays mounted. Never give two widths separate `return`s, nor wrap `Sidebar` in a different element type per layout.
 
 The views rail lives inside `Sidebar`, beside the list, through the `rail(list)` slot (`ProjectSidebarRegion`'s `renderRail`; `Sidebar` draws `<div className="flex h-full">{rail(list)}{!isSidebarCollapsed && <SidebarContent …/>}</div>`). Collapsing the list hides the list column only and never swaps a subtree. `ProjectSidebarRegion` keeps its one `return`.
 
 why: `Sidebar` hosts `SidebarModals`, which renders the Settings dialog, and the rail's disc dock and account panel; a swapped subtree would remount all three. Two returns put `Sidebar` at two positions in the React tree, so crossing 768px (a phone turning to landscape, a window dragged over the line, a tablet) unmounts the whole sidebar and mounts a new one. The dialog stays open (its flag lives in `useProjectsState`, above) but every bit of its state starts again: `useSettingsController` seeds `activeTab` from `initialTab`, so the open tab snapped back to Agents, and the sidebar's own draft state was lost with it. Measured before the fix: the `.modal-backdrop` node and the sidebar root were replaced on a 1440 → 700 resize; after it they are the same nodes. `Settings.tsx`'s `key={activeTab}` remounts the pane on a tab change only and is not part of this.
 
-how it holds: slot 0 of the wrapper is the scrim or nothing, slot 1 is the panel, and the drawer's `stopPropagation` handlers are attached on the drawer only.
+how it holds: the region has one `return` and no width branch; `isMobile` reaches only `renderRail`.
 
 ```probe
 node .verify/probe-settings-rows.mjs after
@@ -24997,3 +24997,23 @@ why: the websocket importing the projects barrel closed a runtime import loop (w
 A new shared file here joins `backend-shared-utils` in `.oxlintrc.json`: INV-6548.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/project-display-name.ts
+
+## INV-12046 — probe — the drawer is gone but its opener and its pointers stay (healed means deleted)
+
+the drawer is gone but its opener and its pointers stay (healed means deleted)
+
+```probe
+D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
+cat > "$D/p.sh" <<'EOF'
+cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
+grep -rn 'setSidebarOpen(true)' src || echo none; grep -n 'ProjectSidebarRegion.tsx:86' src/shared/ui/verve/surfaces.css || echo none
+EOF
+bash "$D/p.sh"
+case "$D" in /tmp/athena-probe.??????) rm -rf "$D";; esac
+# expect: none twice (today: ProjectMainRegion.tsx:33 and surfaces.css:27 print)
+```
+
+measured 2026-12-02 by chain chain-opening-an-app-shows-only-the-one-rail-20261202-214307-4c8a, finding L2, LOW
+probe-key: b95dc700bf20f29c3adc62f01113ca0562ce7bfd
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppSwitcherLayer.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectSidebarRegion.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/verve/surfaces.css

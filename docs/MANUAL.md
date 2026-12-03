@@ -830,7 +830,7 @@ One control, and it is the reader's way in and out of every pane.
   chat list beside it.
 - **The dock is a slot, not an import.** project-workspace's `WorkspaceRail` mounts `<AppSwitcherDock />` in
   its top cell, and `ProjectSidebarRegion.tsx` hands the rail to `Sidebar` through its `rail` slot, once
-  for both layouts (the docked column and the mobile drawer are one tree: INV-5768). The sidebar module
+  on every width (one tree: INV-5768; the region is `hidden` on every page). The sidebar module
   never imports the switcher, exactly as it never imports the tabs. Collapsing the list hides the list
   column only: the rail, and the dock in it, keep their place in the tree and their rect, so the FAB
   stays seated through a collapse and the dock never unmounts on one.
@@ -855,9 +855,7 @@ One control, and it is the reader's way in and out of every pane.
   floats where it was let go. A dock that is not on screen means the button floats at its clamped
   default rather than at a remembered point that no longer exists.
 - **`z-index: 60`**, a measured number with its neighbours in the comment beside it in
-  `src/shared/ui/verve/surfaces.css`: it beats the mobile sidebar drawer (`z-50`, in the same
-  stacking context) because a FAB under that backdrop is dimmed and unclickable exactly when the
-  reader is trying to leave a pane, and loses to the portalled drawer its Applications act opens and the menus inside
+  `src/shared/ui/verve/surfaces.css`: it sits above the layer (`z-40`) and loses to the portalled drawer its Applications act opens and the menus inside
   it.
 - **The dot (`indicator`) means it is the reader's turn** — an answer finished, a run waiting on them. It is a
   10px `span.vv-fab__dot[aria-hidden]` INSIDE the one button (`DockableFab.tsx`), hung on the rim's 45° point,
@@ -974,8 +972,9 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppDraw
 section: applications/010 The panes, and the layer
 
 `AppSwitcherLayer` renders `null` when nothing is open, and the workspace is untouched in every
-other state too: it is `absolute inset-0` at `z-40` over the MAIN REGION only. The sidebar is how
-the reader gets back to a project, so it is never covered, and a chat streaming underneath keeps
+other state too: it is `absolute inset-0` at `z-40` over the MAIN REGION only. The places rail
+(`PlacesRail`) stands beside the frame and is how the reader gets back to a place, so it is never
+covered; `ProjectSidebarRegion` stays `hidden` with an application up. A chat streaming underneath keeps
 streaming — this is a layer over the workspace, not a route away from it.
 
 One application open fills the layer. Dual screen on with two chosen composes `SplitPane` with the
