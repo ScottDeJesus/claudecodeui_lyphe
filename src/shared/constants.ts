@@ -33,6 +33,7 @@ import type { RoadmapEpicWord, RoadmapFeatureWord, RoadmapMilestoneWord } from '
 import type { StationFocusKind } from '@/shared/station-types';
 import type {
   AffectedAreasTrouble,
+  AtWorkPlace,
   CompanionMaterial,
   FileStatusCode,
   LLMProvider,
@@ -1014,3 +1015,19 @@ export const PLACE_GROUP_KEY = 'place-group.';
  * app-switcher module's `AppDrawerHeader` (New project, in the Apps panel), heard by project-workspace's `PlacesProvider`.
  */
 export const NEW_PROJECT_EVENT = 'places:new-project';
+
+// ---------------------------
+
+//----------------- AT WORK: Autopilot's first face ------------
+
+/**
+ * The places of Autopilot's At work floor, in its order: three abreast at a desk (the chats, Kaylee and the roadmap; under them the bugs,
+ * the heals and R&D), two abreast on a phone. Read by the at-work module's floor and list, which lay their places and sections out in it.
+ */
+export const AT_WORK_PLACES: readonly AtWorkPlace[] = ['chats', 'kaylee', 'roadmap', 'bugs', 'heal', 'rnd'];
+
+/**
+ * Each At work place's name where the locale has none under `atWork.places.<place>` (Kaylee's place wears the companion's own name,
+ * read from the picture). Read by the at-work module's floor (a place's label), list (a section's heading) and opening (its source line).
+ */
+export const AT_WORK_PLACE_WORDS: Record<AtWorkPlace, string> = { chats: 'Chats', kaylee: 'Kaylee', roadmap: 'Roadmap', bugs: 'Bugs', heal: 'Heal', rnd: 'R&D' };

@@ -148,6 +148,7 @@
   },
   "places": {
     "faces": {
+      "atwork": "At work",
       "housekeeping": "Housekeeping"
     },
     "menu": "Menu",
@@ -2966,6 +2967,104 @@
     "released": "Started now",
     "notWaiting": "Already started — it was no longer waiting for CPU",
     "refused": "Not started"
+  },
+  "atWork": {
+    "counts": {
+      "working_one": "{{count}} at work",
+      "working_other": "{{count}} at work",
+      "needsYou_one": "{{count}} needs you",
+      "needsYou_other": "{{count}} need you",
+      "landed_one": "{{count}} landed today",
+      "landed_other": "{{count}} landed today"
+    },
+    "view": {
+      "label": "Show the agents as",
+      "floor": "Floor",
+      "list": "List"
+    },
+    "places": {
+      "chats": "Chats",
+      "kaylee": "Kaylee",
+      "roadmap": "Roadmap",
+      "bugs": "Bugs",
+      "heal": "Heal",
+      "rnd": "R&D"
+    },
+    "placeLanded_one": "{{place}} · {{count}} landed today",
+    "placeLanded_other": "{{place}} · {{count}} landed today",
+    "more_one": "{{count}} more in {{place}}: show the list",
+    "more_other": "{{count}} more in {{place}}: show the list",
+    "roles": {
+      "chat": "Chat",
+      "companion": "Companion",
+      "planner": "Planner",
+      "scout": "Scout",
+      "ranker": "Ranker",
+      "soul": "Soul",
+      "heal": "Heal",
+      "plan": "Plan",
+      "card": "Bug"
+    },
+    "scoutOf": "Scouting {{source}}",
+    "ranking": "Ranking what the scouts found",
+    "doing": {
+      "writing": "Writing",
+      "reading": "Reading",
+      "thinking": "Thinking",
+      "speaking": "Speaking",
+      "listening": "Listening",
+      "resting": "Resting",
+      "asks": "Waiting on you",
+      "helpers_one": "Working with {{count}} helper",
+      "helpers_other": "Working with {{count}} helpers",
+      "landed": "Landed",
+      "leaving": "Leaving the floor"
+    },
+    "kaylee": {
+      "thinking": "Thinking",
+      "speaking": "Speaking",
+      "listening": "Listening",
+      "readingChat": "Reading {{chat}}",
+      "readingFiles": "Reading {{files}}",
+      "drafting": "Drafting a reply to {{chat}}",
+      "walking": "Walking you through {{chat}}",
+      "asleep": "Asleep",
+      "pending": "A prepared action waits for your word",
+      "holding": "Holding a draft for {{chat}}",
+      "resting": "Watching the floor"
+    },
+    "pip": {
+      "done": "Done",
+      "healed": "Healed"
+    },
+    "status": {
+      "needsYou": "Needs you",
+      "landed": "Landed"
+    },
+    "tokens_one": "{{count}} token",
+    "tokens_other": "{{count}} tokens",
+    "card": {
+      "place": "Place",
+      "project": "Project",
+      "model": "Model",
+      "doing": "Doing",
+      "time": "Time",
+      "helpers": "Helpers",
+      "spent": "Spent",
+      "waited": "Waited",
+      "why": "Why",
+      "open": "Open",
+      "talk": "Talk to {{name}}",
+      "back": "Back to the floor"
+    },
+    "bench": {
+      "cpu": "CPU",
+      "cpuName": "How busy the CPU is",
+      "limit": "Limit {{percent}}%",
+      "off": "No CPU limit",
+      "waited": "{{role}} · waiting {{time}}",
+      "start": "Start now"
+    }
   },
   "gutters": {
     "subagents": {

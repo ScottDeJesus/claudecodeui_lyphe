@@ -96,9 +96,10 @@ export function Meter({ percent, tone = 'accent', label, ariaLabel, value, sub, 
       {known && <span className="vv-meter__fill block" style={{ transform: `scaleX(${clamped / 100})` }} />}
     </span>
   );
-  // The wrapper exists ONLY when a mark is asked for, so every other Meter's tree is untouched.
+  // The wrapper exists ONLY when a mark is asked for, so every other Meter's tree is untouched. In the inline register it is the row's
+  // one flexing piece, as the bare track is: without that a ticked inline meter shrinks its track to its least.
   const track = tick === null && mark === null ? bareTrack : (
-    <span className="relative block">
+    <span className={cn('relative block', variant === 'inline' && 'min-w-4 flex-1')}>
       {bareTrack}
       {tick !== null && (
         <span

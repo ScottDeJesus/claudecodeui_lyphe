@@ -33,6 +33,7 @@ type RunningSessionApiItem = {
   sessionTitle?: unknown;
   lastActivity?: unknown;
   awaitingInput?: unknown;
+  model?: unknown;
 };
 
 type RunningSessionsApiPayload = {
@@ -118,7 +119,8 @@ const runningSessionListsMatch = (
       && item.sessionTitle === other.sessionTitle
       && item.lastActivity === other.lastActivity
       && item.provider === other.provider
-      && item.awaitingInput === other.awaitingInput;
+      && item.awaitingInput === other.awaitingInput
+      && item.model === other.model;
   });
 
 /**
@@ -214,6 +216,7 @@ export function SessionProtectionProvider({ children }: { children: ReactNode })
           sessionTitle: asOptionalString(session.sessionTitle) ?? session.sessionId,
           lastActivity: asOptionalString(session.lastActivity),
           awaitingInput: session.awaitingInput === true,
+          model: asOptionalString(session.model),
         });
         return acc;
       }, []);
