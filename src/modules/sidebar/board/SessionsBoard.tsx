@@ -6,6 +6,7 @@ import { BoardChatRow } from '@/modules/sidebar/board/BoardChatRow';
 import { ClosedChatsDialog } from '@/modules/sidebar/board/ClosedChatsDialog';
 import { BoardFolder } from '@/modules/sidebar/board/BoardFolder';
 import { useBoardCarry } from '@/modules/sidebar/hooks/useBoardCarry';
+import { useMinuteTick } from '@/modules/sidebar/hooks/useMinuteTick';
 import { useSimpleChatFolders } from '@/modules/sidebar/hooks/useSimpleChatFolders';
 import { useSimpleChatList } from '@/modules/sidebar/hooks/useSimpleChatList';
 import { useSimpleChatProject } from '@/modules/sidebar/hooks/useSimpleChatProject';
@@ -15,11 +16,13 @@ import SidebarSimpleDeleteDialog from '@/modules/sidebar/SidebarSimpleDeleteDial
 import SidebarSimpleFolderPicker from '@/modules/sidebar/SidebarSimpleFolderPicker';
 import SidebarSimpleStopDialog from '@/modules/sidebar/SidebarSimpleStopDialog';
 import { api } from '@/shared/api';
+import { HEAD_WORD_PRESS } from '@/shared/constants';
+import { HeadTools } from '@/shared/context/HeadToolsContext';
 import { useSessionHostLiveSet } from '@/shared/context/SessionHostLivenessContext';
 import { useAwaitingInputSessionIdSet, useBusySessionIdSet, useSubagentRunningSessionIdSet } from '@/shared/context/SessionProtectionContext';
 import { useSubagentModelsBySession } from '@/shared/context/subagentModelsContext';
 import { projectNameHints } from '@/shared/projectNameHints';
-import type { Project, RecentConversationListItem } from '@/shared/types';
+import type { Project, RecentConversationListItem, SessionsBoardView } from '@/shared/types';
 import { Button, ConfirmDialog, EmptyState, Spinner } from '@/shared/ui';
 
 type SessionsBoardProps = {
@@ -33,6 +36,8 @@ type SessionsBoardProps = {
   onNewChat: (project: Project) => void;
   /** A chat was closed or deleted from the board, so the workspace lets go of it if it was the one open. */
   onSessionRemoved: (sessionId: string) => void;
+  /** The folders side by side (the board), or one under another with a row per chat (the list); the board where none is said. */
+  view?: SessionsBoardView;
 };
 
 /**
@@ -51,9 +56,19 @@ type SessionsBoardProps = {
  * THE ORDER is the feed's: folders in the order the list draws them, each folder's chats in its own order, and the chats in no folder gathered, in their
  * order, in one last column.
  *
- * Exported through the sidebar barrel for project-workspace's sessions home (`WorkspaceHome`), which hands it the workspace's projects and its three presses.
+ * AS A LIST (`view`), the compact view, the same folders stand one under another, each headed by its name and its count on a hairline, and
+ * each chat is one line across the page with no tile: its title, its state in words (always written, where the board waits for a pointer)
+ * with a dot for each helper at work, its project, and how long since it last moved (drawn again each minute). Every press, verb and
+ * carry is the board's; a folder is carried up or down instead of left or right.
+ *
+ * ITS OWN PRESSES, New chat, New folder and Closed, stand in the home's head at its start side (`HeadTools`), in both forms and
+ * whatever the feed's state, so they are in reach however long the board or the list grows; nothing of them is drawn after the last
+ * folder. Only Load more, which carries on from the last row, stands there.
+ *
+ * Exported through the sidebar barrel for project-workspace's sessions home (`WorkspaceHome`), which hands it the workspace's projects and its three presses,
+ * and keeps the place in its head the board's own presses are drawn into (`HeadToolsProvider`, `HeadToolsPlace`).
  */
-export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSessionRemoved }: SessionsBoardProps) {
+export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSessionRemoved, view = 'board' }: SessionsBoardProps) {
   const { t } = useTranslation(['sidebar', 'common']);
   const busySessionIds = useBusySessionIdSet();
   const awaitingInputSessionIds = useAwaitingInputSessionIdSet();
@@ -62,6 +77,8 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
   const liveHostSessionIds = useSessionHostLiveSet();
 
   const [closedOpen, setClosedOpen] = useState(false);
+  // Drawn again each minute while a list, so the ages its rows write stay true.
+  useMinuteTick(view === 'list');
 
   // No chat is open on the board, so the feed is asked to keep none in view.
   const { items, hasMore, isLoading, hasError, reload, loadMore, patchLocal, patchFolderLocal, removeLocal, moveLocal } = useSimpleChatList(null, enabled);
@@ -112,6 +129,8 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
 
   const folders = items.flatMap((item) => (item.kind === 'folder' ? [item.folder] : []));
   const loose = items.flatMap((item) => (item.kind === 'chat' ? [item.chat] : []));
+  // The list writes each chat's project only while they are not all in one: a column saying the same word on every row says nothing.
+  const manyProjects = new Set([...folders.flatMap((folder) => folder.chats), ...loose].map((chat) => chat.projectId ?? chat.projectDisplayName)).size > 1;
 
   const chatRow = (chat: RecentConversationListItem) => (
     <BoardChatRow
@@ -135,55 +154,43 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
       dragProps={dragProps}
       isDragging={dragging !== null && dragging.kind === 'chat' && dragging.id === chat.sessionId}
       dropEdge={rowTarget !== null && rowTarget.item.kind === 'chat' && rowTarget.item.id === chat.sessionId ? rowTarget.edge : null}
+      layout={view}
+      showProject={manyProjects}
       t={t}
     />
   );
 
-  // The two ways something new starts, and the way back to a closed chat, after the last column: each a button with its mark and its word; under a finger, the mark alone.
+  // The two ways something new starts, and the way back to a closed chat, in the home's head at its start side (`HeadTools`): each its
+  // mark and its word at a desk; under a finger the head's square press with the mark alone, the word kept as its name.
   const starts = (
-    <div className="flex flex-wrap gap-2 pl-[13px]">
+    <HeadTools>
       <Button
         data-board-new-chat
         variant="outline"
         size="sm"
-        className="finger:h-11 finger:w-11 finger:px-0"
+        className={HEAD_WORD_PRESS}
         disabled={!newChatProject}
-        aria-label={t('simpleList.newChat')}
         title={t('simpleList.newChat')}
         onClick={() => newChatProject && onNewChat(newChatProject)}
       >
         <Plus aria-hidden="true" />
-        <span className="finger:hidden">{t('simpleList.newChat')}</span>
+        <span className="finger:sr-only">{t('simpleList.newChat')}</span>
       </Button>
-      <Button
-        data-board-new-folder
-        variant="outline"
-        size="sm"
-        className="finger:h-11 finger:w-11 finger:px-0"
-        aria-label={t('simpleList.newFolder')}
-        title={t('simpleList.newFolder')}
-        onClick={() => void createFolder()}
-      >
+      <Button data-board-new-folder variant="outline" size="sm" className={HEAD_WORD_PRESS} title={t('simpleList.newFolder')} onClick={() => void createFolder()}>
         <FolderPlus aria-hidden="true" />
-        <span className="finger:hidden">{t('simpleList.newFolder')}</span>
+        <span className="finger:sr-only">{t('simpleList.newFolder')}</span>
       </Button>
-      <Button
-        data-board-closed
-        variant="outline"
-        size="sm"
-        className="finger:h-11 finger:w-11 finger:px-0"
-        aria-label={t('search.modeClosed')}
-        title={t('search.modeClosed')}
-        onClick={() => setClosedOpen(true)}
-      >
+      <Button data-board-closed variant="outline" size="sm" className={HEAD_WORD_PRESS} title={t('search.modeClosed')} onClick={() => setClosedOpen(true)}>
         <Archive aria-hidden="true" />
-        <span className="finger:hidden">{t('search.modeClosed')}</span>
+        <span className="finger:sr-only">{t('search.modeClosed')}</span>
       </Button>
-    </div>
+    </HeadTools>
   );
 
   return (
-    <div ref={boardRef} data-sessions-board data-board-carrying={dragging?.kind} className="mx-auto flex w-full min-w-0 max-w-[1180px] flex-col gap-7">
+    <div ref={boardRef} data-sessions-board data-board-view={view} data-board-carrying={dragging?.kind} className="mx-auto flex w-full min-w-0 max-w-[1180px] flex-col gap-7">
+      {/* Drawn in the home's head whatever the feed's state: a new chat or folder, or a closed chat, never waits on the board's rows. */}
+      {starts}
       {hasError && items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground">
           {t('recent.loadFailed', 'Could not load recent conversations')}
@@ -192,13 +199,12 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
       ) : isLoading && items.length === 0 ? (
         <div className="grid place-items-center py-16"><Spinner size={32} /></div>
       ) : items.length === 0 ? (
-        <div data-board-empty className="flex flex-col items-center gap-4 py-10">
+        <div data-board-empty className="flex flex-col items-center py-10">
           <EmptyState title={t('board.empty')} />
-          {starts}
         </div>
       ) : (
         <>
-          <div className="grid items-start gap-x-8 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr))]">
+          <div className={view === 'list' ? 'flex flex-col gap-6' : 'grid items-start gap-x-8 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr))]'}>
             {folders.map((folder) => (
               <BoardFolder
                 key={folder.folderId}
@@ -211,6 +217,8 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
                 isDragging={dragging !== null && dragging.kind === 'folder' && dragging.id === folder.folderId}
                 dropInto={dropTarget !== null && dropTarget.at === 'into' && dropTarget.folderId === folder.folderId}
                 dropSide={rowTarget !== null && rowTarget.item.kind === 'folder' && rowTarget.item.id === folder.folderId ? rowTarget.edge : null}
+                layout={view}
+                count={folder.chats.length}
                 t={t}
               >
                 {folder.chats.map(chatRow)}
@@ -225,16 +233,19 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
                 onRename={NO_RENAME}
                 onDelete={NO_PRESS}
                 dropInto={dropTarget !== null && dropTarget.at === 'end'}
+                layout={view}
+                count={loose.length}
                 t={t}
               >
                 {loose.map(chatRow)}
               </BoardFolder>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {starts}
-            {hasMore && <Button data-board-load-more variant="ghost" size="sm" onClick={() => void loadMore()}>{t('simpleList.loadMore')}</Button>}
-          </div>
+          {hasMore && (
+            <div className="flex pl-[13px]">
+              <Button data-board-load-more variant="ghost" size="sm" onClick={() => void loadMore()}>{t('simpleList.loadMore')}</Button>
+            </div>
+          )}
         </>
       )}
 

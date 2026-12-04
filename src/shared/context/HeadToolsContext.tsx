@@ -15,7 +15,8 @@ const HeadToolsContext = createStableContext<HeadToolsValue | null>(import.meta.
  * the head's place for one (`HeadTools`), just before the menu, for as long as the screen stands and the press means something there.
  * So a page's presses stand together on one line with the way back and the Menu, not at a corner of the page under them.
  *
- * Rendered by project-workspace's `ProjectWorkspaceShell` round every page.
+ * Rendered by project-workspace's `ProjectWorkspaceShell` round every page, and again by its `WorkspaceHome` round the sessions home,
+ * whose head is its own: the board's presses go to the home's head and never to the head of the page held under the home.
  */
 export function HeadToolsProvider({ children }: { children: ReactNode }) {
   // The head's place for a screen's presses: null while no head is drawn, so a screen with nothing to draw into draws nothing.
@@ -28,7 +29,7 @@ export function HeadToolsProvider({ children }: { children: ReactNode }) {
  * The place in a screen's head where the screen's own presses stand, before the menu. It lays them out as the head's own items
  * (`contents`), so it takes no room while it holds none.
  *
- * Used by project-workspace's `ScreenHead`.
+ * Used by project-workspace's `ScreenHead` and `WorkspaceHome` (the sessions home's head, at its start side).
  */
 export function HeadToolsPlace() {
   const tools = useContext(HeadToolsContext);
@@ -39,7 +40,8 @@ export function HeadToolsPlace() {
  * A screen's own presses, drawn in the screen head's place for them; nothing where no head is drawn.
  *
  * Used by the cerberus module's `CerberusPanel` (its switch between the fleet's hoop and its list), the rnd module's `RndPanel`
- * (Scout now and the settings) and the schedules module's `SchedulesPanel` (Refresh).
+ * (Scout now and the settings), the schedules module's `SchedulesPanel` (Refresh) and the sidebar module's `SessionsBoard` (New
+ * chat, New folder and Closed, in the sessions home's head).
  */
 export function HeadTools({ children }: { children: ReactNode }) {
   const tools = useContext(HeadToolsContext);

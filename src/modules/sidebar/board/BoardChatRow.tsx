@@ -4,9 +4,10 @@ import type { TFunction } from 'i18next';
 
 import { SessionTile } from '@/modules/sidebar/board/SessionTile';
 import { chatMarks } from '@/modules/sidebar/utils/simpleChatMarks';
-import type { RecentConversationListItem, SimpleListDragProps, SubagentDot } from '@/shared/types';
+import { MOST_HELPER_DOTS, SUBAGENT_DOT_FILL } from '@/shared/constants';
+import type { RecentConversationListItem, SessionsBoardView, SimpleListDragProps, SubagentDot } from '@/shared/types';
 import { ActionMenu } from '@/shared/ui';
-import { cn } from '@/shared/utils';
+import { cn, formatRelativeTime } from '@/shared/utils';
 
 type BoardChatRowProps = {
   row: RecentConversationListItem;
@@ -37,6 +38,10 @@ type BoardChatRowProps = {
   isDragging?: boolean;
   /** A carried chat would land on this edge of this row. */
   dropEdge?: 'before' | 'after' | null;
+  /** A tile and its title on the board, or one compact line across the page in the list: no tile, the state always in words, the project and the age beside it. */
+  layout?: SessionsBoardView;
+  /** The list's project column: drawn only while the home's chats are in more than one project, where it tells them apart. */
+  showProject?: boolean;
   t: TFunction;
 };
 
@@ -55,12 +60,19 @@ type BoardChatRowProps = {
  * CARRIED BY THE ROW ITSELF (`dragProps`): anywhere on it that is not a control. Where a carried chat would land beside this one is a
  * line in the accent on that edge (`dropEdge`). While its title is open for typing the row is not carried.
  *
+ * IN THE LIST (`layout`) the row is one compact line across the page, with no tile: the title (its ink says waiting on you, a reply
+ * unread or asleep, as on the board), the state in words with a dot after them for each helper at work in its model's colour, the
+ * project (while the home holds more than one), and how long since it last moved, each in its own column so the rows read down as a
+ * table; on a phone, the title over the state, and the age. The words are always written there: a list is read, not pointed at.
+ * Rows are parted by hairlines.
+ *
  * Used by `BoardFolder`, once per chat of a column.
  */
 export function BoardChatRow({
   row, isRunning, isAwaitingInput, isSubagentRunning, subagents, isAsleep, isRemoveFailed, projectNameHint,
-  onSelect, onClose, onTogglePin, onDelete, onRename, onMoveToFolder, dragProps, isDragging = false, dropEdge = null, t,
+  onSelect, onClose, onTogglePin, onDelete, onRename, onMoveToFolder, dragProps, isDragging = false, dropEdge = null, layout = 'board', showProject = true, t,
 }: BoardChatRowProps) {
+  const listed = layout === 'list';
   // Whether the title is open for typing: the menu's Rename opens it, Enter or a blur saves, Escape leaves it as it was.
   const [isEditing, setIsEditing] = useState(false);
   // The rename input's live value, seeded from the row's title when editing starts.
@@ -86,6 +98,8 @@ export function BoardChatRow({
     marks.subagents ? t('simpleList.subagentsRunning') : null,
   ].filter(Boolean).join(' · ');
   const project = projectNameHint ? `${row.projectDisplayName} · ${projectNameHint}` : row.projectDisplayName;
+  const wordsTone = isRemoveFailed ? 'text-destructive' : marks.awaitingInput ? 'text-accent-ink' : 'text-muted-foreground';
+  const titleTone = marks.awaitingInput ? 'text-accent-ink' : marks.unread ? 'text-foreground' : awake ? 'text-secondary-foreground' : 'text-muted-foreground';
 
   return (
     <li
@@ -95,7 +109,7 @@ export function BoardChatRow({
       data-pinned={row.pinned ? 'true' : undefined}
       data-dragging={isDragging ? 'true' : undefined}
       data-drop-edge={dropEdge ?? undefined}
-      className="group/row relative flex min-w-0 items-center pl-3.5"
+      className={cn('group/row relative flex min-w-0 items-center pl-3.5', listed && '[&+li]:border-t [&+li]:border-[color:var(--hairline)]')}
     >
       {dropEdge !== null && (
         // One step above the carried row (`z-40` over the kit's 30), which is drawn under the pointer, over this very row.
@@ -108,7 +122,11 @@ export function BoardChatRow({
         aria-label={`${row.sessionTitle}: ${row.pinned ? t('simpleList.unpin') : t('simpleList.pin')}`}
         title={row.pinned ? t('simpleList.pinned') : t('simpleList.pin')}
         onClick={onTogglePin}
-        className="group/pin absolute -left-[13px] top-1/2 grid h-11 w-[26px] -translate-y-1/2 place-items-center finger:w-11 finger:justify-items-start finger:pl-[9.5px]"
+        className={cn(
+          'group/pin absolute -left-[13px] top-1/2 grid w-[26px] -translate-y-1/2 place-items-center finger:h-11 finger:w-11 finger:justify-items-start finger:pl-[9.5px]',
+          // As tall as its row in the list's tighter rows, so two pins do not share a press; under a finger still caught at 44.
+          listed ? 'h-9' : 'h-11',
+        )}
       >
         <span
           aria-hidden="true"
@@ -120,8 +138,8 @@ export function BoardChatRow({
       </button>
 
       {isEditing ? (
-        <div className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 py-1 pr-1.5">
-          <SessionTile marks={marks} subagents={subagents} isAsleep={isAsleep} />
+        <div className={cn('flex min-w-0 flex-1 items-center gap-3 py-1 pr-1.5', listed ? 'min-h-9 finger:min-h-11' : 'min-h-[52px]')}>
+          {!listed && <SessionTile marks={marks} subagents={subagents} isAsleep={isAsleep} />}
           <input
             type="text"
             value={draft}
@@ -137,6 +155,55 @@ export function BoardChatRow({
             className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-1 text-sm focus:outline-hidden focus:ring-1 focus:ring-primary"
           />
         </div>
+      ) : listed ? (
+        <a
+          href={`/session/${row.sessionId}`}
+          draggable={false}
+          title={project}
+          className={cn(
+            'grid min-h-9 min-w-0 flex-1 items-center gap-x-3 gap-y-0.5 py-1 pr-1.5 finger:min-h-11 focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ring',
+            // A phone: the title over the state, the age. From a laptop up: the title, the state, the project, the age.
+            'grid-cols-[minmax(0,1fr)_auto] sm:gap-x-5',
+            showProject ? 'sm:grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_minmax(0,1fr)_88px]' : 'sm:grid-cols-[minmax(0,2.4fr)_minmax(0,1.6fr)_88px]',
+          )}
+          onClick={(event) => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            onSelect();
+          }}
+        >
+          {/* Placed in the grid: on a phone the state stands under the title and the age beside both; from a laptop up each has its column. */}
+          <span className={cn('col-start-1 row-start-1 truncate text-sm leading-[18px]', titleTone)}>{row.sessionTitle}</span>
+          <span className="col-start-1 row-start-2 flex min-w-0 items-center gap-2 sm:col-start-2 sm:row-start-1">
+            <span data-board-words className={cn('truncate font-mono text-[10px] uppercase leading-[14px] tracking-[0.04em]', wordsTone)}>
+              {isRemoveFailed ? t('simpleList.removeFailed') : words}
+            </span>
+            {subagents.length > 0 && (
+              // The words say helpers are out; the dots say how many and on which models, as the tile's row of dots does.
+              <span aria-hidden="true" data-board-helpers={subagents.length} className="flex flex-none items-center gap-[3px]">
+                {subagents.slice(0, MOST_HELPER_DOTS).map((dot, index) => (
+                  // The dots are a row of like things with no identity of their own: the place in the row is the key.
+                  <span key={index} className="size-[5px] rounded-full" style={{ background: dot ? SUBAGENT_DOT_FILL[dot] : 'var(--ink-muted)' }} />
+                ))}
+              </span>
+            )}
+          </span>
+          {showProject && (
+            <span data-board-project className="hidden truncate font-mono text-[10px] uppercase leading-[14px] tracking-[0.04em] text-muted-foreground sm:col-start-3 sm:row-start-1 sm:block">
+              {project}
+            </span>
+          )}
+          <time
+            data-board-age
+            dateTime={row.lastActivity ?? undefined}
+            className={cn(
+              'col-start-2 row-span-2 row-start-1 truncate text-right font-mono text-[10px] uppercase leading-[14px] tracking-[0.04em] text-muted-foreground tabular-nums sm:row-span-1',
+              showProject ? 'sm:col-start-4' : 'sm:col-start-3',
+            )}
+          >
+            {formatRelativeTime(row.lastActivity)}
+          </time>
+        </a>
       ) : (
         <a
           href={`/session/${row.sessionId}`}
@@ -154,7 +221,7 @@ export function BoardChatRow({
             <span
               className={cn(
                 'truncate text-sm leading-[18px] transition-transform [@media(hover:hover)]:translate-y-2 [@media(hover:hover)]:group-focus-within/row:translate-y-0 [@media(hover:hover)]:group-hover/row:translate-y-0',
-                marks.awaitingInput ? 'text-accent-ink' : marks.unread ? 'text-foreground' : awake ? 'text-secondary-foreground' : 'text-muted-foreground',
+                titleTone,
               )}
             >
               {row.sessionTitle}
