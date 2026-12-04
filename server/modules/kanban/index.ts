@@ -14,6 +14,7 @@ export { onKanbanWrite, type KanbanWriteEvent } from './kanban-write.service.js'
 // The board-dispatch module (`server/modules/kanban-dispatch/`) is the in-process caller beside the routes: it applies the dispatcher's notes through these services.
 // The `routes/` package is INTERNAL and is never exported from here.
 export { kanbanAttachmentsService } from './kanban-attachments.service.js';
+export { uploadAttachment } from './routes/attachment.routes.js';
 export { kanbanBoardsService } from './kanban-boards.service.js';
 // The card verbs, and with them the telemetry seam: `addCardTokens` is how the board-dispatch module adds a walk stage's
 // spend (the dispatcher's `tokens` note) to a card's four `build_tokens_*` counters without a deep import into this module's files.

@@ -372,7 +372,8 @@ app.use('/internal/cerberus/diagnoses', createDiagnosisMcpRouter());
 // the owner's account, land as Backlog cards. Deliberately NO `authenticateToken` — the caller is a machine with no
 // user token; the router's own first middleware checks `X-Kanban-Intake-Secret` against the value in eis_backend's
 // env file, read at call time and never held in this server's environment (the sessions it spawns inherit that).
-// One verb, `POST /cards`, through the card service, every write stamped actor `restorly`.
+// Two verbs, `POST /cards` and `POST /cards/:cardId/attachments`, through the card and attachment services, every
+// write stamped actor `restorly`.
 app.use('/api/kanban-intake', createKanbanIntakeRouter());
 
 // The applications this host serves, and the registry file the switcher's drawer reads (protected).

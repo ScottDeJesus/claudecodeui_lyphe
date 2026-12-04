@@ -14,7 +14,7 @@ EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
 echo "[probe exit $?]"
-expect: a 5-line `<` block starting `request: {` against one `>` line at 404, then `differing: 1`; cured when it prints only `differing: 0`
+# expect: a 5-line `<` block starting `request: {` against one `>` line at 404, then `differing: 1`; cured when it prints only `differing: 0`
 ```
 
 measured 2026-10-13 by chain chain-node-release-0-12-1-20261013-120248-645d, finding L1, LOW
@@ -36,7 +36,7 @@ EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
 echo "[probe exit $?]"
-expect: the line ending `plus `lastTurnFinishedAt: number\|null`` and `names the lastTurn field (not lastTurnFinishedAt): 0`; cured when the count is above 0
+# expect: the line ending `plus `lastTurnFinishedAt: number\|null`` and `names the lastTurn field (not lastTurnFinishedAt): 0`; cured when the count is above 0
 ```
 
 measured 2026-10-13 by chain chain-node-release-0-12-1-20261013-120248-645d, finding L2, LOW

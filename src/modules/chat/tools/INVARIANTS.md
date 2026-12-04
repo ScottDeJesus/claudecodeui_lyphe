@@ -28,7 +28,7 @@ What the panel and its form logic must keep (MAN-9697; the server's half MAN-332
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && grep -c "ownEntry(" src/modules/chat/utils/mcpElicitationForm.ts; grep -c "hasOwnProperty.call(FORMAT_PROBLEM_KEYS" src/modules/chat/tools/InteractiveRenderers/McpElicitationPanel.tsx; grep -c "MCP_ELICITATION_TOOL_NAME = 'McpElicitation'" server/modules/providers/list/claude/claude-elicitation.ts src/modules/chat/composer/PermissionRequestsBanner.tsx
-expect: 2, 1, then 1 for each file — a 0 on the first two is a table read by plain lookup (a hostile format crashes Submit); a 0 on the last two is a name spelled differently on one side
+# expect: 2, 1, then 1 for each file — a 0 on the first two is a table read by plain lookup (a hostile format crashes Submit); a 0 on the last two is a name spelled differently on one side
 ```
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-elicitation.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/composer/PermissionRequestsBanner.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/tools/InteractiveRenderers/McpElicitationPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/utils/mcpElicitationForm.ts

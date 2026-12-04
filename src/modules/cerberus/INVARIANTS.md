@@ -35,7 +35,7 @@ touch "$R/.env"
 echo "B. .env edited:     script says current=$(node "$D/fn.mjs" "$R");  timer's own test (find -newer .built) finds: $(cd "$R" && find $INPUTS -type f -newer .prod-client/.built -print -quit)"
 EOF
 cd /tmp && timeout 100 bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -r "$D" ;; esac
-expect: while the defect stands, line A reads `script says current=true;  timer's own test … finds: src/edit.ts` and line B `script says current=true; … finds: .env` (and the script's build inputs list has no `.env`); cured, both A and B read `current=false`.
+# expect: while the defect stands, line A reads `script says current=true;  timer's own test … finds: src/edit.ts` and line B `script says current=true; … finds: .env` (and the script's build inputs list has no `.env`); cured, both A and B read `current=false`.
 ```
 
 measured 2026-10-06 by chain chain-cerberus--tab--whole-20261006-194705-372d, finding L1, LOW
@@ -90,7 +90,7 @@ echo "Ctrl-C (SIGINT) with a center that answers in 300 ms: exit code $code, lif
 kill "$FAKE"; wait "$FAKE" 2>/dev/null
 EOF
 cd /tmp && timeout 150 bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -r "$D" ;; esac
-expect: while the defect stands, `exit code 130, lift POSTs that landed: 0` (Playwright's handler exits first); cured, `exit code 1, lift POSTs that landed: 1`.
+# expect: while the defect stands, `exit code 130, lift POSTs that landed: 0` (Playwright's handler exits first); cured, `exit code 1, lift POSTs that landed: 1`.
 ```
 
 measured 2026-10-06 by chain chain-cerberus--tab--whole-20261006-194705-372d, finding L2, LOW
@@ -108,7 +108,7 @@ cat > "$D/p.sh" <<'EOF'
 cd /home/lyphe/.claude/state/pipeline-reviews/cerberus--fixes--fixes-fill/probes && timeout 150 node replay-5000.mjs
 EOF
 bash "$D/p.sh"
-expect: `replay-5000: last-line-ms=<n> longtask-sum-ms=<n>` with last-line-ms at most about 10400 once cured; today about 18800 and longtask-sum-ms above 10000
+# expect: `replay-5000: last-line-ms=<n> longtask-sum-ms=<n>` with last-line-ms at most about 10400 once cured; today about 18800 and longtask-sum-ms above 10000
 ```
 
 measured 2026-10-07 by chain chain-cerberus--fixes--fixes-fill-20261006-234909-a012, finding M1, MEDIUM
@@ -126,7 +126,7 @@ cat > "$D/p.sh" <<'EOF'
 cd /home/lyphe/.claude/state/pipeline-reviews/cerberus--fixes--fixes-fill/probes && timeout 120 node hung-catalog-mute.mjs
 EOF
 bash "$D/p.sh"
-expect: `hung-catalog-mute: dialog-closed-ms=<n>` with n under 2000 once cured; today about 30000 (or `no-mute-button` when the fleet has no card needing you)
+# expect: `hung-catalog-mute: dialog-closed-ms=<n>` with n under 2000 once cured; today about 30000 (or `no-mute-button` when the fleet has no card needing you)
 ```
 
 measured 2026-10-07 by chain chain-cerberus--fixes--fixes-fill-20261006-234909-a012, finding L1, LOW
@@ -144,7 +144,7 @@ cat > "$D/p.sh" <<'EOF'
 cd /home/lyphe/.claude/state/pipeline-reviews/cerberus--fixes--fixes-fill/probes && timeout 120 node note-first.mjs
 EOF
 bash "$D/p.sh"
-expect: `note-first: rows-at-200ms=[...]` holding no "The warden restarted" row once cured; today the note is the only row
+# expect: `note-first: rows-at-200ms=[...]` holding no "The warden restarted" row once cured; today the note is the only row
 ```
 
 measured 2026-10-07 by chain chain-cerberus--fixes--fixes-fill-20261006-234909-a012, finding L3, LOW
@@ -162,7 +162,7 @@ cat > "$D/p.sh" <<'EOF'
 cd /home/lyphe/.claude/state/pipeline-reviews/cerberus--fixes--fixes-fill/probes && timeout 120 node two-presses.mjs
 EOF
 bash "$D/p.sh"
-expect: `two-presses: A-reads="Running…" B-reads="Running…"` once cured; today A-reads="Run now"
+# expect: `two-presses: A-reads="Running…" B-reads="Running…"` once cured; today A-reads="Run now"
 ```
 
 measured 2026-10-07 by chain chain-cerberus--fixes--fixes-fill-20261006-234909-a012, finding L4, LOW
@@ -180,7 +180,7 @@ cat > "$D/p.sh" <<'EOF'
 cd /home/lyphe/.claude/state/pipeline-reviews/cerberus--fixes--fixes-fill/probes && timeout 120 node no-running-field.mjs
 EOF
 bash "$D/p.sh"
-expect: `no-running-field: cerberus-panel=1 pageerrors=0` once cured; today cerberus-panel=0 pageerrors=2 with "Cannot read properties of undefined (reading 'find')"
+# expect: `no-running-field: cerberus-panel=1 pageerrors=0` once cured; today cerberus-panel=0 pageerrors=2 with "Cannot read properties of undefined (reading 'find')"
 ```
 
 measured 2026-10-07 by chain chain-cerberus--fixes--fixes-fill-20261006-234909-a012, finding L5, LOW
@@ -200,7 +200,7 @@ sed "s#/tmp/heph-fixes-shots#$D2#" /tmp/heph-fixes-report.mjs > "$D2/r.mjs"
 timeout 150 node "$D2/r.mjs" desktop-light 2>&1 | grep -E "Fix output head|LEG FAILED" || echo "no-answer"
 EOF
 bash "$D/p.sh"
-expect: a `-- Fix output head:` line while a run under an hour old exists; `LEG FAILED: locator.innerText: Timeout 30000ms exceeded.` today, an hour after the last run — it must say "no run within the hour" instead once cured
+# expect: a `-- Fix output head:` line while a run under an hour old exists; `LEG FAILED: locator.innerText: Timeout 30000ms exceeded.` today, an hour after the last run — it must say "no run within the hour" instead once cured
 ```
 
 measured 2026-10-07 by chain chain-cerberus--fixes--fixes-fill-20261006-234909-a012, finding L7, LOW
@@ -219,7 +219,7 @@ grep -n "shoot('8b-finished-strip')" -B3 /tmp/heph-fixes-scratch-ui.mjs | cut -c
 echo "exitCode lines: $(grep -c 'process.exitCode' /tmp/heph-fixes-scratch-ui.mjs)"
 EOF
 bash "$D/p.sh"
-expect: a `waitForTimeout` of at least 500 ms before `shoot('8b-finished-strip')`, and `exitCode lines: 1` or more, once cured; today neither
+# expect: a `waitForTimeout` of at least 500 ms before `shoot('8b-finished-strip')`, and `exitCode lines: 1` or more, once cured; today neither
 ```
 
 measured 2026-10-07 by chain chain-cerberus--fixes--fixes-fill-20261006-234909-a012, finding L8, LOW
@@ -254,7 +254,7 @@ TS
 npx tsx --tsconfig tsconfig.json "$W/p.mts" 2>&1 | tail -3
 EOF
 bash "$D/p.sh"
-expect: the `from===to` line reads "Warden on eis1 updated to 0.8.0 · 0.8.0 kept for rollback" while the defect stands; cured, it reads "Warden on eis1 updated to 0.8.0" with no clause
+# expect: the `from===to` line reads "Warden on eis1 updated to 0.8.0 · 0.8.0 kept for rollback" while the defect stands; cured, it reads "Warden on eis1 updated to 0.8.0" with no clause
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--dialog-fill-20261007-043110-22d1, finding L1, LOW
@@ -296,7 +296,7 @@ JS
 node "$W/p.mjs" 2>&1 | tail -2
 EOF
 bash "$D/p.sh"
-expect: footer reads "✓ Every selected warden is on 0.8.0." while the defect stands (the batch took the node to 0.7.0); cured, it reads "… is on 0.7.0."
+# expect: footer reads "✓ Every selected warden is on 0.8.0." while the defect stands (the batch took the node to 0.7.0); cured, it reads "… is on 0.7.0."
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--dialog-fill-20261007-043110-22d1, finding L2, LOW
@@ -310,7 +310,7 @@ The sheet's Diagnose button comes back as an enabled "Diagnose" for the ~0.8 s b
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/cerberus--diagnosis--panel-fill/athena-probes/f1.sh
-expect: the sheet's button reads "Diagnose" with aria-disabled=null after "Diagnosing…" and before panel=true, a `SECOND PRESS` line, `POSTs sent: 2` and the toast `Cerberus didn't take that · A diagnosis is already running on this check.`; cured when the button never returns to an enabled "Diagnose" before the panel stands, and `POSTs sent: 1` (`none: …` prints when no Needs-you check without a fix or diagnosis is live)
+# expect: the sheet's button reads "Diagnose" with aria-disabled=null after "Diagnosing…" and before panel=true, a `SECOND PRESS` line, `POSTs sent: 2` and the toast `Cerberus didn't take that · A diagnosis is already running on this check.`; cured when the button never returns to an enabled "Diagnose" before the panel stands, and `POSTs sent: 1` (`none: …` prints when no Needs-you check without a fix or diagnosis is live)
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--panel-fill-20261007-050807-2929, finding M1, MEDIUM
@@ -324,7 +324,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/DiagnoseBut
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/cerberus--diagnosis--panel-fill/athena-probes/f2.sh
-expect: `body without `evidence`: tab error boundary shown = true | page errors = 2 Cannot read properties of undefined (reading 'length')`; cured when it prints `= false` (the read is refused as not-a-diagnosis or the field is defaulted)
+# expect: `body without `evidence`: tab error boundary shown = true | page errors = 2 Cannot read properties of undefined (reading 'length')`; cured when it prints `= false` (the read is refused as not-a-diagnosis or the field is defaulted)
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--panel-fill-20261007-050807-2929, finding L1, LOW
@@ -338,7 +338,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/DiagnoseBut
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/cerberus--diagnosis--panel-fill/athena-probes/f3.sh
-expect: `server answered 200 (promotes sent: 1) | toast: Cerberus didn't take that | promote dialog still open: true | selected tabs: ,Fleet,Grid`; cured when the toast is absent, the dialog is closed and the selected tab is Catalog
+# expect: `server answered 200 (promotes sent: 1) | toast: Cerberus didn't take that | promote dialog still open: true | selected tabs: ,Fleet,Grid`; cured when the toast is absent, the dialog is closed and the selected tab is Catalog
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--panel-fill-20261007-050807-2929, finding L2, LOW

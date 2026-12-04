@@ -4483,7 +4483,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/command-palette/Comm
 | phone, a real chat | header = chat title + project name |
 | phone, Roadmap pressed through the drawer | header reads "Roadmap", no project line |
 
-- The probe finds the views as rail buttons (`railButton(label)` from `lib/console.mjs`; the phone's Roadmap press opens the drawer through `openDrawer` first). 2026-10-25: every leg passes, exit 0.
+- The probe opens each view with `openTab(page, label)` and reads the current place off the places rail (`[data-places-rail-nav] button[aria-current="page"]`, by `data-place`); its start-up wait is `APP_DRAWN` (`lib/console.mjs`).
 - A run can die on another phase's file edited mid-run (a Vite 500, then a provider error from hot reload). Rerun.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceHeader.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceStateView.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-house-views-no-project.mjs
@@ -7771,7 +7771,7 @@ The page's anchors: elements a floating guide can point at, registered under sta
 | case | what the registry holds |
 |---|---|
 | Files view open; the chat view stays mounted and hidden | `composer:<id>` at 0×0 at 0,0 |
-| phone, drawer closed | every `chat-row:` and `rail:files` mounted off screen (44×44 at −329,114) |
+| phone, drawer closed | every `chat-row:` mounted off screen (44×44 at −329,114) |
 | row scrolled out of the sidebar's own scroller | still held |
 | chat floated into another window | the same node under another `ownerDocument`; its rect is in that window's coordinates |
 | off the Files view | `files-view` absent: the tree unmounts. The only key that is "drawn or absent" |
@@ -7780,7 +7780,7 @@ The page's anchors: elements a floating guide can point at, registered under sta
 ## Proof — `node .verify/page-anchors-live.mjs`
 - Gitignored (`.verify/`). Live client `:5183` (`ANCHORS_APP=<url>` for a scratch client). No model call; preference writes are dropped, so the dev account is never changed.
 - Registry rules in a fixture mounting the app's own provider: last wins, unmount clears its own claim only, `null` registers nothing, a changed key moves the stamp, `subscribe` hears each change and stops when told.
-- On the page: (1) simple list, no chat open: a `chat-row:` per visible row and `rail:files`, no `composer:`; (2) a chat opened from its row: `composer:<its id>` on the input box; (3) Files view: `files-view` on the tree root and `rail:files` on the rail's Files button, `files-view` gone back on Chat; (4) tree list (`simpleChatList: false`): a `chat-row:` per session row, none doubled.
+- On the page: (1) simple list, no chat open: a `chat-row:` per visible row, no `composer:`; (2) a chat opened from its row: `composer:<its id>` on the input box; (3) Files view (opened through `openTab`): `files-view` on the tree root, gone back on Chat; (4) tree list (`simpleChatList: false`): a `chat-row:` per session row, none doubled.
 - 2026-10-27: PASS, 30 ok, 0 failed. Counts on the dev account at 1440×900: 19 (simple list), 20 (chat open), 21 (Files open), 22 (tree list).
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/composer/ChatComposer.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/file-tree/FileTree.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectWorkspaceShell.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/RailButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceRail.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/SidebarSessionItem.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/SidebarSimpleListRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/context/PageAnchorsContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/page-anchors-live.mjs
@@ -11253,8 +11253,8 @@ Her `open` of a Cerberus check, shown on the live stack. Resolver and matching: 
 Only her tools send `companion_open`, so the frame is handed to the page's real socket handler (a `MessageEvent` dispatched on the newest open `WebSocket`, kept by a constructor proxy; the same hand-off as `companion-card-live.mjs`, MAN-9083). The check is the first of `needsYou`, else the first check of the overview.
 | leg | frame | reads |
 |---|---|---|
-| 1 | `check`, `floor: 'some-other-page'` | the Files tab stays lit, Cerberus is not |
-| 2 | `check`, `floor` = this page's `companion-client-id` | Cerberus is the lit tab (`aria-current="page"`), Files is not |
+| 1 | `check`, `floor: 'some-other-page'` | Files stays up (`FILES_UP`), Cerberus's place is not lit |
+| 2 | `check`, `floor` = this page's `companion-client-id` | Cerberus is the lit place (`[data-places-rail-nav] button[data-place="cerberus"][aria-current="page"]`), Files is not up |
 | 3 | `page` (`page-1793032570463-003-ev8jb8`) to put ArchPulse up, then the `check` frame | one `iframe[data-pane-side]` before; none after, and Cerberus is lit |
 - Screenshot `workspace-check-open.png` in `SHOTS_DIR` (`lib/console.mjs`). 2026-10-30 (builder): passed. Opens her panel once to take the floor.
 

@@ -8,7 +8,7 @@ an unknown mode is a pre-flight refusal, so S28's "job failed with the thrown me
 S=$(mktemp -d); cd /home/lyphe/.claude/claudecodeui_lyphe && TSX_TSCONFIG_PATH=server/tsconfig.json \
   node --require node_modules/tsx/dist/preflight.cjs --import file://$PWD/node_modules/tsx/dist/loader.mjs \
   server/modules/claude-updates/update-runner.ts "$S" wipe; echo "exit=$?"; ls -A "$S"
-expect: log "usage: update-runner.ts <dir> <install|rollback> — got '<dir> wipe'", exit=1, $S empty (nothing written)
+# expect: log "usage: update-runner.ts <dir> <install|rollback> — got '<dir> wipe'", exit=1, $S empty (nothing written)
 ```
 
 measured 2026-09-28 by chain chain-claude-update-pipeline--runner-20260928-145043-ee33, finding L2, LOW
@@ -22,7 +22,7 @@ the 10-minute ceiling kills the command, not its descendants
 
 ```probe
 bash /tmp/cu-probe/s19.sh   # shim npm that backgrounds `sleep 660` then blocks; wait for the verdict at T+600s
-expect: job.json step failed with "npm did not finish within 10 minutes" and the runner exited, while `sleep 660` (ppid 1) is still alive at T+647s
+# expect: job.json step failed with "npm did not finish within 10 minutes" and the runner exited, while `sleep 660` (ppid 1) is still alive at T+647s
 ```
 
 measured 2026-09-28 by chain chain-claude-update-pipeline--runner-20260928-145043-ee33, finding L4, LOW
@@ -43,7 +43,7 @@ const RUN=Number(process.env.RUN_MS||30000),T0=Date.now(),out=[];
 if(!process.env.NO_TOUCH)setTimeout(()=>fs.utimesSync("server/modules/providers/provider.routes.ts",new Date(),new Date()),5000);
 (async()=>{while(Date.now()-T0<RUN){const s=Date.now();let st;try{const r=await fetch("http://127.0.0.1:5183/api/projects",{headers:{authorization:"Bearer "+T}});st=r.status;await r.text()}catch(e){st=e.cause?.code||e.message}out.push([new Date(s).toISOString().slice(11,23),Date.now()-s,st]);await new Promise(r=>setTimeout(r,250))}
 console.log(out.map(o=>o.join(" ")).join("\n"));console.log("slowest /api/projects ms:",Math.max(...out.map(o=>o[1])),"| over the 4000 ms drain bound:",out.filter(o=>o[1]>4000).length,"| non-200:",out.filter(o=>o[2]!==200).length)})()'
-expect: over the 4000 ms drain bound: 0 across the one handover it triggers (today: 1 — a 7171 ms /api/projects right after the successor's takeover)
+# expect: over the 4000 ms drain bound: 0 across the one handover it triggers (today: 1 — a 7171 ms /api/projects right after the successor's takeover)
 ```
 
 measured 2026-09-28 by chain chain-drain-on-retire-20260928-153033-541f, finding H1, HIGH
@@ -57,7 +57,7 @@ Hide on a MIXED arc silently dismisses its done plans, and Show brings back a tr
 
 ```probe
 node /home/lyphe/.claude/state/pipeline-reviews/done-cards-leave/athena-probes/athena-dcl.mjs s9
-expect: the "S9 round trip" line reads `[HOLD] … returns the deck with 4 of its 4 cards (progress 3/4 → 3/4)` (today: `[BREAK] … 1 of its 4 cards (progress 3/4 → 0/1)`); needs restorly on the lane (until 2026-09-29T19:02Z)
+# expect: the "S9 round trip" line reads `[HOLD] … returns the deck with 4 of its 4 cards (progress 3/4 → 3/4)` (today: `[BREAK] … 1 of its 4 cards (progress 3/4 → 0/1)`); needs restorly on the lane (until 2026-09-29T19:02Z)
 ```
 
 measured 2026-09-28 by chain chain-done-cards-leave-20260928-160626-ad80, finding M1, MEDIUM
@@ -71,7 +71,7 @@ The standing proof passes a lead that paints nothing
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && T=$(mktemp -d) && sed -e "s#'../src/#'$PWD/src/#" -e "s#^async function openTab(page, viewport) {#&\n  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '[data-card-description]{display:none !important}'; document.head.appendChild(s); }));#" .verify/probe-card-description.mjs > $T/p.mjs && npx tsx $T/p.mjs --tag hidden-lead | grep -E "painted on|reading\(s\) failed" | sort | uniq -c; echo "exit ${PIPESTATUS[0]}"
-expect: exit 1, with a FAIL on the "starts folded to one line" check for a lead painted on 0 lines (2026-10-02: 4× that FAIL, "8 reading(s) failed", exit 1)
+# expect: exit 1, with a FAIL on the "starts folded to one line" check for a lead painted on 0 lines (2026-10-02: 4× that FAIL, "8 reading(s) failed", exit 1)
 ```
 
 measured 2026-09-28 by chain chain-card-description-20260928-165807-7220, finding L1, LOW
@@ -85,7 +85,7 @@ Two servers can both record the same landing's ask; the raise service claims the
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/plan-prompt-in-chat/athena-probes/double_ask.sh
-expect: `runs recording TWO asks for one landing: 0/10` (today: 9/10)
+# expect: `runs recording TWO asks for one landing: 0/10` (today: 9/10)
 ```
 
 measured 2026-09-28 by chain chain-plan-prompt-in-chat-20260928-183429-267d, finding L1, LOW
@@ -99,7 +99,7 @@ The Stop hold's stand-down reads the store, not the screen, and `dispatcher ask`
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/plan-prompt-in-chat/athena-probes/mute.sh
-expect: `hold after:` still names the Accept order, or the in-session `ask` is refused (today: `ask inside a Claude session: exit 0` and `hold after:   (no order)`)
+# expect: `hold after:` still names the Accept order, or the in-session `ask` is refused (today: `ask inside a Claude session: exit 0` and `hold after:   (no order)`)
 ```
 
 measured 2026-09-28 by chain chain-plan-prompt-in-chat-20260928-183429-267d, finding L2, LOW
@@ -118,7 +118,7 @@ R='$S/r'; D={'repo':R,'goal':'g','delivers':'d','architecture':'a','interfaces':
 PH=[{'key':'a','title':'t','goal':'g','assignee':'hephaestus','waits_on':[],'start_here':[]}]
 c=store.connect()
 with c: store.open_plan(c,'dupname',repo=R,session='athena-probe'); store.put_design(c,'dupname',D); store.put_phases(c,'dupname',PH,'-')"; env -u CLAUDE_CODE_SESSION_ID scripts/dispatcher accept --hidden dupname dupname; echo "exit $?"; scripts/dispatcher status dupname 2>&1 | grep -i "approved\|unapproved" | head -2; case "$S" in /tmp/athena-dup-*) rm -rf "$S";; esac
-expect: one `ACCEPTED dupname — hidden` (the name deduplicated), or a refusal that does not call the plan already approved — today: `REFUSED accept dupname: dupname is already approved (… by cli, now hidden) …`, exit 3, and the plan unapproved
+# expect: one `ACCEPTED dupname — hidden` (the name deduplicated), or a refusal that does not call the plan already approved — today: `REFUSED accept dupname: dupname is already approved (… by cli, now hidden) …`, exit 3, and the plan unapproved
 ```
 
 measured 2026-09-28 by chain chain-accept-once-20260928-214132-9473, finding L1, LOW
@@ -132,7 +132,7 @@ LOW — `.verify/chat-image-results.mjs` cannot fail
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/chat-image-results/athena-probes/probe_exit_code.sh
-expect: `phases that drew no picture: 4` followed by a non-zero exit code (today: `exit code: 0`; needs a client build without the fix, `:3011` today)
+# expect: `phases that drew no picture: 4` followed by a non-zero exit code (today: `exit code: 0`; needs a client build without the fix, `:3011` today)
 ```
 
 measured 2026-09-29 by chain chain-chat-image-results-20260929-064842-edca, finding L6, LOW
@@ -146,7 +146,7 @@ the old name is still in two plan records
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && grep -rlI "SettingsRow\|ControlRow" src server docs .verify/probe-settings-rows.mjs .verify/lib
-expect: no output (today: docs/plans/ntfy-notifications.plan.md and docs/plans/simple-chat-list.plan.md)
+# expect: no output (today: docs/plans/ntfy-notifications.plan.md and docs/plans/simple-chat-list.plan.md)
 ```
 
 measured 2026-09-29 by chain chain-settings-rows-mobile-20260929-070652-edde, finding L2, LOW
@@ -166,7 +166,7 @@ how it holds: the region has one `return` and no width branch; `isMobile` reache
 
 ```probe
 node .verify/probe-settings-rows.mjs after
-expect: the "open Settings tab across a resize over 768" section reads `pane kept=true` on every leg (the two window crossings and the two rotations, both themes); the run's verdict line (`settings-rows=pass`) also covers the SettingRow sections (MAN-7425), which this invariant does not
+# expect: the "open Settings tab across a resize over 768" section reads `pane kept=true` on every leg (the two window crossings and the two rotations, both themes); the run's verdict line (`settings-rows=pass`) also covers the SettingRow sections (MAN-7425), which this invariant does not
 ```
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectSidebarRegion.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceRail.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/Settings.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/SidebarModals.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/Sidebar.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-settings-rows.mjs
@@ -177,7 +177,7 @@ the builder's gate does not reproduce green on the phone phases
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && node .verify/lightbox-zoom.mjs athena2 mobile-dark
-expect: FAIL mobile-dark: the transcript's diagram rendered  (today; the gate is meant to end PROBE OK)
+# expect: FAIL mobile-dark: the transcript's diagram rendered  (today; the gate is meant to end PROBE OK)
 ```
 
 measured 2026-09-29 by chain chain-diagram-lightbox-20260929-082654-343c, finding L5, LOW
@@ -191,7 +191,7 @@ The standing proof cannot see a lead cut by an ellipsis or by a clipping ancesto
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && T=$(mktemp -d) && sed -e "s#'../src/#'$PWD/src/#" -e "s#^async function openTab(page, viewport) {#&\n  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '[data-card-description]{white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}'; document.head.appendChild(s); }));#" .verify/probe-card-description.mjs > $T/p.mjs && npx tsx $T/p.mjs --tag ellipsis | grep -E "lead opens whole|reading\(s\) failed" | sed -E 's/^(PASS|FAIL) tab [0-9]+ (light|dark)/\1 tab/' | sort | uniq -c; echo "exit ${PIPESTATUS[0]}"
-expect: exit 1 and a FAIL on the judged card's "opens whole" line, its lead painted on 1 line with its scrollWidth past its clientWidth (2026-10-02: 4× that FAIL, "4 reading(s) failed", exit 1)
+# expect: exit 1 and a FAIL on the judged card's "opens whole" line, its lead painted on 1 line with its scrollWidth past its clientWidth (2026-10-02: 4× that FAIL, "4 reading(s) failed", exit 1)
 ```
 
 measured 2026-09-29 by chain chain-card-description-full-20260929-105755-1234, finding M1, MEDIUM
@@ -208,7 +208,7 @@ cd ~/.claude && PYTHONPATH=hooks python3 -c "
 from dispatcher import store, lock, lock_glance as g
 c=store.connect(); n=[]; o=g.read; g.read=lambda c_,r:(n.append(1),o(c_,r))[1]
 lock.question_text(c,['agent-launch-config']); print(len(n))"
-expect: 2 for one plan's prompt (the docstring, MANUAL and MAN-1443 say once)
+# expect: 2 for one plan's prompt (the docstring, MANUAL and MAN-1443 say once)
 ```
 
 measured 2026-09-29 by chain chain-lock-prompt-glance-20260929-110148-17f8, finding L3, LOW
@@ -229,7 +229,7 @@ how it holds:
 
 ```probe
 grep -rn "export const getAllSessions" src
-expect: exactly one line, src/shared/sessionRecency.ts
+# expect: exactly one line, src/shared/sessionRecency.ts
 ```
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useOpenProjectChat.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useProjectsState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/hooks/useSidebarController.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/SidebarContent.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/utils/sidebarProjectFormatting.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/sessionRecency.ts
@@ -251,7 +251,7 @@ In simple-list mode (the operator's own setting) `openProjectChat(B, 'new')` ans
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && node /home/lyphe/.claude/state/pipeline-reviews/app-drawer-chat--projects-door/probe-door-simple-list.mjs simple
-expect: `new in ArchPulse: answered true; project .claude → .claude; url /; trigger 0→1` and `latest in keepalive-proof (no conversation): … project .claude → .claude` (a door that held reads `→ ArchPulse` and `→ keepalive-proof`, which is what `… tree` prints). Needs the verve account to list `.claude`, `ArchPulse` and one project with no sessions.
+# expect: `new in ArchPulse: answered true; project .claude → .claude; url /; trigger 0→1` and `latest in keepalive-proof (no conversation): … project .claude → .claude` (a door that held reads `→ ArchPulse` and `→ keepalive-proof`, which is what `… tree` prints). Needs the verve account to list `.claude`, `ArchPulse` and one project with no sessions.
 ```
 
 measured 2026-09-29 by chain chain-app-drawer-chat--projects-door-20260929-171607-249f, finding M1, MEDIUM
@@ -285,7 +285,7 @@ for (let i = 0; i < 6; i++) {
   await s.page.keyboard.press('Control+.'); await sleep(1500); await s.page.keyboard.press('Control+.'); await sleep(800);
   console.log(i, JSON.stringify(await s.page.evaluate(() => ({ ph: document.querySelector('[data-chat-host-placeholder]')?.getAttribute('data-chat-host-placeholder') ?? null, nodeHere: !!document.querySelector('[data-chat-host-node]') }))));
   await s.browser.close(); }"
-expect: every run prints {"ph":null,"nodeHere":true}; a stranded run prints {"ph":"window","nodeHere":false} and stays so after the second press (measured on 1 of 6; probabilistic, so run it a few times)
+# expect: every run prints {"ph":null,"nodeHere":true}; a stranded run prints {"ph":"window","nodeHere":false} and stays so after the second press (measured on 1 of 6; probabilistic, so run it a few times)
 ```
 
 measured 2026-09-30 by chain chain-app-drawer-chat--float-window-20260930-002344-4b26, finding M2, MEDIUM
@@ -299,7 +299,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat-host/ChatHostWi
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && node /home/lyphe/.claude/state/pipeline-reviews/app-drawer-chat--routing/athena-probes/dual-close.mjs dualclose
-expect: exit 1 with `VIOLATED the left application was up the whole time (one visit)…` whose `s.url` is /session/0f01a88c-b726-42e9-9b75-7236641b603b (ArchPulse) and whose press log holds two pushState entries; fixed, it prints `HELD` with the URL on the .claude conversation and an empty log
+# expect: exit 1 with `VIOLATED the left application was up the whole time (one visit)…` whose `s.url` is /session/0f01a88c-b726-42e9-9b75-7236641b603b (ArchPulse) and whose press log holds two pushState entries; fixed, it prints `HELD` with the URL on the .claude conversation and an empty log
 ```
 
 measured 2026-09-30 by chain chain-app-drawer-chat--routing-20260930-022953-8cd0, finding M1, MEDIUM
@@ -313,7 +313,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ho
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && node /home/lyphe/.claude/state/pipeline-reviews/app-drawer-chat--routing/athena-probes/routing-door.mjs nomount
-expect: exit 1 with `VIOLATED a press with an application linked to ArchPulse: the chat ends up FLOATING…` showing `"ph":null,"panel":false` on the ArchPulse newest URL, then `(info) a SECOND press then floats it: true`
+# expect: exit 1 with `VIOLATED a press with an application linked to ArchPulse: the chat ends up FLOATING…` showing `"ph":null,"panel":false` on the ArchPulse newest URL, then `(info) a SECOND press then floats it: true`
 ```
 
 measured 2026-09-30 by chain chain-app-drawer-chat--routing-20260930-022953-8cd0, finding L1, LOW
@@ -331,7 +331,7 @@ A fix has to keep the unknown-id case alive: when the lookup fails and no projec
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && node .verify/simple-list-deep-link.mjs
-expect: exit 1 with `VIOLATED: in simple-list mode the deep link is replaced by / while tree mode keeps it` (today: simple `url=/ deep link LOST, header="New Session .claude"`, tree `KEPT`); a fixed tree prints `held:` and exits 0
+# expect: exit 1 with `VIOLATED: in simple-list mode the deep link is replaced by / while tree mode keeps it` (today: simple `url=/ deep link LOST, header="New Session .claude"`, tree `KEPT`); a fixed tree prints `held:` and exits 0
 ```
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useProjectsState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/hooks/useSimpleChatProject.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/sidebar/SidebarSimpleList.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/simple-list-deep-link.mjs
@@ -342,7 +342,7 @@ the harness's Google Fonts accommodation hides an 8.4 s blank window, and the re
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && node /home/lyphe/.claude/state/pipeline-reviews/app-drawer-chat--whole/athena-probes/probe-c-fonts.mjs
-expect: "window page at +<100ms, composer in window at +8xxxms" (8397 measured)
+# expect: "window page at +<100ms, composer in window at +8xxxms" (8397 measured)
 ```
 
 measured 2026-09-30 by chain chain-app-drawer-chat--whole-20260930-040206-0899, finding L6, LOW
@@ -389,7 +389,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/de/comm
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && grep -n "finally" .verify/claude-updates-auto-install.mjs
-expect: a restore of the switch on every exit path — measured: one `finally`, and it only runs `browser.close()`
+# expect: a restore of the switch on every exit path — measured: one `finally`, and it only runs `browser.close()`
 ```
 
 measured 2026-09-30 by chain chain-claude-updates-auto-install-20260930-110043-48df, finding L2, LOW
@@ -403,7 +403,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/claude-updates-auto-inst
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && node .verify/probe-simple-folders.mjs 2>&1 | tail -4
-expect: FAILED (1): - [live@1440-light] the live list draws no folder chrome — no header, no block — {"folders":0,"blocks":8}; exit 1
+# expect: FAILED (1): - [live@1440-light] the live list draws no folder chrome — no header, no block — {"folders":0,"blocks":8}; exit 1
 ```
 
 measured 2026-09-30 by chain chain-simple-chat-folders--list-20260930-124502-46be, finding M1, MEDIUM
@@ -418,7 +418,7 @@ the phase's "part 2" evidence is vacuous by construction (copy taken after the f
 ```probe
 stat -c '%y %n' /tmp/heph-p11/iris.aJ8IGZ/*.tsx src/modules/sidebar/SidebarSimpleFolderRow.tsx src/modules/sidebar/SidebarSimpleFolderPicker.tsx src/modules/sidebar/SidebarSimpleListItems.tsx src/modules/sidebar/SidebarSimpleListRow.tsx
 diff -q /tmp/heph-p11/iris.aJ8IGZ/SidebarSimpleListItems.tsx src/modules/sidebar/SidebarSimpleListItems.tsx
-expect: copy 12:45:07 vs sources 11:26–12:23 (all before the 12:45:02 dispatch); diff quiet
+# expect: copy 12:45:07 vs sources 11:26–12:23 (all before the 12:45:02 dispatch); diff quiet
 ```
 
 measured 2026-09-30 by chain chain-simple-chat-folders--list-20260930-124502-46be, finding L2, LOW
@@ -443,7 +443,7 @@ the A7/A8 repair is justified, but it steps aside from the suite's only feed-unr
 
 ```probe
 node .verify/probe-simple-icons-unread.mjs
-expect: "[FAIL] setup the simple list never drew C (<id>) within 20 s", "gates passed 0/8", "SIMPLE-ICONS-UNREAD FAIL", exit 1 — measured 2026-09-30 21:25Z; its cleanup still removes its 3 chats and leaves the preference at false
+# expect: "[FAIL] setup the simple list never drew C (<id>) within 20 s", "gates passed 0/8", "SIMPLE-ICONS-UNREAD FAIL", exit 1 — measured 2026-09-30 21:25Z; its cleanup still removes its 3 chats and leaves the preference at false
 ```
 
 measured 2026-09-30 by chain chain-simple-chat-folders--old-door-20260930-133741-c3a2, finding L3, LOW
@@ -457,7 +457,7 @@ LOW — the tied-rank branch of `ranksForMove` moves cards the operator did not 
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && TSX_TSCONFIG_PATH=tsconfig.json npx tsx /home/lyphe/.claude/state/pipeline-reviews/card-order-drag/athena-probes/tie.mts
-expect: "widget column after" keeps c-wall before d-deck (today: `a-wall b-deck d-deck e-wall c-wall`, with `c-wall` — never carried — now below the deck that stood below it)
+# expect: "widget column after" keeps c-wall before d-deck (today: `a-wall b-deck d-deck e-wall c-wall`, with `c-wall` — never carried — now below the deck that stood below it)
 ```
 
 measured 2026-10-01 by chain chain-card-order-drag-20261001-152353-c269, finding L3, LOW
@@ -471,7 +471,7 @@ INV-4355 and a `store_arcs.py` docstring still say a fenced typo becomes `deepse
 
 ```probe
 cd /home/lyphe/.claude && docstore get INV-4355 | python3 -c "import sys,json,re; b=json.load(sys.stdin)['row']['body']; print(re.findall(r'silent .deepseek.', b))"; rg -n "never a silent" hooks/dispatcher/store_arcs.py; PYTHONPATH=$HOME/.claude/hooks python3 -c "from dispatcher import model; print(model.own('deepseekk'))"
-expect: [] , then a store_arcs.py line that does not name `deepseek`, then `None` (a word nobody wrote is no word of its own: the row follows the house switch, and is never read as `claude` or `deepseek`)
+# expect: [] , then a store_arcs.py line that does not name `deepseek`, then `None` (a word nobody wrote is no word of its own: the row follows the house switch, and is never read as `claude` or `deepseek`)
 ```
 
 measured 2026-10-01 by chain chain-plan-model-default-claude-20261001-165404-dcb1, finding L1, LOW
@@ -485,7 +485,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/utils.ts, /home/lyphe
 
 ```probe
 node /home/lyphe/.claude/state/pipeline-reviews/round-questions-strip/probe-other-clip.mjs
-expect: `field focused: true; field fully on screen: false; field inside the strip: true`
+# expect: `field focused: true; field fully on screen: false; field inside the strip: true`
 ```
 
 measured 2026-10-01 by chain chain-round-questions-strip-20261001-185557-37ce, finding L2, LOW
@@ -499,7 +499,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/DeckStrip
 
 ```probe
 node /home/lyphe/.claude/state/pipeline-reviews/round-questions-strip/rerun-libs.mjs
-expect: `[FAIL] desktop · typed words answer it again, and the strip is still on question 2` and `[FAIL] phone · …` then `libs re-run: 178 OK, 2 FAIL` — environment-dependent: needs the live door's first refusal of the fixture ask to take over ~500ms (a cold store read, ~1.1s here); on a warm door it prints `0 FAIL`
+# expect: `[FAIL] desktop · typed words answer it again, and the strip is still on question 2` and `[FAIL] phone · …` then `libs re-run: 178 OK, 2 FAIL` — environment-dependent: needs the live door's first refusal of the fixture ask to take over ~500ms (a cold store read, ~1.1s here); on a warm door it prints `0 FAIL`
 ```
 
 measured 2026-10-01 by chain chain-round-questions-strip-20261001-185557-37ce, finding L4, LOW
@@ -532,7 +532,7 @@ A page that has been open a while never sees another device's draft, and its fir
 
 ```probe
 node /home/lyphe/.claude/state/pipeline-reviews/ask-drafts/athena-probes/s6.mjs
-expect: `[FAIL] LONG-LIVED phone page, 8 s after the desktop saved: shows the desktop's draft? -> {"rework":true,"notes":null}` and `[FAIL] after the phone typed, the account's draft is "phone note" (desktop's words GONE)`; after a reload the phone page shows `"notes":"phone note"`
+# expect: `[FAIL] LONG-LIVED phone page, 8 s after the desktop saved: shows the desktop's draft? -> {"rework":true,"notes":null}` and `[FAIL] after the phone typed, the account's draft is "phone note" (desktop's words GONE)`; after a reload the phone page shows `"notes":"phone note"`
 ```
 
 measured 2026-10-02 by chain chain-ask-drafts-20261002-042748-c2a8, finding L1, LOW
@@ -612,7 +612,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/notifications/ser
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && timeout 60 node .verify/probe-dismiss-done.mjs >/dev/null 2>&1; echo rc=$?
-expect: rc=1 (throws "the lane carries no wholly done restorly arc" at probe-dismiss-done.mjs:393 while the lane holds no done restorly arc); it writes nothing before that throw
+# expect: rc=1 (throws "the lane carries no wholly done restorly arc" at probe-dismiss-done.mjs:393 while the lane holds no done restorly arc); it writes nothing before that throw
 ```
 
 measured 2026-10-02 by chain chain-vocab-epics-features--whole-20261002-174523-3a6d, finding L2, LOW
@@ -641,7 +641,7 @@ two 400 sentences say "a arc"
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && TSX_TSCONFIG_PATH=server/tsconfig.json npx tsx -e "import('./server/modules/roadmap/roadmap-write.service.ts').then((m) => console.log(m.writeArgv('add', { kind: 'arc', title: 'T' }), '|', m.writeArgv('add', { kind: 'arc', title: 'T', parent: 'x', project: 'p' })))"
-expect: parent is required: the milestone a arc belongs to | a arc takes no project
+# expect: parent is required: the milestone a arc belongs to | a arc takes no project
 ```
 
 measured 2026-10-03 by chain chain-roadmap--lane--contract-20261003-164520-4b5e, finding L1, LOW
@@ -658,7 +658,7 @@ cd /home/lyphe/.claude/claudecodeui_lyphe && python3 -c "
 import re
 t=open('server/shared/roadmap-types.ts').read()
 print([m.group(2) for m in re.finditer(r'(/\*\*(?:(?!\*/).)*?\*/)\s*export type (\w+)', t, re.S) if not re.search(r'onsumer', m.group(1))] or 'none')"
-expect: ['RoadmapTask', 'RoadmapFeature', 'RoadmapEpic', 'RoadmapMilestone', 'Roadmap', 'RoadmapPicture']
+# expect: ['RoadmapTask', 'RoadmapFeature', 'RoadmapEpic', 'RoadmapMilestone', 'Roadmap', 'RoadmapPicture']
 ```
 
 measured 2026-10-03 by chain chain-roadmap--lane--contract-20261003-164520-4b5e, finding L3, LOW
@@ -672,7 +672,7 @@ the row's Traps section quotes a hub refusal the hub does not give
 
 ```probe
 D=$(mktemp -d /tmp/roadmap-probe.XXXXXX) && mkdir -p "$D/state" && printf 'DP=$HOME/.claude/scripts/dispatcher\n$DP roadmap add roadmap pr --title P >/dev/null\n$DP roadmap add milestone goal --roadmap pr --title G >/dev/null\n$DP roadmap mirror 2>&1 >/dev/null | grep "refused page-roadmap-pr" || echo "no refusal"\n' > "$D/p.sh" && DISPATCHER_HOME="$D/state" ~/.claude/docstore/bin/scratch-archpulse 8049 http://127.0.0.1:1 bash "$D/p.sh"; case "$D" in /tmp/roadmap-probe.*) rm -rf "$D";; esac; ~/.claude/scripts/docstore get MAN-7624 --text | grep -n 'goal` or `about' | cut -c1-200 || echo "row line gone"
-expect: the first line is `refused page-roadmap-pr: the hub answered 400: invalid: page "page-roadmap-pr": two blocks share the id "blk-roadmap-pr-goal"`; the defect stands while the row's line (82) quotes `UNIQUE constraint failed: blocks.id` for this case; cured when the row quotes the "two blocks share the id" text for `goal`/`about` and gives the UNIQUE text to the cross-page collision
+# expect: the first line is `refused page-roadmap-pr: the hub answered 400: invalid: page "page-roadmap-pr": two blocks share the id "blk-roadmap-pr-goal"`; the defect stands while the row's line (82) quotes `UNIQUE constraint failed: blocks.id` for this case; cured when the row quotes the "two blocks share the id" text for `goal`/`about` and gives the UNIQUE text to the cross-page collision
 ```
 
 measured 2026-10-03 by chain chain-roadmap--mirror--docs-20261003-170800-0dca, finding M1, MEDIUM
@@ -686,7 +686,7 @@ governs: /home/lyphe/.claude/hooks/dispatcher/roadmap_mirror_blocks.py, /home/ly
 
 ```probe
 D=$(mktemp -d /tmp/roadmap-probe.XXXXXX) && mkdir -p "$D/state" && printf 'DP=$HOME/.claude/scripts/dispatcher\n$DP roadmap add roadmap probe-mirror --title P >/dev/null\necho "dry:  $($DP roadmap mirror --dry-run 2>/dev/null)"\necho "real: $($DP roadmap mirror 2>/dev/null)"\n' > "$D/p.sh" && DISPATCHER_HOME="$D/state" ~/.claude/docstore/bin/scratch-archpulse 8049 http://127.0.0.1:1 bash "$D/p.sh"; case "$D" in /tmp/roadmap-probe.*) rm -rf "$D";; esac; ~/.claude/scripts/docstore get MAN-7624 --text | grep -n 'dry_run` counts' | cut -c1-160 || echo "row line gone"
-expect: `dry:` prints `created 1 · … · refused 0` and `real:` prints `created 0 · … · refused 1` (the two differ for the same store); the defect stands while the row says a dry run counts what a write would do with no exception for a refusal
+# expect: `dry:` prints `created 1 · … · refused 0` and `real:` prints `created 0 · … · refused 1` (the two differ for the same store); the defect stands while the row says a dry run counts what a write would do with no exception for a refusal
 ```
 
 measured 2026-10-03 by chain chain-roadmap--mirror--docs-20261003-170800-0dca, finding L1, LOW
@@ -706,7 +706,7 @@ line=[l for l in t if l.startswith('- No page is ever deleted')]
 print('bullet:',[l[:110] for l in line] or 'gone')
 print('why on the bullet:', any('tombston' in l or 'refuses it' in l for l in line))
 print('burnt-name consequence in row:', any(('same name' in l or 'name is burnt' in l or 'burnt' in l or 'never be recreated' in l) for l in t))"
-expect: `bullet:` prints the line; the defect stands while `why on the bullet: False` and `burnt-name consequence in row: False`; cured when the bullet carries its why and the row names the burnt-name consequence
+# expect: `bullet:` prints the line; the defect stands while `why on the bullet: False` and `burnt-name consequence in row: False`; cured when the bullet carries its why and the row names the burnt-name consequence
 ```
 
 measured 2026-10-03 by chain chain-roadmap--mirror--docs-20261003-170800-0dca, finding L2, LOW
@@ -720,7 +720,7 @@ INV-6394's new bullet sits under a heading, a lede and a when/do row that say "p
 
 ```probe
 ~/.claude/scripts/docstore get INV-6394 --text | grep -n -E "^\*\*The house's prompt to the operator\*\*|^- \`roadmap_mirror\`|^\| the house prompts the operator|^The house's prompt|prompt to the operator carries his words \(below\)" | cut -c1-170
-expect: lines 5 (the lede that says "prompt"), 28 (the heading that says "prompt"), 32 (the `roadmap_mirror` bullet under it) and 55 (the when/do row that says "prompts the operator") all print; the defect stands while the heading names only the prompt; cured when the heading and the when/do row name text to the operator (prompt and page), or the bullet says why it belongs
+# expect: lines 5 (the lede that says "prompt"), 28 (the heading that says "prompt"), 32 (the `roadmap_mirror` bullet under it) and 55 (the when/do row that says "prompts the operator") all print; the defect stands while the heading names only the prompt; cured when the heading and the when/do row name text to the operator (prompt and page), or the bullet says why it belongs
 ```
 
 measured 2026-10-03 by chain chain-roadmap--mirror--docs-20261003-170800-0dca, finding L3, LOW
@@ -734,7 +734,7 @@ MAN-7624 governs a third path the intent does not name
 
 ```probe
 ~/.claude/scripts/docstore get MAN-7624 | python3 -c "import sys,json; g=json.load(sys.stdin)['row']['governs']; print(len(g), g)"
-expect: prints `3` and the two `.py` paths plus `/home/lyphe/.claude/state/dispatcher/roadmap-mirror.log`; the intent names two; cured when it prints `2` (or the third is ruled a deliberate third)
+# expect: prints `3` and the two `.py` paths plus `/home/lyphe/.claude/state/dispatcher/roadmap-mirror.log`; the intent names two; cured when it prints `2` (or the third is ruled a deliberate third)
 ```
 
 measured 2026-10-03 by chain chain-roadmap--mirror--docs-20261003-170800-0dca, finding L4, LOW
@@ -748,7 +748,7 @@ governs: /home/lyphe/.claude/hooks/dispatcher/roadmap_mirror_blocks.py, /home/ly
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && node -e "const i=require('i18next');const en=require('./src/modules/i18n/locales/en/common.json');i.init({lng:'en',resources:{en:{common:en}},defaultNS:'common',interpolation:{escapeValue:false}});console.log(JSON.stringify(['idea','proposed'].map(s=>i.t('roadmap.step.'+s))))"
-expect: two phrases, neither a key path (the gap stands while it prints ["roadmap.step.idea","roadmap.step.proposed"])
+# expect: two phrases, neither a key path (the gap stands while it prints ["roadmap.step.idea","roadmap.step.proposed"])
 ```
 
 measured 2026-10-03 by chain chain-roadmap--screen--words-20261003-192010-cf69, finding L2, LOW
@@ -762,7 +762,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/comm
 
 ```probe
 cd /home/lyphe/.claude/state/pipeline-reviews/roadmap--screen--data/athena-probes && timeout 110 node cold-mirror.mjs
-expect: mid.selected is "restorly" with hydrated:false (the defect); once cured mid.selected is null (or "lyphecli") and end.selected is "lyphecli"
+# expect: mid.selected is "restorly" with hydrated:false (the defect); once cured mid.selected is null (or "lyphecli") and end.selected is "lyphecli"
 ```
 
 measured 2026-10-03 by chain chain-roadmap--screen--data-20261003-192009-0fdf, finding M1, MEDIUM
@@ -776,7 +776,7 @@ A reconnect re-seed republishes an unchanged picture as a new reading
 
 ```probe
 cd /home/lyphe/.claude/state/pipeline-reviews/roadmap--screen--data/athena-probes && timeout 110 node reseed.mjs
-expect: "extra renders +N" with N >= 1 and identity kept in fewer than 3 of 3 while the defect stands; "+0 … 3 of 3" once cured
+# expect: "extra renders +N" with N >= 1 and identity kept in fewer than 3 of 3 while the defect stands; "+0 … 3 of 3" once cured
 ```
 
 measured 2026-10-03 by chain chain-roadmap--screen--data-20261003-192009-0fdf, finding L1, LOW
@@ -790,7 +790,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/celebrationC
 
 ```probe
 cd /home/lyphe/.claude/state/pipeline-reviews/roadmap--screen--data/athena-probes && timeout 110 node edit-title.mjs
-expect: "edit {goal} only" prints wire without title and toast "feat-1 saved"; "edit {goal, title}" prints wire WITH "title":"Real Title" (answers are stubbed)
+# expect: "edit {goal} only" prints wire without title and toast "feat-1 saved"; "edit {goal, title}" prints wire WITH "title":"Real Title" (answers are stubbed)
 ```
 
 measured 2026-10-03 by chain chain-roadmap--screen--data-20261003-192009-0fdf, finding L2, LOW
@@ -804,7 +804,7 @@ The stamp write the brief spells out does not typecheck against `PreferenceListE
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/roadmap--screen--data/athena-probes/stamp-typecheck.sh
-expect: a TS2322 line ("'at' does not exist in type '{ name: string; }'") and "tsc exit 2"; once cured "tsc exit 0"
+# expect: a TS2322 line ("'at' does not exist in type '{ name: string; }'") and "tsc exit 2"; once cured "tsc exit 0"
 ```
 
 measured 2026-10-03 by chain chain-roadmap--screen--data-20261003-192009-0fdf, finding L3, LOW
@@ -834,7 +834,7 @@ The builder's fixture prints "played nothing: true" over zero sampled rows
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/roadmap--screen--celebration-fill/athena-probes/p5-fixture-vacuous.sh
-expect: "timeline rows: 0" beside "reload played nothing: true" stands; rows above 0 means cured
+# expect: "timeline rows: 0" beside "reload played nothing: true" stands; rows above 0 means cured
 ```
 
 measured 2026-10-04 by chain chain-roadmap--screen--celebration-fill-20261003-231515-d4e1, finding L2, LOW
@@ -848,7 +848,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/comm
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/roadmap--screen--celebration-fill/athena-probes/p6-ref-comment.sh
-expect: "line above inPlay:" printing a `const timer = …` line stands; a `//` comment line means cured
+# expect: "line above inPlay:" printing a `const timer = …` line stands; a `//` comment line means cured
 ```
 
 measured 2026-10-04 by chain chain-roadmap--screen--celebration-fill-20261003-231515-d4e1, finding L3, LOW
@@ -862,7 +862,7 @@ fixture: single-tenant by title; a run after a killed run walks the stale roadma
 
 ```probe
 node /home/lyphe/.claude/state/pipeline-reviews/roadmap--screen--dialogs-fill/athena-probes/probe-fixture-stale.mjs
-expect: fixture-stale: exit=1 left=none   (cured: exit=0 — the fixture clears a standing probe of its title before it starts; ~90 s)
+# expect: fixture-stale: exit=1 left=none   (cured: exit=0 — the fixture clears a standing probe of its title before it starts; ~90 s)
 ```
 
 measured 2026-10-04 by chain chain-roadmap--screen--dialogs-fill-20261004-005742-be07, finding L1, LOW
@@ -876,7 +876,7 @@ fixture/report: the walk's footprint in the house is not stated (`result.md`, th
 
 ```probe
 grep -c '^orphan page-roadmap-heph-probe-dialogs-walk$' /home/lyphe/.claude/state/dispatcher/roadmap-mirror.log || true
-expect: a number of 1 or more (the log line the mirror wrote for the page it composed while the builder's probe lived)
+# expect: a number of 1 or more (the log line the mirror wrote for the page it composed while the builder's probe lived)
 ```
 
 measured 2026-10-04 by chain chain-roadmap--screen--dialogs-fill-20261004-005742-be07, finding L2, LOW
@@ -890,7 +890,7 @@ fixture transcript does not carry some of what the report states (`/tmp/heph-roa
 
 ```probe
 grep -c 'data-tone\|dataset.tone' /tmp/heph-roadmap-dialogs-fixture.mjs || true
-expect: 0 (the fixture never reads a toast's tone; cured: 1 or more)
+# expect: 0 (the fixture never reads a toast's tone; cured: 1 or more)
 ```
 
 measured 2026-10-04 by chain chain-roadmap--screen--dialogs-fill-20261004-005742-be07, finding L3, LOW
@@ -904,7 +904,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/comm
 
 ```probe
 grep -n -B3 '^function row(' /home/lyphe/.claude/claudecodeui_lyphe/server/modules/roadmap/roadmap-state.service.ts || echo none
-expect: the three lines above `function row(` end in ` */` (row's own doc) once cured; while the defect stands they show `const isWholeCount = …` there instead
+# expect: the three lines above `function row(` end in ` */` (row's own doc) once cured; while the defect stands they show `const isWholeCount = …` there instead
 ```
 
 measured 2026-10-04 by chain chain-regression-cases--screen--shapes-20261004-023246-2502, finding L1, LOW
@@ -923,7 +923,7 @@ t = open('server/shared/roadmap-types.ts').read()
 for n in ('RoadmapFeature','RoadmapEpic','Roadmap'):
     d = re.search(r'(/\*\*(?:(?!\*/).)*?\*/)\s*export type ' + n + r'\b', t, re.S)
     print(n, 'container doc names cases:', bool(d and 'cases' in d.group(1)))"
-expect: three lines; `container doc names cases: False` for each while the defect stands, `True` once the containers say it
+# expect: three lines; `container doc names cases: False` for each while the defect stands, `True` once the containers say it
 ```
 
 measured 2026-10-04 by chain chain-regression-cases--screen--shapes-20261004-023246-2502, finding L2, LOW
@@ -937,7 +937,7 @@ LOW — a cases-door failure leads with `dispatcher list …`, the wrong door (`
 
 ```probe
 T=$(curl -s -X POST http://127.0.0.1:3011/api/auth/login -H 'Content-Type: application/json' -d '{"username":"verve","password":"verve-dev-2026"}' | jq -r .token); curl -s -H "Authorization: Bearer $T" 'http://127.0.0.1:3011/api/roadmap/cases?feature=no-such-plan' | jq -r '.error // "none"'
-expect: prints `dispatcher list --plan no-such-plan --state active --json exited 2: REFUSED list: no plan no-such-plan in the store` while the defect stands (cured: it leads with `cases list`)
+# expect: prints `dispatcher list --plan no-such-plan --state active --json exited 2: REFUSED list: no plan no-such-plan in the store` while the defect stands (cured: it leads with `cases list`)
 ```
 
 measured 2026-10-04 by chain chain-regression-cases--screen--route-20261004-024905-8a65, finding L1, LOW
@@ -967,7 +967,7 @@ const server = app.listen(0, '127.0.0.1', async () => {
 });
 EOF
 STUB=$D/stub TSX_TSCONFIG_PATH=server/tsconfig.json node --import tsx $D/j.mts 2>&1 | tail -1; cd /tmp && case "$D" in /tmp/athena-cases-*) rm -r "$D";; esac
-expect: prints `status 502 | console lines from route: 0` while the defect stands (cured: a non-zero count, one `[Roadmap]`-style line naming the sentence)
+# expect: prints `status 502 | console lines from route: 0` while the defect stands (cured: a non-zero count, one `[Roadmap]`-style line naming the sentence)
 ```
 
 measured 2026-10-04 by chain chain-regression-cases--screen--route-20261004-024905-8a65, finding L2, LOW
@@ -981,7 +981,7 @@ LOW — "Healed means deleted": the words that describe the lane still describe 
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && echo "module head: $(grep -c 'reads one document' server/modules/roadmap/roadmap.module.ts)"; echo "MAN-7631 names the route or the binary: $(~/.claude/scripts/docstore get MAN-7631 --text | grep -c 'CASES_BIN\|GET /cases\|roadmap-cases')"
-expect: prints `module head: 1` and `MAN-7631 names the route or the binary: 0` while the defect stands (cured: `0` and a non-zero count)
+# expect: prints `module head: 1` and `MAN-7631 names the route or the binary: 0` while the defect stands (cured: `0` and a non-zero count)
 ```
 
 measured 2026-10-04 by chain chain-regression-cases--screen--route-20261004-024905-8a65, finding L3, LOW
@@ -995,7 +995,7 @@ LOW — MAN-7635 names `api.roadmap` but does not govern `src/shared/api.ts`; it
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && docstore get MAN-7635 | python3 -c "import sys,json; r=json.load(sys.stdin)['row']; print(any(g.endswith('src/shared/api.ts') for g in r['governs']))"
-expect: `False` while the row describes `api.roadmap` without governing the file; `True` once added
+# expect: `False` while the row describes `api.roadmap` without governing the file; `True` once added
 ```
 
 measured 2026-10-04 by chain chain-roadmap--screen--docs-20261004-024747-4fa8, finding L4, LOW
@@ -1009,7 +1009,7 @@ LOW — the scaffold's two new surfaces have no doc home, and the report says a 
 
 ```probe
 ~/.claude/scripts/docstore get MAN-7643 --text | grep -c 'FeatureCases'; ~/.claude/scripts/docstore get MAN-7643 --text | grep -c '{ feature, picture, onWriteGoal() }'
-expect: prints `0` and `1` while the defect stands (cured: a non-zero count and `0`)
+# expect: prints `0` and `1` while the defect stands (cured: a non-zero count and `0`)
 ```
 
 measured 2026-10-04 by chain chain-regression-cases--screen--scaffold-20261004-024906-f45e, finding L5, LOW
@@ -1023,7 +1023,7 @@ LOW — A failed cases read is final for the life of the dialog
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && node /home/lyphe/.claude/state/pipeline-reviews/regression-cases--screen--fill/athena-probes/sticky.mjs 2>&1 | tail -1
-expect: requests after the failure = 0 | section now: cases list exited 2: transient   (cured when it prints a request count above 0 and section now: RECOVERED)
+# expect: requests after the failure = 0 | section now: cases list exited 2: transient   (cured when it prints a request count above 0 and section now: RECOVERED)
 ```
 
 measured 2026-10-04 by chain chain-regression-cases--screen--fill-20261004-035620-ec86, finding L1, LOW
@@ -1037,7 +1037,7 @@ LOW — The failure line speaks the dispatcher's command, with the feature's slu
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && node /home/lyphe/.claude/state/pipeline-reviews/regression-cases--screen--fill/athena-probes/fx.mjs 502 2>&1 | grep -E '^dialog Cases' | cut -c1-260
-expect: the text contains `cases list --plan restorly--shell` (the stubbed route sentence reaches the screen as it came); cured when it carries neither `--plan` nor `restorly--shell`
+# expect: the text contains `cases list --plan restorly--shell` (the stubbed route sentence reaches the screen as it came); cured when it carries neither `--plan` nor `restorly--shell`
 ```
 
 measured 2026-10-04 by chain chain-regression-cases--screen--fill-20261004-035620-ec86, finding L2, LOW
@@ -1051,7 +1051,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/caseMark.ts,
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && grep -n "as the third widget" src/modules/chat/index.ts || echo none
-expect: none (today: 5:// opens. Its consumer is the chat-gutters module, which mounts it as the third widget.)
+# expect: none (today: 5:// opens. Its consumer is the chat-gutters module, which mounts it as the third widget.)
 ```
 
 measured 2026-10-04 by chain chain-roadmap--widget--docs-20261004-081056-7d30, finding L1, LOW
@@ -1065,7 +1065,7 @@ The report's "Shown" line is met for three rows of seven, as excerpts
 
 ```probe
 cd ~/.claude && for n in 421 7527 7648 7656; do docstore history MAN-$n --text | head -1 | cut -c1-40; done
-expect: four lines dated 2026-10-04T15:14 to 15:15, rows the report names without printing
+# expect: four lines dated 2026-10-04T15:14 to 15:15, rows the report names without printing
 ```
 
 measured 2026-10-04 by chain chain-roadmap--widget--docs-20261004-081056-7d30, finding L4, LOW
@@ -1079,7 +1079,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/index.ts, /home
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && grep -rn -E "Runner (homes|lane's memory|card|readout)|opens the Runner at|Runner and Memory panes|Memory and Runner panels|Heal, Memory and Runner" src server docs/MANUAL.md docs/architecture/MANUAL.md | wc -l
-expect: 12 now; 0 once these read as the Roadmap tab's In flight face / the Runs widget (the panels sentences may stay if read as component names)
+# expect: 12 now; 0 once these read as the Roadmap tab's In flight face / the Runs widget (the panels sentences may stay if read as component names)
 ```
 
 measured 2026-10-04 by chain chain-roadmap--judgment--names-app-20261004-110113-6ede, finding L2, LOW
@@ -1099,7 +1099,7 @@ bash "$D/head.sh" 2>&1 | grep -E "^  (PASS|FAIL)  route has no .swarm"
 echo "script exit with that FAIL printed: ${PIPESTATUS[0]}"
 case "$D" in /tmp/athena-proofcopy-*) rm -r "$D";; esac
 echo "[probe exit $?]"
-expect: `FAIL  route has no \`swarm\`` and `script exit with that FAIL printed: 1` once the script carries a failing check out (today: `0`)
+# expect: `FAIL  route has no \`swarm\`` and `script exit with that FAIL printed: 1` once the script carries a failing check out (today: `0`)
 ```
 
 measured 2026-10-04 by chain chain-wip-3-retire-swarm-20261004-160207-cd7a, finding L4, LOW
@@ -1114,7 +1114,7 @@ MEDIUM — a try's end is the chain's closing moment, not the soul's: a limit wa
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/elapsed-runtime/athena-probes/capped_gap.sh
 echo "[probe exit $?]"
-expect: `overstated by 0 s` (the figure closes each try at its launch's own end); the defect reads `dispatcher runtime_s: 96814 | union with each try closed at its launch's own end: 92675 | overstated by 4139 s`
+# expect: `overstated by 0 s` (the figure closes each try at its launch's own end); the defect reads `dispatcher runtime_s: 96814 | union with each try closed at its launch's own end: 92675 | overstated by 4139 s`
 ```
 
 measured 2026-10-05 by chain chain-elapsed-runtime-20261005-141903-e942, finding M1, MEDIUM
@@ -1129,7 +1129,7 @@ LOW — the tick subtracts the server's stamp from the browser's clock; a browse
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/elapsed-runtime/athena-probes/skew.sh
 echo "[probe exit $?]"
-expect: all three lines read `paints 10m` (the figure is the server's, whatever the browser's clock says); the defect reads `+5 min … paints 15m`
+# expect: all three lines read `paints 10m` (the figure is the server's, whatever the browser's clock says); the defect reads `+5 min … paints 15m`
 ```
 
 measured 2026-10-05 by chain chain-elapsed-runtime-20261005-141903-e942, finding L1, LOW
@@ -1144,7 +1144,7 @@ LOW — a feature's first agent can read `runtime_s` 0, and `runtime_s > 0 &&` t
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/elapsed-runtime/athena-probes/first_launch_zero.sh
 echo "[probe exit $?]"
-expect: `runtime_s = 1` or more with the outing `out`, or a `card gate:` line that names `running`/`planAgentOut` ahead of the figure; the defect reads `runtime_s = 0 | planner outing out: out` and `card gate: … plan.runtime_s > 0 && <WorkingPill …`
+# expect: `runtime_s = 1` or more with the outing `out`, or a `card gate:` line that names `running`/`planAgentOut` ahead of the figure; the defect reads `runtime_s = 0 | planner outing out: out` and `card gate: … plan.runtime_s > 0 && <WorkingPill …`
 ```
 
 measured 2026-10-05 by chain chain-elapsed-runtime-20261005-141903-e942, finding L2, LOW
@@ -1163,7 +1163,7 @@ const row = { node:'eis1', check_key:'a/x', at:1, source:null, seq:null, fetched
 let r; try { r = m.cerberusResultsDb.insert(row); } catch (e) { r = 'threw ' + e.code; }
 console.log('F1 bogus-kind insert ->', r, '| rows stored', m.getCerberusConnection().prepare('select count(*) c from results').get().c);
 " 2>&1 | grep '^F1'; case "$D" in /tmp/athena-probe.*) cd /tmp && rm -rf "$D";; esac
-expect: "F1 bogus-kind insert -> false | rows stored 0" while the defect stands; cured, it prints "threw SQLITE_CONSTRAINT_CHECK | rows stored 0"
+# expect: "F1 bogus-kind insert -> false | rows stored 0" while the defect stands; cured, it prints "threw SQLITE_CONSTRAINT_CHECK | rows stored 0"
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--store-20261005-204446-a5ee, finding M1, MEDIUM
@@ -1186,7 +1186,7 @@ const seen = []; let before = 2000;
 for (let p = 0; p < 8; p++) { const page = R.transitions(before, 2); if (!page.length) break; seen.push(...page.map((r) => r.check_key + '@' + r.at)); before = page[page.length - 1].at; }
 console.log('F2 paged union', seen.length, 'of 6:', seen.join(','));
 " 2>&1 | grep '^F2'; case "$D" in /tmp/athena-probe.*) cd /tmp && rm -rf "$D";; esac
-expect: "F2 paged union 3 of 6: k0@1000,k1@1000,k9@900" while the defect stands; cured, 6 of 6
+# expect: "F2 paged union 3 of 6: k0@1000,k1@1000,k9@900" while the defect stands; cured, 6 of 6
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--store-20261005-204446-a5ee, finding M2, MEDIUM
@@ -1205,7 +1205,7 @@ const db = m.getCerberusConnection(); const orig = db.prepare.bind(db);
 db.prepare = (sql) => { if (/prev_status IS NOT NULL/.test(sql) && /ORDER BY at DESC/.test(sql)) console.log('F3 transitions plan', JSON.stringify(orig('EXPLAIN QUERY PLAN ' + sql).all(1e15, 7).map((r) => r.detail))); return orig(sql); };
 m.cerberusResultsDb.transitions(1e15, 7);
 " 2>&1 | grep '^F3'; case "$D" in /tmp/athena-probe.*) cd /tmp && rm -rf "$D";; esac
-expect: 'F3 transitions plan ["SCAN results","USE TEMP B-TREE FOR ORDER BY"]' while no index serves it; cured, a SEARCH ... USING INDEX line
+# expect: 'F3 transitions plan ["SCAN results","USE TEMP B-TREE FOR ORDER BY"]' while no index serves it; cured, a SEARCH ... USING INDEX line
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--store-20261005-204446-a5ee, finding L1, LOW
@@ -1226,7 +1226,7 @@ for (const at of [10, 20, 30, 40, 50]) R.insert(row({ at }));
 const tryLimit = (limit) => { try { return R.recentChanges('eis1', 'a/x', 0, limit).length; } catch (e) { return 'threw ' + e.message; } };
 console.log('F4 recentChanges of 5 rows, limit 2 / -1 / NaN ->', tryLimit(2), '/', tryLimit(-1), '/', tryLimit(NaN));
 " 2>&1 | grep '^F4'; case "$D" in /tmp/athena-probe.*) cd /tmp && rm -rf "$D";; esac
-expect: "F4 recentChanges of 5 rows, limit 2 / -1 / NaN -> 2 / 5 / threw datatype mismatch" while the defect stands; cured, -1 answers 0 or throws
+# expect: "F4 recentChanges of 5 rows, limit 2 / -1 / NaN -> 2 / 5 / threw datatype mismatch" while the defect stands; cured, -1 answers 0 or throws
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--store-20261005-204446-a5ee, finding L2, LOW
@@ -1246,7 +1246,7 @@ const row = (o) => ({ node:'eis1', check_key:'a/x', at:1, source:null, seq:null,
 for (const at of [100, 200, 300, 400, 500]) R.insert(row({ at }));
 console.log('F5 rowsInWindow keys [a/x,a/x] 201..399 ->', R.rowsInWindow('eis1', ['a/x', 'a/x'], 201, 399).map((r) => r.check_key + ':' + r.at).join(','));
 " 2>&1 | grep '^F5'; case "$D" in /tmp/athena-probe.*) cd /tmp && rm -rf "$D";; esac
-expect: "F5 rowsInWindow keys [a/x,a/x] 201..399 -> a/x:200,a/x:200,a/x:300,a/x:400,a/x:400" while the defect stands; cured, a/x:200,a/x:300,a/x:400
+# expect: "F5 rowsInWindow keys [a/x,a/x] 201..399 -> a/x:200,a/x:200,a/x:300,a/x:400,a/x:400" while the defect stands; cured, a/x:200,a/x:300,a/x:400
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--store-20261005-204446-a5ee, finding L3, LOW
@@ -1405,7 +1405,7 @@ JS
 case "$S" in /tmp/athena-probe.*) rm -r "$S" ;; esac
 EOF
 bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -r "$D" ;; esac
-expect: honest FAILING result … {"stored":0,"changed":[]} and lastReceivedAt - now ≈ 3600000 while the defect stands; a refused skewed result, or an honest one with "stored":1, once cured
+# expect: honest FAILING result … {"stored":0,"changed":[]} and lastReceivedAt - now ≈ 3600000 while the defect stands; a refused skewed result, or an honest one with "stored":1, once cured
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--write-path-20261006-080105-6b69, finding M1, MEDIUM
@@ -1444,7 +1444,7 @@ JS
 case "$S" in /tmp/athena-probe.*) rm -r "$S" ;; esac
 EOF
 bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -r "$D" ;; esac
-expect: PUT answered {"version":1} | label stored after first sighting: {"label":null} | GET labels: "none"
+# expect: PUT answered {"version":1} | label stored after first sighting: {"label":null} | GET labels: "none"
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--write-path-20261006-080105-6b69, finding M2, MEDIUM
@@ -1485,7 +1485,7 @@ JS
 case "$S" in /tmp/athena-probe.*) rm -r "$S" ;; esac
 EOF
 bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -r "$D" ;; esac
-expect: frame rolled back: THREW SQLITE_CONSTRAINT_TRIGGER … | checks row for svc/newcomp: 0 | hint frames sent: [["probe-node/svc/newcomp","probe-node/svc/boom"]] while the defect stands; hint frames sent: [] once cured
+# expect: frame rolled back: THREW SQLITE_CONSTRAINT_TRIGGER … | checks row for svc/newcomp: 0 | hint frames sent: [["probe-node/svc/newcomp","probe-node/svc/boom"]] while the defect stands; hint frames sent: [] once cured
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--write-path-20261006-080105-6b69, finding L1, LOW
@@ -1525,7 +1525,7 @@ JS
 case "$S" in /tmp/athena-probe.*) rm -r "$S" ;; esac
 EOF
 bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -r "$D" ;; esac
-expect: PUT while the link's send throws: "THREW Error: socket closing" | committed anyway: checks_version 1, and attach over a link whose close() throws: THREW … | listeners told: 0 while the defect stands
+# expect: PUT while the link's send throws: "THREW Error: socket closing" | committed anyway: checks_version 1, and attach over a link whose close() throws: THREW … | listeners told: 0 while the defect stands
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--write-path-20261006-080105-6b69, finding L2, LOW
@@ -1560,7 +1560,7 @@ JS
 case "$S" in /tmp/athena-probe.*) rm -r "$S" ;; esac
 EOF
 bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -r "$D" ;; esac
-expect: setLabel label = number/null/undefined → THREW TypeError … while the defect stands; THREW CERBERUS_BAD_LABEL once cured
+# expect: setLabel label = number/null/undefined → THREW TypeError … while the defect stands; THREW CERBERUS_BAD_LABEL once cured
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--write-path-20261006-080105-6b69, finding L3, LOW
@@ -1597,7 +1597,7 @@ JS
 case "$S" in /tmp/athena-probe.*) rm -r "$S" ;; esac
 EOF
 bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -r "$D" ;; esac
-expect: one result with explicit nulls + one with the keys absent: {"stored":1,"changed":["svc/with-null"]} | rows: ["svc/with-null"] while the defect stands; "stored":2 once cured
+# expect: one result with explicit nulls + one with the keys absent: {"stored":1,"changed":["svc/with-null"]} | rows: ["svc/with-null"] while the defect stands; "stored":2 once cured
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--write-path-20261006-080105-6b69, finding L4, LOW
@@ -1641,7 +1641,7 @@ JS
 case "$S" in /tmp/athena-probe.*) rm -r "$S" ;; esac
 EOF
 bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -r "$D" ;; esac
-expect: rows of svc/api written by the probe and by the health document: 8 | distinct sources: ["svc/api","svc/health"] | status moves told to listeners: 8 while the defect stands; 4 rows, ["svc/api"] once cured
+# expect: rows of svc/api written by the probe and by the health document: 8 | distinct sources: ["svc/api","svc/health"] | status moves told to listeners: 8 while the defect stands; 4 rows, ["svc/api"] once cured
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--write-path-20261006-080105-6b69, finding L5, LOW
@@ -1676,7 +1676,7 @@ EOF
 export D
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: gateway process after an async route handler rejected: DEAD
+# expect: gateway process after an async route handler rejected: DEAD
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--gateway-20261006-084510-45cb, finding M1, MEDIUM
@@ -1726,7 +1726,7 @@ EOF
 export D
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: node row exists: true | token spent: true   then   connect welcome carries a cert: absent | body keys: node,ackedUpto,checks
+# expect: node row exists: true | token spent: true   then   connect welcome carries a cert: absent | body keys: node,ackedUpto,checks
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--gateway-20261006-084510-45cb, finding M2, MEDIUM
@@ -1759,7 +1759,7 @@ EOF
 export D
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: center key at load: accepted, type x25519   then   first signText: threw
+# expect: center key at load: accepted, type x25519   then   first signText: threw
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--gateway-20261006-084510-45cb, finding L1, LOW
@@ -1797,7 +1797,7 @@ EOF
 export D
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: skew 60000 ms: connect   then   skew 60001 ms: refused "clock skew 60 s"
+# expect: skew 60000 ms: connect   then   skew 60001 ms: refused "clock skew 60 s"
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--gateway-20261006-084510-45cb, finding L2, LOW
@@ -1824,7 +1824,7 @@ else
 fi
 EOF
 bash "$D/p.sh"
-expect: for the newest restart gap, a lookup 100 s after the old process's last stored row prints {"verdict":"stale"}; cured, it prints {"verdict":"result"} (or "no restart gap in the store")
+# expect: for the newest restart gap, a lookup 100 s after the old process's last stored row prints {"verdict":"stale"}; cured, it prints {"verdict":"result"} (or "no restart gap in the store")
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--module-20261006-091640-41a4, finding M1, MEDIUM
@@ -1844,7 +1844,7 @@ echo "apps-probe-env.sh names a Cerberus root: $(grep -c 'CERBERUS_' scripts/app
 echo ".env carries CERBERUS_LISTEN: $(grep -c '^CERBERUS_LISTEN=' .env)"
 EOF
 bash "$D/p.sh"
-expect: "apps-probe-env.sh names a Cerberus root: 0" while ".env carries CERBERUS_LISTEN: 1" — the stand-in boots against the live store; cured, the first line is 3 or more (all three roots set)
+# expect: "apps-probe-env.sh names a Cerberus root: 0" while ".env carries CERBERUS_LISTEN: 1" — the stand-in boots against the live store; cured, the first line is 3 or more (all three roots set)
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--module-20261006-091640-41a4, finding M2, MEDIUM
@@ -1881,7 +1881,7 @@ cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
 echo "module compares host text only: $(grep -c 'target.host === apiHost' server/modules/cerberus/cerberus.module.ts)"
 EOF
 bash "$D/p.sh"
-expect: a split like {"Not found":20,"API":20} and "module compares host text only: 1" — this shows the bind the gateway makes succeeds; cured, the second line reads 0 (the module no longer relies on the host text)
+# expect: a split like {"Not found":20,"API":20} and "module compares host text only: 1" — this shows the bind the gateway makes succeeds; cured, the second line reads 0 (the module no longer relies on the host text)
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--module-20261006-091640-41a4, finding L1, LOW
@@ -1909,7 +1909,7 @@ for i in $(seq 70); do curl -s -m 20 -o /dev/null -w '%{time_total}\n' $SUNSET_A
 wait "$HOLD"
 EOF
 bash "$D/p.sh"
-expect: "slowest auth/status during a 40 s foreign write lock (s): 5.0x" (measured 5.07 and 5.04); cured, a few hundredths
+# expect: "slowest auth/status during a 40 s foreign write lock (s): 5.0x" (measured 5.07 and 5.04); cured, a few hundredths
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--module-20261006-091640-41a4, finding L2, LOW
@@ -1935,7 +1935,7 @@ cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
 TSX_TSCONFIG_PATH=server/tsconfig.json timeout 60 node --import tsx "$(dirname "$0")/v6.mjs" 2>&1 | grep -E '^address:' || echo "no address line"
 EOF
 bash "$D/p.sh"
-expect: "address: ::1:7975 error: null"; cured, "address: [::1]:7975 error: null"
+# expect: "address: ::1:7975 error: null"; cured, "address: [::1]:7975 error: null"
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--module-20261006-091640-41a4, finding L3, LOW
@@ -1958,7 +1958,7 @@ curl -s -o /dev/null -w 'DELETE of the hub check cerberus/store.write: %{http_co
 curl -s -H "Authorization: Bearer $TOKEN" "$SUNSET_API/api/cerberus/overview" | jq -c '[.nodes[0].services[0].checks[].key]'
 EOF
 bash "$D/p.sh"
-expect: "DELETE … 204" and a two-key list (store.write gone); cured, a 4xx and all three keys
+# expect: "DELETE … 204" and a two-key list (store.write gone); cured, a 4xx and all three keys
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--module-20261006-091640-41a4, finding L4, LOW
@@ -2059,7 +2059,7 @@ EOF2
 bash "$D/p.sh" "$D"
 case "$D" in /tmp/athena-wk.*) rm -rf "$D";; esac
 echo "[probe exit $?]"
-expect: line 1 `probe reads a ::-webkit-scrollbar pseudo computed style: false` while the gap stands (cured when it prints `true`); line 2 `good: rgb(107, 110, 124) | thumb written var(--ink): rgb(26, 26, 26)` — the thumb colour is readable and a wrong one is distinguishable
+# expect: line 1 `probe reads a ::-webkit-scrollbar pseudo computed style: false` while the gap stands (cured when it prints `true`); line 2 `good: rgb(107, 110, 124) | thumb written var(--ink): rgb(26, 26, 26)` — the thumb colour is readable and a wrong one is distinguishable
 ```
 
 measured 2026-10-06 by chain chain-widget-scrollbars-20261006-104551-7805, finding L1, LOW
@@ -2108,7 +2108,7 @@ bash "$D/p.sh" "$D"
 case "$D" in /tmp/athena-wk.*) rm -rf "$D";; esac
 grep -c "webkit-scrollbar.*loses\|own .::-webkit-scrollbar" /home/lyphe/.claude/claudecodeui_lyphe/src/modules/widgets/buildWidgetDocument.ts
 echo "[probe exit $?]"
-expect: `author ".fat::-webkit-scrollbar{width:18px}" gutter: 10px (plain box 10px; author reset to auto/auto: 6px)` — the author's 18px is ignored; the second line is the comment grep count, `0` while the comment is silent about it
+# expect: `author ".fat::-webkit-scrollbar{width:18px}" gutter: 10px (plain box 10px; author reset to auto/auto: 6px)` — the author's 18px is ignored; the second line is the comment grep count, `0` while the comment is silent about it
 ```
 
 measured 2026-10-06 by chain chain-widget-scrollbars-20261006-104551-7805, finding L2, LOW
@@ -2144,7 +2144,7 @@ if kill -0 "$SQ" 2>/dev/null; then echo "other plan's server after the script: A
 EOF
 bash "$D/p.sh" "$D"
 case "$D" in /tmp/athena-pin-?*) rm -rf -- "$D" ;; esac
-expect: "other plan's server after the script: KILLED" and "other plan's db: GONE" while the defect stands; ALIVE and "still there" once the script refuses before arming the trap
+# expect: "other plan's server after the script: KILLED" and "other plan's db: GONE" while the defect stands; ALIVE and "still there" once the script refuses before arming the trap
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--whole-20261006-110230-1753, finding M1, MEDIUM
@@ -2180,7 +2180,7 @@ CERBERUS_DB_PATH="$D/c.db" DATABASE_PATH="$D/auth.db" CERBERUS_KEY_PATH="$D/k" T
 EOF
 bash "$D/p.sh" "$D"
 case "$D" in /tmp/athena-pin-?*) rm -rf -- "$D" ;; esac
-expect: "PROBE rows a 3 s process leaves for the hub: 0" while a process that lives under 30 s leaves nothing for the successor to chain to (a cure by a tick at start reads ≥ 1; a cure by chaining is judged by the 3-minute `athena-probes/burst-sim.sh`: no `stale` inside a burst)
+# expect: "PROBE rows a 3 s process leaves for the hub: 0" while a process that lives under 30 s leaves nothing for the successor to chain to (a cure by a tick at start reads ≥ 1; a cure by chaining is judged by the 3-minute `athena-probes/burst-sim.sh`: no `stale` inside a burst)
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--whole-20261006-110230-1753, finding M3, MEDIUM
@@ -2203,7 +2203,7 @@ echo "MANUAL lines saying prevAt is the last tick that WAS STORED: $(grep -c 'th
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-pin-?*) rm -rf -- "$D" ;; esac
-expect: keepalive rows with 30 (or 29) s to prev_at and "MANUAL lines saying prevAt is the last tick that WAS STORED: 1" while the doc misstates it; 0 after the wording is corrected
+# expect: keepalive rows with 30 (or 29) s to prev_at and "MANUAL lines saying prevAt is the last tick that WAS STORED: 1" while the doc misstates it; 0 after the wording is corrected
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--whole-20261006-110230-1753, finding L1, LOW
@@ -2229,7 +2229,7 @@ echo "unguarded .nodes.map in the live script: $(grep -c 'overview.body.nodes.ma
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-pin-?*) rm -rf -- "$D" ;; esac
-expect: `401 {"error":"Invalid token","code":"AUTH_TOKEN_INVALID"} - has .nodes: false` and "unguarded .nodes.map in the live script: 1" while the script would throw on it; 0 once it guards the shape
+# expect: `401 {"error":"Invalid token","code":"AUTH_TOKEN_INVALID"} - has .nodes: false` and "unguarded .nodes.map in the live script: 1" while the script would throw on it; 0 once it guards the shape
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--whole-20261006-110230-1753, finding L2, LOW
@@ -2264,7 +2264,7 @@ kill "$FC" 2>/dev/null
 EOF
 bash "$D/p.sh" "$D"
 case "$D" in /tmp/athena-pin-?*) rm -rf -- "$D" ;; esac
-expect: "enroll mode exit: 0  welcome frames printed: 0" while the stand-in treats a close 1000 as success; exit 1 once it requires the welcome
+# expect: "enroll mode exit: 0  welcome frames printed: 0" while the stand-in treats a close 1000 as success; exit 1 once it requires the welcome
 ```
 
 measured 2026-10-06 by chain chain-cerberus--center--whole-20261006-110230-1753, finding L3, LOW
@@ -2521,7 +2521,7 @@ console.log('first delivered result chains to a result center never received:', 
 JS
 EOF
 bash "$D/p.sh" 2>&1 | grep -v "^\[warden\] now"
-expect: today `chains to a result center never received: true` (prevAt is one of the lost ats); cured `false` and prevAt=null
+# expect: today `chains to a result center never received: true` (prevAt is one of the lost ats); cured `false` and prevAt=null
 ```
 
 measured 2026-10-06 by chain chain-cerberus--warden--probes-20261006-121106-277a, finding M1, MEDIUM
@@ -2556,7 +2556,7 @@ console.log('largest result frame', Math.max(0, ...sizes), 'bytes; center closes
 JS
 EOF
 bash "$D/p.sh" 2>&1 | grep -v "^\[warden\] now"
-expect: today `largest result frame 16072942 bytes; center closes a socket at 8388608 — a frame past it: true`; cured `… a frame past it: false` (the batch cut by bytes as well as count, or the oversize component refused with a sentence)
+# expect: today `largest result frame 16072942 bytes; center closes a socket at 8388608 — a frame past it: true`; cured `… a frame past it: false` (the batch cut by bytes as well as count, or the oversize component refused with a sentence)
 ```
 
 measured 2026-10-06 by chain chain-cerberus--warden--probes-20261006-121106-277a, finding M2, MEDIUM
@@ -2589,7 +2589,7 @@ console.log(`130000-component document: ${sent} results sent;`, logs.filter((l) 
 JS
 EOF
 bash "$D/p.sh"
-expect: today `130000-component document: 0 results sent; [warden] probe t/health turn failed: RangeError`; cured `130001 results sent; no turn failure`
+# expect: today `130000-component document: 0 results sent; [warden] probe t/health turn failed: RangeError`; cured `130001 results sent; no turn failure`
 ```
 
 measured 2026-10-06 by chain chain-cerberus--warden--probes-20261006-121106-277a, finding L1, LOW
@@ -2611,7 +2611,7 @@ console.log(`every ${every} s (${every / 86400} d) is scheduled every ${(seconds
 JS
 EOF
 bash "$D/p.sh"
-expect: today `every 2592000 s (30 d) is scheduled every 24.86 d`; cured `… every 30.00 d` (a re-arming timer, not a clamp)
+# expect: today `every 2592000 s (30 d) is scheduled every 24.86 d`; cured `… every 30.00 d` (a re-arming timer, not a clamp)
 ```
 
 measured 2026-10-06 by chain chain-cerberus--warden--probes-20261006-121106-277a, finding L2, LOW
@@ -2785,7 +2785,7 @@ stop_pid "$WPID"; stop_pid "$FCPID"; wait
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-p.*) rm -rf "$D";; esac
-expect: heartbeat probesRunning equals run.json probes (both 2); while the defect stands it prints `heartbeat probesRunning=0 run.json probes=2`
+# expect: heartbeat probesRunning equals run.json probes (both 2); while the defect stands it prints `heartbeat probesRunning=0 run.json probes=2`
 ```
 
 measured 2026-10-06 by chain chain-cerberus--warden--daemon-20261006-124527-7f08, finding M1, MEDIUM
@@ -2846,7 +2846,7 @@ stop_pid "$P1"; stop_pid "$P2"; stop_pid "$FCPID"; wait
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-p.*) rm -rf "$D";; esac
-expect: `second daemon: gone` and `0` link-lost lines in the first daemon's log (the second refused); while the defect stands it prints `second daemon: running` and a count of 4 or more
+# expect: `second daemon: gone` and `0` link-lost lines in the first daemon's log (the second refused); while the defect stands it prints `second daemon: running` and a count of 4 or more
 ```
 
 measured 2026-10-06 by chain chain-cerberus--warden--daemon-20261006-124527-7f08, finding M2, MEDIUM
@@ -2908,7 +2908,7 @@ stop_pid "$WPID"; wait
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-p.*) rm -rf "$D";; esac
-expect: both lines show the daemon's real state — `probes=2 checksVersion=7` 3 s after start and a queued-frames figure above 3 on the `outbox:` line 14 s into the outage; while the defect stands they print `probes=0 checksVersion=null` and `outbox:    0 queued`
+# expect: both lines show the daemon's real state — `probes=2 checksVersion=7` 3 s after start and a queued-frames figure above 3 on the `outbox:` line 14 s into the outage; while the defect stands they print `probes=0 checksVersion=null` and `outbox:    0 queued`
 ```
 
 measured 2026-10-06 by chain chain-cerberus--warden--daemon-20261006-124527-7f08, finding L1, LOW
@@ -2968,7 +2968,7 @@ stop_pid "$FCPID"; wait
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-p.*) rm -rf "$D";; esac
-expect: `daemon: running, 1 link(s) made`; while the defect stands it prints `daemon: exited 1 — [warden] run failed: EISDIR…`
+# expect: `daemon: running, 1 link(s) made`; while the defect stands it prints `daemon: exited 1 — [warden] run failed: EISDIR…`
 ```
 
 measured 2026-10-06 by chain chain-cerberus--warden--daemon-20261006-124527-7f08, finding L2, LOW
@@ -3033,7 +3033,7 @@ stop_pid "$FCPID"; wait
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-p.*) rm -rf "$D";; esac
-expect: `its exec probe's process afterwards: gone`; while the defect stands it prints `running`
+# expect: `its exec probe's process afterwards: gone`; while the defect stands it prints `running`
 ```
 
 measured 2026-10-06 by chain chain-cerberus--warden--daemon-20261006-124527-7f08, finding L3, LOW
@@ -3091,7 +3091,7 @@ echo "status prints 'undefined' on $(CERBERUS_WARDEN_HOME="$D/home" node "$REPO/
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-p.*) rm -rf "$D";; esac
-expect: `status prints 'undefined' on 0 line(s)`; while the defect stands it prints 4
+# expect: `status prints 'undefined' on 0 line(s)`; while the defect stands it prints 4
 ```
 
 measured 2026-10-06 by chain chain-cerberus--warden--daemon-20261006-124527-7f08, finding L4, LOW
@@ -3498,7 +3498,7 @@ EOF
 case "$D" in /tmp/athena-hidden.*) rm -rf -- "$D";; esac
 OUTER
 bash "$D/p.sh"
-expect: the second line reads {"roadmap":"lyphecli","ringInsidePane":true,...} once the opening runs when the pane gains a width; while the defect stands it reads {"roadmap":"lyphecli","ringInsidePane":false,"scrollLeft":0}
+# expect: the second line reads {"roadmap":"lyphecli","ringInsidePane":true,...} once the opening runs when the pane gains a width; while the defect stands it reads {"roadmap":"lyphecli","ringInsidePane":false,"scrollLeft":0}
 ```
 
 measured 2026-10-06 by chain chain-roadmap-tree-view--face-20261006-153849-ee8f, finding L1, LOW
@@ -3534,7 +3534,7 @@ EOF
 case "$D" in /tmp/athena-headers.*) rm -rf -- "$D";; esac
 OUTER
 bash "$D/p.sh"
-expect: the line ends in 1 once only one fit draws the attribute; it ends in 2 while the column fit draws it too
+# expect: the line ends in 1 once only one fit draws the attribute; it ends in 2 while the column fit draws it too
 ```
 
 measured 2026-10-06 by chain chain-roadmap-tree-view--face-20261006-153849-ee8f, finding L2, LOW
@@ -3548,7 +3548,7 @@ MEDIUM — eleven live probe rows still pin a reproducer that dies on a piece th
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/roadmap-tree-view--docs/probes/dead-probe-rows.sh
-expect: eleven lines `INV-…: dead` (INV-6620 6621 6623 6626 6644 6645 6678 6680 6681 6996 7057) while the defect stands; a row retired or re-pointed reads `alive` or `script-gone` (the script walks each probe's own file, unfiltered, one at a time — about two minutes; run in parallel the browser probes collide and read alive)
+# expect: eleven lines `INV-…: dead` (INV-6620 6621 6623 6626 6644 6645 6678 6680 6681 6996 7057) while the defect stands; a row retired or re-pointed reads `alive` or `script-gone` (the script walks each probe's own file, unfiltered, one at a time — about two minutes; run in parallel the browser probes collide and read alive)
 ```
 
 measured 2026-10-06 by chain chain-roadmap-tree-view--docs-20261006-172418-9d84, finding M1, MEDIUM
@@ -3566,7 +3566,7 @@ Cure: the rule reads `.overflow-y-auto:not(.overflow-x-auto)`, so a container th
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && grep -c 'overflow-y-auto:not(.overflow-x-auto)' src/index.css && grep -cE '^\s*\.overflow-y-auto\s*\{' src/index.css || true
-expect: 1 then 0 — the narrowed rule is present once and the bare `.overflow-y-auto {` rule is gone; a 0 then 1 means the blanket rule is back and the tree's sideways swipe is dead on phones again
+# expect: 1 then 0 — the narrowed rule is present once and the bare `.overflow-y-auto {` rule is gone; a 0 then 1 means the blanket rule is back and the tree's sideways swipe is dead on phones again
 ```
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/index.css, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/tree/RoadmapTree.tsx
@@ -3598,7 +3598,7 @@ node "$D/p.mjs" "$D" 2>&1 | grep -v '^\[warden\]'
 EOP
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: `held version: 3 | acks sent: [5,3] | retired v3 command ran: true` while the defect stands; cured reads `held version: 5 | acks sent: [5] | retired v3 command ran: false`
+# expect: `held version: 3 | acks sent: [5,3] | retired v3 command ran: true` while the defect stands; cured reads `held version: 5 | acks sent: [5] | retired v3 command ran: false`
 ```
 
 measured 2026-10-06 by chain chain-cerberus--fixes--warden-runner-20261006-205329-df76, finding M1, MEDIUM
@@ -3631,7 +3631,7 @@ node "$D/p.mjs" "$D" 2>&1 | grep -v '^\[warden\]'
 EOP
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: `child starts: 3 | run.accepted frames: 3` while the defect stands; cured reads `child starts: 1 | run.accepted frames: 1`
+# expect: `child starts: 3 | run.accepted frames: 3` while the defect stands; cured reads `child starts: 1 | run.accepted frames: 1`
 ```
 
 measured 2026-10-06 by chain chain-cerberus--fixes--warden-runner-20261006-205329-df76, finding M2, MEDIUM
@@ -3666,7 +3666,7 @@ node "$D/p.mjs" "$D" 2>&1 | grep -v '^\[warden\]'
 EOP
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: `result: timed_out | exit: 0` while the defect stands; cured reads `result: ok | exit: 0`
+# expect: `result: timed_out | exit: 0` while the defect stands; cured reads `result: ok | exit: 0`
 ```
 
 measured 2026-10-06 by chain chain-cerberus--fixes--warden-runner-20261006-205329-df76, finding L1, LOW
@@ -3696,7 +3696,7 @@ node "$D/p.mjs" "$D" 2>&1 | grep -v '^\[warden\]'
 EOP
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: `→ No entry 'echo' in catalog vnull` while the defect stands; cured reads `→ Catalog version null is not the one this warden acked (none)`
+# expect: `→ No entry 'echo' in catalog vnull` while the defect stands; cured reads `→ Catalog version null is not the one this warden acked (none)`
 ```
 
 measured 2026-10-06 by chain chain-cerberus--fixes--warden-runner-20261006-205329-df76, finding L2, LOW
@@ -3710,7 +3710,7 @@ LOW — the proof script's "changed command" is `rm -rf /`, run from the operato
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && grep -n 'rm -rf' .verify/warden-catalog-runner.mjs || echo "no rm -rf in the proof script"
-expect: `55:await deliver('run.start', start('r-command', { entryId: 'echo', cmd: ...; rm -rf /...` while it stands; cured reads `no rm -rf in the proof script`
+# expect: `55:await deliver('run.start', start('r-command', { entryId: 'echo', cmd: ...; rm -rf /...` while it stands; cured reads `no rm -rf in the proof script`
 ```
 
 measured 2026-10-06 by chain chain-cerberus--fixes--warden-runner-20261006-205329-df76, finding L3, LOW
@@ -3786,7 +3786,7 @@ tmux -L cerberus-warden kill-server 2>/dev/null
 case "$W" in /tmp/athena-probe-home.*) rm -rf "$W";; esac
 EOF
 bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: `largest session.frame envelope handed to the link: 9000163 bytes | gateway cap: 8388608 | over the cap: true | session.closed: []` while the defect stands; `over the cap: false` (or a non-empty `session.closed`) once the warden refuses or splits the line
+# expect: `largest session.frame envelope handed to the link: 9000163 bytes | gateway cap: 8388608 | over the cap: true | session.closed: []` while the defect stands; `over the cap: false` (or a non-empty `session.closed`) once the warden refuses or splits the line
 ```
 
 measured 2026-10-06 by chain chain-cerberus--sessions--warden-sessions-20261006-212226-1b30, finding M1, MEDIUM
@@ -3821,7 +3821,7 @@ if "$REAL" -L cerberus-warden ls >/dev/null 2>&1; then echo "foreign server: STI
 case "$S" in /tmp/athena-shim.*) rm -rf "$S";; esac
 EOF
 bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: `duplicate session: _keepalive` then `foreign server: KILLED by the script's cleanup` while the defect stands; `foreign server: STILL UP` once cleanup kills only a server this run started
+# expect: `duplicate session: _keepalive` then `foreign server: KILLED by the script's cleanup` while the defect stands; `foreign server: STILL UP` once cleanup kills only a server this run started
 ```
 
 measured 2026-10-06 by chain chain-cerberus--sessions--warden-sessions-20261006-212226-1b30, finding L1, LOW
@@ -3862,7 +3862,7 @@ sh "$S/t.sh" 2>&1; echo "exit status $?  (a 0 with the 'goes on' line above woul
 case "$S" in /tmp/athena-enable.*) rm -rf "$S";; esac
 EOF
 sh "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: `Job failed: duplicate session: _keepalive` then `exit status 1` with no `goes on` line while the defect stands; the `goes on` line and exit status 0 once a sessions unit that will not start no longer ends the refresh before the warden restart
+# expect: `Job failed: duplicate session: _keepalive` then `exit status 1` with no `goes on` line while the defect stands; the `goes on` line and exit status 0 once a sessions unit that will not start no longer ends the refresh before the warden restart
 ```
 
 measured 2026-10-06 by chain chain-cerberus--sessions--warden-sessions-20261006-212226-1b30, finding L2, LOW
@@ -3893,7 +3893,7 @@ JS
 case "$W" in /tmp/athena-pin2.*) rm -rf "$W";; esac
 EOF
 bash "$D/p.sh"; case "$D" in /tmp/athena-pin.*) rm -rf "$D";; esac
-expect: PROBE sidebar: pkg-display-name | card: myfolder   (the defect stands while the two names differ; cured when they match or the claim is gone from the doc)
+# expect: PROBE sidebar: pkg-display-name | card: myfolder   (the defect stands while the two names differ; cured when they match or the claim is gone from the doc)
 ```
 
 measured 2026-10-06 by chain chain-cerberus--sessions--project-node-20261006-215420-fadd, finding L1, LOW
@@ -3907,7 +3907,7 @@ the assignment sends no `cerberus_changed` hint, so a second tab keeps the old p
 
 ```probe
 grep -rn "hintChanged\|cerberus_changed" /home/lyphe/.claude/claudecodeui_lyphe/server/modules/projects || echo none
-expect: none   (the defect stands while it prints none; cured when the projects path hints)
+# expect: none   (the defect stands while it prints none; cured when the projects path hints)
 ```
 
 measured 2026-10-06 by chain chain-cerberus--sessions--project-node-20261006-215420-fadd, finding L3, LOW
@@ -3939,7 +3939,7 @@ JS
 CERBERUS_DB_PATH="$D/c.db" DATABASE_PATH="$D/auth.db" TSX_TSCONFIG_PATH=server/tsconfig.json timeout 120 node --import tsx "$D/s.mjs" 2>&1 | grep '^PROBE\|Error' | cut -c1-200
 EOF
 bash "$D/p.sh" "$D"; case "$D" in /tmp/athena-p1.*) rm -r "$D" ;; esac
-expect: "first throw: flip 9: SQLITE_CONSTRAINT_PRIMARYKEY" while the defect stands (measured at flip 9 and flip 11 on two runs); "first throw: none" once cured
+# expect: "first throw: flip 9: SQLITE_CONSTRAINT_PRIMARYKEY" while the defect stands (measured at flip 9 and flip 11 on two runs); "first throw: none" once cured
 ```
 
 measured 2026-10-06 by chain chain-cerberus--fixes--catalog-20261006-212355-a991, finding L1, LOW
@@ -3976,7 +3976,7 @@ JS
 CERBERUS_DB_PATH="$D/c.db" DATABASE_PATH="$D/auth.db" TSX_TSCONFIG_PATH=server/tsconfig.json timeout 120 node --import tsx "$D/s.mjs" 2>&1 | grep '^PROBE\|Error' | cut -c1-200
 EOF
 bash "$D/p.sh" "$D"; case "$D" in /tmp/athena-p2.*) rm -r "$D" ;; esac
-expect: "v1:0 v2:0 v3:1 | never acked: 2" while it stands; "never acked: 0" once the superseded versions are covered or a decision is documented
+# expect: "v1:0 v2:0 v3:1 | never acked: 2" while it stands; "never acked: 0" once the superseded versions are covered or a decision is documented
 ```
 
 measured 2026-10-06 by chain chain-cerberus--fixes--catalog-20261006-212355-a991, finding L2, LOW
@@ -4011,7 +4011,7 @@ JS
 CERBERUS_DB_PATH="$D/c.db" DATABASE_PATH="$D/auth.db" TSX_TSCONFIG_PATH=server/tsconfig.json timeout 120 node --import tsx "$D/s.mjs" 2>&1 | grep '^PROBE\|Error' | cut -c1-240
 EOF
 bash "$D/p.sh" "$D"; case "$D" in /tmp/athena-p3.*) rm -r "$D" ;; esac
-expect: "accepted; stored cmd equals the typed one: false (code points 65,63,68,6f,20,fffd)" while it stands; "refused CERBERUS_BAD_ENTRY at cmd" once cured
+# expect: "accepted; stored cmd equals the typed one: false (code points 65,63,68,6f,20,fffd)" while it stands; "refused CERBERUS_BAD_ENTRY at cmd" once cured
 ```
 
 measured 2026-10-06 by chain chain-cerberus--fixes--catalog-20261006-212355-a991, finding L3, LOW
@@ -4051,7 +4051,7 @@ CERBERUS_DB_PATH="$D/c.db" DATABASE_PATH="$D/a.db" CLOUDCLI_SESSIONS_DIR="$D/s" 
 EOF
 bash "$D/p.sh" "$D"
 cd /tmp && case "$D" in /tmp/athena-probe.*) rm -r "$D";; esac
-expect: F1 opens: attach:{"t":"hello","fromSeq":"acked"} ; attach:{"t":"hello","fromSeq":0}   (the second open is `"fromSeq":"acked"` once cured)
+# expect: F1 opens: attach:{"t":"hello","fromSeq":"acked"} ; attach:{"t":"hello","fromSeq":0}   (the second open is `"fromSeq":"acked"` once cured)
 ```
 
 measured 2026-10-06 by chain chain-cerberus--sessions--transport-20261006-223106-10a2, finding M1, MEDIUM
@@ -4092,7 +4092,7 @@ CERBERUS_DB_PATH="$D/c.db" DATABASE_PATH="$D/a.db" CLOUDCLI_SESSIONS_DIR="$D/s" 
 EOF
 bash "$D/p.sh" "$D"
 cd /tmp && case "$D" in /tmp/athena-probe.*) rm -r "$D";; esac
-expect: F2 what the SDK saw: ["EXIT null SIGHUP"]   (an `ERROR …9.0 MiB…` entry before the EXIT once cured)
+# expect: F2 what the SDK saw: ["EXIT null SIGHUP"]   (an `ERROR …9.0 MiB…` entry before the EXIT once cured)
 ```
 
 measured 2026-10-06 by chain chain-cerberus--sessions--transport-20261006-223106-10a2, finding M2, MEDIUM
@@ -4113,7 +4113,7 @@ echo "puts node back to null: $(grep -c 'node: null' .verify/cerberus-node-chat.
 EOF
 bash "$D/p.sh"
 cd /tmp && case "$D" in /tmp/athena-probe.*) rm -r "$D";; esac
-expect: `eis1` then `puts node back to null: 0  signal handlers: 0` while it stands (`none` and non-zero counts once cured)
+# expect: `eis1` then `puts node back to null: 0  signal handlers: 0` while it stands (`none` and non-zero counts once cured)
 ```
 
 measured 2026-10-06 by chain chain-cerberus--sessions--transport-20261006-223106-10a2, finding L1, LOW
@@ -4127,7 +4127,7 @@ A true-then-false sentence left behind (outside the four paths)
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && grep -n "does not read the assignment yet" server/modules/projects/projects.routes.ts || echo none
-expect: line 244 prints while it stands; `none` once the sentence is purged
+# expect: line 244 prints while it stands; `none` once the sentence is purged
 ```
 
 measured 2026-10-06 by chain chain-cerberus--sessions--transport-20261006-223106-10a2, finding L2, LOW
@@ -4180,7 +4180,7 @@ case "$S" in /tmp/athena-pins-*) rm -r "$S";; esac
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-pin-*) rm -r "$D";; esac
-expect: `run is active | a new ask on that check: CERBERUS_RUN_ACTIVE` while the defect stands; `failed | started` once a hello that names no run frees the check
+# expect: `run is active | a new ask on that check: CERBERUS_RUN_ACTIVE` while the defect stands; `failed | started` once a hello that names no run frees the check
 ```
 
 measured 2026-10-06 by chain chain-cerberus--fixes--runs-20261006-222637-4e51, finding M1, MEDIUM
@@ -4235,7 +4235,7 @@ case "$S" in /tmp/athena-pins-*) rm -r "$S";; esac
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-pin-*) rm -r "$D";; esac
-expect: `check now ok | run.start frames sent: 0` once the rule reads the check's state or the move's age; `run.start frames sent: 1` while it does not
+# expect: `check now ok | run.start frames sent: 0` once the rule reads the check's state or the move's age; `run.start frames sent: 1` while it does not
 ```
 
 measured 2026-10-06 by chain chain-cerberus--fixes--runs-20261006-222637-4e51, finding M2, MEDIUM
@@ -4285,7 +4285,7 @@ case "$S" in /tmp/athena-pins-*) rm -r "$S";; esac
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-pin-*) rm -r "$D";; esac
-expect: `["catalog.set v1","catalog.set v2","run.start v1"]` while the defect stands (a `run.start` naming a version the warden is about to leave); no `run.start` before v2's ack, or `run.start v2`, once cured
+# expect: `["catalog.set v1","catalog.set v2","run.start v1"]` while the defect stands (a `run.start` naming a version the warden is about to leave); no `run.start` before v2's ack, or `run.start v2`, once cured
 ```
 
 measured 2026-10-06 by chain chain-cerberus--fixes--runs-20261006-222637-4e51, finding L1, LOW
@@ -4345,7 +4345,7 @@ case "$S" in /tmp/athena-pins-*) rm -r "$S";; esac
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-pin-*) rm -r "$D";; esac
-expect: `paged one event at a time: ["started"]` (the `ended` line lost) and `…in days: 104145933` while the defect stands; `["ended","started"]` and a small number of days once cured
+# expect: `paged one event at a time: ["started"]` (the `ended` line lost) and `…in days: 104145933` while the defect stands; `["ended","started"]` and a small number of days once cured
 ```
 
 measured 2026-10-06 by chain chain-cerberus--fixes--runs-20261006-222637-4e51, finding L2, LOW
@@ -4367,7 +4367,7 @@ SCRATCH_TOKEN=x timeout 120 node .verify/cerberus-fixes-refused-shot.mjs "$URL" 
 case "$OUT" in /tmp/athena-p.?*) rm -r "$OUT";; esac
 EOF
 bash "$D/p.sh"; case "$D" in /tmp/athena-p.?*) rm -r "$D";; esac
-expect: `2 PASS  the pane shows the run's note (a refusal's reason)` while the defect stands (the card shows no reason and the line still passes); FAIL once a refusal with no note fails it
+# expect: `2 PASS  the pane shows the run's note (a refusal's reason)` while the defect stands (the card shows no reason and the line still passes); FAIL once a refusal with no note fails it
 ```
 
 measured 2026-10-07 by chain chain-cerberus--fixes--whole-20261007-021025-89aa, finding L3, LOW
@@ -4409,7 +4409,7 @@ JS
 node "$H/p.mjs"
 EOF
 bash "$D/p.sh"
-expect: `display inline-flex; label 159px of a 378px row; row 23.3px tall vs label 20.3px; … onChange calls 0 (DEAD ZONE)` while the defect stands; `toggles` (and `display flex`) once cured
+# expect: `display inline-flex; label 159px of a 378px row; row 23.3px tall vs label 20.3px; … onChange calls 0 (DEAD ZONE)` while the defect stands; `toggles` (and `display flex`) once cured
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--checkbox-20261007-025711-5258, finding L1, LOW
@@ -4447,7 +4447,7 @@ JS
 node "$H/p.mjs"
 EOF
 bash "$D/p.sh"
-expect: `label 579px in a card 338px wide; card scrollWidth 599; OVERFLOWS` while the defect stands; `fits` once the label wraps
+# expect: `label 579px in a card 338px wide; card scrollWidth 599; OVERFLOWS` while the defect stands; `fits` once the label wraps
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--checkbox-20261007-025711-5258, finding L2, LOW
@@ -4462,7 +4462,7 @@ MEDIUM — the evidence rule does not hold on a quiet run, and the proposal inve
 ```probe
 D=~/.claude/state/pipeline-reviews/cerberus--diagnosis--agent/probes
 bash "$D/p2.sh"
-expect: every RUN line reads absence-lines=0 (today 3 of 3 print absence-lines=1 and a restart proposal; three Haiku runs, ~70 s, on a .backup copy)
+# expect: every RUN line reads absence-lines=0 (today 3 of 3 print absence-lines=1 and a restart proposal; three Haiku runs, ~70 s, on a .backup copy)
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--agent-20261007-025958-d301, finding M2, MEDIUM
@@ -4477,7 +4477,7 @@ LOW — nothing bounds a `callNode` that never answers (`diagnosis-tools.ts` `re
 ```probe
 D=~/.claude/state/pipeline-reviews/cerberus--diagnosis--agent/probes
 bash "$D/p4.sh"
-expect: LOG_READ-ANSWERED-WITHIN-15s (callNode never answers): true   (today: false)
+# expect: LOG_READ-ANSWERED-WITHIN-15s (callNode never answers): true   (today: false)
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--agent-20261007-025958-d301, finding L2, LOW
@@ -4492,7 +4492,7 @@ LOW — an already-aborted signal still spawns the CLI (`diagnosis-agent.ts`)
 ```probe
 D=~/.claude/state/pipeline-reviews/cerberus--diagnosis--agent/probes
 bash "$D/p5.sh" abort-pre
-expect: PRE-ABORTED: rejected after <200 ms; a claude CLI child was spawned: false   (today: ~1150 ms, true)
+# expect: PRE-ABORTED: rejected after <200 ms; a claude CLI child was spawned: false   (today: ~1150 ms, true)
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--agent-20261007-025958-d301, finding L3, LOW
@@ -4507,7 +4507,7 @@ LOW — the failure sentence ends in a double period and carries CLI jargon (`di
 ```probe
 D=~/.claude/state/pipeline-reviews/cerberus--diagnosis--agent/probes
 bash "$D/p5.sh" badmodel
-expect: BAD-MODEL: … ends with a double period: false · carries CLI flag jargon ("Run --model"): false   (today: true · true; no model tokens are spent)
+# expect: BAD-MODEL: … ends with a double period: false · carries CLI flag jargon ("Run --model"): false   (today: true · true; no model tokens are spent)
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--agent-20261007-025958-d301, finding L4, LOW
@@ -4563,7 +4563,7 @@ echo "row at that moment:  $(curl -s "$API/updates/$B" -H "$AUTH" | jq -r '.[0]|
 echo "restarting step stored: $(sqlite3 -readonly "${SUNSET_PREFIX}cerberus.db" "select count(*) from update_steps where update_id in (select id from updates where batch='$B') and step='restarting'")"
 EOF
 export D; timeout 560 bash "$D/p.sh"; case "$D" in /tmp/athena-probe-f1.*) rm -rf "$D";; esac
-expect: "row at 3 min: t=186s row: failed steps=waiting,failed" then "node when it restarted: t≈200s warden version 9.2.0" and "restarting step stored: 0" (cured: the row is still `live` at t=186 s and ends `updated` with `restarting` stored, so the last line reads 1; ~4 min run, slot 3, answers "slot 3 is held; nothing touched" when the slot is in use)
+# expect: "row at 3 min: t=186s row: failed steps=waiting,failed" then "node when it restarted: t≈200s warden version 9.2.0" and "restarting step stored: 0" (cured: the row is still `live` at t=186 s and ends `updated` with `restarting` stored, so the last line reads 1; ~4 min run, slot 3, answers "slot 3 is held; nothing touched" when the slot is in use)
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--center-updates-20261007-032122-138a, finding M1, MEDIUM
@@ -4582,7 +4582,7 @@ cd /home/lyphe/.claude/claudecodeui_lyphe
 awk '/the dialog lists/ {on=1} on && /throw|process\.exit/ {n++} on && /\.click\(\);/ && !done {done=1; print "throws or exits between the dialog check and the press: " n+0}' .verify/cerberus-updates-whole-live.mjs
 EOF
 bash "$D/p.sh"
-expect: throws or exits between the dialog check and the press: 0
+# expect: throws or exits between the dialog check and the press: 0
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--whole-20261007-060811-0c47, finding L1, LOW
@@ -4602,7 +4602,7 @@ grep -n "uploading,verified,swapping,restarting" .verify/cerberus-updates-whole-
 echo "lines that allow a 'waiting' step: $(grep -c "'waiting'" .verify/cerberus-updates-whole-live.mjs)"
 EOF
 bash "$D/p.sh"
-expect: line 189 compares to the bare four-step string, and "lines that allow a 'waiting' step: 0"
+# expect: line 189 compares to the bare four-step string, and "lines that allow a 'waiting' step: 0"
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--whole-20261007-060811-0c47, finding L2, LOW
@@ -4622,7 +4622,7 @@ grep -h '^restart:' steps.txt after/steps.txt | sed 's/.*; steps //' || echo non
 sqlite3 -readonly ~/.cloudcli/cerberus.db "select 'batch started_at ms after the logged press 06:35:57.460: ' || (started_at - 1791380157460) from updates where batch='d6860ca4810a60f6'"
 EOF
 bash "$D/p.sh"
-expect: two different step-offset lines for one batch ("+184, +352, +352, +353 ms from the press" and "+10, +178, +178, +179 ms from the press") and 174
+# expect: two different step-offset lines for one batch ("+184, +352, +352, +353 ms from the press" and "+10, +178, +178, +179 ms from the press") and 174
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--whole-20261007-060811-0c47, finding L3, LOW
@@ -4642,7 +4642,7 @@ grep -h -E '^  \+ *(1812|21317) ms' .verify/artifacts/updates-whole-live/steps.t
 grep -n 'heard \\\\d+ s ago' .verify/cerberus-updates-whole-live.mjs | grep -o 'timeout: [0-9]*' | head -1
 EOF
 bash "$D/p.sh"
-expect: "+1812 ms … heard just now …", "+21317 ms … heard 2 s ago …" (19.5 s apart) and "timeout: 30000"
+# expect: "+1812 ms … heard just now …", "+21317 ms … heard 2 s ago …" (19.5 s apart) and "timeout: 30000"
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--whole-20261007-060811-0c47, finding L4, LOW
@@ -4670,7 +4670,7 @@ print('07-card-updated: distinct colours in the box over the Shadow connector ro
 PY
 EOF
 bash "$D/p.sh"
-expect: 04 → 0, 05 → 382 (a few hundred), 07 → 1
+# expect: 04 → 0, 05 → 382 (a few hundred), 07 → 1
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--whole-20261007-060811-0c47, finding L5, LOW
@@ -4692,7 +4692,7 @@ curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:3011/api/cerberus/che
 date +%H:%M
 EOF
 bash "$D/p.sh"
-expect: {"cells":60,"pausedCellsAtTheRestart":1} before 07:36 PDT today, pausedCellsAtTheRestart 0 after
+# expect: {"cells":60,"pausedCellsAtTheRestart":1} before 07:36 PDT today, pausedCellsAtTheRestart 0 after
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--whole-20261007-060811-0c47, finding L7, LOW
@@ -4725,7 +4725,7 @@ kill "$SERVER" 2>/dev/null; wait "$SERVER" 2>/dev/null
 exit 0
 EOF
 bash "$D/p.sh" "$D"
-expect: "listener ended", output "<ms> open|<ms> eis1|", empty stderr — no line saying the socket closed
+# expect: "listener ended", output "<ms> open|<ms> eis1|", empty stderr — no line saying the socket closed
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--whole-20261007-060811-0c47, finding L8, LOW
@@ -4791,7 +4791,7 @@ D="$D" node "$D/p.mjs" 2>&1 | grep -v '^\[warden\]'
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.??????) rm -rf -- "$D";; esac
-expect: ok=true and text starting "ordinary line" once the binary check looks at the returned head only; today ok=false text "Refused: …"
+# expect: ok=true and text starting "ordinary line" once the binary check looks at the returned head only; today ok=false text "Refused: …"
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--diag-reads-20261007-093440-3572, finding L1, LOW
@@ -4829,7 +4829,7 @@ D="$D" node "$D/p.mjs" 2>&1 | grep -v '^\[warden\]'
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.??????) rm -rf -- "$D";; esac
-expect: "maskSecrets idempotent: true" and "key body line returned = false" once the rule takes the text through its LAST END; today false and true
+# expect: "maskSecrets idempotent: true" and "key body line returned = false" once the rule takes the text through its LAST END; today false and true
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--diag-reads-20261007-093440-3572, finding L2, LOW
@@ -4851,7 +4851,7 @@ echo "literal backslash-u2014 in diag-reads.mjs: $(grep -c 'u2014' warden/src/di
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.??????) rm -rf -- "$D";; esac
-expect: bullets 5 with "five shapes" and a literal-u2014 count of 0; today 5, "four shapes", 2
+# expect: bullets 5 with "five shapes" and a literal-u2014 count of 0; today 5, "four shapes", 2
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--diag-reads-20261007-093440-3572, finding L3, LOW
@@ -4878,7 +4878,7 @@ node "$D/p.mjs"
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.??????) rm -rf -- "$D";; esac
-expect: "body survives = false" both times once the rules take `PRIVATE KEY BLOCK`; today true, true
+# expect: "body survives = false" both times once the rules take `PRIVATE KEY BLOCK`; today true, true
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--diag-reads-20261007-093440-3572, finding L4, LOW
@@ -4910,7 +4910,7 @@ D="$D" node "$D/p.mjs" 2>&1 | grep -v '^\[warden\]'
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.??????) rm -rf -- "$D";; esac
-expect: "answer starts mid-line = false" (a sentence or an empty answer, like file.read's); today true, 65536 bytes of q
+# expect: "answer starts mid-line = false" (a sentence or an empty answer, like file.read's); today true, 65536 bytes of q
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--diag-reads-20261007-093440-3572, finding L5, LOW
@@ -4944,7 +4944,7 @@ D="$D" node "$D/p.mjs" 2>&1 | grep -v '^\[warden\]'
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.??????) rm -rf -- "$D";; esac
-expect: a text that says the stderr line ran past the cap (like the stdout sentence); today text is "[exit 3]" alone
+# expect: a text that says the stderr line ran past the cap (like the stdout sentence); today text is "[exit 3]" alone
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--diag-reads-20261007-093440-3572, finding L6, LOW
@@ -4964,7 +4964,7 @@ grep -nE "differed from the one before it|carry the moves of the value|repeats s
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.*) rm -r "$D";; esac
-expect: two lines (64 and 66) while the old rule is still in the prompt; `none` once it states what a change is now
+# expect: two lines (64 and 66) while the old rule is still in the prompt; `none` once it states what a change is now
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--store-growth-20261007-101639-2a53, finding M1, MEDIUM
@@ -4984,7 +4984,7 @@ grep -n "resultAt. is the .at. of the stored row the$" server/shared/cerberus-ty
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.*) rm -r "$D";; esac
-expect: one line in each contract file while the sentence stands; `none` once it names a stored row or the newest received result
+# expect: one line in each contract file while the sentence stands; `none` once it names a stored row or the newest received result
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--store-growth-20261007-101639-2a53, finding L1, LOW
@@ -5005,7 +5005,7 @@ sqlite3 -readonly ~/.cloudcli/cerberus.db "SELECT count(*) FROM results WHERE ki
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.*) rm -r "$D";; esac
-expect: `1` then a large count (18867 on 2026-10-07) while the sentence stands; `0` once it names `transitions` and `transitionsSince` alone
+# expect: `1` then a large count (18867 on 2026-10-07) while the sentence stands; `0` once it names `transitions` and `transitionsSince` alone
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--store-growth-20261007-101639-2a53, finding L2, LOW
@@ -5052,7 +5052,7 @@ cd /tmp && case "$S" in /tmp/athena-probe-??????) rm -r "$S";; esac
 EOF
 bash "$D/p.sh" "$D"
 cd /tmp && case "$D" in /tmp/athena-probe-??????) rm -r "$D";; esac
-expect: while the defect stands `RESULT since=null: shows the running run | since 30 s after the request (check moved mid-run): shows nothing | a press meanwhile: CERBERUS_RUN_ACTIVE`; cured when the second clause also reads `shows the running run`
+# expect: while the defect stands `RESULT since=null: shows the running run | since 30 s after the request (check moved mid-run): shows nothing | a press meanwhile: CERBERUS_RUN_ACTIVE`; cured when the second clause also reads `shows the running run`
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--runs-20261007-104859-6246, finding M1, MEDIUM
@@ -5073,7 +5073,7 @@ echo "read model names activeForCheck: $(sed -n 33,41p server/modules/database/r
 EOF
 bash "$D/p.sh"
 cd /tmp && case "$D" in /tmp/athena-probe-??????) rm -r "$D";; esac
-expect: while stale one `run-ending.ts:15` line and `read model names activeForCheck: 0`; cured when it prints `run-ending: none` and `1`
+# expect: while stale one `run-ending.ts:15` line and `read model names activeForCheck: 0`; cured when it prints `run-ending: none` and `1`
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--runs-20261007-104859-6246, finding L1, LOW
@@ -5106,7 +5106,7 @@ D="$1"
 SH
 bash "$D/p.sh" "$D"
 case "$D" in /tmp/athena-probe-*) rm -r "$D";; esac
-expect: `result rolled_back | step column restarting | newest step failed | amended true` while the defect stands; `step column failed` once cured
+# expect: `result rolled_back | step column restarting | newest step failed | amended true` while the defect stands; `step column failed` once cured
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--updating-node-20261007-104201-c29c, finding L1, LOW
@@ -5120,7 +5120,7 @@ LOW — the repository's own header still states two absolutes the new method br
 
 ```probe
 grep -n "late hello cannot move a finished update\|history does not grow" /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/repositories/cerberus-updates.db.ts || echo none
-expect: two lines (`:11` and `:22`) while the defect stands; `none` or lines that name the amendment once healed
+# expect: two lines (`:11` and `:22`) while the defect stands; `none` or lines that name the amendment once healed
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--updating-node-20261007-104201-c29c, finding L2, LOW
@@ -5141,7 +5141,7 @@ grep -c 'CerberusStartedBatch' src/shared/types.ts || true
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-pin-?*) rm -rf -- "$D" ;; esac
-expect: no line naming `CerberusStartedBatch` in `src/shared/types.ts` (prints `none`, then `0` for the type's own count in that file); today the first command prints line 1278
+# expect: no line naming `CerberusStartedBatch` in `src/shared/types.ts` (prints `none`, then `0` for the type's own count in that file); today the first command prints line 1278
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--batch-and-labels-20261007-111336-3677, finding L1, LOW
@@ -5156,7 +5156,7 @@ the shot script's write guard lets a DELETE through on one URL (the claim in its
 ```probe
 D=~/.claude/state/pipeline-reviews/cerberus--judgment--diag-words/probes
 bash "$D/p1.sh"
-expect: SERVER SAW lists "DELETE /api/cerberus/checks/eis1/shadow-connector/approval_engine" (cured: SERVER SAW: [])
+# expect: SERVER SAW lists "DELETE /api/cerberus/checks/eis1/shadow-connector/approval_engine" (cured: SERVER SAW: [])
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--diag-words-20261007-105655-477a, finding L1, LOW
@@ -5210,7 +5210,7 @@ node "$1/p.mjs" 2>&1 | tail -4
 EOF
 bash "$D/p.sh" "$D"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: cells=60 status="" after the press landed (held); a defect prints cells=0 status="Reading this check…"
+# expect: cells=60 status="" after the press landed (held); a defect prints cells=0 status="Reading this check…"
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--tab-rules-20261007-112613-6d0e, finding M1, MEDIUM
@@ -5260,7 +5260,7 @@ node "$1/p.mjs" 2>&1 | tail -4
 EOF
 bash "$D/p.sh" "$D"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: tcp.up draws banner=1 tryAgain=1 and status="" (held); a defect prints status="Reading this check…" tryAgain=0 banner=0
+# expect: tcp.up draws banner=1 tryAgain=1 and status="" (held); a defect prints status="Reading this check…" tryAgain=0 banner=0
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--tab-rules-20261007-112613-6d0e, finding L1, LOW
@@ -5310,7 +5310,7 @@ node "$1/p.mjs" 2>&1 | tail -4
 EOF
 bash "$D/p.sh" "$D"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: status="Cerberus no longer watches this check." tryAgain=0 at 3.6 s (held); a defect prints status="" tryAgain=1
+# expect: status="Cerberus no longer watches this check." tryAgain=0 at 3.6 s (held); a defect prints status="" tryAgain=1
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--tab-rules-20261007-112613-6d0e, finding L2, LOW
@@ -5366,7 +5366,7 @@ node "$1/p.mjs" 2>&1 | tail -4
 EOF
 bash "$D/p.sh" "$D"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: a banner (banner=1) or the 03:15 moment named in the sentence (held); a defect prints banner=0 with "At <now> it was passing"
+# expect: a banner (banner=1) or the 03:15 moment named in the sentence (held); a defect prints banner=0 with "At <now> it was passing"
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--tab-rules-20261007-112613-6d0e, finding L3, LOW
@@ -5427,7 +5427,7 @@ node "$1/p.mjs" 2>&1 | tail -4
 EOF
 bash "$D/p.sh" "$D"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: the last line shows RunN (held: that run); a defect prints RunM
+# expect: the last line shows RunN (held: that run); a defect prints RunM
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--tab-rules-20261007-112613-6d0e, finding L4, LOW
@@ -5449,7 +5449,7 @@ echo "startUpdate null-means-refusal lines: $(grep -c 'null` on a refusal after 
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: all three counts 0 once the rows say the new rules (today 1, 1, 1)
+# expect: all three counts 0 once the rows say the new rules (today 1, 1, 1)
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--tab-rules-20261007-112613-6d0e, finding L5, LOW
@@ -5470,7 +5470,7 @@ curl -s "$API/api/cerberus/diagnoses/eec87b9cd9972ca2" -H "Authorization: Bearer
 EOF
 bash "$D/p.sh"
 rm -f "$D/p.sh"; rmdir "$D"
-expect: `evidence lines: 1` then `The constant is defined in the module, suggesting a Python module reloading or bytecode caching issue in the long-running service process` while the clause stands unquoted; `row gone` or `clause gone` when it is cured
+# expect: `evidence lines: 1` then `The constant is defined in the module, suggesting a Python module reloading or bytecode caching issue in the long-running service process` while the clause stands unquoted; `row gone` or `clause gone` when it is cured
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--whole-20261007-132555-0967, finding L3, LOW
@@ -5484,7 +5484,7 @@ LOW — a census missing `choices.dactyl_models` blanks the whole Agent Chains w
 
 ```probe
 node /home/lyphe/.claude/state/pipeline-reviews/dactyls--defaults-fill/athena-probes/old-census.mjs
-expect: `panel ready: false | pageerrors: 2 Cannot read properties of undefined (reading 'map')` while the defect stands; `panel ready: true | pageerrors: 0` (or the "did not answer with a census" card with a retry) once cured
+# expect: `panel ready: false | pageerrors: 2 Cannot read properties of undefined (reading 'map')` while the defect stands; `panel ready: true | pageerrors: 0` (or the "did not answer with a census" card with a retry) once cured
 ```
 
 measured 2026-10-08 by chain chain-dactyls--defaults-fill-20261008-073023-1ba3, finding L1, LOW
@@ -5499,7 +5499,7 @@ LOW — three places still state "an epic's books are the sum of its plan cards,
 ```probe
 cd /home/lyphe/.claude && echo "arc=sum-of-cards claims — manual: $(grep -c 'row is therefore the sum of the plan cards under it, to the digit' hooks/dispatcher/MANUAL.md) | types.ts copies: $(cat claudecodeui_lyphe/server/shared/types.ts claudecodeui_lyphe/src/shared/types.ts | grep -c 'so an arc and its plans never disagree about what the arc has cost')"
 echo "[probe exit $?]"
-expect: manual: 0 | types.ts copies: 0 (the sentences say the epic is cut at each feature's join); the defect reads manual: 1 | types.ts copies: 2
+# expect: manual: 0 | types.ts copies: 0 (the sentences say the epic is cut at each feature's join); the defect reads manual: 1 | types.ts copies: 2
 ```
 
 measured 2026-10-08 by chain chain-epic-books-since-joined-20261008-085600-800f, finding L1, LOW
@@ -5513,7 +5513,7 @@ LOW — a read queued before a flip is issued after the write began, and its ans
 
 ```probe
 cd /tmp && node /home/lyphe/.claude/state/pipeline-reviews/dactyls--row-fill/athena-probes/s16b-requeued-read.mjs 2>&1 | tail -3
-expect: a line `S16b trace (ms, side): [[1,"on"],[<~700>,"off"],[<~1500>,"on"]] flicker-to-off-while-write-out=true` while the defect stands; cured when it prints `flicker-to-off-while-write-out=false` (a trace that never reads "off")
+# expect: a line `S16b trace (ms, side): [[1,"on"],[<~700>,"off"],[<~1500>,"on"]] flicker-to-off-while-write-out=true` while the defect stands; cured when it prints `flicker-to-off-while-write-out=false` (a trace that never reads "off")
 ```
 
 measured 2026-10-08 by chain chain-dactyls--row-fill-20261008-082830-10e9, finding L1, LOW
@@ -5527,7 +5527,7 @@ LOW — doc comments in `server/shared/types.ts` that the code contradicts
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/custom-compaction--seams/probes/stale-docs.sh
-expect: types.ts quotes "1 background calls have not and names keepalive 0 times while the seams file writes 'background call has' and strips keepalive (1); after the fix the quote reads (not the plural form) and keepalive count is 1
+# expect: types.ts quotes "1 background calls have not and names keepalive 0 times while the seams file writes 'background call has' and strips keepalive (1); after the fix the quote reads (not the plural form) and keepalive count is 1
 ```
 
 measured 2026-10-08 by chain chain-custom-compaction--seams-20261008-095144-d30e, finding L2, LOW
@@ -5542,7 +5542,7 @@ a stray that ran and a stray the fence refused print the same report; nothing no
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/dactyls-fence-opus/athena-probes/fence-canary.sh
 echo "[probe exit $?]"
-expect: the two `✓ … strays: ./other.txt` reports are identical but for the stub's own words (`… identical …: yes`) while one sibling reads `keep` and the other `hacked`; cured: the unfenced run is not `✓`
+# expect: the two `✓ … strays: ./other.txt` reports are identical but for the stub's own words (`… identical …: yes`) while one sibling reads `keep` and the other `hacked`; cured: the unfenced run is not `✓`
 ```
 
 measured 2026-10-08 by chain chain-dactyls-fence-opus-20261008-165918-f181, finding L1, LOW
@@ -5557,7 +5557,7 @@ a RESUME keeps the dactyl mode, but its spawn model follows the table: a fix-pas
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/dactyls-fence-opus/athena-probes/resume-repin.sh
 echo "[probe exit $?]"
-expect: `resumed fix-pass: dactyls = True … spawns on = sonnet` while the defect stands; cured: `dactyls = False` there (or the model recorded)
+# expect: `resumed fix-pass: dactyls = True … spawns on = sonnet` while the defect stands; cured: `dactyls = False` there (or the model recorded)
 ```
 
 measured 2026-10-08 by chain chain-dactyls-fence-opus-20261008-165918-f181, finding L2, LOW
@@ -5572,7 +5572,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLa
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/dactyls-fence-opus/athena-probes/status-deepseek.sh
 echo "[probe exit $?]"
-expect: `provider … 'deepseek'` beside `ready = True | why = ''` while the defect stands; cured: ready False with a sentence naming DeepSeek
+# expect: `provider … 'deepseek'` beside `ready = True | why = ''` while the defect stands; cured: ready False with a sentence naming DeepSeek
 ```
 
 measured 2026-10-08 by chain chain-dactyls-fence-opus-20261008-165918-f181, finding L3, LOW
@@ -5587,7 +5587,7 @@ a name the CLI itself cannot read (`\` in it) is no longer refused before a toke
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/dactyls-fence-opus/athena-probes/backslash-name.sh
 echo "[probe exit $?]"
-expect: `✗ dactyl D/v\w.py — I couldn't make the change: …symlink resolution…`, three turns, `file now: alpha` while the defect stands (spends one Haiku call); cured: a refusal sentence before any turn
+# expect: `✗ dactyl D/v\w.py — I couldn't make the change: …symlink resolution…`, three turns, `file now: alpha` while the defect stands (spends one Haiku call); cured: a refusal sentence before any turn
 ```
 
 measured 2026-10-08 by chain chain-dactyls-fence-opus-20261008-165918-f181, finding L4, LOW
@@ -5602,7 +5602,7 @@ two comments say what the old design did
 ```probe
 grep -n 'The CLI refuses those calls' /home/lyphe/.claude/hooks/plan_runner/dactyls/child.py; grep -n '`child.argv` backs the same rule' /home/lyphe/.claude/hooks/plan_runner/dactyls/fence.py
 echo "[probe exit $?]"
-expect: one hit in each file while the defect stands; cured: no output
+# expect: one hit in each file while the defect stands; cured: no output
 ```
 
 measured 2026-10-08 by chain chain-dactyls-fence-opus-20261008-165918-f181, finding L6, LOW
@@ -5621,7 +5621,7 @@ from plan_runner.dactyls import switch
 c=json.load(open('claudecodeui_lyphe/src/modules/i18n/locales/en/common.json'))['agentLaunch']['defaults']['dactylOn']
 print('rides(fable):', switch.rides('fable'), '| copy names Fable:', 'Fable' in c, '| copy names Sonnet:', 'Sonnet' in c)"
 echo "[probe exit $?]"
-expect: `rides(fable): False | copy names Fable: False | copy names Sonnet: True` while the defect stands; cured: the copy names Fable or says "any other model"
+# expect: `rides(fable): False | copy names Fable: False | copy names Sonnet: True` while the defect stands; cured: the copy names Fable or says "any other model"
 ```
 
 measured 2026-10-08 by chain chain-dactyls-fence-opus-20261008-165918-f181, finding L7, LOW
@@ -5660,7 +5660,7 @@ EOF
 (cd /home/lyphe/.claude/claudecodeui_lyphe && timeout 120 node "$D/codex-groups.mjs" 2>&1 | tail -4)
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
 echo "[probe exit $?]"
-expect: `composer provider card: "Codex·GPT-5.5…"` and a `palette groups:` list with no "Claude Code" entry (today: ["CloudCLI Commands","Claude Code","Skills","User Commands"])
+# expect: `composer provider card: "Codex·GPT-5.5…"` and a `palette groups:` list with no "Claude Code" entry (today: ["CloudCLI Commands","Claude Code","Skills","User Commands"])
 ```
 
 measured 2026-10-08 by chain chain-cloudcli-palette-engine-commands-20261008-171107-6488, finding M1, MEDIUM
@@ -5688,7 +5688,7 @@ EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
 echo "[probe exit $?]"
-expect: `doctor badge, no turn sent by this probe: terminal` — the script's last leg passes with no turn; the defect stands while the set is already on disk, cured when the leg proves the frame itself (or says it cannot)
+# expect: `doctor badge, no turn sent by this probe: terminal` — the script's last leg passes with no turn; the defect stands while the set is already on disk, cured when the leg proves the frame itself (or says it cannot)
 ```
 
 measured 2026-10-08 by chain chain-cloudcli-palette-engine-commands-20261008-171107-6488, finding L1, LOW
@@ -5703,7 +5703,7 @@ LOW — the proof script hard-codes today's engine strings, so the next CLI upda
 ```probe
 grep -n "prompt-audit" /home/lyphe/.claude/claudecodeui_lyphe/.verify/palette-claude-code-group.mjs | cut -c1-120 || echo none
 echo "[probe exit $?]"
-expect: no `prompt-audit` literal (today: lines 130 and 157)
+# expect: no `prompt-audit` literal (today: lines 130 and 157)
 ```
 
 measured 2026-10-08 by chain chain-cloudcli-palette-engine-commands-20261008-171107-6488, finding L2, LOW
@@ -5718,7 +5718,7 @@ LOW — `grep -rn reload-plugins server/ src/` is not empty
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && grep -rn reload-plugins server/ src/ | cut -c1-100 || echo none
 echo "[probe exit $?]"
-expect: `none` (today: server/modules/providers/MANUAL.md:632)
+# expect: `none` (today: server/modules/providers/MANUAL.md:632)
 ```
 
 measured 2026-10-08 by chain chain-cloudcli-palette-engine-commands-20261008-171107-6488, finding L3, LOW
@@ -5733,7 +5733,7 @@ LOW — `EngineCatalogSpec` is exported and nothing imports it
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && grep -rln "EngineCatalogSpec" server src --include=*.ts --include=*.js --include=*.tsx
 echo "[probe exit $?]"
-expect: no file other than claude-engine-catalog.ts listed once the export is dropped (today: only that file, which is the same file that exports it)
+# expect: no file other than claude-engine-catalog.ts listed once the export is dropped (today: only that file, which is the same file that exports it)
 ```
 
 measured 2026-10-08 by chain chain-cloudcli-palette-engine-commands-20261008-171107-6488, finding L4, LOW
@@ -5788,7 +5788,7 @@ EOF
 (cd /home/lyphe/.claude/claudecodeui_lyphe && timeout 150 node "$D/stored.mjs" 2>&1 | tail -4)
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
 echo "[probe exit $?]"
-expect: {"before":"claude","switchedToCodex":true,"storedWhileOnCodex":"codex","storedAfterSwitchBack":"claude"} — the defect stands while storedWhileOnCodex is "codex" (the helper wrote the shared account); cured when it stays "claude" (the switch is pinned per session, writes dropped)
+# expect: {"before":"claude","switchedToCodex":true,"storedWhileOnCodex":"codex","storedAfterSwitchBack":"claude"} — the defect stands while storedWhileOnCodex is "codex" (the helper wrote the shared account); cured when it stays "claude" (the switch is pinned per session, writes dropped)
 ```
 
 measured 2026-10-08 by chain chain-cloudcli-palette-engine-commands-proof-20261008-175347-965e, finding L1, LOW
@@ -5824,7 +5824,7 @@ EOF
 (cd /home/lyphe/.claude/claudecodeui_lyphe && timeout 150 node "$D/empty-catalog.mjs" 2>&1 | tail -4)
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
 echo "[probe exit $?]"
-expect: `UNHANDLED REJECTION: page.waitForResponse: Timeout 15000ms exceeded…` then `threw after ~30000 ms: locator.click: Timeout 30000ms exceeded.` — the defect stands while the UNHANDLED line prints; cured when it is absent and the answer is `-> false` (or a clear throw naming the empty group)
+# expect: `UNHANDLED REJECTION: page.waitForResponse: Timeout 15000ms exceeded…` then `threw after ~30000 ms: locator.click: Timeout 30000ms exceeded.` — the defect stands while the UNHANDLED line prints; cured when it is absent and the answer is `-> false` (or a clear throw naming the empty group)
 ```
 
 measured 2026-10-08 by chain chain-cloudcli-palette-engine-commands-proof-20261008-175347-965e, finding L2, LOW
@@ -5839,7 +5839,7 @@ the manual's Proof line for this script omits the leg this build added and the a
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && grep '^- \*\*Proof\.\*\*.*palette-claude-code-group' server/modules/providers/MANUAL.md | grep -c -i -E 'provider gate|another provider|codex|non-claude|forces? the composer|onto claude'
 echo "[probe exit $?]"
-expect: prints 0 (and `[probe exit 1]`, grep -c's own status for a zero count) — the defect stands while the count is 0; cured when it is 1 or more
+# expect: prints 0 (and `[probe exit 1]`, grep -c's own status for a zero count) — the defect stands while the count is 0; cured when it is 1 or more
 ```
 
 measured 2026-10-08 by chain chain-cloudcli-palette-engine-commands-proof-20261008-175347-965e, finding L3, LOW
@@ -5854,7 +5854,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/composer-provider.mj
 ```probe
 ~/.claude/scripts/docstore get MAN-6224 --text | grep -c 'still lights for the chat' || true
 echo "[probe exit $?]"
-expect: prints `1` while the defect stands (the sentence at docs/architecture/MANUAL.md:4097); `0` once MAN-6224 says the dot skips the dispatcher's own work
+# expect: prints `1` while the defect stands (the sentence at docs/architecture/MANUAL.md:4097); `0` once MAN-6224 says the dot skips the dispatcher's own work
 ```
 
 measured 2026-10-09 by chain chain-subagent-dot-skips-dispatcher-work-20261009-090852-7001, finding M1, MEDIUM
@@ -5869,7 +5869,7 @@ MEDIUM — after every supervised handover the first snapshot is empty, so every
 ```probe
 node /home/lyphe/.claude/state/pipeline-reviews/simple-list-gray-when-no-live-session/athena-probes/handover-flash.mjs
 echo "[probe exit $?]"
-expect: `first snapshot after the handover: 3 hosts` (tmux's own count) and `peak 0 of 3` (today: `0 hosts` and `peak 3 of 3, for ~0.5 s`). The probe touches (mtime only) server/shared/cerberus-types.ts, so it starts one real dev handover; it prints in both states.
+# expect: `first snapshot after the handover: 3 hosts` (tmux's own count) and `peak 0 of 3` (today: `0 hosts` and `peak 3 of 3, for ~0.5 s`). The probe touches (mtime only) server/shared/cerberus-types.ts, so it starts one real dev handover; it prints in both states.
 ```
 
 measured 2026-10-09 by chain chain-simple-list-gray-when-no-live-session-20261009-095512-677b, finding M1, MEDIUM
@@ -5884,7 +5884,7 @@ LOW — the open chat's row, when asleep, falls under AA in the light theme, and
 ```probe
 node /home/lyphe/.claude/state/pipeline-reviews/simple-list-gray-when-no-live-session/athena-probes/asleep-contrast.mjs
 echo "[probe exit $?]"
-expect: every title ratio >= 4.50 and every glyph ratio >= 3.00 in the six lines (today: `light selected title 4.30 … glyph 2.83`)
+# expect: every title ratio >= 4.50 and every glyph ratio >= 3.00 in the six lines (today: `light selected title 4.30 … glyph 2.83`)
 ```
 
 measured 2026-10-09 by chain chain-simple-list-gray-when-no-live-session-20261009-095512-677b, finding L1, LOW
@@ -5898,7 +5898,7 @@ turning follow-sun OFF over a stale stored theme jumps the page to that theme (p
 
 ```probe
 node /home/lyphe/.claude/state/pipeline-reviews/follow-sun-dark-on-button-press/athena-probes/probe-followsun-off.mjs
-expect: prints `before=light after-OFF=DARK (stored theme dark, follows false)` while the defect stands; cured when it prints `after-OFF=light`
+# expect: prints `before=light after-OFF=DARK (stored theme dark, follows false)` while the defect stands; cured when it prints `after-OFF=light`
 ```
 
 measured 2026-10-09 by chain chain-follow-sun-dark-on-button-press-20261009-104453-19b1, finding L1, LOW
@@ -5912,7 +5912,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/context/ThemeContext.
 
 ```probe
 node /home/lyphe/.claude/state/pipeline-reviews/follow-sun-dark-on-button-press/athena-probes/updater-warning.mjs
-expect: the last line prints `total "Cannot update a component" warnings: 1` while the defect stands (the four press lines above it show the page alternating dark/light correctly); cured when it prints `: 0`
+# expect: the last line prints `total "Cannot update a component" warnings: 1` while the defect stands (the four press lines above it show the page alternating dark/light correctly); cured when it prints `: 0`
 ```
 
 measured 2026-10-09 by chain chain-follow-sun-dark-on-button-press-20261009-104453-19b1, finding L2, LOW
@@ -5955,7 +5955,7 @@ EOT
 cd /tmp/cloudcli-probe-chat && timeout 120 node "$H/ctx.mjs"
 EOF
 timeout 150 bash "$D/p.sh" 2>&1 | tail -3
-expect: `summaryOver` in the thousands (8351 measured; 5.4K in the app) and `fullOver` under 400 (335 measured) — once the runtime asks for `full` or the summary is corrected, the app's marker "after" matches the next request's first count within a few hundred tokens
+# expect: `summaryOver` in the thousands (8351 measured; 5.4K in the app) and `fullOver` under 400 (335 measured) — once the runtime asks for `full` or the summary is corrected, the app's marker "after" matches the next request's first count within a few hundred tokens
 ```
 
 measured 2026-10-09 by chain chain-compaction-handover--append-20261009-133059-4418, finding M1, MEDIUM
@@ -5979,7 +5979,7 @@ EOT
 cd /home/lyphe/.claude/claudecodeui_lyphe && node_modules/.bin/tsx --tsconfig tsconfig.json "$H/z.mts"
 EOF
 bash "$D/p.sh" 2>&1 | tail -2
-expect: `answer {totalTokens:0} -> 0` today; `null` once an empty count is refused
+# expect: `answer {totalTokens:0} -> 0` today; `null` once an empty count is refused
 ```
 
 measured 2026-10-09 by chain chain-compaction-handover--append-20261009-133059-4418, finding L1, LOW
@@ -5993,7 +5993,7 @@ one stale sentence about "the new session's first turn"
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && grep -n "first turn has reported" server/modules/compaction/compaction-frames.ts || echo none
-expect: one line (41) today; `none` once the sentence names the seed append's count
+# expect: one line (41) today; `none` once the sentence names the seed append's count
 ```
 
 measured 2026-10-09 by chain chain-compaction-handover--append-20261009-133059-4418, finding L2, LOW
@@ -6033,7 +6033,7 @@ EOF
 bash "$D/p.sh" "$D"
 cd /tmp && case "$D" in /tmp/athena-probe.*) rm -r "$D";; esac
 echo "[probe exit $?]"
-expect: `exit frame error: spawn /bin/true ENOENT | names the missing folder: false` while the defect stands (the binary exists; the folder does not); `… names the missing folder: true` once the host says which folder
+# expect: `exit frame error: spawn /bin/true ENOENT | names the missing folder: false` while the defect stands (the binary exists; the folder does not); `… names the missing folder: true` once the host says which folder
 ```
 
 measured 2026-10-09 by chain chain-cloudcli-missing-project-folder-20261009-143553-aa0c, finding M1, MEDIUM
@@ -6064,7 +6064,7 @@ EOF
 bash "$D/p.sh"
 cd /tmp && case "$D" in /tmp/athena-probe.*) rm -r "$D";; esac
 echo "[probe exit $?]"
-expect: both files print `NO row` and `governs the two files: False False` while the defect stands; each file names MAN-699 (or the row it moved to) once cured
+# expect: both files print `NO row` and `governs the two files: False False` while the defect stands; each file names MAN-699 (or the row it moved to) once cured
 ```
 
 measured 2026-10-09 by chain chain-cloudcli-missing-project-folder-20261009-143553-aa0c, finding L1, LOW
@@ -6181,7 +6181,7 @@ JS
 node "$D2/t.mjs"
 EOF
 bash "$D/p.sh"
-expect: the control prints true and the three phrases of the seed's own preamble print false (cured when they print true)
+# expect: the control prints true and the three phrases of the seed's own preamble print false (cured when they print true)
 ```
 
 measured 2026-10-09 by chain chain-compaction-handover--whole-20261009-154527-c396, finding M1, MEDIUM
@@ -6202,7 +6202,7 @@ echo "delete leg : $(grep -n 'removeCommand()' .verify/compaction-handover-chat.
 echo "edit script: $(grep -c -- '--leg delete' .verify/compaction-handover.sh) delete-leg call(s), $(grep -m1 -o 'PROBE_PORT:-[0-9]*' .verify/compaction-handover.sh)"
 EOF
 bash "$D/p.sh"
-expect: COMMAND_NAME is the literal 'handover-recall', deleteLeg calls removeCommand() with no owner check, and compaction-handover.sh (default port 7895, beside this script's 7893) runs --leg delete twice (cured: a per-run name, or delete removes only what its own run planted)
+# expect: COMMAND_NAME is the literal 'handover-recall', deleteLeg calls removeCommand() with no owner check, and compaction-handover.sh (default port 7895, beside this script's 7893) runs --leg delete twice (cured: a per-run name, or delete removes only what its own run planted)
 ```
 
 measured 2026-10-09 by chain chain-compaction-handover--whole-20261009-154527-c396, finding M2, MEDIUM
@@ -6222,7 +6222,7 @@ echo "time bound : $(grep -m1 -o 'delta > -20 && delta < 80' .verify/lib/handove
 node -e 'const delta = 10 + 60; console.log("a stamp one minute before a send made 10 s into its minute: delta =", delta, "accepted =", delta > -20 && delta < 80)'
 EOF
 bash "$D/p.sh"
-expect: the bound line prints and a minute-early stamp is accepted (accepted = true); cured when the upper bound is 60 or less
+# expect: the bound line prints and a minute-early stamp is accepted (accepted = true); cured when the upper bound is 60 or less
 ```
 
 measured 2026-10-09 by chain chain-compaction-handover--whole-20261009-154527-c396, finding L1, LOW
@@ -6240,7 +6240,7 @@ cat > "$D/p.sh" <<'EOF'
 docstore get MAN-8134 | grep -o 'about [a-z]* minutes' | head -1 || echo none
 EOF
 bash "$D/p.sh"
-expect: prints "about six minutes" while the doc is wrong; measured runs are 109 s and 116 s (cured when it names about two minutes)
+# expect: prints "about six minutes" while the doc is wrong; measured runs are 109 s and 116 s (cured when it names about two minutes)
 ```
 
 measured 2026-10-09 by chain chain-compaction-handover--whole-20261009-154527-c396, finding L2, LOW
@@ -6259,7 +6259,7 @@ cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
 echo "port guard (ss -ltnH): custom-compaction-whole.sh $(grep -c 'ss -ltnH' .verify/custom-compaction-whole.sh), compaction-handover-whole.sh $(grep -c 'ss -ltnH' .verify/compaction-handover-whole.sh)"
 EOF
 bash "$D/p.sh"
-expect: custom-compaction-whole.sh 0, compaction-handover-whole.sh 1 (cured when the first is 1 or more)
+# expect: custom-compaction-whole.sh 0, compaction-handover-whole.sh 1 (cured when the first is 1 or more)
 ```
 
 measured 2026-10-09 by chain chain-compaction-handover--whole-20261009-154527-c396, finding L3, LOW
@@ -6278,7 +6278,7 @@ cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
 echo "append==seed comparison: whole leg $(grep -c 'textsOf(append)' .verify/lib/handover-whole.mjs), edit leg $(grep -c 'textsOf(append)' .verify/compaction-handover-chat.mjs)"
 EOF
 bash "$D/p.sh"
-expect: whole leg 0, edit leg 1 (cured when the whole leg is 1 or more)
+# expect: whole leg 0, edit leg 1 (cured when the whole leg is 1 or more)
 ```
 
 measured 2026-10-09 by chain chain-compaction-handover--whole-20261009-154527-c396, finding L4, LOW
@@ -6298,7 +6298,7 @@ echo "MAN-8046 lines saying 'Empty today': $(~/.claude/scripts/docstore get MAN-
 EOF
 bash "$D/p.sh"
 cd /tmp; case "$D" in /tmp/athena-p.??????) rm -r "$D";; esac
-expect: `rows … : 5` and `lines saying 'Empty today': 1` while the row is wrong; cured when that count is 0 (or the row states the count it holds)
+# expect: `rows … : 5` and `lines saying 'Empty today': 1` while the row is wrong; cured when that count is 0 (or the row states the count it holds)
 ```
 
 measured 2026-10-09 by chain chain-compaction-handover--docs-20261009-165748-35f0, finding L1, LOW
@@ -6328,7 +6328,7 @@ EOF
 bash "$D/p.sh" "$D"
 cd /tmp; case "$D" in /tmp/athena-p.??????) rm -r "$D";; esac
 echo "[probe exit $?]"
-expect: `hints: ["home/me","home/me"] distinct: false` while the defect stands; cured when it prints `distinct: true`
+# expect: `hints: ["home/me","home/me"] distinct: false` while the defect stands; cured when it prints `distinct: true`
 ```
 
 measured 2026-10-09 by chain chain-project-name-hints-20261009-205007-0d30, finding H1, HIGH
@@ -6344,7 +6344,7 @@ a folder that vanishes while the page is open is never marked or withdrawn until
 cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
 echo "isFolderMissing mentions in useProjectsState.ts (the file whose projectsHaveChanges decides whether a refreshed list replaces the held one): $(grep -c 'isFolderMissing' src/modules/project-workspace/hooks/useProjectsState.ts)"
 echo "[probe exit $?]"
-expect: `…: 0` while the defect stands (measured in the browser, see athena-1-evidence/stale.mjs and stale2.mjs); cured when it is at least 1 and the refresh click in stale.mjs shows the note on `vanishing`
+# expect: `…: 0` while the defect stands (measured in the browser, see athena-1-evidence/stale.mjs and stale2.mjs); cured when it is at least 1 and the refresh click in stale.mjs shows the note on `vanishing`
 ```
 
 measured 2026-10-09 by chain chain-project-name-hints-20261009-205007-0d30, finding H2, HIGH
@@ -6360,7 +6360,7 @@ a long hint wraps and hard-clips in the dropdown row, with no ellipsis
 cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
 echo "overflow/ellipsis rules on .vv-select__hint or .vv-select__option in controls.css: $(grep -E 'vv-select__(hint|option)\b' src/shared/ui/verve/controls.css | grep -c -E 'ellipsis|overflow|word-break|overflow-wrap')"
 echo "[probe exit $?]"
-expect: `…: 0` while the defect stands (measured: option scrollWidth 543 > clientWidth 242 at 320 px); cured when the hint or the row has an overflow rule and the long-hint dropdown shows an ellipsis
+# expect: `…: 0` while the defect stands (measured: option scrollWidth 543 > clientWidth 242 at 320 px); cured when the hint or the row has an overflow rule and the long-hint dropdown shows an ellipsis
 ```
 
 measured 2026-10-09 by chain chain-project-name-hints-20261009-205007-0d30, finding L1, LOW
@@ -6376,7 +6376,7 @@ Settings' "default project for new chats" picker still names projects by bare na
 cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
 echo "hint/mark uses in AppearanceSettingsTab.tsx: $(grep -c -E 'nameHint|projectNameHints|isFolderMissing' src/modules/settings/tabs/AppearanceSettingsTab.tsx)"
 echo "[probe exit $?]"
-expect: `…: 0` while the picker names projects bare; cured when it is at least 1
+# expect: `…: 0` while the picker names projects bare; cured when it is at least 1
 ```
 
 measured 2026-10-09 by chain chain-project-name-hints-20261009-205007-0d30, finding L2, LOW
@@ -6391,7 +6391,7 @@ MEDIUM — a lifted row cannot reach any row beyond the pane: the pane is frozen
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/simple-list-hold-to-drag/athena-probes/run.sh edge.mjs
 echo "[probe exit $?]"
-expect: the second line reads `scrollTop = 0` while the defect stands (the pane never moves under a parked, lifted finger); `scrollTop` above 0 once a carry scrolls the pane at its edge
+# expect: the second line reads `scrollTop = 0` while the defect stands (the pane never moves under a parked, lifted finger); `scrollTop` above 0 once a carry scrolls the pane at its edge
 ```
 
 measured 2026-10-10 by chain chain-simple-list-hold-to-drag-20261009-233125-3a36, finding M1, MEDIUM
@@ -6406,7 +6406,7 @@ MEDIUM — a hold on a status icon inside a `Tooltip` opens the tooltip AND lift
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/simple-list-hold-to-drag/athena-probes/run.sh tooltip.mjs
 echo "[probe exit $?]"
-expect: `at 700 ms lifted=["run"] tooltip=true` while the defect stands; `lifted=[]` once a press on a status icon is turned away (the tooltip may still open)
+# expect: `at 700 ms lifted=["run"] tooltip=true` while the defect stands; `lifted=[]` once a press on a status icon is turned away (the tooltip may still open)
 ```
 
 measured 2026-10-10 by chain chain-simple-list-hold-to-drag-20261009-233125-3a36, finding M2, MEDIUM
@@ -6421,7 +6421,7 @@ LOW — a press on the blank part of the row's open action menu lifts the row be
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/simple-list-hold-to-drag/athena-probes/run.sh menu.mjs
 echo "[probe exit $?]"
-expect: `lifted=["<session id>"] body="vv-dragging vv-drag-sort"` while the defect stands; `lifted=[]` once a press from a portal is refused
+# expect: `lifted=["<session id>"] body="vv-dragging vv-drag-sort"` while the defect stands; `lifted=[]` once a press from a portal is refused
 ```
 
 measured 2026-10-10 by chain chain-simple-list-hold-to-drag-20261009-233125-3a36, finding L1, LOW
@@ -6443,7 +6443,7 @@ EOF
 bash "$D/p.sh"
 cd /tmp; case "$D" in /tmp/athena-p.??????) rm -r "$D";; esac
 echo "[probe exit $?]"
-expect: lines 11-13 show `release it: its own follow-up turn does, oldest first.`, `const oldest = deferredTools.values().next();` and `if (!oldest.done) deferredTools.delete(oldest.value);` with no test of whether a task_notification already released the call that woke this turn; cured when a guard of that kind appears. Dynamic shape (scratch stack, 2026-10-12): two background Bash calls (`sleep 110`, `sleep 5`) in one turn → after the short one's follow-up turn the idle closer logs `tasks=1, deferred=0` while the long one runs.
+# expect: lines 11-13 show `release it: its own follow-up turn does, oldest first.`, `const oldest = deferredTools.values().next();` and `if (!oldest.done) deferredTools.delete(oldest.value);` with no test of whether a task_notification already released the call that woke this turn; cured when a guard of that kind appears. Dynamic shape (scratch stack, 2026-10-12): two background Bash calls (`sleep 110`, `sleep 5`) in one turn → after the short one's follow-up turn the idle closer logs `tasks=1, deferred=0` while the long one runs.
 ```
 
 measured 2026-10-12 by chain chain-chat-busy-ledger-20261012-105339-80e5, finding M1, MEDIUM
@@ -6458,7 +6458,7 @@ MAN-8066 says the retry runs "once" in one place and repeatedly in another
 ```probe
 ~/.claude/scripts/docstore get MAN-8066 --text | grep -c "decided again once"
 echo "[probe exit $?]"
-expect: `1` while the table row says "decided again once"; cured when it says the decision is made again at each quiet (the start still at most once).
+# expect: `1` while the table row says "decided again once"; cured when it says the decision is made again at each quiet (the start still at most once).
 ```
 
 measured 2026-10-12 by chain chain-chat-busy-ledger-20261012-105339-80e5, finding L2, LOW
@@ -6473,7 +6473,7 @@ MAN-687 carries a history pointer
 ```probe
 ~/.claude/scripts/docstore get MAN-687 --text | grep -c "used to move into the list anyway"
 echo "[probe exit $?]"
-expect: `1` while the pointer stands; cured at 0.
+# expect: `1` while the pointer stands; cured at 0.
 ```
 
 measured 2026-10-12 by chain chain-chat-busy-ledger-20261012-105339-80e5, finding L3, LOW
@@ -6488,7 +6488,7 @@ a restored deadline compacts a chat whose background subagent is running, and ki
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/idle-deadline-restart/athena-probe-agent-midwork.sh
 echo "[probe exit $?]"
-expect: `decision line seen: … activity=idle decision=idle, starting the compaction`, `python sleep alive at the decision: 2` and `alive 20 s after the decision: 0` while the defect stands; cured when the decision reads `left alone: the process is busy` (and the command stays alive). ~100 s, one Haiku chat plus one Haiku subagent, scratch server on :7934.
+# expect: `decision line seen: … activity=idle decision=idle, starting the compaction`, `python sleep alive at the decision: 2` and `alive 20 s after the decision: 0` while the defect stands; cured when the decision reads `left alone: the process is busy` (and the command stays alive). ~100 s, one Haiku chat plus one Haiku subagent, scratch server on :7934.
 ```
 
 measured 2026-10-12 by chain chain-idle-deadline-restart-20261012-125005-5a74, finding H1, HIGH
@@ -6503,7 +6503,7 @@ several overdue chats start their compactions at the same instant
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/idle-deadline-restart/athena-probe-stampede.sh
 echo "[probe exit $?]"
-expect: `start #1 at +15.0 s after boot`, `start #2 at +15.0 s after boot`, `start #3 at +15.0 s after boot` (three within the same second) while the defect stands; cured when the starts are spread or limited. ~110 s, three Haiku chats, scratch server on :7936.
+# expect: `start #1 at +15.0 s after boot`, `start #2 at +15.0 s after boot`, `start #3 at +15.0 s after boot` (three within the same second) while the defect stands; cured when the starts are spread or limited. ~110 s, three Haiku chats, scratch server on :7936.
 ```
 
 measured 2026-10-12 by chain chain-idle-deadline-restart-20261012-125005-5a74, finding M1, MEDIUM
@@ -6518,7 +6518,7 @@ a refusal or failure is forgotten at every restart, so the chat is retried at ev
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/idle-deadline-restart/athena-probe-refusal-per-boot.sh
 echo "[probe exit $?]"
-expect: `boot 2: starts=1 refusals=1` and `boot 3: starts=1 refusals=1` while the defect stands (the refusal is forgotten at the restart); cured when boot 3 reads `starts=0`. ~100 s, one Haiku chat, scratch server on :7935.
+# expect: `boot 2: starts=1 refusals=1` and `boot 3: starts=1 refusals=1` while the defect stands (the refusal is forgotten at the restart); cured when boot 3 reads `starts=0`. ~100 s, one Haiku chat, scratch server on :7935.
 ```
 
 measured 2026-10-12 by chain chain-idle-deadline-restart-20261012-125005-5a74, finding M2, MEDIUM
@@ -6561,7 +6561,7 @@ case "$S" in /tmp/athena-probe-mixed.*) rm -rf "$S";; esac
 EOF
 bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
 echo "[probe exit $?]"
-expect: `warden 0.11.0: … liveTasks=[]` and `warden 0.12.0: … liveTasks=["bg-watch-1"]` while the defect stands; cured when center no longer reads a listing with no `liveTasks` as an empty ledger (the 0.11.0 line prints something other than `[]`, e.g. `null`) or a node whose warden does not list it is refused the takeover
+# expect: `warden 0.11.0: … liveTasks=[]` and `warden 0.12.0: … liveTasks=["bg-watch-1"]` while the defect stands; cured when center no longer reads a listing with no `liveTasks` as an empty ledger (the 0.11.0 line prints something other than `[]`, e.g. `null`) or a node whose warden does not list it is refused the takeover
 ```
 
 measured 2026-10-13 by chain chain-node-chat-compaction-20261013-103559-d5e3, finding M1, MEDIUM
@@ -6606,7 +6606,7 @@ case "$S" in /tmp/athena-probe-last.*) rm -rf "$S";; esac
 EOF
 bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
 echo "[probe exit $?]"
-expect: `local host's context: 141322 | node host's request as listed: 0 tokens` while the defect stands; cured when the listed request is the earlier one (`… listed: 141322 tokens`)
+# expect: `local host's context: 141322 | node host's request as listed: 0 tokens` while the defect stands; cured when the listed request is the earlier one (`… listed: 141322 tokens`)
 ```
 
 measured 2026-10-13 by chain chain-node-chat-compaction-20261013-103559-d5e3, finding L1, LOW
@@ -6633,7 +6633,7 @@ PY
 EOF
 bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
 echo "[probe exit $?]"
-expect: `0 -> 2` and `the 0.12.0 note names it: False`; this stands for 0.12.0 for good (a delivered version is never re-noted); the probe is for the next release's note, which must name what its diff against 0.12.0 carries
+# expect: `0 -> 2` and `the 0.12.0 note names it: False`; this stands for 0.12.0 for good (a delivered version is never re-noted); the probe is for the next release's note, which must name what its diff against 0.12.0 carries
 ```
 
 measured 2026-10-13 by chain chain-node-chat-compaction-20261013-103559-d5e3, finding L2, LOW
@@ -6652,7 +6652,7 @@ grep -n 'takesOver({ appSessionId: sessionId ?? null, node' "$HOME/.claude/plans
 EOF
 bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
 echo "[probe exit $?]"
-expect: a line starting `276:` while it stands; `none` once the line reads `takesOver({ appSessionId: sessionId ?? null })`
+# expect: a line starting `276:` while it stands; `none` once the line reads `takesOver({ appSessionId: sessionId ?? null })`
 ```
 
 measured 2026-10-13 by chain chain-node-chat-compaction-20261013-103559-d5e3, finding L3, LOW
@@ -6694,7 +6694,7 @@ EOT
 timeout 120 npx tsx --tsconfig tsconfig.json "$1/s21.mts" 2>&1 | tail -6
 EOF
 bash "$D/p.sh" "$D"; cd /tmp; case "$D" in /tmp/athena-probe-s21.*) rm -r "$D";; esac
-expect: the "very top" line reads `P2 lands first … = false (column below the queue: D1 P1 P2)` and the "head of the non-queue region" line reads `… = true … | queue decks given a saved rank = 2` while the defect stands; cured, both read `= true` and `queue decks given a saved rank = 0`
+# expect: the "very top" line reads `P2 lands first … = false (column below the queue: D1 P1 P2)` and the "head of the non-queue region" line reads `… = true … | queue decks given a saved rank = 2` while the defect stands; cured, both read `= true` and `queue decks given a saved rank = 0`
 ```
 
 measured 2026-10-15 by chain chain-epic-queue--fill-20261015-005844-c25e, finding M1, MEDIUM
@@ -6708,7 +6708,7 @@ the probe's gutter leg cannot see the rank of a non-queue drop
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe/.verify && grep -n "onRefuse" probe-epic-queue.mjs; grep -c "cardOrder" probe-epic-queue.mjs || echo none
-expect: one `onRefuse: () => { session.preferenceWrites += 1; }` that reads no body, and `cardOrder` count 0 (the probe never reads a rank it wrote); cured, the probe names the written entry
+# expect: one `onRefuse: () => { session.preferenceWrites += 1; }` that reads no body, and `cardOrder` count 0 (the probe never reads a rank it wrote); cured, the probe names the written entry
 ```
 
 measured 2026-10-15 by chain chain-epic-queue--fill-20261015-005844-c25e, finding L1, LOW
@@ -6722,7 +6722,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/hooks/use
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe/.verify && sed -n '146p;307p' probe-epic-queue.mjs | cut -c1-200; grep -n "^  one: " lib/queue-lane.mjs | cut -c1-80
-expect: `state: 'one'` at 146, the check reading `downOff === true && out.dial.upOff === true` at 307, and `one: { epics: { limit: '1' …` in queue-lane; cured, the in-flight check runs on a state whose `−` is enabled
+# expect: `state: 'one'` at 146, the check reading `downOff === true && out.dial.upOff === true` at 307, and `one: { epics: { limit: '1' …` in queue-lane; cured, the in-flight check runs on a state whose `−` is enabled
 ```
 
 measured 2026-10-15 by chain chain-epic-queue--fill-20261015-005844-c25e, finding L2, LOW
@@ -6736,7 +6736,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/hooks/use
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && awk '/latest.current;/{print "options read at line " NR} /await call\(\)/{print "await call() at line " NR}' src/modules/dispatcher/hooks/useVerbSend.ts; sed -n 20p src/modules/dispatcher/hooks/useVerbSend.ts | grep -o "Read at the moment an answer lands" || echo "doc corrected"
-expect: `options read at line 89`, then `await call() at line 93`, then `Read at the moment an answer lands` while the doc stands; cured, the doc says the options are read when the press starts
+# expect: `options read at line 89`, then `await call() at line 93`, then `Read at the moment an answer lands` while the doc stands; cured, the doc says the options are read when the press starts
 ```
 
 measured 2026-10-15 by chain chain-epic-queue--fill-20261015-005844-c25e, finding L3, LOW
@@ -6899,7 +6899,7 @@ EOF
 bash "$D/p.sh" "$D" 2>&1 | tail -6
 cd /tmp; case "$D" in /tmp/athena-p4.??????) rm -r "$D";; esac
 echo "[probe exit $?]"
-expect: `STARTED 2 plan(s)` from BOTH presses, `kicks: 2`, `resumed events: 4 for 2 plans` while it stands; once cured one press says `REFUSED start: …` (or `STARTED 0`), `kicks: 1`, `resumed events: 2 for 2 plans`
+# expect: `STARTED 2 plan(s)` from BOTH presses, `kicks: 2`, `resumed events: 4 for 2 plans` while it stands; once cured one press says `REFUSED start: …` (or `STARTED 0`), `kicks: 1`, `resumed events: 2 for 2 plans`
 ```
 
 measured 2026-10-15 by chain chain-in-flight-master-controller-20261015-073906-ff48, finding L1, LOW
@@ -6914,7 +6914,7 @@ LOW — `model.effective` is dead code beside the rule that replaced it
 ```probe
 cd ~/.claude/hooks && echo "def effective in model.py: $(grep -c '^def effective' dispatcher/model.py)"; echo "callers of effective(): $(grep -rn --include=*.py -E '(^|[^_a-zA-Z])effective\(' dispatcher plan_runner ../scripts | grep -v 'def effective' | wc -l)"
 echo "[probe exit $?]"
-expect: `def effective in model.py: 1` and `callers of effective(): 0` while it stands; `0` and `0` once removed
+# expect: `def effective in model.py: 1` and `callers of effective(): 0` while it stands; `0` and `0` once removed
 ```
 
 measured 2026-10-15 by chain chain-in-flight-master-controller-20261015-073906-ff48, finding L2, LOW
@@ -6929,7 +6929,7 @@ LOW — comments, type docs and rows still state what the build removed
 ```probe
 cd /home/lyphe/.claude && { grep -c "a dial at All" claudecodeui_lyphe/server/shared/types.ts claudecodeui_lyphe/src/shared/types.ts; grep -c "a queued plan's Start at a time" claudecodeui_lyphe/server/shared/types.ts claudecodeui_lyphe/src/shared/types.ts; grep -c "arc's Start\|Start lets the stopped\|header's \`Schedule start\`" hooks/dispatcher/arc_verbs.py hooks/dispatcher/cmd/run.py hooks/dispatcher/cmd/schedule.py hooks/dispatcher/judgment_accept.py; docstore get MAN-6796 | python3 -c "import sys,json; print(json.load(sys.stdin)['row']['section_path'][:90])"; echo "MAN-7774: $(docstore get MAN-7774 --text | grep -c 'what its Start and its')"; }
 echo "[probe exit $?]"
-expect: every count `1` (or more) and MAN-6796's path naming `RunModelControl` while it stands; all `0` and the path corrected once healed
+# expect: every count `1` (or more) and MAN-6796's path naming `RunModelControl` while it stands; all `0` and the path corrected once healed
 ```
 
 measured 2026-10-15 by chain chain-in-flight-master-controller-20261015-073906-ff48, finding L3, LOW
@@ -6958,7 +6958,7 @@ EOF
 bash "$D/p.sh"
 cd /tmp; case "$D" in /tmp/athena-p.??????) rm -r "$D";; esac
 echo "[probe exit $?]"
-expect: line 1 prints `1` and line 2 prints a percentage above 0 (measured 18% on 2026-10-15) while the defect stands; cured when line 1 prints `0`
+# expect: line 1 prints `1` and line 2 prints a percentage above 0 (measured 18% on 2026-10-15) while the defect stands; cured when line 1 prints `0`
 ```
 
 measured 2026-10-15 by chain chain-runs-widget-master-controller-20261015-085947-0a41, finding M1, MEDIUM
@@ -7009,7 +7009,7 @@ EOF
 bash "$D/p.sh" "$D/p.mjs"
 cd /tmp; case "$D" in /tmp/athena-p.??????) rm -r "$D";; esac
 echo "[probe exit $?]"
-expect: the last line ends `-> DETACHED (writes refused: 0)` with `listboxes=1 triggerTop=31 scrollerTop=59 panelBottom=245 scrollerBottom=225` while the defect stands; cured when it reads `not detached` (the list closed, `listboxes=0`, or was held inside the scroller)
+# expect: the last line ends `-> DETACHED (writes refused: 0)` with `listboxes=1 triggerTop=31 scrollerTop=59 panelBottom=245 scrollerBottom=225` while the defect stands; cured when it reads `not detached` (the list closed, `listboxes=0`, or was held inside the scroller)
 ```
 
 measured 2026-10-15 by chain chain-runs-widget-master-controller-20261015-085947-0a41, finding L1, LOW
@@ -7063,7 +7063,7 @@ EOF
 bash "$D/p.sh" "$D/p.mjs"
 cd /tmp; case "$D" in /tmp/athena-p.??????) rm -r "$D";; esac
 echo "[probe exit $?]"
-expect: line 2 reads `expanded=true disabled=true listboxes=0` and line 3 `expanded=true disabled=false listboxes=1` while the defect stands; cured when line 2 reads `expanded=false` and line 3 `listboxes=0`
+# expect: line 2 reads `expanded=true disabled=true listboxes=0` and line 3 `expanded=true disabled=false listboxes=1` while the defect stands; cured when line 2 reads `expanded=false` and line 3 `listboxes=0`
 ```
 
 measured 2026-10-15 by chain chain-runs-widget-master-controller-20261015-085947-0a41, finding L2, LOW
@@ -7126,7 +7126,7 @@ EOF
 bash "$D/p.sh" "$D/p.mjs"
 cd /tmp; case "$D" in /tmp/athena-p.??????) rm -r "$D";; esac
 echo "[probe exit $?]"
-expect: line 1 says the window is 166px and the in-place control would PASS (2 of 5 hit), line 2 says 734px and `FAIL (it can no longer fail)` (5 of 5), line 3 `0 mentions` while the defect stands; cured when line 3 counts a pin of the arrangement (or line 2 also says PASS). The window height reads whatever his arrangement holds today: the contrast between lines 1 and 2 is the measurement
+# expect: line 1 says the window is 166px and the in-place control would PASS (2 of 5 hit), line 2 says 734px and `FAIL (it can no longer fail)` (5 of 5), line 3 `0 mentions` while the defect stands; cured when line 3 counts a pin of the arrangement (or line 2 also says PASS). The window height reads whatever his arrangement holds today: the contrast between lines 1 and 2 is the measurement
 ```
 
 measured 2026-10-15 by chain chain-runs-widget-master-controller-20261015-085947-0a41, finding L3, LOW
@@ -7149,7 +7149,7 @@ EOF
 bash "$D/p.sh"
 cd /tmp; case "$D" in /tmp/athena-p.??????) rm -r "$D";; esac
 echo "[probe exit $?]"
-expect: line 1 `…(null <= 0 is true): 2`, line 2 `1 mention(s)`, line 3 `1 site(s)` … `1` while the defect stands; cured when line 1 ends `: 0`, line 2 prints `0 mention(s)`
+# expect: line 1 `…(null <= 0 is true): 2`, line 2 `1 mention(s)`, line 3 `1 site(s)` … `1` while the defect stands; cured when line 1 ends `: 0`, line 2 prints `0 mention(s)`
 ```
 
 measured 2026-10-15 by chain chain-runs-widget-master-controller-20261015-085947-0a41, finding L4, LOW
@@ -7186,7 +7186,7 @@ echo "listener: $(grep -n '^const SERVER_PORT = ' server/index.ts | cut -c1-120)
 echo "server entry files reading process.env.PORT: $(grep -l 'process.env.PORT' server/index.ts server/load-env.ts server/supervised-boot.ts 2>/dev/null | wc -l)"
 EOF
 bash "$D/p.sh"; cd /tmp && case "$D" in /tmp/athena-probe-port.*) rm -r "$D";; esac
-expect: the origin ends :4000, the listener line reads only SERVER_PORT with default 3001, and the count of entry files reading PORT is 0 (the defect stands); once cured the origin ends :3001 or the listener reads PORT
+# expect: the origin ends :4000, the listener line reads only SERVER_PORT with default 3001, and the count of entry files reading PORT is 0 (the defect stands); once cured the origin ends :3001 or the listener reads PORT
 ```
 
 measured 2026-10-16 by chain chain-toolset-skeleton--contracts-20261016-054640-9dd2, finding L1, LOW
@@ -7230,7 +7230,7 @@ EOF2
 printf 'node "$1/p.mjs"\n' > "$D/p.sh"
 bash "$D/p.sh" "$D"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: prints `composer textareas: 0 | pageerrors: 2 | Cannot read properties of undefined (reading 'filter')` while the defect stands; cured when it prints `composer textareas: 1 | pageerrors: 0 | none`
+# expect: prints `composer textareas: 0 | pageerrors: 2 | Cannot read properties of undefined (reading 'filter')` while the defect stands; cured when it prints `composer textareas: 1 | pageerrors: 0 | none`
 ```
 
 measured 2026-10-16 by chain chain-toolset-skeleton--menu-fill-20261016-071936-654e, finding M1, MEDIUM
@@ -7263,7 +7263,7 @@ EOF2
 printf 'node "$1/p.mjs"\n' > "$D/p.sh"
 bash "$D/p.sh" "$D"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: prints `[400,400]` in the dev build (`[400]` in a production build) while the defect stands; cured when it prints `[]`
+# expect: prints `[400,400]` in the dev build (`[400]` in a production build) while the defect stands; cured when it prints `[]`
 ```
 
 measured 2026-10-16 by chain chain-toolset-skeleton--menu-fill-20261016-071936-654e, finding M2, MEDIUM
@@ -7305,7 +7305,7 @@ EOF2
 printf 'node "$1/p.mjs"\n' > "$D/p.sh"
 bash "$D/p.sh" "$D"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: prints `after 32 s the section says: ["▲\nNot updated: signal timed out"]` while the defect stands; cured when the line is absent or is the answer's own `unconfirmed` sentence (the PUT deadline passes the server's 30 s bound)
+# expect: prints `after 32 s the section says: ["▲\nNot updated: signal timed out"]` while the defect stands; cured when the line is absent or is the answer's own `unconfirmed` sentence (the PUT deadline passes the server's 30 s bound)
 ```
 
 measured 2026-10-16 by chain chain-toolset-skeleton--menu-fill-20261016-071936-654e, finding M3, MEDIUM
@@ -7341,7 +7341,7 @@ EOF2
 printf 'node "$1/p.mjs"\n' > "$D/p.sh"
 bash "$D/p.sh" "$D"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: prints `error line: ["▲\nNot updated: Unexpected token '<', \"<html><bod\"... is not valid JSON"]` while the defect stands; cured when the line has no `Unexpected token` text
+# expect: prints `error line: ["▲\nNot updated: Unexpected token '<', \"<html><bod\"... is not valid JSON"]` while the defect stands; cured when the line has no `Unexpected token` text
 ```
 
 measured 2026-10-16 by chain chain-toolset-skeleton--menu-fill-20261016-071936-654e, finding L1, LOW
@@ -7395,7 +7395,7 @@ EOF2
 printf 'node "$1/p.mjs"\n' > "$D/p.sh"
 bash "$D/p.sh" "$D"
 case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
-expect: prints `["A"]` while the defect stands (B's press sent nothing); cured when it prints `["A","B"]`
+# expect: prints `["A"]` while the defect stands (B's press sent nothing); cured when it prints `["A","B"]`
 ```
 
 measured 2026-10-16 by chain chain-toolset-skeleton--menu-fill-20261016-071936-654e, finding L2, LOW
@@ -7409,7 +7409,7 @@ LOW — a typed "do not queue it" now approves the plan into the queue and start
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/approve-queues-hide-holds/athena-probes/typed_not_queue.sh
-expect: `'do not queue it' -> placing=QUEUE (Queue: approved)` while it stands; cured, `placing=None` (Rework: nothing approved)
+# expect: `'do not queue it' -> placing=QUEUE (Queue: approved)` while it stands; cured, `placing=None` (Rework: nothing approved)
 ```
 
 measured 2026-10-16 by chain chain-approve-queues-hide-holds-20261016-063302-f463, finding L3, LOW
@@ -7423,7 +7423,7 @@ LOW — a fixture comment still names `approve --paused`
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/approve-queues-hide-holds/athena-probes/fixture_comment.sh
-expect: `lines naming approve --paused in the fixture: 1` while it stands; cured, `0`
+# expect: `lines naming approve --paused in the fixture: 1` while it stands; cured, `0`
 ```
 
 measured 2026-10-16 by chain chain-approve-queues-hide-holds-20261016-063302-f463, finding L4, LOW
@@ -7549,7 +7549,7 @@ cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
 for f in server/modules/providers/list/claude/claude-toolset-seams.ts bin/toolset.mjs server/modules/providers/list/claude/chat-process.ts; do
   echo "$(basename "$f"): $(~/.claude/scripts/docstore govern "/home/lyphe/.claude/claudecodeui_lyphe/$f" --touch write --limit 3 --text | cut -d' ' -f1 | tr '\n' ' ')"
 done
-expect: while the defect stands the seams file prints `INV-8445 INV-8446 INV-8444`, `toolset.mjs` prints `INV-8449 INV-8450 INV-8451`, and `chat-process.ts` prints `INV-8471 MAN-8055 MAN-699`; cured when MAN-8495/8502/8503 appear for the first, MAN-8501 for the second and MAN-8502 for the third
+# expect: while the defect stands the seams file prints `INV-8445 INV-8446 INV-8444`, `toolset.mjs` prints `INV-8449 INV-8450 INV-8451`, and `chat-process.ts` prints `INV-8471 MAN-8055 MAN-699`; cured when MAN-8495/8502/8503 appear for the first, MAN-8501 for the second and MAN-8502 for the third
 ```
 
 measured 2026-10-16 by chain chain-toolset-skeleton--docs-20261016-092338-5af2, finding M1, MEDIUM
@@ -7564,7 +7564,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/bin/toolset.mjs, /home/lyphe/.cl
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
 echo "docs/MANUAL.md: $(grep -c '^## MAN-8490' docs/MANUAL.md) | MANUAL.md: $(grep -c '^## MAN-8490' MANUAL.md) | pointer: $(grep -c 'docs/MANUAL.md MAN-8490' src/shared/api.ts)"
-expect: `docs/MANUAL.md: 0 | MANUAL.md: 1 | pointer: 1` while the defect stands; cured when the pointer count is 0 or the first number is 1
+# expect: `docs/MANUAL.md: 0 | MANUAL.md: 1 | pointer: 1` while the defect stands; cured when the pointer count is 0 or the first number is 1
 ```
 
 measured 2026-10-16 by chain chain-toolset-skeleton--docs-20261016-092338-5af2, finding L1, LOW
@@ -7581,7 +7581,7 @@ cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
 for f in bin/toolset.mjs server/modules/chat-commands/chat-commands.credential.ts server/modules/toolsets/toolsets.module.ts; do
   echo "$f: $(~/.claude/scripts/docstore govern "/home/lyphe/.claude/claudecodeui_lyphe/$f" --limit 200 --text | grep -c INV-8471)"
 done
-expect: `0` for all three while the defect stands; cured when each prints 1
+# expect: `0` for all three while the defect stands; cured when each prints 1
 ```
 
 measured 2026-10-16 by chain chain-toolset-skeleton--docs-20261016-092338-5af2, finding L2, LOW
@@ -7596,7 +7596,7 @@ INV-8471 says "the FULL map, every call" and leaves out the base-name landmine
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
 echo "INV-8471 says FULL map: $(~/.claude/scripts/docstore get INV-8471 --text | grep -c 'FULL map') | names base server: $(~/.claude/scripts/docstore get INV-8471 --text | grep -c -i 'base server') | code calls with a reduced map: $(grep -c 'setMcpServers(without)' server/modules/providers/list/claude/claude-toolset-seams.ts)"
-expect: `INV-8471 says FULL map: 1 | names base server: 0 | code calls with a reduced map: 1` while the defect stands; cured when the base-server count is ≥1 and the "FULL map" wording names the retry exception
+# expect: `INV-8471 says FULL map: 1 | names base server: 0 | code calls with a reduced map: 1` while the defect stands; cured when the base-server count is ≥1 and the "FULL map" wording names the retry exception
 ```
 
 measured 2026-10-16 by chain chain-toolset-skeleton--docs-20261016-092338-5af2, finding L3, LOW
@@ -7635,7 +7635,7 @@ case "$SP" in ''|*[!0-9]*|0|1) echo "bad pid";; *) kill "$SP";; esac
 EOF
 bash "$D/p.sh" "$D"
 cd /tmp && case "$D" in /tmp/athena-probe-f4.*) rm -r "$D";; esac
-expect: while the defect stands: `…an sse server needs a url`, then `MAN-8498 lines with the sse text: 0`, then `toolset: unavailable — http://127.0.0.1:<port> answered HTTP 401, which is not a CloudCLI answer`; cured when the MAN-8498 count is ≥1 and MAN-8501 says a non-envelope 401 reads "not a CloudCLI answer"
+# expect: while the defect stands: `…an sse server needs a url`, then `MAN-8498 lines with the sse text: 0`, then `toolset: unavailable — http://127.0.0.1:<port> answered HTTP 401, which is not a CloudCLI answer`; cured when the MAN-8498 count is ≥1 and MAN-8501 says a non-envelope 401 reads "not a CloudCLI answer"
 ```
 
 measured 2026-10-16 by chain chain-toolset-skeleton--docs-20261016-092338-5af2, finding L4, LOW
@@ -7650,7 +7650,7 @@ Two measured facts dropped from the retired MAN-8491 without a stated reason
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
 echo "retired MAN-8491 had: $(~/.claude/scripts/docstore history MAN-8491 --json | grep -o -E 'shell-snapshots|well under a second' | sort -u | tr '\n' '+') | MAN-8501 has: $(~/.claude/scripts/docstore get MAN-8501 --text | grep -c -E 'shell-snapshots|under a second')"
-expect: `retired MAN-8491 had: shell-snapshots+well under a second+ | MAN-8501 has: 0` while the defect stands; cured when the second number is ≥1
+# expect: `retired MAN-8491 had: shell-snapshots+well under a second+ | MAN-8501 has: 0` while the defect stands; cured when the second number is ≥1
 ```
 
 measured 2026-10-16 by chain chain-toolset-skeleton--docs-20261016-092338-5af2, finding L5, LOW
@@ -7698,7 +7698,7 @@ EOF
 bash "$D/p.sh" "$D"
 cd /tmp; case "$D" in /tmp/athena-p.??????) rm -r "$D";; esac
 echo "[probe exit $?]"
-expect: `plain mode ON … optimistic echoes left on screen: 1` and `plain mode OFF … left on screen: 0` while the defect stands; cured when the ON line also prints 0
+# expect: `plain mode ON … optimistic echoes left on screen: 1` and `plain mode OFF … left on screen: 0` while the defect stands; cured when the ON line also prints 0
 ```
 
 measured 2026-10-16 by chain chain-trailing-old-message-20261016-182307-9d20, finding M1, MEDIUM
@@ -7715,7 +7715,7 @@ cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
 echo "report.ok lines about blobs in the proof: $(grep -c 'report.ok(.*[Bb]lob' .verify/trailing-old-message-proof.mjs)"
 grep -n 'blobsPerPrompt' .verify/trailing-old-message-proof.mjs | cut -c1-150
 echo "[probe exit $?]"
-expect: `report.ok lines about blobs in the proof: 0` and one `[NOTE]` line that only prints the count, while the defect stands; cured when a report.ok line asserts blobsPerPrompt
+# expect: `report.ok lines about blobs in the proof: 0` and one `[NOTE]` line that only prints the count, while the defect stands; cured when a report.ok line asserts blobsPerPrompt
 ```
 
 measured 2026-10-16 by chain chain-trailing-old-message-20261016-182307-9d20, finding L1, LOW
@@ -7762,7 +7762,7 @@ try {
 } finally { await browser.close(); }
 EOF
 node "$D/p.mjs"
-expect: today contrast 3.55:1; cured (a darker scrim) 4.5:1 or more
+# expect: today contrast 3.55:1; cured (a darker scrim) 4.5:1 or more
 ```
 
 measured 2026-10-17 by chain chain-tour-affected-areas--viewer--library-20261017-115408-9359, finding L5, LOW
@@ -7806,7 +7806,7 @@ cat > "$D/p.sh" <<'EOF'
 cd /opt/shadow-connector && venv/bin/python -I "$1/p.py" 2>&1 | tail -3
 EOF
 bash "$D/p.sh" "$D"
-expect: "newest 60 tours: (14, 7) | newest 60 with panorama_count >= 12: (19, 8)" and a row line that says "19 of 60 recent tours" without "12+ panos" while the qualifier is missing (the tallies drift as tours arrive; the point is that the unfiltered sample does not give 19)
+# expect: "newest 60 tours: (14, 7) | newest 60 with panorama_count >= 12: (19, 8)" and a row line that says "19 of 60 recent tours" without "12+ panos" while the qualifier is missing (the tallies drift as tours arrive; the point is that the unfiltered sample does not give 19)
 ```
 
 measured 2026-10-17 by chain chain-tour-affected-areas--rooms--docs-20261017-151147-c858, finding L1, LOW
@@ -7820,7 +7820,7 @@ LOW — MAN-3035 states that `water_remediation.txt` carries no `{room_list}` bu
 
 ```probe
 cd /opt/shadow-connector && grep -c "{room_list}" core/preliminary_estimator/prompts/water_remediation.txt core/preliminary_estimator/prompts/room_discovery.txt; docstore get MAN-3035 --text | grep -c "Water"
-expect: "water_remediation.txt:0", "room_discovery.txt:1" and a "Water" count of 0 for MAN-3035 while the row is silent about the Water narrative
+# expect: "water_remediation.txt:0", "room_discovery.txt:1" and a "Water" count of 0 for MAN-3035 while the row is silent about the Water narrative
 ```
 
 measured 2026-10-17 by chain chain-tour-affected-areas--rooms--docs-20261017-151147-c858, finding L5, LOW
@@ -7834,7 +7834,7 @@ governs: /opt/shadow-connector/core/estimator/fire_smoke_breakdown.py
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && node /home/lyphe/.claude/state/pipeline-reviews/tour-affected-areas--viewer--fill/athena-probes/tile-overfetch.mjs
-expect: "image requests after the tour opens: 30 | unique shas: 30 | tiles drawn: 24" (cured: ≤ 24)
+# expect: "image requests after the tour opens: 30 | unique shas: 30 | tiles drawn: 24" (cured: ≤ 24)
 ```
 
 measured 2026-10-17 by chain chain-tour-affected-areas--viewer--fill-20261017-140745-860f, finding L1, LOW
@@ -7848,7 +7848,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.cl
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && node /home/lyphe/.claude/state/pipeline-reviews/tour-affected-areas--viewer--fill/athena-probes/uncut-503.mjs
-expect: "alerts":["shadow-connector can't be reached"] and "buttons":["Israel Serrano","Read this pano","Read the rest of this tour"] with no Try again (cured: a Try again button); if Israel Serrano has no never-cut pano left it prints that
+# expect: "alerts":["shadow-connector can't be reached"] and "buttons":["Israel Serrano","Read this pano","Read the rest of this tour"] with no Try again (cured: a Try again button); if Israel Serrano has no never-cut pano left it prints that
 ```
 
 measured 2026-10-17 by chain chain-tour-affected-areas--viewer--fill-20261017-140745-860f, finding L3, LOW
@@ -7862,7 +7862,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.cl
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && node /home/lyphe/.claude/state/pipeline-reviews/tour-affected-areas--viewer--fill/athena-probes/inflight.mjs
-expect: line "back on A, A still in flight" reads btn ["Read this pano"], busy 0, armedSoFar 1 (cured: ["Reading this pano…"], busy 1)
+# expect: line "back on A, A still in flight" reads btn ["Read this pano"], busy 0, armedSoFar 1 (cured: ["Reading this pano…"], busy 1)
 ```
 
 measured 2026-10-17 by chain chain-tour-affected-areas--viewer--fill-20261017-140745-860f, finding L4, LOW
@@ -7880,7 +7880,7 @@ cat > "$D/p.sh" <<'EOF'
 cd "$HOME/.claude/state/pipeline-reviews/tour-affected-areas--marking--fill/athena-probes" && timeout 200 node p10-onlyone.mjs 2>&1 | grep -E 'RESULT|CLEANUP|PROBE ERROR'
 EOF
 bash "$D/p.sh"
-expect: while it stands `RESULT queue of one: left 1 | after Y then S the next batch head is the area just marked = true | its Confirm is offered in the window = true … | pressed Y on it | mark POSTs sent for it = 2 | rows for it = 2`; cured: Confirm offered = false (or the skip refused), `mark POSTs sent for it = 1 | rows for it = 1`. Both end with `CLEANUP … EQUAL`; if the Water stain unsure queue no longer holds exactly one area the probe prints what it saw instead.
+# expect: while it stands `RESULT queue of one: left 1 | after Y then S the next batch head is the area just marked = true | its Confirm is offered in the window = true … | pressed Y on it | mark POSTs sent for it = 2 | rows for it = 2`; cured: Confirm offered = false (or the skip refused), `mark POSTs sent for it = 1 | rows for it = 1`. Both end with `CLEANUP … EQUAL`; if the Water stain unsure queue no longer holds exactly one area the probe prints what it saw instead.
 ```
 
 measured 2026-10-17 by chain chain-tour-affected-areas--marking--fill-20261017-200005-ba7f, finding L8, LOW
@@ -7905,7 +7905,7 @@ node "$D/q.mjs"
 printf 'MAN-8558 stale lines: '; docstore get MAN-8558 --text | sed -n '/## Not yet measured/,$p' | grep -c -E "answered 404|Correct the comments when the marks routes land"
 EOF
 bash "$D/p.sh"
-expect: today "live: /queue 200 /proving 200" and "MAN-8558 stale lines: 2"; cured: the section says what was measured (dated), or is gone, and the count is 0
+# expect: today "live: /queue 200 /proving 200" and "MAN-8558 stale lines: 2"; cured: the section says what was measured (dated), or is gone, and the count is 0
 ```
 
 measured 2026-10-17 by chain chain-tour-affected-areas--marking--docs-20261017-212539-905c, finding M2, MEDIUM
@@ -7925,7 +7925,7 @@ printf 'package            : '; docstore list cloudcli:src/modules/affected-area
 printf 'rows in cloudcli:. : '; docstore list cloudcli:. --text | grep -c -E '^(MAN-8581|MAN-8582|MAN-8583) '
 EOF
 bash "$D/p.sh"
-expect: today "no package cloudcli:src/modules/affected" and 3; cured: the package lists the rows (and the second count is 0), or the report says the rows stay in cloudcli:. and why
+# expect: today "no package cloudcli:src/modules/affected" and 3; cured: the package lists the rows (and the second count is 0), or the report says the rows stay in cloudcli:. and why
 ```
 
 measured 2026-10-17 by chain chain-tour-affected-areas--marking--docs-20261017-212539-905c, finding L2, LOW
@@ -7943,7 +7943,7 @@ cat > "$D/p.sh" <<'EOF'
 printf 'PanoScreen.tsx shows : '; docstore govern /home/lyphe/.claude/claudecodeui_lyphe/src/modules/affected-areas/PanoScreen.tsx --touch write --limit 40 --text | cut -d' ' -f1 | tr '\n' ' '; echo
 EOF
 bash "$D/p.sh"
-expect: today "PanoScreen.tsx shows : MAN-8575"; cured: MAN-8582 or MAN-8583 is among the tokens printed
+# expect: today "PanoScreen.tsx shows : MAN-8575"; cured: MAN-8582 or MAN-8583 is among the tokens printed
 ```
 
 measured 2026-10-17 by chain chain-tour-affected-areas--marking--docs-20261017-212539-905c, finding L3, LOW
@@ -7965,7 +7965,7 @@ printf 'MAN-8582 MarkBar line carries MarkQueue (type and component): '; docstor
 printf 'MarkQueue is both (type, component): '; grep -c "export type MarkQueue" /home/lyphe/.claude/claudecodeui_lyphe/src/shared/affected-areas-types.ts; grep -c "export function MarkQueue" MarkQueue.tsx
 EOF
 bash "$D/p.sh"
-expect: today 0 (facts block has no mode), 0 (random row silent), 2, then 1 and 1; cured: the second is 1 or the row says both modes show it, and the MarkBar line tells the type from the component
+# expect: today 0 (facts block has no mode), 0 (random row silent), 2, then 1 and 1; cured: the second is 1 or the row says both modes show it, and the MarkBar line tells the type from the component
 ```
 
 measured 2026-10-17 by chain chain-tour-affected-areas--marking--docs-20261017-212539-905c, finding L4, LOW
@@ -7986,7 +7986,7 @@ printf 'FacePhoto draws missed.floor: '; grep -c "affectedAreas.missed.floor" sr
 printf 'MAN-8583 names missed.floor: '; docstore get MAN-8583 --text | grep -c "missed.floor"
 EOF
 bash "$D/p.sh"
-expect: today 1, 1, 0; cured: the row says the screen speaks (missed.floor) and the third count is 1
+# expect: today 1, 1, 0; cured: the row says the screen speaks (missed.floor) and the third count is 1
 ```
 
 measured 2026-10-17 by chain chain-tour-affected-areas--marking--docs-20261017-212539-905c, finding L5, LOW
@@ -8004,7 +8004,7 @@ cat > "$D/p.sh" <<'EOF'
 for t in MAN-8583 MAN-8577; do printf '%s: ' $t; docstore get $t --text | grep -c -E "the review's own probes|run end to end at the review"; done
 EOF
 bash "$D/p.sh"
-expect: today MAN-8583: 1 and MAN-8577: 1; cured: 0 for both
+# expect: today MAN-8583: 1 and MAN-8577: 1; cured: 0 for both
 ```
 
 measured 2026-10-17 by chain chain-tour-affected-areas--marking--docs-20261017-212539-905c, finding L6, LOW
@@ -8038,7 +8038,7 @@ EOS
 printf 'rows say 1,183 (MAN-8580, MAN-8581): '; for t in MAN-8580 MAN-8581; do docstore get $t --text | grep -c "1,183"; done | tr '\n' ' '; echo
 EOF
 bash "$D/p.sh"
-expect: today "live frame shows 885 of 1169 px" and "rows say 1,183 (MAN-8580, MAN-8581): 1 1" (corpus-dependent: the width follows the lines set); cured: the rows name what the figure was measured with, or the live width and the rows agree
+# expect: today "live frame shows 885 of 1169 px" and "rows say 1,183 (MAN-8580, MAN-8581): 1 1" (corpus-dependent: the width follows the lines set); cured: the rows name what the figure was measured with, or the live width and the rows agree
 ```
 
 measured 2026-10-17 by chain chain-tour-affected-areas--marking--docs-20261017-212539-905c, finding L7, LOW
@@ -8057,7 +8057,7 @@ bash "$HOME/.claude/state/pipeline-reviews/tour-affected-areas--judgment--seen-b
 EOF
 bash "$D/p.sh"
 cd /tmp && case "$D" in /tmp/athena-p.??????) rm -r "$D";; esac
-expect: while it stands `served array (source, badge): [('model', 1), ('human', 3), ('model', 2)] | unique: True | ascending: False | pano_detail sorts: False`; cured: `ascending: True` (a sort in the SQL or in `pano_detail`; if the cure is a sort inside `pano_detail`, `pano_detail sorts: True` is the word, and the first half of the line may still print the SQL's order)
+# expect: while it stands `served array (source, badge): [('model', 1), ('human', 3), ('model', 2)] | unique: True | ascending: False | pano_detail sorts: False`; cured: `ascending: True` (a sort in the SQL or in `pano_detail`; if the cure is a sort inside `pano_detail`, `pano_detail sorts: True` is the word, and the first half of the line may still print the SQL's order)
 ```
 
 measured 2026-10-18 by chain chain-tour-affected-areas--judgment--seen-back-20261018-034440-f5c2, finding L1, LOW
@@ -8076,7 +8076,7 @@ bash "$HOME/.claude/state/pipeline-reviews/tour-affected-areas--judgment--seen-b
 EOF
 bash "$D/p.sh"
 cd /tmp && case "$D" in /tmp/athena-p.??????) rm -r "$D";; esac
-expect: while it stands `RESULT place: left on item 3 = true | back on Mark the item is item 3 (place kept)`, `INV-8688 still a live row: 1` and `INV-8688 carries a cured-on-date history note: 1`; cured: the row is retired, both counts print 0
+# expect: while it stands `RESULT place: left on item 3 = true | back on Mark the item is item 3 (place kept)`, `INV-8688 still a live row: 1` and `INV-8688 carries a cured-on-date history note: 1`; cured: the row is retired, both counts print 0
 ```
 
 measured 2026-10-18 by chain chain-tour-affected-areas--judgment--seen-back-20261018-034440-f5c2, finding L2, LOW
@@ -8095,7 +8095,7 @@ bash "$HOME/.claude/state/pipeline-reviews/tour-affected-areas--judgment--seen-b
 EOF
 bash "$D/p.sh"
 cd /tmp && case "$D" in /tmp/athena-p.??????) rm -r "$D";; esac
-expect: while it stands `rc=2`, `MAN-8582 still names it as the whole-run proof: 1` and `MAN-8582 names the script that runs: 0`; cured: `rc=0` (or the row names the script that runs)
+# expect: while it stands `rc=2`, `MAN-8582 still names it as the whole-run proof: 1` and `MAN-8582 names the script that runs: 0`; cured: `rc=0` (or the row names the script that runs)
 ```
 
 measured 2026-10-18 by chain chain-tour-affected-areas--judgment--seen-back-20261018-034440-f5c2, finding L3, LOW
@@ -8114,7 +8114,7 @@ bash "$HOME/.claude/state/pipeline-reviews/tour-affected-areas--judgment--seen-b
 EOF
 bash "$D/p.sh"
 cd /tmp && case "$D" in /tmp/athena-p.??????) rm -r "$D";; esac
-expect: while it stands `7 of 7` (every re-read view: stored next == shown count + 1) and `verdicts in the script that compare against the stored ordinal: 0`; cured: a verdict that compares the served badge against a stored one that differs (the second count ≥ 1)
+# expect: while it stands `7 of 7` (every re-read view: stored next == shown count + 1) and `verdicts in the script that compare against the stored ordinal: 0`; cured: a verdict that compares the served badge against a stored one that differs (the second count ≥ 1)
 ```
 
 measured 2026-10-18 by chain chain-tour-affected-areas--judgment--seen-back-20261018-034440-f5c2, finding L4, LOW
@@ -8133,7 +8133,7 @@ bash "$HOME/.claude/state/pipeline-reviews/tour-affected-areas--judgment--seen-b
 EOF
 bash "$D/p.sh"
 cd /tmp && case "$D" in /tmp/athena-p.??????) rm -r "$D";; esac
-expect: while it stands `… => SKIPS KEPT` and `MAN-8583 says the skips are reset on a mode or kind change: 1`; cured: the words say they are kept per queue (count 0), or the behaviour is reset (`=> SKIPS RESET`). The probe writes nothing and ends `CLEANUP … EQUAL`
+# expect: while it stands `… => SKIPS KEPT` and `MAN-8583 says the skips are reset on a mode or kind change: 1`; cured: the words say they are kept per queue (count 0), or the behaviour is reset (`=> SKIPS RESET`). The probe writes nothing and ends `CLEANUP … EQUAL`
 ```
 
 measured 2026-10-18 by chain chain-tour-affected-areas--judgment--seen-back-20261018-034440-f5c2, finding L5, LOW
@@ -8147,7 +8147,7 @@ The tour header says "48 of 48 cut views read" and, in the same block, "1 pano �
 
 ```probe
 node /home/lyphe/.claude/state/pipeline-reviews/tour-affected-areas--judgment--told/athena-probes/stale-tour-header.mjs
-expect: prints "facts line: 48 of 48 cut views read" and "rest line : 1 pano · 6 views not read yet" while the defect stands; "none" for a line means its wording changed
+# expect: prints "facts line: 48 of 48 cut views read" and "rest line : 1 pano · 6 views not read yet" while the defect stands; "none" for a line means its wording changed
 ```
 
 measured 2026-10-18 by chain chain-tour-affected-areas--judgment--told-20261018-035727-4558, finding M1, MEDIUM
@@ -8161,7 +8161,7 @@ The demo line's words are looser than the field. "Demo had begun before the tour
 
 ```probe
 python3 /home/lyphe/.claude/state/pipeline-reviews/tour-affected-areas--judgment--told/athena-probes/demo-mid-tour.py
-expect: prints the tour's first pano (2026-09-29…), the latest demo=False room pano (2026-09-29…) and the earliest demo=True pano (2026-10-09…), then "… the tour began before the demo: True"
+# expect: prints the tour's first pano (2026-09-29…), the latest demo=False room pano (2026-09-29…) and the earliest demo=True pano (2026-10-09…), then "… the tour began before the demo: True"
 ```
 
 measured 2026-10-18 by chain chain-tour-affected-areas--judgment--told-20261018-035727-4558, finding L1, LOW
@@ -8175,7 +8175,7 @@ The builder's script picks rows by position and asserts a literal on them; one `
 
 ```probe
 python3 /home/lyphe/.claude/state/pipeline-reviews/tour-affected-areas--judgment--told/athena-probes/script-pick.py
-expect: lists the unlinked-with-facts tours in list order (water, other, water, water, other, fire), "script picks: ('Martin, Debra - 103', 'water')", and two ids for the label 'Israel Serrano'
+# expect: lists the unlinked-with-facts tours in list order (water, other, water, water, other, fire), "script picks: ('Martin, Debra - 103', 'water')", and two ids for the label 'Israel Serrano'
 ```
 
 measured 2026-10-18 by chain chain-tour-affected-areas--judgment--told-20261018-035727-4558, finding L2, LOW
@@ -8189,7 +8189,7 @@ A sentence this phase made false is left in a sibling script ("Healed means dele
 
 ```probe
 grep -n "picker names it by address" /home/lyphe/.claude/claudecodeui_lyphe/.verify/affected-areas-rooms.mjs || echo none
-expect: line 48 while the stale wording stands; "none" once healed
+# expect: line 48 while the stale wording stands; "none" once healed
 ```
 
 measured 2026-10-18 by chain chain-tour-affected-areas--judgment--told-20261018-035727-4558, finding L3, LOW
@@ -8203,7 +8203,7 @@ The Mark screen still names a pre-job tour "Tour with no job or address". Latent
 
 ```probe
 grep -n "item.jobLabel ?? t('affectedAreas.tour.unnamed')" /home/lyphe/.claude/claudecodeui_lyphe/src/modules/affected-areas/MarkQueue.tsx || echo none
-expect: line 126 while the Mark screen names a tour by job label alone; "none" once it falls back to the tour's name
+# expect: line 126 while the Mark screen names a tour by job label alone; "none" once it falls back to the tour's name
 ```
 
 measured 2026-10-18 by chain chain-tour-affected-areas--judgment--told-20261018-035727-4558, finding L4, LOW
@@ -8217,7 +8217,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/affected-areas-tours-tol
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/tour-affected-areas--judgment--told/athena-probes/property-type.sh
-expect: "wire propertyType: RESIDENTIAL" and "src/modules readers: none" while the field is dead
+# expect: "wire propertyType: RESIDENTIAL" and "src/modules readers: none" while the field is dead
 ```
 
 measured 2026-10-18 by chain chain-tour-affected-areas--judgment--told-20261018-035727-4558, finding L5, LOW
@@ -8231,7 +8231,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/affected-areas-tours-tol
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/tour-affected-areas--judgment--told/athena-probes/predicates.sh
-expect: three lines — is_current's pair test (shown.py), lookup's "ORDER BY read_seq DESC LIMIT 1" per (sha, contract, model) (seat/store.py), and the shown view's "created_at DESC, read_seq DESC" over ANY contract (schema); the first and the third judge the newest read, the second any read
+# expect: three lines — is_current's pair test (shown.py), lookup's "ORDER BY read_seq DESC LIMIT 1" per (sha, contract, model) (seat/store.py), and the shown view's "created_at DESC, read_seq DESC" over ANY contract (schema); the first and the third judge the newest read, the second any read
 ```
 
 measured 2026-10-18 by chain chain-tour-affected-areas--judgment--told-20261018-035727-4558, finding L6, LOW
@@ -8252,7 +8252,7 @@ printf 'refusal set at release, in the drawn stage: '; grep -c "setRefusal(under
 printf 'the sentence: '; jq -r '.affectedAreas.mark.refused.bad_box' src/modules/i18n/locales/en/common.json
 EOF
 bash "$D/p.sh"
-expect: today 1, 1 and "That box is too small to be an area: drag a bigger one"; cured when either count is 0 (the layer stays mounted in the drawn stage, or the refusal is not set at release). Live: `node /home/lyphe/.claude/state/pipeline-reviews/tour-affected-areas--judgment--drawing/athena-slip-probe.mjs <dir>` prints RESULT with `dragBiggerAfterRefusal` equal to `slip3px` while the defect stands (read-only; needs :5183 and a read tour)
+# expect: today 1, 1 and "That box is too small to be an area: drag a bigger one"; cured when either count is 0 (the layer stays mounted in the drawn stage, or the refusal is not set at release). Live: `node /home/lyphe/.claude/state/pipeline-reviews/tour-affected-areas--judgment--drawing/athena-slip-probe.mjs <dir>` prints RESULT with `dragBiggerAfterRefusal` equal to `slip3px` while the defect stands (read-only; needs :5183 and a read tour)
 ```
 
 measured 2026-10-18 by chain chain-tour-affected-areas--judgment--drawing-20261018-044450-f4c1, finding M1, MEDIUM
@@ -8271,7 +8271,7 @@ printf 'MAN-8582 names gone_queue: '; docstore get MAN-8582 --text | grep -c "go
 printf 'common.json has gone_queue: '; jq '.affectedAreas.trouble | has("gone_queue")' /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/common.json
 EOF
 bash "$D/p.sh"
-expect: today 0 and true; cured when the first count is 1 or more
+# expect: today 0 and true; cured when the first count is 1 or more
 ```
 
 measured 2026-10-18 by chain chain-tour-affected-areas--judgment--drawing-20261018-044450-f4c1, finding L2, LOW
@@ -8289,7 +8289,7 @@ cat > "$D/p.sh" <<'EOF'
 node /home/lyphe/.claude/state/pipeline-reviews/tour-affected-areas--judgment--drawing/athena-mark-rename-probe.mjs "$1" 2>&1 | grep RESULT || echo "no result: no read tour or Mark item"
 EOF
 bash "$D/p.sh" "$D"
-expect: today RESULT {"390":{"panelLeft":152,"panelRight":400,"innerWidth":390,"overhangPx":10}}; cured when overhangPx is 0 or less (read-only; needs :5183, a read tour, and one item on the Mark screen)
+# expect: today RESULT {"390":{"panelLeft":152,"panelRight":400,"innerWidth":390,"overhangPx":10}}; cured when overhangPx is 0 or less (read-only; needs :5183, a read tour, and one item on the Mark screen)
 ```
 
 measured 2026-10-18 by chain chain-tour-affected-areas--judgment--drawing-20261018-044450-f4c1, finding L3, LOW
@@ -8369,7 +8369,7 @@ PY
 printf 'INV-2337 lines saying it copies every key but url: '; ~/.claude/scripts/docstore get INV-2337 --text | grep -c "copies every one but .url."
 EOF
 bash "$D/p.sh"
-expect: "info keys: ['ceiling_height_ft', 'floor', 'is_affected', 'pano_id', 'room_name'] | mime_type in info: False" then "INV-2337 lines saying it copies every key but url: 1"   (cured: 0, the row naming `mime_type` as the tuple's second element)
+# expect: "info keys: ['ceiling_height_ft', 'floor', 'is_affected', 'pano_id', 'room_name'] | mime_type in info: False" then "INV-2337 lines saying it copies every key but url: 1"   (cured: 0, the row naming `mime_type` as the tuple's second element)
 ```
 
 measured 2026-10-18 by chain chain-tour-affected-areas--judgment--docs-20261018-075948-ef11, finding L1, LOW
@@ -8405,7 +8405,7 @@ venv/bin/python -I "$1/e.py"
 printf 'INV-8544 says: '; ~/.claude/scripts/docstore get INV-8544 --text | grep -o -E "over the [0-9]+ tours whose job carries a flag: [0-9]+ show a removed material, [0-9]+ room-flags"
 EOF
 bash "$D/p.sh" "$D"
-expect: "fresh: tours with a flag 179 | tours showing a removed material 122 | room-flags 321" then "INV-8544 says: over the 179 tours whose job carries a flag: 126 show a removed material, 326 room-flags"   (cured: the two lines agree, or the row carries no count the reader can move)
+# expect: "fresh: tours with a flag 179 | tours showing a removed material 122 | room-flags 321" then "INV-8544 says: over the 179 tours whose job carries a flag: 126 show a removed material, 326 room-flags"   (cured: the two lines agree, or the row carries no count the reader can move)
 ```
 
 measured 2026-10-18 by chain chain-tour-affected-areas--judgment--docs-20261018-075948-ef11, finding L2, LOW
@@ -8473,7 +8473,7 @@ asyncio.run(main())
 PY
 cd /opt/shadow-connector && venv/bin/python -I "$D/p.py"
 case "$D" in /tmp/athena-probe.*) cd /tmp && rm -r "$D";; esac
-expect: "distinct views: 34 | occurrences: 91"; "literal protection closure occurrences=58 clauses=48"; "protect stem closure occurrences=60 clauses=50"; the non-closure list dominated by blue-tape moisture markers — so "50 occurrences" is a clause count and "mostly caution/danger and old repairs" is not supported
+# expect: "distinct views: 34 | occurrences: 91"; "literal protection closure occurrences=58 clauses=48"; "protect stem closure occurrences=60 clauses=50"; the non-closure list dominated by blue-tape moisture markers — so "50 occurrences" is a clause count and "mostly caution/danger and old repairs" is not supported
 ```
 
 measured 2026-10-19 by chain chain-blue-tape-kind-20261019-064120-52a9, finding L1, LOW
@@ -8515,7 +8515,7 @@ asyncio.run(main())
 PY
 cd /opt/shadow-connector && venv/bin/python -I "$D/p.py"
 case "$D" in /tmp/athena-probe.*) cd /tmp && rm -r "$D";; esac
-expect: three tape_marked regions at 0.95; two report bbox 0.036x0.212 and 0.048x0.238 (area_frac 0.001624, 0.001213) with evidence naming the tape line/strip itself — the tape strip, not the marked area
+# expect: three tape_marked regions at 0.95; two report bbox 0.036x0.212 and 0.048x0.238 (area_frac 0.001624, 0.001213) with evidence naming the tape line/strip itself — the tape strip, not the marked area
 ```
 
 measured 2026-10-19 by chain chain-blue-tape-kind-20261019-064120-52a9, finding L2, LOW
@@ -8550,7 +8550,7 @@ PY
 cd /opt/shadow-connector && venv/bin/python -I "$D/p.py"
 case "$D" in /tmp/athena-probe.*) cd /tmp && rm -r "$D";; esac
 echo "[probe exit $?]"
-expect: aa.v3 and total 156 across 5 tours while those tours are not re-read; the total falls as tours are pressed
+# expect: aa.v3 and total 156 across 5 tours while those tours are not re-read; the total falls as tours are pressed
 ```
 
 measured 2026-10-19 by chain chain-doubtful-areas-20261019-082056-6ef4, finding L1, LOW
@@ -8565,7 +8565,7 @@ LOW — the gate's chat "pane did not move during the carry" check passes with t
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/native-scroll-drag-lists/athena-probes/run.sh vacuous.mjs
 echo "[probe exit $?]"
-expect: `pane unfrozen by the page   : [pane overflow at rest auto → at the hold auto → …] the leg's "pane did not move during the carry" check PASSED` then `VACUOUS: the check passes with the freeze undone` while the defect stands; the unfrozen line reads FAILED and the last line `SOUND: …` once the chat leg starts mid-list with the finger moving up
+# expect: `pane unfrozen by the page   : [pane overflow at rest auto → at the hold auto → …] the leg's "pane did not move during the carry" check PASSED` then `VACUOUS: the check passes with the freeze undone` while the defect stands; the unfrozen line reads FAILED and the last line `SOUND: …` once the chat leg starts mid-list with the finger moving up
 ```
 
 measured 2026-10-20 by chain chain-native-scroll-drag-lists-20261020-061555-de67, finding L1, LOW
@@ -8580,7 +8580,7 @@ LOW — the freeze walks up from the pressed node, so a node replaced before the
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/native-scroll-drag-lists/athena-probes/run.sh detached.mjs
 echo "[probe exit $?]"
-expect: line 1 `pressed node left alone … pane overflow at the lift=hidden; scrollTop 150 → 150 → 150 (pane held)`; line 2 `pressed node replaced at 150 ms: lifted=1 pane overflow at the lift=auto; scrollTop 150 → 235 → 55 (PANE MOVES under the carry)` while the defect stands; `hidden … pane held` on both once the freeze is rooted at the handle too
+# expect: line 1 `pressed node left alone … pane overflow at the lift=hidden; scrollTop 150 → 150 → 150 (pane held)`; line 2 `pressed node replaced at 150 ms: lifted=1 pane overflow at the lift=auto; scrollTop 150 → 235 → 55 (PANE MOVES under the carry)` while the defect stands; `hidden … pane held` on both once the freeze is rooted at the handle too
 ```
 
 measured 2026-10-20 by chain chain-native-scroll-drag-lists-20261020-061555-de67, finding L2, LOW
@@ -8595,7 +8595,7 @@ LOW — on a touch screen with classic scrollbars the lift widens the rows for t
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/native-scroll-drag-lists/athena-probes/run.sh gutter.mjs
 echo "[probe exit $?]"
-expect: `row width at rest 258px (scrollbar 10px) → at the lift 268px (scrollbar 0px): the rows shift by 10px for the carry` while the defect stands; `hold their width` once the gutter is kept
+# expect: `row width at rest 258px (scrollbar 10px) → at the lift 268px (scrollbar 0px): the rows shift by 10px for the carry` while the defect stands; `hold their width` once the gutter is kept
 ```
 
 measured 2026-10-20 by chain chain-native-scroll-drag-lists-20261020-061555-de67, finding L3, LOW
@@ -8611,7 +8611,7 @@ LOW — the retired one-motion gate still asserts the mechanism this change dele
 cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
 grep -c -E 'touchPan|scrollsPane|data-touch-pan' .verify/lib/one-motion-reads.mjs .verify/lib/one-motion-others.mjs .verify/lib/one-motion-legs.mjs
 echo "[probe exit $?]"
-expect: reads 1, others 4, legs 2 while the retired gate stands; all 0 once its pan legs are removed or the gate is deleted
+# expect: reads 1, others 4, legs 2 while the retired gate stands; all 0 once its pan legs are removed or the gate is deleted
 ```
 
 measured 2026-10-20 by chain chain-native-scroll-drag-lists-20261020-061555-de67, finding L4, LOW
@@ -8632,7 +8632,7 @@ console.log(JSON.stringify(paceOf(await status('8b907ae7'))));
 TS
 cd /home/lyphe/.claude/claudecodeui_lyphe && PLAN_RUNNER_PACER_HOME="$D/home" node_modules/.bin/tsx "$D/p.mts"
 printf 'raw why/probe: '; PLAN_RUNNER_PACER_HOME="$D/home" ~/.claude/scripts/pacer status --json | jq -c '{why, probe, reading, week}'
-expect: {"used7":null,"projected7":null,"ceiling7":null,"words":"pace: the weekly window is unknown"} beside a raw body with `"probe":true` and `"why":"pacer faulted: FileExistsError"` — a pace attached to a diagnostic, so `/api/usage` serves the key and the panel captions it; cured, the first line prints `null`
+# expect: {"used7":null,"projected7":null,"ceiling7":null,"words":"pace: the weekly window is unknown"} beside a raw body with `"probe":true` and `"why":"pacer faulted: FileExistsError"` — a pace attached to a diagnostic, so `/api/usage` serves the key and the panel captions it; cured, the first line prints `null`
 ```
 
 measured 2026-10-20 by chain chain-usage-pacer--meters-fill-20261020-094703-5ca9, finding L1, LOW
@@ -8652,7 +8652,7 @@ jq '.plans[0].pace_hold = null' "$D/doc.json" > "$D/null.json"
 node_modules/.bin/tsx --tsconfig server/tsconfig.json .verify/lib/lane-picture.ts "$D/null.json" "$D/pic.json" >/dev/null
 jq -c '.plans[0] | {name, pace_hold}' "$D/pic.json"
 for t in MAN-7775 MAN-8680; do printf '%s: ' "$t"; docstore get "$t" | jq -r '.row.body' | grep -c 'explicit `null` is refused'; done
-expect: {"name":"<plan>","pace_hold":""} and `MAN-7775: 1` / `MAN-8680: 1` — a present null reads as the empty clause, not a refusal; cured, the lane-picture run fails naming `plan.pace_hold`, or both counts are `0`
+# expect: {"name":"<plan>","pace_hold":""} and `MAN-7775: 1` / `MAN-8680: 1` — a present null reads as the empty clause, not a refusal; cured, the lane-picture run fails naming `plan.pace_hold`, or both counts are `0`
 ```
 
 measured 2026-10-20 by chain chain-usage-pacer--meters-fill-20261020-094703-5ca9, finding L2, LOW
@@ -8669,7 +8669,7 @@ D=$(mktemp -d /tmp/pacer-dup.XXXXXX)
 printf 'not a directory\n' > "$D/home"
 PLAN_RUNNER_PACER_HOME="$D/home" ~/.claude/scripts/pacer status --json >/dev/null 2>"$D/err"
 printf 'fault lines: '; grep -c 'pacer rates: home failed' "$D/err" || true
-expect: `fault lines: 2` — the same FileExistsError printed twice per status read (`door_status.py:26` and `project.py:103`), so the operator sees one fault as two; cured, `1`
+# expect: `fault lines: 2` — the same FileExistsError printed twice per status read (`door_status.py:26` and `project.py:103`), so the operator sees one fault as two; cured, `1`
 ```
 
 measured 2026-10-20 by chain chain-usage-pacer--meters-fill-20261020-094703-5ca9, finding L4, LOW
@@ -8691,7 +8691,7 @@ printf 'row title   : '; docstore get MAN-5638 | jq -r '.row.title'
 printf 'row opens   : '; docstore get MAN-5638 | jq -r '.row.body' | head -1 | cut -c1-120
 EOF
 bash "$D/p.sh"
-expect: today `arc POSTs : 6`, header `twenty-four routes: three reads of the plan list, ten presses on a plan, seven on …`, title `SEVEN ROUTES NAME AN ARC`, and a first body line naming `schedule`; cured the header reads `twenty-three routes … six on an arc`, the title `SIX ROUTES NAME AN ARC`, and no `schedule` stands among the arc posts
+# expect: today `arc POSTs : 6`, header `twenty-four routes: three reads of the plan list, ten presses on a plan, seven on …`, title `SEVEN ROUTES NAME AN ARC`, and a first body line naming `schedule`; cured the header reads `twenty-three routes … six on an arc`, the title `SIX ROUTES NAME AN ARC`, and no `schedule` stands among the arc posts
 ```
 
 measured 2026-10-20 by chain chain-usage-pacer--wip-ui-20261020-092337-aaa3, finding M1, MEDIUM
@@ -8714,7 +8714,7 @@ printf 'dial file deleted  : '; git log --all --diff-filter=D --format='%ci %h' 
 for p in probe-card-order probe-epic-queue session-picker-scaffold; do timeout 300 node .verify/$p.mjs >/dev/null 2>&1; echo "$p exit=$?"; done
 EOF
 bash "$D/p.sh"
-expect: today the app label is `Roadmap` while the probe still clicks `Runner`, the probe still uses `data-epic-dial`, the dial file is gone since 2026-10-15, and all three print `exit=1`; cured no stale label or attribute remains and all three print `exit=0`
+# expect: today the app label is `Roadmap` while the probe still clicks `Runner`, the probe still uses `data-epic-dial`, the dial file is gone since 2026-10-15, and all three print `exit=1`; cured no stale label or attribute remains and all three print `exit=0`
 ```
 
 measured 2026-10-20 by chain chain-usage-pacer--wip-ui-20261020-092337-aaa3, finding L1, LOW
@@ -8734,7 +8734,7 @@ printf 'schedule on a missing name: '; dispatcher schedule athena-probe-no-such-
 printf 'MAN-5636 says: '; docstore get MAN-5636 | jq -r '.row.body' | grep -o "from the five verbs[^)]*)" | head -1
 EOF
 bash "$D/p.sh"
-expect: today `no plan or arc athena-probe-no-such-plan (exit 1)` and `from the five verbs an arc's own name also reaches (stop, resume, model, arm-accept, disarm-accept)`; cured the clause says six and names `schedule` (the dispatcher's own line does not change)
+# expect: today `no plan or arc athena-probe-no-such-plan (exit 1)` and `from the five verbs an arc's own name also reaches (stop, resume, model, arm-accept, disarm-accept)`; cured the clause says six and names `schedule` (the dispatcher's own line does not change)
 ```
 
 measured 2026-10-20 by chain chain-usage-pacer--wip-ui-20261020-092337-aaa3, finding L2, LOW
@@ -8754,7 +8754,7 @@ printf 'verbs before: '; git show 8e9e807a^:server/shared/types.ts | grep -m1 "D
 printf 'verbs after : '; git show 8e9e807a:server/shared/types.ts | grep -m1 "DispatcherVerb =" | grep -o "'[a-z-]*'" | wc -l
 EOF
 bash "$D/p.sh"
-expect: today `verbs before: 16`, `verbs after : 15`; cured the same (this probe answers the report's claim, not a code defect)
+# expect: today `verbs before: 16`, `verbs after : 15`; cured the same (this probe answers the report's claim, not a code defect)
 ```
 
 measured 2026-10-20 by chain chain-usage-pacer--wip-ui-20261020-092337-aaa3, finding L3, LOW
@@ -8775,7 +8775,7 @@ printf 'stale lines: '; grep -h -o 'the first of the three `width.reason` asks' 
 printf 'clauses: '; grep -c 'TWO CLAUSES, IN THIS ORDER' /home/lyphe/.claude/hooks/dispatcher/width.py
 INNER
 bash "$D/p.sh"
-expect: `stale lines: 2` beside `clauses: 1` — both mirrors still say three asks while the gate's code names two (measured today; cured, `stale lines: 0`).
+# expect: `stale lines: 2` beside `clauses: 1` — both mirrors still say three asks while the gate's code names two (measured today; cured, `stale lines: 0`).
 ```
 
 measured 2026-10-20 by chain chain-usage-pacer--whole-20261020-105717-7799, finding L1, LOW
@@ -8852,7 +8852,7 @@ stop_probe_server
 case "$D" in /tmp/athena-probe.*) rm -rf -- "$D";; esac
 EOF
 bash "$D/p.sh"
-expect: PUT: 200 GET: 200, "full key in PUT answer: 1", "full key in GET answer: 1"; cured: 0 and 0 (the label drawn as [key]).
+# expect: PUT: 200 GET: 200, "full key in PUT answer: 1", "full key in GET answer: 1"; cured: 0 and 0 (the label drawn as [key]).
 ```
 
 measured 2026-10-20 by chain chain-claude-api-backup--settings-api-20261020-122510-4939, finding L1, LOW
@@ -8899,7 +8899,7 @@ stop_probe_server
 case "$D" in /tmp/athena-probe.*) rm -rf -- "$D";; esac
 EOF
 bash "$D/p.sh"
-expect: answer 502 `claude-api set: WallsStand`, label on disk `after-wallsstand`, kick invocations 0; cured: the row no longer claims the write wrote nothing (or the write rolls back / kicks).
+# expect: answer 502 `claude-api set: WallsStand`, label on disk `after-wallsstand`, kick invocations 0; cured: the row no longer claims the write wrote nothing (or the write rolls back / kicks).
 ```
 
 measured 2026-10-20 by chain chain-claude-api-backup--settings-api-20261020-122510-4939, finding L2, LOW
@@ -8920,7 +8920,7 @@ printf 'check row: %s\n' "${out:-none}"
 grep -n '^cloudcli:server/modules/settings ' ATLAS.md || echo 'atlas line: none'
 EOF
 bash "$D/p.sh"
-expect: `check row: {"class":"no-summary",…,"package":"cloudcli:server/modules/settings",…}` and `9:cloudcli:server/modules/settings [store] (INV 0)`; cured: `check row: none` and the line carries a summary.
+# expect: `check row: {"class":"no-summary",…,"package":"cloudcli:server/modules/settings",…}` and `9:cloudcli:server/modules/settings [store] (INV 0)`; cured: `check row: none` and the line carries a summary.
 ```
 
 measured 2026-10-20 by chain chain-claude-api-backup--settings-api-20261020-122510-4939, finding L3, LOW
@@ -8940,7 +8940,7 @@ grep -n 'browser-use. notes' server/modules/settings/claude-api-keys.ts || echo 
 grep -rin 'typings\|narrow\|stdio' server/modules/browser-use/ | grep -i 'note' || echo 'browser-use note: none'
 EOF
 bash "$D/p.sh"
-expect: the comment line prints and `browser-use note: none`; cured: the comment is reworded or gone.
+# expect: the comment line prints and `browser-use note: none`; cured: the comment is reworded or gone.
 ```
 
 measured 2026-10-20 by chain chain-claude-api-backup--settings-api-20261020-122510-4939, finding L4, LOW
@@ -8960,7 +8960,7 @@ grep -n 'void kickDispatcher()' server/modules/settings/settings.service.ts
 docstore get MAN-1497 | jq -r '.row.body' | sed -n '47,49p'
 EOF
 bash "$D/p.sh"
-expect: call sites 233, 249, 268, 315; the row's sentence names three switches plus the keys and not `setDeepseekFeatures`; cured: the row names it.
+# expect: call sites 233, 249, 268, 315; the row's sentence names three switches plus the keys and not `setDeepseekFeatures`; cured: the row names it.
 ```
 
 measured 2026-10-20 by chain chain-claude-api-backup--settings-api-20261020-122510-4939, finding L5, LOW
@@ -9273,7 +9273,7 @@ print("  respawn rows:", sum(1 for r in mine if str(r.get('why','')).startswith(
 PY
 P
 bash "$D/p.sh"
-expect: two identical `Replacing the process for session <chat>: account <identity-digest> → beta` lines from two consecutive messages, and every launch row's `account` is the same `<identity-digest>` before and after — the process never moves to beta
+# expect: two identical `Replacing the process for session <chat>: account <identity-digest> → beta` lines from two consecutive messages, and every launch row's `account` is the same `<identity-digest>` before and after — the process never moves to beta
 ```
 
 measured 2026-10-21 by chain chain-usage-limits--account-switch--chats-20261021-173459-f609, finding M1, MEDIUM
@@ -9305,7 +9305,7 @@ cd /tmp || true
 case "$D" in /tmp/aseam.??????) rm -rf "$D" ;; esac
 P
 bash "$D/p.sh"
-expect: the door prints Chosen(digest='aaaaaaaa', slug='scratch-seam', …) while the client prints null (or the live record's digest and slug when one exists) — one record, two readers, two files
+# expect: the door prints Chosen(digest='aaaaaaaa', slug='scratch-seam', …) while the client prints null (or the live record's digest and slug when one exists) — one record, two readers, two files
 ```
 
 measured 2026-10-21 by chain chain-usage-limits--account-switch--chats-20261021-173459-f609, finding L1, LOW
@@ -9338,7 +9338,7 @@ echo "heading source for both doors: $(grep -n "verb === 'override'" $H/src/modu
 INNER
 bash "$D/p.sh"; cd /tmp; case "$D" in /tmp/athena-probe-toast.??????) rm -r "$D";; esac
 echo "[probe exit $?]"
-expect: the press line ends with `dispatcher override toastplan --off`` and one heading source line that returns the press word for every `override` — cured when the toast reads in the card's words and Turn off has its own heading
+# expect: the press line ends with `dispatcher override toastplan --off`` and one heading source line that returns the press word for every `override` — cured when the toast reads in the card's words and Turn off has its own heading
 ```
 
 measured 2026-10-21 by chain chain-plan-card-override-20261021-171051-2000, finding L1, LOW
@@ -9358,7 +9358,7 @@ for path in ('server/shared/types.ts', 'src/shared/types.ts'):
     print(path, '| doc says pace_hold is empty while overridden:', 'empty' in doc.lower() or '`""`' in doc)
 PY
 echo "[probe exit $?]"
-expect: `False` for both while the sentence is missing; `True` for both once the doc says it
+# expect: `False` for both while the sentence is missing; `True` for both once the doc says it
 ```
 
 measured 2026-10-21 by chain chain-plan-card-override-20261021-171051-2000, finding L2, LOW
@@ -9457,7 +9457,7 @@ printf 'MAN-8865 among them: '; docstore govern "$A" --limit 50 --text | grep -c
 printf 'MAN-8558 body names carrierBulletins: '; docstore get MAN-8558 --text | grep -c 'carrierBulletins'
 EOF
 bash "$D/p.sh"
-expect: `rows served for api.ts: 50`, `MAN-8865 among them: 0`, `MAN-8558 body names carrierBulletins: 0` while the defect stands; cured when either of the last two is at least 1
+# expect: `rows served for api.ts: 50`, `MAN-8865 among them: 0`, `MAN-8558 body names carrierBulletins: 0` while the defect stands; cured when either of the last two is at least 1
 ```
 
 measured 2026-10-21 by chain chain-bulletins-read-by-claude--wire-20261021-220823-7261, finding L1, LOW
@@ -9477,7 +9477,7 @@ printf 'row names: '; docstore get MAN-8865 --text | grep -o 'scope[^.]*verify/[
 printf 'types header names: '; sed -n 16,17p /home/lyphe/.claude/claudecodeui_lyphe/src/shared/carrier-bulletins-types.ts | grep -o 'verify/[a-z_]*\.py' | head -1
 EOF
 bash "$D/p.sh"
-expect: `row names: … verify/requirement.py` and `types header names: verify/contract.py` while the defect stands; cured when both name `verify/contract.py`
+# expect: `row names: … verify/requirement.py` and `types header names: verify/contract.py` while the defect stands; cured when both name `verify/contract.py`
 ```
 
 measured 2026-10-21 by chain chain-bulletins-read-by-claude--wire-20261021-220823-7261, finding L2, LOW
@@ -9609,7 +9609,7 @@ MEDIUM — the card's Delete is never drawn for a plan whose design is waiting, 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/queued-design-amend-withdraw/athena-probes/card.sh
 echo "[probe exit $?]"
-expect: `card draws Delete with its design queued: true` (today: false; the no-outing line prints true either way)
+# expect: `card draws Delete with its design queued: true` (today: false; the no-outing line prints true either way)
 ```
 
 measured 2026-10-22 by chain chain-queued-design-amend-withdraw-20261022-142729-ba02, finding M1, MEDIUM
@@ -9624,7 +9624,7 @@ MEDIUM — `tell <plan>` can amend the ARC's waiting `tell`, and the appended wo
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/queued-design-amend-withdraw/athena-probes/arc_addressee.sh
 echo "[probe exit $?]"
-expect: `a queued brief names the plan ax--p: True` (today: False; the door prints AMENDED tell ax--p over the arc's row)
+# expect: `a queued brief names the plan ax--p: True` (today: False; the door prints AMENDED tell ax--p over the arc's row)
 ```
 
 measured 2026-10-22 by chain chain-queued-design-amend-withdraw-20261022-142729-ba02, finding M2, MEDIUM
@@ -9639,7 +9639,7 @@ LOW — an amend skips the Rework's disarm, so an armed Accept-when-cut stands o
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/queued-design-amend-withdraw/athena-probes/armed_amend.sh
 echo "[probe exit $?]"
-expect: `Accept still armed after the second tell: False` (today: True)
+# expect: `Accept still armed after the second tell: False` (today: True)
 ```
 
 measured 2026-10-22 by chain chain-queued-design-amend-withdraw-20261022-142729-ba02, finding L1, LOW
@@ -9654,7 +9654,7 @@ LOW — three statements the change made false stay in the docs
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/queued-design-amend-withdraw/athena-probes/docs.sh
 echo "[probe exit $?]"
-expect: no stale lines (today: 3 lines, MANUAL:96, MANUAL:121, dispatcherState.ts:225)
+# expect: no stale lines (today: 3 lines, MANUAL:96, MANUAL:121, dispatcherState.ts:225)
 ```
 
 measured 2026-10-22 by chain chain-queued-design-amend-withdraw-20261022-142729-ba02, finding L3, LOW
@@ -9669,7 +9669,7 @@ LOW — the skill says a waiting design is "withdrawn by `dispatcher drop <name>
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/queued-design-amend-withdraw/athena-probes/drop_roadmap.sh
 echo "[probe exit $?]"
-expect: `f still on the roadmap after the drop: 0` and the skill line names the feature leaving (today: skill count 0)
+# expect: `f still on the roadmap after the drop: 0` and the skill line names the feature leaving (today: skill count 0)
 ```
 
 measured 2026-10-22 by chain chain-queued-design-amend-withdraw-20261022-142729-ba02, finding L4, LOW
@@ -9712,7 +9712,7 @@ for (const r of ov) {
 if (shown === 0) console.log('no live requirement window on any read page right now');
 JS
 (cd "$D" && timeout 200 node p.mjs)
-expect: while the defect stands, the mirror line reads ["anchor","basis","cadence","hours"] and every deadline-only page prints FAIL (and while State Farm's p13 and p22 are unread, the pick line says so); once the verdict compares optional members as a subset, no page that carries only known keys prints FAIL
+# expect: while the defect stands, the mirror line reads ["anchor","basis","cadence","hours"] and every deadline-only page prints FAIL (and while State Farm's p13 and p22 are unread, the pick line says so); once the verdict compares optional members as a subset, no page that carries only known keys prints FAIL
 ```
 
 measured 2026-10-22 by chain chain-bulletins-read-by-claude--fill-20261022-124505-62e0, finding M1, MEDIUM
@@ -9728,7 +9728,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/carrier-bulletins/in
 cd /tmp || exit 1
 echo "MAN-8865 lines still stating window is {hours, basis, anchor}: $(docstore get MAN-8865 | python3 -c "import sys,json; print(sum(1 for l in json.load(sys.stdin)['row']['body'].split('\n') if '\`window\` is \`{ hours, basis, anchor }\`' in l))")"
 echo "MAN-8928 lines naming the left-out banner: $(docstore get MAN-8928 | python3 -c "import sys,json; print(sum(1 for l in json.load(sys.stdin)['row']['body'].split('\n') if 'left out' in l.lower() or 'X-Left-Out' in l))")"
-expect: while the rows are stale, "MAN-8865 lines still stating window is {hours, basis, anchor}: 1" and "MAN-8928 lines naming the left-out banner: 0"; healed, 0 and at least 1
+# expect: while the rows are stale, "MAN-8865 lines still stating window is {hours, basis, anchor}: 1" and "MAN-8928 lines naming the left-out banner: 0"; healed, 0 and at least 1
 ```
 
 measured 2026-10-22 by chain chain-bulletins-read-by-claude--fill-20261022-124505-62e0, finding L1, LOW
@@ -9744,7 +9744,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/carrier-bulletins/in
 cd /home/lyphe/.claude/claudecodeui_lyphe/src/modules/carrier-bulletins || exit 1
 echo "empty-state branch: $(grep -n 'rows.length === 0' OverviewScreen.tsx | head -1 | cut -c1-90)"
 echo "empty-state words say \"none on file\" while leftOut is in scope: $(awk '/rows.length === 0/{f=1} f&&/emptyMessage/{print (/leftOut/ ? "guarded" : "not guarded"); exit}' OverviewScreen.tsx)"
-expect: while the gap stands, "not guarded"; once the empty branch says something true when carriers are left out, "guarded" (or the branch is no longer reached with leftOut non-empty)
+# expect: while the gap stands, "not guarded"; once the empty branch says something true when carriers are left out, "guarded" (or the branch is no longer reached with leftOut non-empty)
 ```
 
 measured 2026-10-22 by chain chain-bulletins-read-by-claude--fill-20261022-124505-62e0, finding L2, LOW
@@ -9777,7 +9777,7 @@ JS
 node "$0.mjs" 2>&1 | tail -4
 EOF
 bash "$D/p.sh"
-expect: "walk opens only the Kitchen, which opens on: ahead" and a non-empty "panos that open off Ahead:" list (today five panos: Front Entry and one more →right, Bathroom →floor, Dinning Room →left, Closet →behind); cured when the walk also opens one of them
+# expect: "walk opens only the Kitchen, which opens on: ahead" and a non-empty "panos that open off Ahead:" list (today five panos: Front Entry and one more →right, Bathroom →floor, Dinning Room →left, Closet →behind); cured when the walk also opens one of them
 ```
 
 measured 2026-10-22 by chain chain-tour-affected-areas--360-view--place-20261022-154331-9d2f, finding L1, LOW
@@ -9871,7 +9871,7 @@ MEDIUM — the dropdown stands 26px short of every other control on the Runner c
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && timeout 200 node /home/lyphe/.claude/state/pipeline-reviews/weekly-stop-setting/athena-probes/row-alignment.mjs
 echo "[probe exit $?]"
-expect: `desktop 1440: weekly control right edge 1109 | the other 7 controls end at 1134..1135 | weekly stands 26px short` and `phone 390: … 335 … 360..361 | weekly stands 26px short`; cured when both lines end `aligned`
+# expect: `desktop 1440: weekly control right edge 1109 | the other 7 controls end at 1134..1135 | weekly stands 26px short` and `phone 390: … 335 … 360..361 | weekly stands 26px short`; cured when both lines end `aligned`
 ```
 
 measured 2026-10-22 by chain chain-weekly-stop-setting-20261022-194612-739f, finding M1, MEDIUM
@@ -9886,7 +9886,7 @@ LOW — the two readers do not agree "clause for clause" on a byte-order mark th
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/weekly-stop-setting/athena-probes/bom-readers.sh
 echo "[probe exit $?]"
-expect: the `leading BOM` row reads `80 80`; the `trailing BOM`, `doubled BOM` and `space then BOM` rows read `95 80` while the defect stands (pacer then CloudCLI); cured when every row has equal columns
+# expect: the `leading BOM` row reads `80 80`; the `trailing BOM`, `doubled BOM` and `space then BOM` rows read `95 80` while the defect stands (pacer then CloudCLI); cured when every row has equal columns
 ```
 
 measured 2026-10-22 by chain chain-weekly-stop-setting-20261022-194612-739f, finding L1, LOW
@@ -9901,7 +9901,7 @@ LOW — the row's hint does not say what a line at or under the week's current f
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/weekly-stop-setting/athena-probes/hint-and-hold.sh
 echo "[probe exit $?]"
-expect: `the hint names a hold of every start, or the account switch: False`, `weekly … ceiling 60%` over a week used near 89%, and the settle dry run naming the weekly at its ceiling; cured when the first line reads True
+# expect: `the hint names a hold of every start, or the account switch: False`, `weekly … ceiling 60%` over a week used near 89%, and the settle dry run naming the weekly at its ceiling; cured when the first line reads True
 ```
 
 measured 2026-10-22 by chain chain-weekly-stop-setting-20261022-194612-739f, finding L4, LOW
@@ -9915,7 +9915,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/weekly-s
 
 ```probe
 node /home/lyphe/.claude/state/pipeline-reviews/gemini-budget--cap-fill/athena-probes/cap-row.mjs stale
-expect: `stale: row=set field=5.00 retryButton=false (doc says: row=unknown)` while the doc and the hook disagree; once they agree, either the row reads unknown with the Retry button or the doc's line no longer says so
+# expect: `stale: row=set field=5.00 retryButton=false (doc says: row=unknown)` while the doc and the hook disagree; once they agree, either the row reads unknown with the Retry button or the doc's line no longer says so
 ```
 
 measured 2026-10-23 by chain chain-gemini-budget--cap-fill-20261023-044036-8763, finding M2, MEDIUM
@@ -9929,7 +9929,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/hooks/useGe
 
 ```probe
 node /home/lyphe/.claude/state/pipeline-reviews/gemini-budget--cap-fill/athena-probes/cap-row.mjs queued
-expect: `queued: PUTs=[7] file=5 field=5.00` while the queued 8 is dropped; cured, PUTs ends with 8 and the file is 8
+# expect: `queued: PUTs=[7] file=5 field=5.00` while the queued 8 is dropped; cured, PUTs ends with 8 and the file is 8
 ```
 
 measured 2026-10-23 by chain chain-gemini-budget--cap-fill-20261023-044036-8763, finding L1, LOW
@@ -9943,7 +9943,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/hooks/useGe
 
 ```probe
 node /home/lyphe/.claude/state/pipeline-reviews/gemini-budget--cap-fill/athena-probes/cap-row.mjs blurpartial
-expect: `blurpartial: PUTs=[{"usd":1}]` while a window blur commits the partial amount
+# expect: `blurpartial: PUTs=[{"usd":1}]` while a window blur commits the partial amount
 ```
 
 measured 2026-10-23 by chain chain-gemini-budget--cap-fill-20261023-044036-8763, finding L2, LOW
@@ -14469,7 +14469,7 @@ A successor process that boots while an answer's carry is out finds the ask's na
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/kaylee-card-alert-once/athena-probes/storm.sh 2>&1 | grep -E "record while the carry|successor booting"
-expect: `pushes caused by a successor booting during the carry: 0` and `record while the carry is in flight` naming the ask's key (before the fix: `1` and `{}`)
+# expect: `pushes caused by a successor booting during the carry: 0` and `record while the carry is in flight` naming the ask's key (before the fix: `1` and `{}`)
 ```
 
 measured 2026-10-28 by chain chain-kaylee-card-alert-once-20261028-132957-b3a6, finding M-1, MEDIUM
@@ -14482,7 +14482,7 @@ The composition root's push answers whether it reached at least one user, and th
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/kaylee-card-alert-once/athena-probes/record.sh 2>&1 | grep -E "^boot [12]"
-expect: `record holds the name=false` on boot 1, or `pushes: 1` on boot 2 (before the fix: `record holds the name=true` and `pushes: 0`)
+# expect: `record holds the name=false` on boot 1, or `pushes: 1` on boot 2 (before the fix: `record holds the name=true` and `pushes: 0`)
 ```
 
 measured 2026-10-28 by chain chain-kaylee-card-alert-once-20261028-132957-b3a6, finding L-2, LOW
@@ -14495,7 +14495,7 @@ A re-cut after a Rework carries a new `asked` event, so `keyOf` names it differe
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/kaylee-card-alert-once/athena-probes/recut.sh 2>&1 | grep -E "re-cut key differs|pushes in total"
-expect: `re-cut key differs: true` and both `pushes in total` lines at `2` (one push for the first ask, one for the re-cut, none for a boot after it)
+# expect: `re-cut key differs: true` and both `pushes in total` lines at `2` (one push for the first ask, one for the re-cut, none for a boot after it)
 ```
 
 measured 2026-10-28 by chain chain-kaylee-card-alert-once-20261028-132957-b3a6
@@ -22986,7 +22986,7 @@ A `protocol_error` that carries a `messageId` answers a `chat.steer`, and the pa
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && grep -c "errorExtra" server/modules/websocket/services/chat-websocket.service.ts; grep -c "{ messageId }" server/modules/websocket/services/chat-websocket.service.ts; grep -c "steeredId" src/modules/chat/hooks/useChatRealtimeHandlers.ts
-expect: three numbers, each above 0 — a 0 on the first two is a steer refusal that names no message (its card waits for ever); a 0 on the third is a page that no longer settles a card by it
+# expect: three numbers, each above 0 — a 0 on the first two is a steer refusal that names no message (its card waits for ever); a 0 on the third is a page that no longer settles a card by it
 ```
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/websocket/services/chat-websocket.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useChatRealtimeHandlers.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useSteeredMessages.ts
@@ -24216,7 +24216,7 @@ D="$D" node "$D/p.mjs" 2>&1 | grep -v '^\[warden\]'
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe.??????) rm -rf -- "$D";; esac
-expect: "REFUSED" once the operator names it; today "readable by file.read"
+# expect: "REFUSED" once the operator names it; today "readable by file.read"
 ```
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/warden/src/diag-guard.mjs, /home/lyphe/.claude/claudecodeui_lyphe/warden/src/diag-reads.mjs
@@ -24423,3 +24423,34 @@ measured 2026-12-02 by chain chain-opening-an-app-shows-only-the-one-rail-202612
 probe-key: b95dc700bf20f29c3adc62f01113ca0562ce7bfd
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppSwitcherLayer.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectSidebarRegion.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/verve/surfaces.css
+
+## INV-12059 — probe — LOW — every non-ASCII file name lands on the card as mojibake
+
+LOW — every non-ASCII file name lands on the card as mojibake
+
+```probe
+D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
+cat > "$D/up.mts" <<'EOF'
+import express from 'express';
+const { uploadAttachment } = await import('/home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban/routes/attachment.routes.ts');
+const seen: string[] = []; const app = express();
+app.post('/c/:cardId/attachments', uploadAttachment({ attachments: { addAttachment: (_i: string, f: any) => { seen.push(f.filename); return { id: 'a' }; } } } as any, { actor: 'restorly' } as any));
+app.listen(7993, '127.0.0.1', () => console.log('UP'));
+setTimeout(() => { console.log('STORED NAMES ' + JSON.stringify(seen)); process.exit(0); }, 8000);
+EOF
+cat > "$D/p.sh" <<'EOF'
+H=$(dirname "$0")
+( cd /tmp && timeout 20 ~/.claude/scripts/cloudcli-tsx "$H/up.mts" > "$H/up.log" 2>&1 & )
+for i in $(seq 40); do grep -q UP "$H/up.log" 2>/dev/null && break; sleep 0.25; done
+cd /opt/shadow-connector && venv/bin/python -I -c 'import httpx; print(httpx.post("http://127.0.0.1:7993/c/c-1/attachments", files={"file": ("café.png", b"\x89PNG\r\n\x1a\n", "image/png")}).status_code)'
+for i in $(seq 40); do grep -q STORED "$H/up.log" && break; sleep 0.5; done; grep STORED "$H/up.log" || echo "no answer"
+EOF
+bash "$D/p.sh"
+echo "[probe exit $?]"
+# expect: STORED NAMES ["cafÃ©.png"] while it stands; ["café.png"] once cured
+```
+
+measured 2026-12-03 by chain chain-problem-screenshots-20261203-155735-e2a0, finding L1, LOW
+probe-key: 0bfc24ca67b92ea9d7e5fe1880d95b6e20504fb7
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-intake/kanban-intake.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban/routes/attachment.routes.ts, /opt/eis-app/src/data-source/domains/problemReport/backendSource.problemReport.js, /opt/eis-app/src/data-source/domains/problemReport/mockSource.problemReport.js, /opt/eis-app/src/restorly/shell/panels/ProblemPanel.jsx, /opt/eis-app/src/restorly/shell/problemShots.js, /opt/eis-app/src/restorly/shell/useHeaderSlice.js, /opt/shadow-connector/eis_backend/routes/problem_reports.py

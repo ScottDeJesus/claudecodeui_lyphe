@@ -1,5 +1,6 @@
 /**
- * The Kanban intake door: the one route by which a trusted machine puts a card on a board.
+ * The Kanban intake door: the routes by which a trusted machine puts a card on a board, and then the
+ * screenshots its report carried onto that card (`POST /cards/:cardId/attachments`).
  *
  * Who calls it: eis_backend's `POST /api/eis/problem-reports`, filing a Restorly "Something not working?"
  * report from any account. Each report becomes one card.
@@ -28,7 +29,7 @@
 import express from 'express';
 import type { NextFunction, Request, RequestHandler, Response, Router } from 'express';
 
-import { kanbanCardsService } from '@/modules/kanban/index.js';
+import { kanbanAttachmentsService, kanbanCardsService, uploadAttachment } from '@/modules/kanban/index.js';
 import { KANBAN_PRIORITIES } from '@/shared/kanban-types.js';
 import type { KanbanPriority, KanbanStatus, KanbanWriteContext } from '@/shared/kanban-types.js';
 
@@ -217,7 +218,7 @@ function parseIntakeCard(body: Record<string, unknown>): IntakeCard | string {
 }
 
 /**
- * The door's router: the secret guard first, then the one POST that files a card in the lane the body names —
+ * The door's router: the secret guard first, then the POST that files a card and the POST that attaches a file to one in the lane the body names —
  * or, for a key this board already filed under, answers that card 200 as it stands, filing and tagging nothing.
  */
 export function createKanbanIntakeRouter(): Router {
@@ -285,6 +286,14 @@ export function createKanbanIntakeRouter(): Router {
 
       response.status(201).json({ card });
     })
+  );
+
+  // A filed card's screenshots, one file per call: the board's own upload handler, so its size cap, mime allow-list
+  // and byte sniff are the ones every attachment meets; a card that does not exist is the service's 404, and each
+  // write is stamped with this door's actor.
+  router.post(
+    '/cards/:cardId/attachments',
+    uploadAttachment({ attachments: kanbanAttachmentsService }, { actor: INTAKE_ACTOR })
   );
 
   return router;
