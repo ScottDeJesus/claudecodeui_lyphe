@@ -866,7 +866,8 @@ export const HEAD_FRAMED_ROW = 'flex items-start gap-3 finger:gap-4 finger:px-3'
  * A press with a word in a page's head, one of the page's own presses drawn there before the Menu (`HeadTools`): a press tall at a
  * desk, its mark and its word; under a finger the head's square press (`HEAD_PRESS`: 28 px, caught at 44) with its mark alone, the
  * word kept as its name in a `finger:sr-only` span. Used with the kit's Button at `size="sm"`, by the rnd module's `RndPanel` (Scout
- * now) and the schedules module's `SchedulesPanel` (Refresh).
+ * now), the schedules module's `SchedulesPanel` (Refresh) and the sidebar module's `SessionsBoard` (New chat, New folder and Closed,
+ * in the sessions home's head).
  */
 export const HEAD_WORD_PRESS = "relative h-9 flex-none finger:size-7 finger:px-0 finger:before:absolute finger:before:-inset-2 finger:before:min-h-11 finger:before:min-w-11 finger:before:content-['']";
 
