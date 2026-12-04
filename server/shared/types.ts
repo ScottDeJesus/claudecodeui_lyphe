@@ -446,6 +446,11 @@ export type RunningSessionListItem = {
   lastActivity: string | null;
   /** A question or permission prompt in this run is waiting on the user. */
   awaitingInput: boolean;
+  /**
+   * The model the chat runs with, as the app recorded it for the session (`sessions.model`, written when a send names one), or
+   * `null` while none is recorded. What Autopilot's At work face draws the chat's core in: the model's material.
+   */
+  model: string | null;
 };
 
 /**

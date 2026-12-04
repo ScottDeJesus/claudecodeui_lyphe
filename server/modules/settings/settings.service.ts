@@ -13,7 +13,7 @@ import { readHealCycle, writeHealCycle } from './heal-cycle-switch.js';
 import { readHealCap, readHealMaster, writeHealCap, writeHealMaster } from './heal-switch.js';
 import { getGeminiPlanCapState, setGeminiPlanCapState } from './gemini-plan-cap.js';
 import { getParkAtPeakState, setParkAtPeakState } from './park-at-peak-switch.js';
-import { getCpuLimitState, setCpuLimitState } from './cpu-limit.js';
+import { getCpuLimitState, getCpuLoadState, setCpuLimitState } from './cpu-limit.js';
 import { getWeeklyStopState, setWeeklyStopState } from './weekly-stop.js';
 
 /**
@@ -340,6 +340,10 @@ export function createSettingsService(dependencies: SettingsDependencies) {
     },
     async setCpuLimit(percentInput: unknown) {
       return setCpuLimitState(percentInput);
+    },
+    /** How busy the box's CPU is now, beside its line: read by Autopilot's At work face (`cpu-limit.ts` holds the body). */
+    async getCpuLoad() {
+      return getCpuLoadState();
     },
     /**
      * The heal reflex's MASTER switch: whether the reflex may LAUNCH at all, over and above the cap
