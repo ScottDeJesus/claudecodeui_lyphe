@@ -40,12 +40,12 @@ function bearingOf(id: string): number {
 }
 
 /**
- * The order agents stand in, in a place and for the page's cores: those waiting on you first, then the longest at work. It holds still
+ * The order agents stand in, in a place and for the page's cores: the longest at work first. It holds still
  * as the floor changes (an agent landing keeps its seat and its core, and a newcomer stands at the end of its row), so no core is handed
  * from one agent to another because a third arrived.
  */
 function standingOrder(a: AtWorkAgent, b: AtWorkAgent): number {
-  return Number(b.needsYou) - Number(a.needsYou) || (a.since ?? 0) - (b.since ?? 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  return (a.since ?? 0) - (b.since ?? 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
 /** The point at `radius` from (x, y) toward (tx, ty): where a line toward that point leaves a body of that radius. */
@@ -290,7 +290,7 @@ function Seat({ agent, size, width, asCore, phone, open, openId, onOpen, riders 
   const coreStyle = { width: size, height: size, '--at-work-mark': SUBAGENT_DOT_FILL[material] } as CSSProperties;
 
   return (
-    <div className="at-work-seat" data-phase={agent.phase} data-at-work-seat={agent.id} data-needs-you={agent.needsYou ? 'true' : undefined} style={{ width }}>
+    <div className="at-work-seat" data-phase={agent.phase} data-at-work-seat={agent.id} style={{ width }}>
       <div className="at-work-core" style={coreStyle}>
         <span className="at-work-glow" aria-hidden="true" />
         {agent.phase === 'landed' && <span className="at-work-ripple" aria-hidden="true" />}
@@ -327,7 +327,7 @@ function Seat({ agent, size, width, asCore, phone, open, openId, onOpen, riders 
             onClick={() => onOpen(agent.id)}
           >
             {asCore && draw !== null ? (
-              draw({ material, state: agent.state, drive: agent.phase === 'landed' ? 0.8 : agent.needsYou ? 0.45 : 0.3, size, azimuth: bearingOf(agent.id) })
+              draw({ material, state: agent.state, drive: agent.phase === 'landed' ? 0.8 : 0.3, size, azimuth: bearingOf(agent.id) })
             ) : (
               <span className="at-work-stand" style={{ '--at-work-helper': SUBAGENT_DOT_FILL[material] } as CSSProperties}>
                 <SignalLoop state={agent.state === 'thinking' ? 'thinking' : agent.state === 'listening' || agent.state === 'idle' ? 'idle' : 'working'} size={Math.round(size * 0.3)} />
@@ -357,12 +357,12 @@ function Seat({ agent, size, width, asCore, phone, open, openId, onOpen, riders 
               style={{ top: -6 + index * 32, '--at-work-helper': SUBAGENT_DOT_FILL[riderMaterial] } as CSSProperties}
               onClick={() => onOpen(rider.id)}
             >
-              <SignalLoop state={rider.needsYou ? 'idle' : rider.state === 'thinking' ? 'thinking' : 'working'} size={18} />
+              <SignalLoop state={rider.state === 'listening' || rider.state === 'idle' ? 'idle' : rider.state === 'thinking' ? 'thinking' : 'working'} size={18} />
             </button>
           );
         })}
       </div>
-      <span className={cn('at-work-name text-[12.5px] leading-[18px]', agent.needsYou ? 'text-accent-ink' : 'text-foreground')}>{agent.title}</span>
+      <span className="at-work-name text-[12.5px] leading-[18px] text-foreground">{agent.title}</span>
       <span className="at-work-caps font-mono text-[10.5px] uppercase leading-4 tracking-wider text-muted-foreground">{caps}</span>
     </div>
   );

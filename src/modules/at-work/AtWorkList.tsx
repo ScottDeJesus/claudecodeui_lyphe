@@ -17,8 +17,8 @@ type AtWorkListProps = {
 
 /**
  * THE LIST: the floor's agents as rows, a section for each place that has any, in the floor's order. Each row is a press that opens the
- * agent as its core does: its loop in its model's colour, its name, its role, what it is doing (the accent while it waits on you, green
- * as it lands), its model and how long it has run. On a phone a row is its name over what it is doing, and its time.
+ * agent as its core does: its loop in its model's colour, its name, its role, what it is doing (green as it lands), its model and how
+ * long it has run. On a phone a row is its name over what it is doing, and its time.
  *
  * Used by this module's `AtWorkPanel`, the list face of At work.
  */
@@ -58,8 +58,8 @@ function Row({ agent, open, onOpen }: { agent: AtWorkAgent; open: boolean; onOpe
   const elapsed = useElapsed(agent.since === null ? null : agent.since / 1000);
   const model = modelName ?? (agent.provider === 'deepseek' ? 'DeepSeek' : agent.model);
   const material = modelMaterialOf(agent.model ?? '');
-  const doingTone = agent.needsYou ? 'text-accent-ink' : agent.phase === 'landed' ? 'text-[var(--pos-ink)]' : 'text-muted-foreground';
-  const loop = agent.needsYou || agent.state === 'idle' || agent.state === 'listening' ? 'idle' : agent.state === 'thinking' ? 'thinking' : 'working';
+  const doingTone = agent.phase === 'landed' ? 'text-[var(--pos-ink)]' : 'text-muted-foreground';
+  const loop = agent.state === 'idle' || agent.state === 'listening' ? 'idle' : agent.state === 'thinking' ? 'thinking' : 'working';
   const label = [agent.title, agent.role, model, agent.doing].filter(Boolean).join(' · ');
   return (
     <button
@@ -67,7 +67,6 @@ function Row({ agent, open, onOpen }: { agent: AtWorkAgent; open: boolean; onOpe
       className={cn('at-work-row rounded-md hover:bg-muted', open && 'bg-muted')}
       data-at-work-agent={agent.id}
       data-ast-keeps-opening=""
-      data-needs-you={agent.needsYou ? 'true' : undefined}
       aria-label={label}
       aria-expanded={open}
       onClick={() => onOpen(agent.id)}
@@ -76,7 +75,7 @@ function Row({ agent, open, onOpen }: { agent: AtWorkAgent; open: boolean; onOpe
         <SignalLoop state={loop} size={16} />
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className={cn('truncate text-sm', agent.needsYou ? 'text-accent-ink' : 'text-foreground')}>{agent.title}</span>
+        <span className="truncate text-sm text-foreground">{agent.title}</span>
         <span className={cn('truncate font-mono text-[10.5px] uppercase tracking-wider sm:hidden', doingTone)}>{agent.doing}</span>
       </span>
       <span className="hidden truncate font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground sm:block">{agent.role}</span>

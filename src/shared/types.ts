@@ -4529,7 +4529,6 @@ export type AtWorkAgent = {
   model: string | null;
   provider: 'claude' | 'deepseek' | null;
   state: 'idle' | 'thinking' | 'reading' | 'writing' | 'speaking' | 'listening';
-  needsYou: boolean;
   /** What it is doing, in words: Kaylee's own, a chat's ask or its helpers, else the words for its form. */
   doing: string;
   since: number | null;

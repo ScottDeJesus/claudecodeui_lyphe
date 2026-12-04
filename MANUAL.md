@@ -17464,3 +17464,29 @@ Words: the `testSuite` block of `en/common.json`; the tab is `tabs.suite` ("Test
 | `CaseWhole.reason` is carried and not drawn | — |
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/CaseCureBadge.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/CaseRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/CaseSentence.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/CaseSheet.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/CaseWordBadge.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/hooks/useSettledText.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/hooks/useSuiteCases.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/hooks/useSuiteCase.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/hooks/useTestSuite.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/lazyTestSuiteTab.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/SuiteFigures.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/suiteWords.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/TestSuiteTab.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/testSuiteWire.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/views/BrokenView.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/views/CasesView.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/test-suite/views/ChecksView.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/test-suite-types.ts
+
+## MAN-10593 — At work — the roster holds only agents running now: sources, what stays off the floor, the removed needs-you seat
+
+# At work — what the floor holds
+
+Surface: `AtWorkPanel` (header count), `AtWorkFloor`, `AtWorkList`, `AtWorkOpening` (an agent's detail card), all fed by `useAtWorkRoster()` (`src/modules/at-work/hooks/useAtWorkRoster.ts`, called once, by `AtWorkPanel`).
+
+## Rule — only agents running now are on the floor
+
+| Source | On the floor |
+|---|---|
+| soul launches (`useSoulLaunches`), a heal's own builder, a bug card's walk | while running |
+| chat with a turn running (`useRunningSessions`) | yes, also while the turn waits on an answer: row still reads "Waiting on you", no special colour |
+| Kaylee (`useCompanionPresence`) | always on the floor (asleep when idle); counted in `working` only while she is doing something |
+| card or plan stopped on its ask | never: answered on the Bugs board / under Roadmap's asks |
+
+- `AtWorkAgent` (`src/shared/types.ts`) has no `needsYou` field. No seat, colour, glow, sort rank or header count for "needs you" exists; i18n keys `atWork.roles.plan`, `atWork.roles.card`, `atWork.status.needsYou`, `atWork.counts.needsYou_*` are gone.
+- Floor order: longest at work first.
+- Header `working` = every working agent, Kaylee only while active.
+- `AtWorkOpening` shows a status of "Landed" while an agent lands; no "Needs you" status.
+- A soul the CPU limit holds is on the bench, not the floor.
+- Leaving agents stay for a landing (`landed` then `leaving`, 1400 ms / 800 ms); failed or stopped ones only leave.
+- `landedToday` per place: Bugs from the board's dashboard fixes, finished roadmap phases, done heals, scout back. None of these are waiting cards.
+- Undo for "chat awaiting an answer stays": filter chats out of the roster when `run.awaitingInput || awaiting.has(run.sessionId)`.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/AtWorkFloor.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/AtWorkList.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/AtWorkOpening.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/AtWorkPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/hooks/useAtWorkRoster.ts

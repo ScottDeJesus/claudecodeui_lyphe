@@ -2972,8 +2972,6 @@
     "counts": {
       "working_one": "{{count}} at work",
       "working_other": "{{count}} at work",
-      "needsYou_one": "{{count}} needs you",
-      "needsYou_other": "{{count}} need you",
       "landed_one": "{{count}} landed today",
       "landed_other": "{{count}} landed today"
     },
@@ -3001,9 +2999,7 @@
       "scout": "Scout",
       "ranker": "Ranker",
       "soul": "Soul",
-      "heal": "Heal",
-      "plan": "Plan",
-      "card": "Bug"
+      "heal": "Heal"
     },
     "scoutOf": "Scouting {{source}}",
     "ranking": "Ranking what the scouts found",
@@ -3038,7 +3034,6 @@
       "healed": "Healed"
     },
     "status": {
-      "needsYou": "Needs you",
       "landed": "Landed"
     },
     "tokens_one": "{{count}} token",

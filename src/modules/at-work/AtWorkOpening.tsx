@@ -114,9 +114,7 @@ function AgentOpening({ agent, onClose }: { agent: AtWorkAgent; onClose: () => v
     [t('atWork.card.spent', { defaultValue: 'Spent' }), spent],
   ];
   const items = rows.filter((row): row is readonly [string, string] => row[1] !== null && row[1] !== '');
-  const status = agent.needsYou
-    ? { word: t('atWork.status.needsYou', { defaultValue: 'Needs you' }), tone: 'info' as const }
-    : agent.phase === 'landed' ? { word: t('atWork.status.landed', { defaultValue: 'Landed' }), tone: 'positive' as const } : undefined;
+  const status = agent.phase === 'landed' ? { word: t('atWork.status.landed', { defaultValue: 'Landed' }), tone: 'positive' as const } : undefined;
 
   return (
     <Opening
@@ -133,7 +131,7 @@ function AgentOpening({ agent, onClose }: { agent: AtWorkAgent; onClose: () => v
         <CompanionDraftCard
           draft={draft}
           name={name}
-          targetWorking={!kaylee && agent.phase === 'working' && !agent.needsYou}
+          targetWorking={!kaylee && agent.phase === 'working' && agent.state !== 'listening'}
           visible
           onEdit={editDraft}
           onSend={async (mode) => {

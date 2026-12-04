@@ -29,7 +29,7 @@ function rememberedView(): AtWorkView {
 
 /**
  * AT WORK, Autopilot's first face: every agent running now, as a floor of places where each stands as its own core (`AtWorkFloor`), or the
- * same agents as rows (`AtWorkList`); the line over them counts who is at work, who waits on you and what landed today, and the bench
+ * same agents as rows (`AtWorkList`); the line over them counts who is at work and what landed today, and the bench
  * under them (`AtWorkBench`) shows the box's CPU and who its limit holds at the door. A press on an agent opens it (`AtWorkOpening`).
  *
  * Everything on it is read from what the app already holds (`useAtWorkRoster`); nothing on it is staged or sampled.
@@ -65,9 +65,8 @@ export function AtWorkPanel() {
     });
   }, []);
 
-  // At work: working, not waiting on you (those are counted apart), and Kaylee only while Kaylee is doing something.
-  const working = agents.filter((agent) => agent.phase === 'working' && !agent.needsYou && !(agent.id === 'kaylee' && agent.state === 'idle')).length;
-  const needsYou = agents.filter((agent) => agent.needsYou).length;
+  // At work: working, and Kaylee only while Kaylee is doing something.
+  const working = agents.filter((agent) => agent.phase === 'working' && !(agent.id === 'kaylee' && agent.state === 'idle')).length;
   const landed = Object.values(landedToday).reduce((sum, count) => sum + (count ?? 0), 0);
 
   return (
@@ -78,9 +77,6 @@ export function AtWorkPanel() {
             <SignalLoop state={working > 0 ? 'working' : 'idle'} size={14} />
             <span className="text-foreground">{t('atWork.counts.working', { defaultValue: '{{count}} at work', count: working })}</span>
           </span>
-          {needsYou > 0 && (
-            <span className="text-accent-ink" data-at-work-needs-you={needsYou}>{t('atWork.counts.needsYou', { defaultValue: '{{count}} needs you', count: needsYou })}</span>
-          )}
           {landed > 0 && (
             <span className="flex items-center gap-1.5" data-at-work-landed={landed}>
               <span className="size-1.5 rounded-full bg-[var(--pos-dot)]" aria-hidden="true" />

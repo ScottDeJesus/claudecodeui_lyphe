@@ -63,12 +63,13 @@ type Ghost = { agent: AtWorkAgent; landed: boolean; phase: 'landed' | 'leaving' 
  * bug dashboard's count of today's fixes, and the box's CPU load, read by the bench):
  * - the chats with a turn running (`useRunningSessions`), their helpers (`useSubagentModelsBySession`) and their asks;
  * - Kaylee, as the companion's presence says (`useCompanionPresence`), turned to the chat being read or drafted for, and waiting on you
- *   while an action Kaylee prepared is pending;
+ *   listening while an action Kaylee prepared is pending;
  * - every running soul (`useSoulLaunches`), placed by the picture that names its launch: a card's stage (Bugs), a plan's stage or a
  *   planner (Roadmap), a scout or the ranker (R&D); one no picture names stands where its launcher put it (the dispatcher's on the
  *   roadmap, a chat's among the chats, the house's in R&D or Heal). A soul the CPU limit holds is not on the floor but on the bench;
- * - each heal running (`useHeal`), where no soul of the heal's own stands for it;
- * - each plan and card that asks for a word, waiting on you.
+ * - each heal running (`useHeal`), where no soul of the heal's own stands for it.
+ *
+ * A plan or card stopped on its ask is not an agent at work: it waits on the Roadmap's asks and the Bugs board, where it is answered.
  *
  * An agent that leaves the roster stays a moment longer for its landing: `landed` while it ended well (a soul's receipt says
  * completed, a heal done, a chat's turn ended), then `leaving` while its core sinks; one that failed or was stopped only leaves.
@@ -169,7 +170,6 @@ export function useAtWorkRoster(): Reading {
         model: run.model,
         provider: run.provider === 'claude' ? 'claude' : null,
         state: asks ? 'listening' : helpers.length > 0 ? 'writing' : 'thinking',
-        needsYou: asks,
         doing: asks ? t('atWork.doing.asks', { defaultValue: 'Waiting on you' }) : helpers.length > 0
           ? t('atWork.doing.helpers', { defaultValue: 'Working with {{count}} helpers', count: helpers.length })
           : words.thinking,
@@ -208,7 +208,6 @@ export function useAtWorkRoster(): Reading {
         model: launch.model || null,
         provider: launch.provider,
         state: form,
-        needsYou: false,
         doing: words[form],
         since: launch.started_at * 1000,
         helpers: [],
@@ -232,7 +231,6 @@ export function useAtWorkRoster(): Reading {
         model: modelInWords(heal.builder),
         provider: /deepseek/i.test(heal.builder) ? 'deepseek' : null,
         state: 'thinking',
-        needsYou: false,
         doing: words.thinking,
         since: heal.started_at * 1000,
         helpers: [],
@@ -242,54 +240,6 @@ export function useAtWorkRoster(): Reading {
         tokens: null,
         costUsd: null,
         door: { kind: 'face', face: 'heal' },
-      });
-    }
-
-    // WHAT ASKS FOR A WORD: a plan stopped on its ask, a card asking.
-    for (const plan of plans) {
-      if (plan.asking === null || plan.asking === undefined) continue;
-      agents.push({
-        id: `ask:plan:${plan.name}`,
-        place: 'roadmap',
-        title: plan.delivers || plan.goal || plan.name,
-        role: t('atWork.roles.plan', { defaultValue: 'Plan' }),
-        project: plan.repo || null,
-        model: null,
-        provider: null,
-        state: 'listening',
-        needsYou: true,
-        doing: t('atWork.doing.asks', { defaultValue: 'Waiting on you' }),
-        since: plan.prompted_at ? Date.parse(plan.prompted_at) : null,
-        helpers: [],
-        link: null,
-        phase: 'working',
-        pip: null,
-        tokens: null,
-        costUsd: null,
-        door: { kind: 'plan', plan: plan.name },
-      });
-    }
-    for (const card of cards) {
-      if (card.state !== 'asking') continue;
-      agents.push({
-        id: `ask:card:${card.board}/${card.card}`,
-        place: 'bugs',
-        title: card.title,
-        role: t('atWork.roles.card', { defaultValue: 'Bug' }),
-        project: null,
-        model: null,
-        provider: null,
-        state: 'listening',
-        needsYou: true,
-        doing: t('atWork.doing.asks', { defaultValue: 'Waiting on you' }),
-        since: null,
-        helpers: [],
-        link: null,
-        phase: 'working',
-        pip: null,
-        tokens: null,
-        costUsd: null,
-        door: { kind: 'ticket', board: card.board, card: card.card },
       });
     }
 
@@ -324,7 +274,6 @@ export function useAtWorkRoster(): Reading {
       model: picture?.settings.model ?? null,
       provider: 'claude',
       state: pending !== null ? 'listening' : KAYLEE_FORM[presence.state] ?? 'idle',
-      needsYou: pending !== null,
       doing: pending !== null ? t('atWork.kaylee.pending', { defaultValue: 'A prepared action waits for your word' }) : KAYLEE_WORDS[presence.state] ?? (draftFor !== null
         ? t('atWork.kaylee.holding', { defaultValue: 'Holding a draft for {{chat}}', chat: draftFor.name })
         : t('atWork.kaylee.resting', { defaultValue: 'Watching the floor' })),
@@ -360,7 +309,7 @@ export function useAtWorkRoster(): Reading {
     const gone = last.agents
       .filter((agent) => !now.has(agent.id) && agent.phase === 'working')
       .map((agent): Ghost => {
-        // Ended well: a soul's receipt says completed, a heal ended done, a chat's turn ended; an ask answered only leaves.
+        // Ended well: a soul's receipt says completed, a heal ended done, a chat's turn ended.
         const launch = agent.id.startsWith('soul:') ? launches.get(agent.id.slice(5)) : undefined;
         const heal = agent.id.startsWith('heal:') ? summary?.heals.find((each) => `heal:${each.id}` === agent.id) : undefined;
         const landed = launch !== undefined ? launch.state === 'completed' : heal !== undefined ? heal.status === 'done' : agent.id.startsWith('chat:');
@@ -403,7 +352,6 @@ export function useAtWorkRoster(): Reading {
         ...ghost.agent,
         phase: ghost.phase,
         state: ghost.landed ? 'speaking' : ghost.agent.state,
-        needsYou: false,
         doing: ghost.landed ? t('atWork.doing.landed', { defaultValue: 'Landed' }) : t('atWork.doing.leaving', { defaultValue: 'Leaving the floor' }),
         pip: ghost.landed ? (ghost.agent.place === 'heal' ? t('atWork.pip.healed', { defaultValue: 'Healed' }) : t('atWork.pip.done', { defaultValue: 'Done' })) : null,
       }));
