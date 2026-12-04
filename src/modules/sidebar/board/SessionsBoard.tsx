@@ -61,7 +61,7 @@ type SessionsBoardProps = {
  * with a dot for each helper at work, its project, and how long since it last moved (drawn again each minute). Every press, verb and
  * carry is the board's; a folder is carried up or down instead of left or right.
  *
- * ITS OWN PRESSES, New chat, New folder and Closed, stand in the home's head before its list switch (`HeadTools`), in both forms and
+ * ITS OWN PRESSES, New chat, New folder and Closed, stand in the home's head at its start side (`HeadTools`), in both forms and
  * whatever the feed's state, so they are in reach however long the board or the list grows; nothing of them is drawn after the last
  * folder. Only Load more, which carries on from the last row, stands there.
  *
@@ -160,8 +160,8 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
     />
   );
 
-  // The two ways something new starts, and the way back to a closed chat, in the home's head before its list switch (`HeadTools`): each
-  // its mark and its word at a desk; under a finger the head's square press with the mark alone, the word kept as its name.
+  // The two ways something new starts, and the way back to a closed chat, in the home's head at its start side (`HeadTools`): each its
+  // mark and its word at a desk; under a finger the head's square press with the mark alone, the word kept as its name.
   const starts = (
     <HeadTools>
       <Button

@@ -1,10 +1,11 @@
-// The sessions home's own presses stand in its head (Scott, 2026-12-04: put those up top). With the home's feed answered as one folder
-// and a chat in none (the page's own GET /api/providers/sessions/recent replaced), New chat, New folder and Closed
-// (`[data-board-new-chat]`, `[data-board-new-folder]`, `[data-board-closed]`) stand in the home's head (`[data-workspace-home] header`),
-// in that order and just before the list's switch (`[data-hoop-view-switch]`), on the board and in the list alike; none of them is drawn
-// on the board itself (`[data-sessions-board]`), so they are in reach however long the board or the list grows. At a desk each writes
-// its word and is as tall as the switch. Closed opens the closed chats (`[data-board-closed-dialog]`); New folder asks the server for a
-// folder (its POST /api/providers/simple-list/folders is answered here, so nothing is written).
+// The sessions home's own presses stand in its head (Scott, 2026-12-04: put those up top, then: on the left, the list view on the
+// right). With the home's feed answered as one folder and a chat in none (the page's own GET /api/providers/sessions/recent replaced),
+// New chat, New folder and Closed (`[data-board-new-chat]`, `[data-board-new-folder]`, `[data-board-closed]`) stand in the home's head
+// (`[data-workspace-home] header`), in that order in its first half, and the list's switch (`[data-hoop-view-switch]`) alone in its
+// second, on the board and in the list alike; none of them is drawn on the board itself (`[data-sessions-board]`), so they are in reach
+// however long the board or the list grows. At a desk each writes its word and is as tall as the switch. Closed opens the closed chats
+// (`[data-board-closed-dialog]`); New folder asks the server for a folder (its POST /api/providers/simple-list/folders is answered
+// here, so nothing is written).
 //
 // protects: src/modules/project-workspace/home/WorkspaceHome.tsx, src/modules/sidebar/board/SessionsBoard.tsx, src/shared/context/HeadToolsContext.tsx
 // writes: none
@@ -53,6 +54,7 @@ function readHead(page) {
         inHead: headBox?.contains(element) ?? false,
         onBoard: boardBox?.contains(element) ?? false,
         x: Math.round(box.left),
+        right: Math.round(box.right),
         height: Math.round(box.height),
         word: word !== null && word.getClientRects().length > 0 && word.getBoundingClientRect().width > 1 ? word.textContent?.trim() : null,
       };
@@ -62,6 +64,12 @@ function readHead(page) {
       presses: presses.map((mark) => ({ mark, ...(at(document.querySelector(`[${mark}]`)) ?? { missing: true }) })),
       drawn: presses.map((mark) => document.querySelectorAll(`[${mark}]`).length),
       switchAt: at(document.querySelector(switchMark)),
+      // The middle of the head's row, between its padding: the presses stand before it, the switch after it.
+      middle: headBox === null ? null : (() => {
+        const box = headBox.getBoundingClientRect();
+        const style = getComputedStyle(headBox);
+        return Math.round((box.left + parseFloat(style.paddingLeft) + box.right - parseFloat(style.paddingRight)) / 2);
+      })(),
     };
   }, { head: HEAD, board: BOARD, switchMark: SWITCH, presses: PRESSES });
 }
@@ -79,6 +87,9 @@ function wrongWith(read, view) {
   }
   const xs = [...read.presses.map((press) => press.x ?? -1), read.switchAt?.x ?? -1];
   if (xs.some((x, index) => index > 0 && x <= xs[index - 1])) wrong.push(`the presses and the switch stand at x ${xs.join(", ")}, not in order`);
+  const last = read.presses[read.presses.length - 1];
+  if (read.middle === null || !(last.right < read.middle)) wrong.push(`the presses end at x ${last.right}, not in the head's first half (its middle at ${read.middle})`);
+  if (read.middle === null || !(read.switchAt && read.switchAt.x > read.middle)) wrong.push(`the switch stands at x ${read.switchAt?.x}, not in the head's second half`);
   return wrong.length === 0 ? null : `on the ${view}: ${wrong.join("; ")}`;
 }
 
@@ -130,5 +141,5 @@ runCase(async (t) => {
   if (asked.length !== 1) return broken(`New folder, pressed in the head, asked the server for ${asked.length} folders, not one`);
 
   const words = inList.presses.map((press) => press.word).join(", ");
-  return held(`New chat, New folder and Closed stand in the home's head before its switch on the board and in the list (${words}), none on the board; Closed opened the closed chats and New folder asked for one folder`);
+  return held(`New chat, New folder and Closed stand at the start of the home's head and its switch alone at the end, on the board and in the list (${words}), none on the board; Closed opened the closed chats and New folder asked for one folder`);
 });

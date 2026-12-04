@@ -29,7 +29,7 @@ export function HeadToolsProvider({ children }: { children: ReactNode }) {
  * The place in a screen's head where the screen's own presses stand, before the menu. It lays them out as the head's own items
  * (`contents`), so it takes no room while it holds none.
  *
- * Used by project-workspace's `ScreenHead` and `WorkspaceHome` (the sessions home's head, before its list switch).
+ * Used by project-workspace's `ScreenHead` and `WorkspaceHome` (the sessions home's head, at its start side).
  */
 export function HeadToolsPlace() {
   const tools = useContext(HeadToolsContext);

@@ -1,11 +1,12 @@
 // protects: src/modules/project-workspace/home/WorkspaceHome.tsx, src/modules/sidebar/board/SessionsBoard.tsx, src/shared/context/HeadToolsContext.tsx
 // writes: none
 //
-// THE SESSIONS HOME'S OWN PRESSES STAND IN ITS HEAD (2026-12-04, Scott: put those up top). The board draws New chat, New folder and
-// Closed into the head's place for a page's own presses (`HeadTools`), once and ahead of the feed's states, so they stand whatever the
-// feed answers; nothing of them is drawn after the last folder or in the empty board. The home keeps a place of its own: a
-// `HeadToolsProvider` round both its head and its board, with the place (`HeadToolsPlace`) in its head before the list's switch, so the
-// board's presses never go to the head of the page held under the home, which has its own place in the shell's provider.
+// THE SESSIONS HOME'S OWN PRESSES STAND IN ITS HEAD (2026-12-04, Scott: put those up top; then on the left, the list view on the right).
+// The board draws New chat, New folder and Closed into the head's place for a page's own presses (`HeadTools`), once and ahead of the
+// feed's states, so they stand whatever the feed answers; nothing of them is drawn after the last folder or in the empty board. The home
+// keeps a place of its own: a `HeadToolsProvider` round both its head and its board, with the place (`HeadToolsPlace`) at its head's
+// start side and the list's switch alone at the end (`ml-auto`), so the board's presses never go to the head of the page held under the
+// home, which has its own place in the shell's provider.
 // Files are read as text, comments left out; nothing is imported or run.
 
 import fs from "node:fs";
@@ -50,11 +51,12 @@ runCase(async () => {
   if (!head) wrong.push(HOME + " has no head");
   else {
     const place = head[0].indexOf("<HeadToolsPlace");
+    const pushed = head[0].indexOf("ml-auto");
     const switchAt = head[0].indexOf("<HoopViewSwitch");
     if (place < 0) wrong.push(HOME + "'s head has no place for the board's presses (HeadToolsPlace)");
-    else if (switchAt >= 0 && place > switchAt) wrong.push(HOME + "'s head draws the board's presses after its list switch");
+    else if (pushed < 0 || switchAt < 0 || !(place < pushed && pushed < switchAt)) wrong.push(HOME + "'s head does not draw the board's presses at its start and push the list's switch alone to its end");
   }
 
   if (wrong.length > 0) return broken(wrong.join("; "));
-  return held("the board draws New chat, New folder and Closed once, into the head, ahead of the feed's states; the home keeps a place of its own round its head and its board, before its list switch");
+  return held("the board draws New chat, New folder and Closed once, into the head, ahead of the feed's states; the home keeps a place of its own round its head and its board, at the head's start, its list switch alone at the end");
 });
