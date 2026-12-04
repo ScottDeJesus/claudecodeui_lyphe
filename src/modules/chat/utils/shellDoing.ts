@@ -1,3 +1,5 @@
+import { commandLines } from '@/modules/chat/utils/heredocReader';
+
 /** What a shell command is doing, for the core's form: looking at files, changing them, or anything else (running a program). */
 export type ShellDoing = 'reading' | 'writing' | 'running';
 
@@ -70,22 +72,13 @@ function classifySegment(segment: string): StepVerdict {
  * - otherwise any step that runs a program of its own (a script, a probe, a server's client) makes it `running`;
  * - otherwise, with at least one step that looks at files (`grep`, `cat`, `sed -n`, `git log`, `docstore get`), it is `reading`.
  *
- * A heredoc's body is the program's input, never steps of the line: only the line that opens it is judged. A quoted span is
+ * A heredoc's body is the program's input, never steps of the line: only the line that opens it is judged, and bash's
+ * rule says where the body ends (`commandLines`, heredocReader.ts). A quoted span is
  * data (a pattern's `|` or `>` is no pipe and no write), and a command substitution's command is a step of its own
  * (`D=$(cat /tmp/p) && grep …` looks twice). Used by `coreDoingOf`, for a shell tool's form.
  */
 export function shellDoingOf(command: string): ShellDoing {
-  const lines: string[] = [];
-  let heredocEnd: string | null = null;
-  for (const line of command.split('\n')) {
-    if (heredocEnd !== null) {
-      if (line.trim() === heredocEnd) heredocEnd = null;
-      continue;
-    }
-    lines.push(line);
-    const opened = /<<-?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?/.exec(line);
-    if (opened) heredocEnd = opened[1];
-  }
+  const lines = commandLines(command);
   const unquoted = lines.join('\n').replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, 'Q').replace(/\$\(|`/g, ';');
   const verdicts = unquoted.split(/&&|\|\||[;|\n]/).map(classifySegment);
   if (verdicts.includes('writing')) return 'writing';
