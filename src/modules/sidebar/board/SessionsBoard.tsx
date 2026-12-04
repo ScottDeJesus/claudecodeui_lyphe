@@ -16,8 +16,6 @@ import SidebarSimpleDeleteDialog from '@/modules/sidebar/SidebarSimpleDeleteDial
 import SidebarSimpleFolderPicker from '@/modules/sidebar/SidebarSimpleFolderPicker';
 import SidebarSimpleStopDialog from '@/modules/sidebar/SidebarSimpleStopDialog';
 import { api } from '@/shared/api';
-import { HEAD_WORD_PRESS } from '@/shared/constants';
-import { HeadTools } from '@/shared/context/HeadToolsContext';
 import { useSessionHostLiveSet } from '@/shared/context/SessionHostLivenessContext';
 import { useAwaitingInputSessionIdSet, useBusySessionIdSet, useSubagentRunningSessionIdSet } from '@/shared/context/SessionProtectionContext';
 import { useSubagentModelsBySession } from '@/shared/context/subagentModelsContext';
@@ -61,12 +59,11 @@ type SessionsBoardProps = {
  * with a dot for each helper at work, its project, and how long since it last moved (drawn again each minute). Every press, verb and
  * carry is the board's; a folder is carried up or down instead of left or right.
  *
- * ITS OWN PRESSES, New chat, New folder and Closed, stand in the home's head at its start side (`HeadTools`), in both forms and
- * whatever the feed's state, so they are in reach however long the board or the list grows; nothing of them is drawn after the last
- * folder. Only Load more, which carries on from the last row, stands there.
+ * ITS OWN PRESSES, New chat, New folder and Closed, stand at its top, over the first folder and in line with the folders' names (on the
+ * home, under the roadmap's circle): in both forms and whatever the feed answers, so none waits past the last folder. Only Load more,
+ * which carries on from the last row, stands at the foot.
  *
- * Exported through the sidebar barrel for project-workspace's sessions home (`WorkspaceHome`), which hands it the workspace's projects and its three presses,
- * and keeps the place in its head the board's own presses are drawn into (`HeadToolsProvider`, `HeadToolsPlace`).
+ * Exported through the sidebar barrel for project-workspace's sessions home (`WorkspaceHome`), which hands it the workspace's projects and its three presses.
  */
 export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSessionRemoved, view = 'board' }: SessionsBoardProps) {
   const { t } = useTranslation(['sidebar', 'common']);
@@ -160,36 +157,53 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
     />
   );
 
-  // The two ways something new starts, and the way back to a closed chat, in the home's head at its start side (`HeadTools`): each its
-  // mark and its word at a desk; under a finger the head's square press with the mark alone, the word kept as its name.
+  // The two ways something new starts, and the way back to a closed chat, at the board's top, in line with the folders' names (their
+  // heads stand 13 px in): each a button with its mark and its word; under a finger, the mark alone.
   const starts = (
-    <HeadTools>
+    <div data-board-starts className="flex flex-wrap gap-2 pl-[13px]">
       <Button
         data-board-new-chat
         variant="outline"
         size="sm"
-        className={HEAD_WORD_PRESS}
+        className="finger:h-11 finger:w-11 finger:px-0"
         disabled={!newChatProject}
+        aria-label={t('simpleList.newChat')}
         title={t('simpleList.newChat')}
         onClick={() => newChatProject && onNewChat(newChatProject)}
       >
         <Plus aria-hidden="true" />
-        <span className="finger:sr-only">{t('simpleList.newChat')}</span>
+        <span className="finger:hidden">{t('simpleList.newChat')}</span>
       </Button>
-      <Button data-board-new-folder variant="outline" size="sm" className={HEAD_WORD_PRESS} title={t('simpleList.newFolder')} onClick={() => void createFolder()}>
+      <Button
+        data-board-new-folder
+        variant="outline"
+        size="sm"
+        className="finger:h-11 finger:w-11 finger:px-0"
+        aria-label={t('simpleList.newFolder')}
+        title={t('simpleList.newFolder')}
+        onClick={() => void createFolder()}
+      >
         <FolderPlus aria-hidden="true" />
-        <span className="finger:sr-only">{t('simpleList.newFolder')}</span>
+        <span className="finger:hidden">{t('simpleList.newFolder')}</span>
       </Button>
-      <Button data-board-closed variant="outline" size="sm" className={HEAD_WORD_PRESS} title={t('search.modeClosed')} onClick={() => setClosedOpen(true)}>
+      <Button
+        data-board-closed
+        variant="outline"
+        size="sm"
+        className="finger:h-11 finger:w-11 finger:px-0"
+        aria-label={t('search.modeClosed')}
+        title={t('search.modeClosed')}
+        onClick={() => setClosedOpen(true)}
+      >
         <Archive aria-hidden="true" />
-        <span className="finger:sr-only">{t('search.modeClosed')}</span>
+        <span className="finger:hidden">{t('search.modeClosed')}</span>
       </Button>
-    </HeadTools>
+    </div>
   );
 
   return (
     <div ref={boardRef} data-sessions-board data-board-view={view} data-board-carrying={dragging?.kind} className="mx-auto flex w-full min-w-0 max-w-[1180px] flex-col gap-7">
-      {/* Drawn in the home's head whatever the feed's state: a new chat or folder, or a closed chat, never waits on the board's rows. */}
+      {/* First, whatever the feed's state: a new chat or folder, or a closed chat, never waits on the board's rows. */}
       {starts}
       {hasError && items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground">

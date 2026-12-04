@@ -9,7 +9,6 @@ import { RoadmapCircle } from '@/modules/roadmap';
 import { SessionsBoard } from '@/modules/sidebar';
 import { openStation } from '@/shared/cloudcliDoors';
 import { HEAD_MENU_ROOM, HEAD_ROW, HOLDS_PLACES, ROADMAP_CIRCLE_AT_DESK, ROADMAP_CIRCLE_ON_PHONE, SCREEN_FRAME } from '@/shared/constants';
-import { HeadToolsPlace, HeadToolsProvider } from '@/shared/context/HeadToolsContext';
 import { useStationDoors } from '@/shared/context/StationLayerContext';
 import { useHoopView } from '@/shared/hooks/useHoopView';
 import type { Project, RecentConversationListItem, RoadmapStackRest } from '@/shared/types';
@@ -30,12 +29,6 @@ const CIRCLE_ON_PHONE: RoadmapStackRest = ROADMAP_CIRCLE_ON_PHONE;
 
 /** How far the head reaches below the circle's middle, in px: its radius, half an arc's band and a little air. */
 const HEAD_BELOW_CIRCLE = 13;
-
-/**
- * The air, in px, between the roadmap's circle and the first of the board's presses at the head's start side: past the circle's arcs,
- * which reach half a band beyond its radius, and under a finger past the presses' catch.
- */
-const PRESSES_PAST_CIRCLE = 20;
 
 type WorkspaceHomeProps = {
   /** Whether the home has been the page on screen at least once: its board reads the chats' feed from then on. */
@@ -63,11 +56,8 @@ type WorkspaceHomeProps = {
  * - THE LIST'S SWITCH, at the head's end (`HoopViewSwitch`, as Bugs and Cerberus have theirs): the board's folders side by side, or the same
  *   folders one under another with a row per chat that also says its state, its project and when it last moved. Kept on this device
  *   (`useHoopView`, `home`), so a phone can keep the list while a desk keeps the board.
- * - THE BOARD'S OWN PRESSES, New chat, New folder and Closed, at the head's start side, the switch alone at its end: the board draws them
- *   into the head's place for a page's own presses (`HeadToolsPlace`, as a screen's stand in `ScreenHead`), so they are in reach however
- *   long the board or the list grows. They stand past the roadmap's circle, whose room the page keeps clear, and on a phone past the
- *   menu's press too. The home keeps a place of its own (`HeadToolsProvider` round it): the workspace held under it has a head and a
- *   place too, and the board's presses must never land there, nor a screen's here.
+ * - NEW CHAT, NEW FOLDER AND CLOSED are the board's own (`SessionsBoard`): they stand at its top, under the roadmap's circle and over the
+ *   first folder, not in this head.
  *
  * The root is the workspace frame's own box (`pwa-status-clear fixed inset-0`, its bottom riding `--keyboard-height`), so in the home-screen app it clears
  * the status bar and lifts over the keyboard as the frame does.
@@ -81,20 +71,10 @@ export function WorkspaceHome({ visited }: WorkspaceHomeProps) {
   // The home's width, for where its frame starts at a desk: the roadmap's circle is placed in px and keeps its place in the frame.
   const homeRef = useRef<HTMLDivElement>(null);
   const [homeWidth, setHomeWidth] = useState(0);
-  // Where the head's row lays its first press, in the home's own pixels (the head's box in the frame, then its padding): the board's
-  // presses are moved on from there to stand past the roadmap's circle, which is placed in those pixels. Read with the width, since
-  // the head's padding changes only where the width crosses a breakpoint.
-  const headRef = useRef<HTMLElement>(null);
-  const [headRowStart, setHeadRowStart] = useState(0);
   useLayoutEffect(() => {
     const box = homeRef.current;
     if (box === null) return undefined;
-    const measure = () => {
-      const home = box.getBoundingClientRect();
-      setHomeWidth(Math.round(home.width));
-      const head = headRef.current;
-      if (head !== null) setHeadRowStart(Math.round(head.getBoundingClientRect().left - home.left + parseFloat(getComputedStyle(head).paddingLeft)));
-    };
+    const measure = () => setHomeWidth(Math.round(box.getBoundingClientRect().width));
     measure();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     observer?.observe(box);
@@ -105,9 +85,6 @@ export function WorkspaceHome({ visited }: WorkspaceHomeProps) {
     ? { ...CIRCLE_ON_PHONE, cx: CIRCLE_ON_PHONE.cx + HEAD_MENU_ROOM }
     : { ...CIRCLE_AT_DESK, cx: CIRCLE_AT_DESK.cx + frameStartIn(homeWidth) };
   const coreSize = isMobile ? CORE_SIZE : CORE_SIZE_AT_DESK;
-  // How far the board's presses stand in from the head row's start: to just past the roadmap's circle, less the menu's press that
-  // comes first on a phone (the same room the circle moves over by).
-  const pressesInset = Math.max(0, circle.cx + circle.radius + PRESSES_PAST_CIRCLE - headRowStart - (isMobile ? HEAD_MENU_ROOM : 0));
   const doors = useStationDoors();
   // How many times the reader has come back from the station with its roadmap standing: the circle lies down from standing each time (`RoadmapCircle`).
   const [returns, setReturns] = useState(0);
@@ -144,55 +121,47 @@ export function WorkspaceHome({ visited }: WorkspaceHomeProps) {
       className="pwa-status-clear fixed inset-0 flex flex-col bg-background text-foreground"
       style={{ bottom: 'var(--keyboard-height, 0px)' }}
     >
-      <HeadToolsProvider>
-        {/* As tall as the roadmap's circle needs (it lies over the frame's start, `RoadmapCircle` below), the menu at its end: the row of every
-            head, kept to the page's frame. */}
-        <header ref={headRef} className={cn(HEAD_ROW, SCREEN_FRAME, 'justify-start')} style={{ height: circle.cy + circle.radius + HEAD_BELOW_CIRCLE }}>
-          <PlacesMenu />
-          {/* The board's own presses at the start side, past the roadmap's circle, drawn into the place by `SessionsBoard`: spaced as the
-              row's (16 px under a finger, so each keeps its whole catch). */}
-          <div className="flex items-start gap-3 finger:gap-4" style={{ marginLeft: pressesInset }}>
-            <HeadToolsPlace />
-          </div>
-          {/* The list's switch, alone at the end side. */}
-          <div className="ml-auto flex" data-home-view-switch="">
-            <HoopViewSwitch view={view} onChange={setView} />
-          </div>
-        </header>
+      {/* As tall as the roadmap's circle needs (it lies over the frame's start, `RoadmapCircle` below), the menu at its end: the row of every
+          head, kept to the page's frame. */}
+      <header className={cn(HEAD_ROW, SCREEN_FRAME, 'justify-start')} style={{ height: circle.cy + circle.radius + HEAD_BELOW_CIRCLE }}>
+        <PlacesMenu />
+        <div className="ml-auto flex" data-home-view-switch="">
+          <HoopViewSwitch view={view} onChange={setView} />
+        </div>
+      </header>
 
-        <main className="scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-2 md:px-12">
-          <h1 className="sr-only">{t('home.title')}</h1>
-          <SessionsBoard
-            projects={projects}
-            enabled={visited}
-            onOpenChat={openChat}
-            onNewChat={newChat}
-            onSessionRemoved={sessionRemoved}
-            view={view === 'list' ? 'list' : 'board'}
-          />
-        </main>
+      <main className="scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-2 md:px-12">
+        <h1 className="sr-only">{t('home.title')}</h1>
+        <SessionsBoard
+          projects={projects}
+          enabled={visited}
+          onOpenChat={openChat}
+          onNewChat={newChat}
+          onSessionRemoved={sessionRemoved}
+          view={view === 'list' ? 'list' : 'board'}
+        />
+      </main>
 
-        {/* At a desk the foot is taller for the larger core, which keeps its middle under the roadmap's circle (66 px into the frame): the foot
-            keeps to the page's frame as the head does. */}
-        <footer className="mx-auto flex h-[84px] w-full max-w-7xl flex-none items-center justify-between px-3 pb-[var(--safe-area-inset-bottom)] md:h-[100px] md:pl-7 md:pr-11">
-          {/* The inner ring is a reading here (the conversation is the station's): the core's press takes its band, and only the outer
-              ring's band, outside it, opens the account switcher. */}
-          <CompanionCore
-            size={coreSize}
-            label={t('home.station', { name: companionName })}
-            onPress={() => {
-              // The roadmap goes with the reader: the station's stack arrives from this page's circle.
-              doors.markRoadmapTravel('station');
-              openStation(doors.navigate);
-            }}
-            layered={!isMobile}
-            // Held, the core brings up the places, a fan from the foot on a phone: slide to one and let go.
-            pressMarks={{ 'data-home-core': '', ...HOLDS_PLACES }}
-          />
-        </footer>
+      {/* At a desk the foot is taller for the larger core, which keeps its middle under the roadmap's circle (66 px into the frame): the foot
+          keeps to the page's frame as the head does. */}
+      <footer className="mx-auto flex h-[84px] w-full max-w-7xl flex-none items-center justify-between px-3 pb-[var(--safe-area-inset-bottom)] md:h-[100px] md:pl-7 md:pr-11">
+        {/* The inner ring is a reading here (the conversation is the station's): the core's press takes its band, and only the outer
+            ring's band, outside it, opens the account switcher. */}
+        <CompanionCore
+          size={coreSize}
+          label={t('home.station', { name: companionName })}
+          onPress={() => {
+            // The roadmap goes with the reader: the station's stack arrives from this page's circle.
+            doors.markRoadmapTravel('station');
+            openStation(doors.navigate);
+          }}
+          layered={!isMobile}
+          // Held, the core brings up the places, a fan from the foot on a phone: slide to one and let go.
+          pressMarks={{ 'data-home-core': '', ...HOLDS_PLACES }}
+        />
+      </footer>
 
-        <RoadmapCircle rest={circle} returns={returns} />
-      </HeadToolsProvider>
+      <RoadmapCircle rest={circle} returns={returns} />
     </div>
   );
 }
