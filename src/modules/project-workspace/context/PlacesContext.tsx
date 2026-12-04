@@ -304,9 +304,9 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   }, [toggleSwitcher]);
 
   // WHICH FACE each view of several faces is turned to, kept here because a face is a view and, for these three, one of its own faces.
-  const [rndFace, setRndFace] = useState<'rnd' | 'arete' | 'housekeeping' | 'heal'>(() => {
+  const [rndFace, setRndFace] = useState<'atwork' | 'rnd' | 'arete' | 'housekeeping' | 'heal'>(() => {
     const kept = rememberedGroupFace('autopilot');
-    return kept === 'arete' || kept === 'housekeeping' || kept === 'heal' ? kept : 'rnd';
+    return kept === 'atwork' || kept === 'arete' || kept === 'housekeeping' || kept === 'heal' ? kept : 'rnd';
   });
   const [inboxSection, setInboxSection] = useState<'memory' | 'roadmap'>('memory');
   const [insightsFace, setInsightsFace] = useState<'today' | 'analytics'>(() => (rememberedGroupFace('insights') === 'analytics' ? 'analytics' : 'today'));
@@ -605,12 +605,16 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     [places, waiting, menuMark, pulse, newProject, rail, drawer, showRail],
   );
 
+  // Kaylee's core stands at the rail's foot on every page but the three that draw it themselves: the sessions home, Kaylee's station,
+  // and Autopilot's At work, where Kaylee stands on the floor among the agents.
+  const corePlaced = !stationShowing && !homeShowing && standingFaceId !== 'atwork';
+
   return (
     <PlacesContext.Provider value={value}>
       <PlaceStripProvider value={strip}>{children}</PlaceStripProvider>
-      {rail && <PlacesRail pulse={pulse} folded={railFolded} names={railNames} onNames={toggleRailNames} places={railPlaces} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={acts} onFold={foldRail} />}
+      {rail && <PlacesRail pulse={pulse} folded={railFolded} names={railNames} onNames={toggleRailNames} places={railPlaces} waiting={waiting} corePlaced={corePlaced} acts={acts} onFold={foldRail} />}
       {drawer && drawerOut && (
-        <PlacesRail drawer pulse={pulse} places={railPlaces} waiting={waiting} corePlaced={!stationShowing && !homeShowing} acts={acts} onFold={foldRail} onHide={hideDrawer} />
+        <PlacesRail drawer pulse={pulse} places={railPlaces} waiting={waiting} corePlaced={corePlaced} acts={acts} onFold={foldRail} onHide={hideDrawer} />
       )}
 
       {trailFrom !== null && (

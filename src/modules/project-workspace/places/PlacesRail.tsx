@@ -25,8 +25,8 @@ type PlacesRailProps = {
   /** The places away from here with something waiting: the beads on the dial at the rail's head. */
   waiting: Place[];
   /**
-   * Whether Kaylee's core stands at the rail's foot. Not on the two pages that draw her core themselves (the sessions home and her
-   * station): one companion is never drawn twice on a page. Its place is kept either way, so no mark moves between pages.
+   * Whether Kaylee's core stands at the rail's foot. Not on the pages that draw that core themselves (the sessions home, Kaylee's station,
+   * and Autopilot's At work): one companion is never drawn twice on a page. Its place is kept either way, so no mark moves between pages.
    */
   corePlaced: boolean;
   /**
