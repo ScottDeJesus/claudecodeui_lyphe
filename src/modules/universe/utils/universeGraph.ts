@@ -87,7 +87,7 @@ export type UniverseGraphNode = {
   leaf: boolean; fr: number; dk: UniverseNode['k'];
 };
 
-export type UniverseGraphLink = {
+type UniverseGraphLink = {
   a: number; b: number;
   /** Current rest length, the rest at unit gravity, and the spring constant. */
   rest: number; rest0: number; k: number;
@@ -147,7 +147,7 @@ export type UniverseGraph = {
 
 /** What `buildGraph` is handed: the map's nodes and edges. Node indices are already global and a root
  *  says so with `p < 0`, so the map's `repos` list has nothing left to tell anyone and is not taken. */
-export type UniverseGraphSource = {
+type UniverseGraphSource = {
   nodes: UniverseNode[];
   edges: UniverseMap['edges'];
 };
@@ -311,7 +311,7 @@ export function buildGraph(source: UniverseGraphSource): UniverseGraph {
  */
 const EULER_LIMIT = 2;
 /** What a gravity change reheats the layout to, so the new shape is reached. */
-export const GRAVITY_REHEAT = 0.5;
+const GRAVITY_REHEAT = 0.5;
 
 function boundStiffness(nodes: UniverseGraphNode[], links: UniverseGraphLink[]): void {
   const total: number[] = nodes.map(() => 0);

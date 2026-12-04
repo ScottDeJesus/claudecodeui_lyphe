@@ -78,6 +78,58 @@ export async function getCpuLimitState(): Promise<CpuLimit> {
 }
 
 /**
+ * How busy the box's CPU is now, beside the line above: `busy` is the share of all the cores' time spent off idle between two
+ * readings of `os.cpus()`, from 0 to 1 (1 is every core busy, the line's own 100), and `cores` the count the line is a percent of.
+ */
+type CpuLoad = { busy: number; cores: number };
+
+/** The span one reading measures when no recent sample stands to measure from, in ms: long enough to be more than noise. */
+const CPU_SAMPLE_MS = 400;
+/** A sample older than this is no start to measure from: the load since then is not the load now. */
+const CPU_SAMPLE_STALE_MS = 30_000;
+/** A reading sooner than this after the last answers the last figure: so short a span measures noise, not load. */
+const CPU_SAMPLE_MIN_MS = 1_000;
+
+/** The cores' times summed at the last reading, and the share busy it measured (null before any span was measured). */
+let cpuSample: { at: number; idle: number; total: number; busy: number | null } | null = null;
+
+/** Every core's idle time and its whole time, summed, in ms since boot. */
+function cpuTimes(): { idle: number; total: number } {
+  let idle = 0;
+  let total = 0;
+  for (const { times } of os.cpus()) {
+    idle += times.idle;
+    total += times.user + times.nice + times.sys + times.idle + times.irq;
+  }
+  return { idle, total };
+}
+
+/**
+ * The load now. Read between this call's sample and the last one's when that is recent (the At work face asks every few seconds,
+ * so each reading spans the time since the one before), else over `CPU_SAMPLE_MS` of its own. Never throws.
+ *
+ * Used by `settings.service.ts` (`getCpuLoad`, behind `GET /cpu-load`), which Autopilot's At work face reads for the meter on its
+ * bench, where the agents this line holds back wait.
+ */
+export async function getCpuLoadState(): Promise<CpuLoad> {
+  const cores = os.cpus().length;
+  const now = Date.now();
+  if (cpuSample !== null && cpuSample.busy !== null && now - cpuSample.at < CPU_SAMPLE_MIN_MS) return { busy: cpuSample.busy, cores };
+  let from = cpuSample;
+  if (from === null || now - from.at > CPU_SAMPLE_STALE_MS) {
+    from = { at: now, ...cpuTimes(), busy: null };
+    await new Promise((resolve) => {
+      setTimeout(resolve, CPU_SAMPLE_MS);
+    });
+  }
+  const to = cpuTimes();
+  const total = to.total - from.total;
+  const busy = total > 0 ? Math.min(1, Math.max(0, 1 - (to.idle - from.idle) / total)) : (from.busy ?? 0);
+  cpuSample = { at: Date.now(), ...to, busy };
+  return { busy, cores };
+}
+
+/**
  * Set the line, and answer with what the file reads back — never with the input, for the reason every switch here does: this is a
  * file another process reads, and the percent the dropdown draws should be the one on disk.
  *

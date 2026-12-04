@@ -195,6 +195,8 @@ export const sessionsService = {
         awaitingInput: providerRegistry.listPermissionGateways().some(
           (gateway) => (gateway.listPending?.(run.sessionId) ?? []).length > 0,
         ),
+        // The session row's own record of its model; a blank one names nothing.
+        model: session?.model?.trim() || null,
       };
     });
   },

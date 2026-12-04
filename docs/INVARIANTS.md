@@ -155,7 +155,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-card-ask.mjs, /hom
 
 ```probe
 docstore get INV-5922 | grep -c "a halt is one push per plan"; echo "[probe exit $?]"
-expect: 0 (today: 1, probe exit 0)
+# expect: 0 (today: 1, probe exit 0)
 ```
 
 measured 2026-10-03 by chain chain-epic-pushes-20261003-171247-ef3d, finding L1, LOW
@@ -188,7 +188,7 @@ echo "row hits: $(docstore get MAN-8137 --text | grep -c 'the In flight face.s) 
 grep -n "return moveEpic" src/modules/runner-tab/hooks/useQueueLineSort.ts || echo "no async queue onReorder"
 EOF
 bash "$D/p.sh"; cd /tmp; case "$D" in /tmp/athena-probe-m1.*) rm -r "$D";; esac
-expect: `row hits: 1` and `…useQueueLineSort.ts:NN:      return moveEpic(carried, …` while the defect stands; cured, `row hits: 0` (the sentence names the queue's list as holding until the next frame)
+# expect: `row hits: 1` and `…useQueueLineSort.ts:NN:      return moveEpic(carried, …` while the defect stands; cured, `row hits: 0` (the sentence names the queue's list as holding until the next frame)
 ```
 
 measured 2026-10-15 by chain chain-epic-queue--docs-cloudcli-20261015-015416-7a64, finding M1, MEDIUM
@@ -210,7 +210,7 @@ echo "queue -> $(timeout 30 ~/.claude/scripts/dispatcher queue athena-no-such-ep
 echo "stop  -> $(timeout 30 ~/.claude/scripts/dispatcher stop athena-no-such-epic-x 2>&1 | head -1)"
 EOF
 bash "$D/p.sh"; cd /tmp; case "$D" in /tmp/athena-probe-m2.*) rm -r "$D";; esac
-expect: `names both doors': 1`, `any of the four verbs': 1`, `queue -> no arc athena-no-such-epic-x`, `stop  -> no plan or arc athena-no-such-epic-x` while the defect stands (an unknown name is refused before any write); cured, the two row counts are 0 and the rows name `no arc <name>` for `queue` and `no plan or arc <name>` for the six others
+# expect: `names both doors': 1`, `any of the four verbs': 1`, `queue -> no arc athena-no-such-epic-x`, `stop  -> no plan or arc athena-no-such-epic-x` while the defect stands (an unknown name is refused before any write); cured, the two row counts are 0 and the rows name `no arc <name>` for `queue` and `no plan or arc <name>` for the six others
 ```
 
 measured 2026-10-15 by chain chain-epic-queue--docs-cloudcli-20261015-015416-7a64, finding M2, MEDIUM
@@ -230,7 +230,7 @@ timeout 400 node .verify/probe-epic-queue.mjs --only gutter > "$1/out.log" 2>&1;
 grep -E "\[FAIL\]|ALL CHECKS" "$1/out.log" | cut -c1-120 || echo none
 EOF
 bash "$D/p.sh" "$D"; cd /tmp; case "$D" in /tmp/athena-probe-l1.*) rm -r "$D";; esac
-expect: `exit 1` and two `[FAIL] 1920-…-gutter: …the pin dropped that write (1) and the done deck stands below the queue still` lines while it stands; cured, `exit 0` and `ALL CHECKS PASS`
+# expect: `exit 1` and two `[FAIL] 1920-…-gutter: …the pin dropped that write (1) and the done deck stands below the queue still` lines while it stands; cured, `exit 0` and `ALL CHECKS PASS`
 ```
 
 measured 2026-10-15 by chain chain-epic-queue--docs-cloudcli-20261015-015416-7a64, finding L1, LOW
@@ -248,7 +248,7 @@ The kit `Menu` (`src/shared/ui/Menu.tsx`) keeps its panel inside the window's wi
   - the measure reads the rect (with the shift already applied taken off) and corrects the entrance's `scale(.96)` from `offsetWidth` (INV-4357). It runs after every commit and on the host window's `resize`.
   - a shift changes only past half a pixel (`Math.abs(wanted - applied) > 0.5`) and is rounded: a rect reads 12.3999 on one pass and 12.4 on the next, and an exact `!==` re-rendered on that noise forever. Do not "simplify" it back to equality.
 - dismissal: a `pointerdown` outside closes at once for a mouse, but for `touch` and `pen` it waits for that pointer's `pointerup` (close) or `pointercancel` (the browser took the touch to scroll: stay open). A menu taller than the screen can only be read to its foot by scrolling the page, and every scroll begins as a `pointerdown` outside the panel. The wait is dropped in the effect's cleanup (MAN-7451).
-- look-alikes left alone: `Select` (its panel is fixed to the trigger and capped to the room on screen, so there is nothing to scroll the page for), `useComposerMenuAnchor` (re-anchors on scroll), `ActionMenu`'s `mousedown` dismissal (touch scrolling synthesizes no `mousedown`). Not confirmed, not touched: `AccountRailButton`'s and `SidebarSessionPickerPopover`'s `pointerdown` close (each is the same shape and would need its own panel to outgrow a phone screen before it matters).
+- look-alikes left alone: `Select` (its panel is fixed to the trigger and capped to the room on screen, so there is nothing to scroll the page for), `useComposerMenuAnchor` (re-anchors on scroll), `ActionMenu`'s `mousedown` dismissal (touch scrolling synthesizes no `mousedown`). Not confirmed, not touched: `SidebarSessionPickerPopover`'s `pointerdown` close (the same shape; it would need its own panel to outgrow a phone screen before it matters).
 - proof: `node .verify/menu-viewport-and-swipe.mjs` — real `MarkPresses` over the live codebook at 390 × 664 with a CDP finger: panel inside the window; a swipe scrolls the pane and leaves the menu open; a tap or a mouse press outside closes it; a row tap sends its kind; the in-place `ActionMenu` near the left edge fits; no shift at 1280, where the panel already fits. Before the change: panel 152–400, menu closed by the swipe, `ActionMenu` threw.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/ActionMenu.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Menu.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/useEdgeShift.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/menu-viewport-and-swipe.mjs
@@ -279,7 +279,7 @@ py=$(PLAN_RUNNER_CLAUDE_IDENTITY_PATH="$S/home/.claude.json" PYTHONPATH=/home/ly
 echo "ts=$ts py=$py same=$([ "$ts" = "$py" ] && echo yes || echo NO)"
 EOF
 bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) cd /tmp && rm -rf "$D";; esac
-expect: `same=yes` (today: `ts=4fa5b975 py=5b0dd85d same=NO`; also measured: U+001C `ts=7f689287 py=5b0dd85d`, U+001F `ts=b160574f py=5b0dd85d`, U+FEFF `ts=5b0dd85d py=7c6411b0`)
+# expect: `same=yes` (today: `ts=4fa5b975 py=5b0dd85d same=NO`; also measured: U+001C `ts=7f689287 py=5b0dd85d`, U+001F `ts=b160574f py=5b0dd85d`, U+FEFF `ts=5b0dd85d py=7c6411b0`)
 ```
 
 measured 2026-10-20 by chain chain-usage-pacer--meter-20261020-061414-1e4f, finding L2, LOW
@@ -293,7 +293,7 @@ LOW — `usage.service.ts`'s bound-3 comment still tells the reader the meter's 
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && rg -n "in-memory readings that die with the process|EVERY GOOD READING IS FILED" server/modules/accounts/usage.service.ts || echo none
-expect: one line only — the filing comment at :332 (today: two, the bound-3 sentence at :31 and the filing comment at :332)
+# expect: one line only — the filing comment at :332 (today: two, the bound-3 sentence at :31 and the filing comment at :332)
 ```
 
 measured 2026-10-20 by chain chain-usage-pacer--meter-20261020-061414-1e4f, finding L3, LOW
@@ -477,7 +477,7 @@ JS
 node "$D/p.mjs"
 EOF
 bash "$D/p.sh"
-expect: named  : "$4.49 OpenAI"   — the word is NAMED; the comment promises the figure alone for it unnamed: "$4.49"          — the figure alone where no vendor is named (a cured tree still prints both lines: if the code learns to suppress an unknown word, `named` reads "$4.49")
+# expect: named  : "$4.49 OpenAI"   — the word is NAMED; the comment promises the figure alone for it unnamed: "$4.49"          — the figure alone where no vendor is named (a cured tree still prints both lines: if the code learns to suppress an unknown word, `named` reads "$4.49")
 ```
 
 measured 2026-10-20 by chain chain-claude-api-backup--pills-20261020-115801-ec70, finding L1, LOW
@@ -499,7 +499,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/SpendPill
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && grep -cE "ENTRY_PATCHED_KEYS.*'filesPins'" src/shared/userSettings.ts; grep -cE "ENTRY_LISTED_KEYS.*'filesPins'" server/modules/database/repositories/user-preferences.db.ts; grep -cE "STRING_ONLY_ENTRY_KEYS.*'filesPins'" src/shared/preferenceEntryPatch.ts; grep -cE "STRING_ONLY_KEYS.*'filesPins'" server/modules/database/repositories/user-preferences.db.ts
-expect: 1 then 1 then 1 then 1 — a 0 on any line is a key in one list or rule only
+# expect: 1 then 1 then 1 then 1 — a 0 on any line is a key in one list or rule only
 ```
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/repositories/user-preferences.db.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/file-manager/hooks/useFilesPins.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/preferenceEntryPatch.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/userSettings.ts
@@ -520,7 +520,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/reposito
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && grep -cE "ENTRY_PATCHED_KEYS.*'claudePermissions'" src/shared/userSettings.ts; grep -cE "WHOLE_DOCUMENT_ENTRY_KEYS.*'claudePermissions'" src/shared/userSettings.ts; grep -cE "STRING_ONLY_ENTRY_KEYS.*'claudePermissions'" src/shared/preferenceEntryPatch.ts; grep -cE "ENTRY_LISTED_KEYS.*'claudePermissions'" server/modules/database/repositories/user-preferences.db.ts; grep -cE "STRING_ONLY_KEYS.*'claudePermissions'" server/modules/database/repositories/user-preferences.db.ts
-expect: 1 on every line — a 0 is a key in one list only (the client sends patches the server stores whole, or the server patches what the client sends whole)
+# expect: 1 on every line — a 0 is a key in one list only (the client sends patches the server stores whole, or the server patches what the client sends whole)
 ```
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/act-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/ask-decision.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/repositories/user-preferences.db.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/utils/chatPermissions.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/preferenceEntryPatch.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/userSettings.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/claude-permissions-stale-page.mjs
@@ -729,6 +729,6 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatch-souls/di
 Edits that break the intake door (`server/modules/kanban-intake/`):
 1. `KANBAN_INTAKE_SECRET` is read in `kanban-intake.secret.ts` and nowhere else, from the env FILE, and is never written to `process.env`, this server's `.env`, a log line or an error message. why: the agent sessions this server spawns inherit its environment, so holding it there would hand it to every one of them for free; a copy also drifts on rotation. This is hygiene against casual reach, not a wall: the sessions run as `lyphe`, the user that owns `.eis_backend.env` (mode 600), so a session that goes looking can still read the line — closing that needs a file owner the sessions do not run as (the INV-8633 rule for `EIS_INTERNAL_SECRET`, applied here).
 2. The guard is the router's FIRST middleware and the mount carries no other door: a second verb added to this router is behind the same secret, so the door stays the smallest set — create a card, tag it.
-3. Every write goes through `kanbanCardsService` with actor `restorly` — never a direct write to `kanban_cards`, and never the operator's default actor. why: the board's ids, events and broadcasts are the service's; an intake card recorded as `operator` would put an act in the record he never did.
+3. Every write goes through `kanbanCardsService` (a card) or the board's `uploadAttachment` over `kanbanAttachmentsService` (an image) with actor `restorly` — never a direct write to `kanban_cards`, and never the operator's default actor. why: the board's ids, events and broadcasts are the service's; an intake card recorded as `operator` would put an act in the record he never did.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-intake/

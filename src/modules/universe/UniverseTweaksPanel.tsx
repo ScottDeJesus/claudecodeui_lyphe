@@ -220,7 +220,7 @@ export function UniverseTweaksPanel(props: UniverseTweaksPanelProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Tweaks" title="Tweaks">
+        <Button variant="ghost" size="icon" className="finger:size-11" aria-label="Tweaks" title="Tweaks">
           <Settings aria-hidden="true" />
         </Button>
       </DialogTrigger>

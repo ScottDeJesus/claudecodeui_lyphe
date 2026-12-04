@@ -116,20 +116,15 @@ type CompanionContextValue = {
    */
   recentSend: string | null;
   /**
-   * Where her disc rests, as he left it (`companion-fab` in localStorage): docked in the rail's cell, or a point. On a phone,
-   * where the rail is tucked away, docked rests in her corner. Read by `CompanionFab`, which draws the disc there, and by
-   * `CompanionDock`, which seats the disc only while it is docked.
+   * Where her disc rests, as he left it (`companion-fab` in localStorage): docked, which rests in her
+   * corner, or a point. Read by `CompanionFab`, which draws the disc there.
    */
   fabPosition: DockableFabPosition;
   /** Sets and stores her rest: the release of a drag, docked or the point where he let go. */
   moveFab: (next: DockableFabPosition) => void;
-  /** The rail cell's rect while the rail is docked (md and up) and the rect is on screen, else null: the place the disc docks to. */
-  dockRect: DOMRect | null;
-  /** The cell's report of its rect (null as it leaves, or below md); believed only while the rect is on screen. Stable for the page's life. */
-  registerDock: (rect: DOMRect | null) => void;
   /** Whether a look holds her disc away from its seat (gliding to a chat or the file tree, resting there, gliding home): the cell shows its mark. */
   fabAway: boolean;
-  /** Set by `CompanionFab`, which knows the look; read by `CompanionDock`. Stable for the page's life. */
+  /** Set by `CompanionFab`, which knows the look. Stable for the page's life. */
   setFabAway: (away: boolean) => void;
   /** The page player's `level()`, 0..1: what her face's mouth follows while she speaks. Stable for the page's life. */
   level: () => number;
@@ -170,7 +165,7 @@ const RECENT_SEND_MS = 4000;
 const isCompanionFrame = (event: { kind?: string }): boolean => typeof event.kind === 'string' && event.kind.startsWith('companion_');
 
 /**
- * Used by the project-workspace module's shell, which holds it above the whole workspace, so her disc, her cell in the rail, her panel and the command palette's
+ * Used by the project-workspace module's shell, which holds it above the whole workspace, so her disc, her panel and the command palette's
  * "Talk to Kaylee" share one picture. She is box-wide, tied to no chat, route or project: the one thing she asks of the page
  * is to open a chat, a card, a page or a check, and she does it through `onOpen`, which the composition root answers with its own navigation.
  *
@@ -226,8 +221,8 @@ export function CompanionProvider({ onOpen, children }: { onOpen: (target: Compa
   const recentSendTimerRef = useRef(0);
   // The page's one voice: it plays her sentences while the picture says this page holds the floor, and its switch is on.
   const speech = useCompanionVoice({ picture, clientId });
-  // Her disc and her rail cell meet here: where she rests, the cell's rect, and whether a look holds her off the seat.
-  const { fabPosition, moveFab, dockRect, registerDock, fabAway, setFabAway } = useCompanionFab();
+  // Her disc's state: where she rests, and whether a look holds her off the seat.
+  const { fabPosition, moveFab, fabAway, setFabAway } = useCompanionFab();
   // Stable for the page's life (unlike `speech`, which moves with every sentence), so the callbacks below keep their identity.
   const { unlock: unlockVoice, silence: silenceVoice, hearMouth, forgetMouth } = speech;
   // The page's one press, and the key or mouse button he bound to it. The press is not state of the picture: it is this page's mic.
@@ -495,12 +490,12 @@ export function CompanionProvider({ onOpen, children }: { onOpen: (target: Compa
     () => ({
       picture, readFailure: picture === null ? readFailure : null, reread, open, clientId, setOpen, takeFloor, sendText, saveSettings, editDraft, sendDraft,
       clearDraft, cancelAction, dismissNote, pinNote, moveWalk, endWalk, interrupt, clear, talk,
-      voice: speech.voice, sayAgain: speech.again, ears, recentSend, fabPosition, moveFab, dockRect, registerDock, fabAway, setFabAway, level: speech.level,
+      voice: speech.voice, sayAgain: speech.again, ears, recentSend, fabPosition, moveFab, fabAway, setFabAway, level: speech.level,
       progress: speech.progress, analyser: speech.analyser, mouth: speech.mouth,
     }),
     [
       picture, readFailure, reread, open, clientId, setOpen, takeFloor, sendText, saveSettings, editDraft, sendDraft, clearDraft, cancelAction, dismissNote, pinNote, moveWalk, endWalk, interrupt, clear,
-      talk, speech.voice, speech.again, ears, recentSend, fabPosition, moveFab, dockRect, registerDock, fabAway, setFabAway, speech.level, speech.progress, speech.analyser, speech.mouth,
+      talk, speech.voice, speech.again, ears, recentSend, fabPosition, moveFab, fabAway, setFabAway, speech.level, speech.progress, speech.analyser, speech.mouth,
     ],
   );
 

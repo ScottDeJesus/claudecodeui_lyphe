@@ -370,6 +370,10 @@
   font-weight: 500;
   animation: vv-pop 0.25s var(--ease-enter) both;
 }
+/* The kit Tooltip pops on a box around its chip. A box whose `transform` is animated holds its absolute children for
+ * good, so an arrow held by the chip itself stood in the chip's scroll size as overflow of its words. */
+.vv-tooltip-pop { animation: vv-pop 0.25s var(--ease-enter) both; }
+.vv-tooltip-pop > .vv-tooltip { animation: none; }
 .vv-tooltip__arrow { border: 4px solid transparent; }
 .vv-tooltip__arrow--top { border-top-color: var(--ink); }
 .vv-tooltip__arrow--bottom { border-bottom-color: var(--ink); }

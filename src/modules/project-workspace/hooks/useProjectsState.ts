@@ -393,7 +393,6 @@ export function useProjectsState({
     }
   }, [activeTab]);
 
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLoadingProjects, setIsLoadingProjects] = useState(true);
   const [loadingProgress, setLoadingProgress] = useState<LoadingProgress | null>(null);
   const [showSettings, setShowSettings] = useState(false);
@@ -1079,46 +1078,24 @@ export function useProjectsState({
     // project picker): a pushed entry per pick would leave Back doing nothing.
     (project: Project, options: { replaceHistory?: boolean } = {}) => {
       pointChatAtProject(project, options);
-
-      if (isMobile) {
-        setSidebarOpen(false);
-      }
     },
-    [isMobile, pointChatAtProject],
+    [pointChatAtProject],
   );
 
   const handleSessionSelect = useCallback(
     (session: ProjectSession) => {
       setActiveTab('chat');
-
-      if (isMobile) {
-        // Sessions are tagged with the owning project's DB `projectId` when
-        // picked from the sidebar (see useSidebarController); compare against
-        // the current selection's `projectId` so we know whether to collapse
-        // the sidebar after navigation.
-        const sessionProjectId = session.__projectId;
-        const currentProjectId = selectedProject?.projectId;
-
-        if (sessionProjectId !== currentProjectId) {
-          setSidebarOpen(false);
-        }
-      }
-
       pointChatAtSession(session);
     },
-    [isMobile, pointChatAtSession, selectedProject?.projectId],
+    [pointChatAtSession],
   );
 
   const handleNewSession = useCallback(
     (project: Project) => {
       setActiveTab('chat');
       pointChatAtNewSession(project);
-
-      if (isMobile) {
-        setSidebarOpen(false);
-      }
     },
-    [isMobile, pointChatAtNewSession],
+    [pointChatAtNewSession],
   );
 
   const handleSessionDelete = useCallback(
@@ -1292,7 +1269,6 @@ export function useProjectsState({
     selectedProject,
     selectedSession,
     activeTab,
-    sidebarOpen,
     isLoadingProjects,
     loadingProgress,
     showSettings,
@@ -1300,7 +1276,6 @@ export function useProjectsState({
     externalMessageUpdate,
     newSessionTrigger,
     setActiveTab,
-    setSidebarOpen,
     setShowSettings,
     openSettings,
     fetchProjects,

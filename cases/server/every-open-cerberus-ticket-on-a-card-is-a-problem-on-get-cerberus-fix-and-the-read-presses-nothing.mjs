@@ -1,10 +1,10 @@
-// protects: server/modules/cerberus/fix/fix-view.ts, server/modules/cerberus/fix/fix-facts.ts, server/modules/cerberus/fix/fix.routes.ts, server/modules/cerberus/fix/fix-standings.ts, /home/lyphe/.claude/hooks/dispatcher/cmd/bug.py
+// protects: server/modules/cerberus/fix/fix-words.ts, server/modules/cerberus/fix/fix-view.ts, server/modules/cerberus/fix/fix-facts.ts, server/modules/cerberus/fix/fix.routes.ts, server/modules/cerberus/fix/fix-standings.ts, /home/lyphe/.claude/hooks/dispatcher/cmd/bug.py
 // writes: none
 //
 // THE JOINED READ (cerberus--fix-pipeline, phase 11). The house's ticket line and the API's Fixes view read the same
 // tickets: every open Cerberus ticket that sits on a card (dispatcher bug list --source cerberus --json) is one problem
 // of GET /api/cerberus/fix, matched by ticket id, and a problem the pipeline is not working says why and offers an act
-// (Start again or Close the ticket); one on a ticket also says why (its card's outcome and last word). The read presses nothing: fix_acts gains no close or requeue row across it (a tick
+// (Start again or Close the ticket); one on a ticket also says why (its card's outcome and last word), unless its check passes again: that stale ticket's act is Close and its words are its why. The read presses nothing: fix_acts gains no close or requeue row across it (a tick
 // may still diagnose or clear on its own; those are not presses). Read only: one dispatcher list, one GET, two
 // read-only counts of the live Cerberus store.
 
@@ -54,7 +54,7 @@ runCase(async () => {
   for (const p of notWorked) {
     // A ticket's card that is not at work owes its outcome and last word as the why; a trouble with no ticket (no cause
     // found, failed out) says its reason in its words.
-    if (!p.standing.words || !p.standing.can || (p.ticket && !p.standing.why)) {
+    if (!p.standing.words || !p.standing.can || (p.ticket && !p.standing.why && p.standing.can !== "close")) {
       wrong.push(p.node + "/" + p.key + " reads not worked with words " + JSON.stringify(p.standing.words) + ", why " + JSON.stringify(p.standing.why) + ", act " + JSON.stringify(p.standing.can));
     }
   }
@@ -66,5 +66,5 @@ runCase(async () => {
   }
   if (after !== before) wrong.push("fix_acts gained " + (after - before) + " close or requeue row(s) across a read");
   if (wrong.length > 0) return broken(wrong.join("; "));
-  return held(open.length + " open Cerberus tickets on cards, each a problem of GET /api/cerberus/fix; " + notWorked.length + " not worked, each with its why and an act; the read pressed nothing");
+  return held(open.length + " open Cerberus tickets on cards, each a problem of GET /api/cerberus/fix; " + notWorked.length + " not worked, each with its words and an act, and its why unless it is a stale ticket to Close; the read pressed nothing");
 });

@@ -16,8 +16,9 @@ import { cn } from '@/shared/utils';
  * What waits elsewhere is a bead on the dial at that place's bearing (the accent for a word owed, green for finished work unseen), said as
  * its description.
  *
- * Drawn by this module's `ScreenHead` and `ChatHead`, the Bugs head (handed in by `WorkspaceMain`), `PlacesCorner` (the station) and
- * `home/WorkspaceHome` (the home's head).
+ * Drawn by this module's `ScreenHead` and `ChatHead`, the Bugs head (handed in by `WorkspaceMain`), `PlacesCorner` (the station),
+ * `home/WorkspaceHome` (the home's head), the floating chat's phone strip (`WorkspaceHeader`) and the head of an open application
+ * (handed to the app-switcher's `AppSwitcherLayer` by `WorkspaceFrame`).
  */
 export function PlacesMenu() {
   const { t } = useTranslation();

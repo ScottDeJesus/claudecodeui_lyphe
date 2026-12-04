@@ -32,7 +32,7 @@ import type { UniverseActivityRow } from '@/shared/types';
 /** The node view the pulse machinery needs: where it falls back to, what it walks, and where it is
  *  drawn. Position is optional because a caller may hand over the graph's own nodes (which have it)
  *  or a bare index (which does not) — a segment of unknown length still advances. */
-export type PulseNode = {
+type PulseNode = {
   p: number;
   adj: readonly number[];
   x?: number;
@@ -41,7 +41,7 @@ export type PulseNode = {
 
 /** What `createPulses` is handed: the nodes, and the links that say where an execution ends.
  *  `UniverseGraph` satisfies this as it stands. */
-export type PulseGraph = {
+type PulseGraph = {
   nodes: readonly PulseNode[];
   /** The graph's own edges: a star with an `endpoint` link routes along it, which is what makes a
    *  query end at the database rather than at the folder beside it. */
@@ -58,7 +58,7 @@ export type UniversePulse = {
 };
 
 /** One live flare: the star, and what is left of its light. */
-export type UniverseFlare = { node: number; value: number };
+type UniverseFlare = { node: number; value: number };
 
 export type UniversePulses = {
   /** How fast light travels, in world units a second over the export's own base. The owner writes

@@ -131,6 +131,9 @@ function FenceBlock({ raw, language, clamp }: FenceBlockProps) {
       {/* Label row shares the block's background — no divider, ChatGPT-style */}
       <div className="flex items-center justify-between px-4 pt-2">
         <span className="select-none text-md-meta text-muted-foreground">{languageLabel}</span>
+        {/* Under a finger the press is drawn at rest (a finger cannot hover it into view) and takes a 44px catch laid
+            inside what the block clips: up to the block's top edge, down over the code's first line, and leftward from the press's
+            own right edge (in a You bubble that edge is the block's). */}
         <button
           type="button"
           onClick={() =>
@@ -140,7 +143,7 @@ function FenceBlock({ raw, language, clamp }: FenceBlockProps) {
               }
             })
           }
-          className={`rounded-md p-1 transition-opacity focus-visible:opacity-100 ${copied
+          className={`rounded-md p-1 transition-opacity focus-visible:opacity-100 finger:relative finger:opacity-100 finger:before:absolute finger:before:-left-5 finger:before:right-0 finger:before:-top-2 finger:before:-bottom-3 finger:before:content-[''] ${copied
             ? 'text-accent-ink opacity-100'
             : 'text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100'
             }`}

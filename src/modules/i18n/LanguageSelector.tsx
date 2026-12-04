@@ -24,7 +24,7 @@ export default function LanguageSelector() {
       <select
         value={i18n.language}
         onChange={handleLanguageChange}
-        className="w-36 rounded-lg border border-input bg-card p-2 text-sm text-foreground focus:border-primary focus:ring-1 focus:ring-primary"
+        className="w-36 rounded-lg max-md:min-h-11 border border-input bg-card p-2 text-sm text-foreground focus:border-primary focus:ring-1 focus:ring-primary"
       >
         {languages.map((lang) => (
           <option key={lang.value} value={lang.value}>

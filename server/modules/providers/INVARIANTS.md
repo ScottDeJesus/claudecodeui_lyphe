@@ -6,7 +6,7 @@ LOW — `providerRuntimeService.activity` hands every caller the SAME object for
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/custom-compaction--seams/probes/shared-notlive.sh
-expect: second_answer_after_a_caller_mutated_the_first={"live":false,"busy":true,"why":"MUTATED"} while the defect stands (the clean {"live":false,"busy":false,"why":null} once cured)
+# expect: second_answer_after_a_caller_mutated_the_first={"live":false,"busy":true,"why":"MUTATED"} while the defect stands (the clean {"live":false,"busy":false,"why":null} once cured)
 ```
 
 measured 2026-10-08 by chain chain-custom-compaction--seams-20261008-095144-d30e, finding L1, LOW
@@ -20,7 +20,7 @@ LOW — `askCompactionTakesOver` has no bound; a hook that never settles hangs t
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/custom-compaction--seams/probes/hook-never-settles.sh
-expect: hung_takesOver_answer=STILL PENDING after 3000 ms while the defect stands (hung_takesOver_answer=false once bounded)
+# expect: hung_takesOver_answer=STILL PENDING after 3000 ms while the defect stands (hung_takesOver_answer=false once bounded)
 ```
 
 measured 2026-10-08 by chain chain-custom-compaction--seams-20261008-095144-d30e, finding L3, LOW
@@ -34,7 +34,7 @@ LOW — a stale `activityChanged({live:false})` fires while a replacement proces
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/custom-compaction--seams/probes/stale-not-live.sh
-expect: not_live_events_while_the_replacement_was_starting=1 while the defect stands (0 once the end-of-life report waits for the replacement)
+# expect: not_live_events_while_the_replacement_was_starting=1 while the defect stands (0 once the end-of-life report waits for the replacement)
 ```
 
 measured 2026-10-08 by chain chain-custom-compaction--seams-20261008-095144-d30e, finding L4, LOW
@@ -48,7 +48,7 @@ LOW — giving a chat back with `idleCompaction: true` overrides an `idleCompact
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/custom-compaction--seams/probes/clear-overrides-user.sh
-expect: user_settings_say_false effective_before=false effective_after_the_seams_give_back=true while the defect stands (…=false when the give-back preserves the user's own setting)
+# expect: user_settings_say_false effective_before=false effective_after_the_seams_give_back=true while the defect stands (…=false when the give-back preserves the user's own setting)
 ```
 
 measured 2026-10-08 by chain chain-custom-compaction--seams-20261008-095144-d30e, finding L5, LOW
@@ -62,7 +62,7 @@ LOW — a re-adopted run's report carries bare `sendOptions` and nothing says so
 
 ```probe
 bash /home/lyphe/.claude/state/pipeline-reviews/custom-compaction--seams/probes/bare-report.sh
-expect: readopted_report_sendOptions={"cwd":"/x"} keys_that_say_it_is_incomplete=0 while the defect stands (the profile's model/effort present, or a key that says "incomplete", once cured)
+# expect: readopted_report_sendOptions={"cwd":"/x"} keys_that_say_it_is_incomplete=0 while the defect stands (the profile's model/effort present, or a key that says "incomplete", once cured)
 ```
 
 measured 2026-10-08 by chain chain-custom-compaction--seams-20261008-095144-d30e, finding L6, LOW

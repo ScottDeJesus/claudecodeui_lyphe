@@ -51,7 +51,7 @@ type AccountsValue = {
   refreshStaleReadings: () => void;
   /** Where the account switcher stands open, as the point on the page it was opened from; null while it is shut. */
   switcher: AccountSwitcherAnchor | null;
-  /** A press on an account ring or the rail's account button: opens the switcher from that point, or shuts it when it is open. */
+  /** A press on an account ring: opens the switcher from that point, or shuts it when it is open. */
   toggleSwitcher: (at: AccountSwitcherAnchor) => void;
   /** Shuts the switcher, and drops the refusal that stood in it. */
   closeSwitcher: () => void;
@@ -60,7 +60,7 @@ type AccountsValue = {
 /**
  * The point the account switcher opens from, in the window's own px: the middle of the ring or button that was pressed, how far
  * from that middle the switcher must stand to leave it in sight (`clear`), and whether it should stand to the side of the point
- * rather than over or under it (`beside`: the rail's button, which has the page beside it and the rail above and below).
+ * rather than over or under it (`beside`: an opener with the page beside it and neighbours above and below).
  */
 export type AccountSwitcherAnchor = { x: number; y: number; clear: number; beside?: boolean };
 
@@ -70,7 +70,7 @@ const AccountsContext = createStableContext<AccountsValue | null>(import.meta.ho
  * The account panel's one source: the four hooks that read the door's accounts, the provider's usage and the two
  * balances, the door's acts, the account-change re-read, and the two sign-in windows.
  *
- * Mounted once by `ProjectWorkspaceShell`, above the views rail and the main region, so the rail button's popover and
+ * Mounted once by `ProjectWorkspaceShell`, above the whole workspace, so the account switcher and
  * the Accounts gutter widget read the same state: opening the widget starts no second reader, and a switch made in one
  * place is on screen in the other at once. The hooks read once on mount and then on the server's frames
  * (`accounts_changed`, `accounts_usage_state` while the usage lane is watched, `deepseek_balance_state`, `jev_changed`)
@@ -81,7 +81,7 @@ const AccountsContext = createStableContext<AccountsValue | null>(import.meta.ho
  * changes nothing on screen.
  *
  * WHETHER THE ACCOUNT SWITCHER IS OPEN IS HERE TOO, one fact for the whole workspace: every account ring (round a chat's core, round
- * Kaylee's) and the rail's account button open the same switcher from wherever they stand (`toggleSwitcher`), and `AccountSwitcher`,
+ * Kaylee's) opens the same switcher from wherever it stands (`toggleSwitcher`), and `AccountSwitcher`,
  * mounted once beside the workspace, draws it.
  */
 export function AccountsProvider({ children }: { children: ReactNode }) {
@@ -211,7 +211,7 @@ export function AccountsProvider({ children }: { children: ReactNode }) {
 }
 
 /**
- * The account panel's state and acts, from the provider above. Used by the accounts module's AccountRailButton and
+ * The account panel's state and acts, from the provider above. Used by the accounts module's
  * AccountWeekRing (what opens the switcher), AccountPopover (the switcher) and AccountPanelBody (its body).
  * A loud error when nothing provides it: a panel drawn outside the workspace would otherwise draw an
  * empty picture and read as "you have no accounts".

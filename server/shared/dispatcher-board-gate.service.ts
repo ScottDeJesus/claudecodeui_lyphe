@@ -40,12 +40,12 @@ import {
 const BOARD_VERSION_VERB = 'board-version';
 
 /**
- * How long one `board-version` may take. The verb is the dispatcher's own start-up and one row read, about 0.05 s CPU (measured 2026-12-02: the verb index loads only its own module);
+ * How long one gate verb (`board-version`, `roadmap-fingerprint`) may take. The verb is the dispatcher's own start-up and one row read, about 0.05 s CPU (measured 2026-12-02: the verb index loads only its own module);
  * this is a bound on a wedged one, short enough that a check which never answers delays the pokes it gates by
  * seconds and not by the lanes' backstop. A check past it is killed with SIGKILL, not asked to stop: the gate stays
  * shut for as long as a check is out, so a child that ignored SIGTERM must not be waited on until it chose to die.
  */
-const BOARD_VERSION_TIMEOUT_MS = 5000;
+const GATE_VERB_TIMEOUT_MS = 5000;
 
 /**
  * How long the first write after a quiet spell waits before the check. A commit announces itself as a few events within
@@ -64,7 +64,11 @@ const WHY_CHARS = 120;
  * What one run of the verb came to: the counter, or why there is none.
  * Consumed by this file's gate and by the store watch's composition in `server/index.ts`.
  */
-export type BoardReading = { ok: true; version: number } | { ok: false; why: string };
+export type GateReading<T> = { ok: true; version: T } | { ok: false; why: string };
+export type BoardReading = GateReading<number>;
+
+/** A dispatcher verb a gate reads: its name, how its printed answer becomes a value (null: no answer), and that shape in words. */
+export type VerbAnswer<T> = { verb: string; parse: (printed: string) => T | null; shape: string };
 
 /** The verb's own first words, trimmed to one short line for a log. */
 function firstWords(text: string): string {
@@ -72,23 +76,50 @@ function firstWords(text: string): string {
 }
 
 /** What the verb's result means: the counter when it printed one whole number and exited 0, else the reason it did not. */
-function readingOf(result: DispatcherCommandResult): BoardReading {
+function readingOf<T>(answer: VerbAnswer<T>, result: DispatcherCommandResult): GateReading<T> {
+  const { verb } = answer;
   if (result.reason === 'timeout') {
-    return { ok: false, why: `dispatcher ${BOARD_VERSION_VERB} was stopped before it answered` };
+    return { ok: false, why: `dispatcher ${verb} was stopped before it answered` };
   }
   if (result.reason === 'spawn-failed') {
-    return { ok: false, why: `dispatcher ${BOARD_VERSION_VERB} could not be started` };
+    return { ok: false, why: `dispatcher ${verb} could not be started` };
   }
   if (!result.ok) {
     const said = firstWords(result.stderr) || firstWords(result.stdout);
-    return { ok: false, why: `dispatcher ${BOARD_VERSION_VERB} exited ${result.exit}${said ? `: ${said}` : ''}` };
+    return { ok: false, why: `dispatcher ${verb} exited ${result.exit}${said ? `: ${said}` : ''}` };
   }
   const printed = result.stdout.trim();
-  const version = COUNT_PATTERN.test(printed) ? Number(printed) : Number.NaN;
-  if (!Number.isSafeInteger(version)) {
-    return { ok: false, why: `dispatcher ${BOARD_VERSION_VERB} printed ${JSON.stringify(firstWords(printed))}, not a count` };
+  const version = answer.parse(printed);
+  if (version === null) {
+    return { ok: false, why: `dispatcher ${verb} printed ${JSON.stringify(firstWords(printed))}, not ${answer.shape}` };
   }
   return { ok: true, version };
+}
+
+/** The board counter's answer: one whole decimal count, never a guess at a number. */
+const BOARD_VERSION: VerbAnswer<number> = {
+  verb: BOARD_VERSION_VERB,
+  shape: 'a count',
+  parse: (printed) => {
+    const version = COUNT_PATTERN.test(printed) ? Number(printed) : Number.NaN;
+    return Number.isSafeInteger(version) ? version : null;
+  },
+};
+
+/**
+ * A reader for any gate verb: one run per call, never throwing, killed with SIGKILL past `GATE_VERB_TIMEOUT_MS`.
+ * Consumed by `createBoardVersionReader` and `dispatcher-roadmap-fingerprint.service.ts`.
+ */
+export function createDispatcherVerbReader<T>(
+  answer: VerbAnswer<T>,
+  commands: { bin: string; env: NodeJS.ProcessEnv },
+): () => Promise<GateReading<T>> {
+  const dependencies: DispatcherCommandDependencies = {
+    ...commands,
+    timeoutMs: GATE_VERB_TIMEOUT_MS,
+    killSignal: 'SIGKILL',
+  };
+  return async () => readingOf(answer, await runDispatcherCommand([answer.verb], dependencies));
 }
 
 /**
@@ -100,17 +131,14 @@ export function createBoardVersionReader(commands: {
   bin: string;
   env: NodeJS.ProcessEnv;
 }): () => Promise<BoardReading> {
-  const dependencies: DispatcherCommandDependencies = {
-    ...commands,
-    timeoutMs: BOARD_VERSION_TIMEOUT_MS,
-    killSignal: 'SIGKILL',
-  };
-  return async () => readingOf(await runDispatcherCommand([BOARD_VERSION_VERB], dependencies));
+  return createDispatcherVerbReader(BOARD_VERSION, commands);
 }
 
-type BoardGateDependencies = {
+type VersionGateDependencies<T> = {
+  /** What the gate's value is, for its log lines ("board counter", "roadmap fingerprint"). */
+  subject: string;
   /** One reading of the counter; a rejection is read as no answer. */
-  read: () => Promise<BoardReading>;
+  read: () => Promise<GateReading<T>>;
   /** Called when the counter moved since the last time the gate called it, or could not be read. */
   onMoved: () => void;
   /** The least time from the end of one check to the start of the next: a stream of writes is checked about twice a second and no faster. */
@@ -123,9 +151,9 @@ type BoardGateDependencies = {
  * What the store watch holds of a gate: it is told of each write to the store's database and spent when the watch stops.
  * Consumed by `dispatcher-store-watch.service.ts`.
  */
-export type BoardGate = {
-  /** A write to the store's database was seen: the board may have moved. */
-  noteStoreWrite(): void;
+export type VersionGate = {
+  /** Something the value is read from was written: it may have moved. */
+  noteChange(): void;
   /** Drops a check not yet started and the answer of one in flight; the gate is spent. */
   stop(): void;
 };
@@ -134,11 +162,11 @@ export type BoardGate = {
  * One gate for one start of the store watch: it begins knowing nothing, so its first check always lets a poke through.
  * Consumed by `dispatcher-store-watch.service.ts`, which feeds it the store's file events.
  */
-export function createBoardGate(dependencies: BoardGateDependencies): BoardGate {
-  const { read, onMoved, minGapMs, logError } = dependencies;
+export function createVersionGate<T>(dependencies: VersionGateDependencies<T>): VersionGate {
+  const { subject, read, onMoved, minGapMs, logError } = dependencies;
 
   /** The counter as of the last poke let through; `null` is unknown, which reads as moved. */
-  let lastPoked: number | null = null;
+  let lastPoked: T | null = null;
   let waiting: NodeJS.Timeout | null = null;
   let checking = false;
   /**
@@ -168,11 +196,11 @@ export function createBoardGate(dependencies: BoardGateDependencies): BoardGate 
     waiting.unref();
   };
 
-  const readSafely = async (): Promise<BoardReading> => {
+  const readSafely = async (): Promise<GateReading<T>> => {
     try {
       return await read();
     } catch (error) {
-      return { ok: false, why: `board counter read threw: ${error instanceof Error ? error.message : String(error)}` };
+      return { ok: false, why: `${subject} read threw: ${error instanceof Error ? error.message : String(error)}` };
     }
   };
 
@@ -185,7 +213,7 @@ export function createBoardGate(dependencies: BoardGateDependencies): BoardGate 
     if (stopped) return;
 
     if (!reading.ok) {
-      sayOnce(`board counter unreadable, so the lanes are poked: ${reading.why}`);
+      sayOnce(`${subject} unreadable, so the lanes are poked: ${reading.why}`);
       lastPoked = null;
       onMoved();
     } else if (reading.version !== lastPoked) {
@@ -197,7 +225,7 @@ export function createBoardGate(dependencies: BoardGateDependencies): BoardGate 
   };
 
   return {
-    noteStoreWrite(): void {
+    noteChange(): void {
       if (stopped) return;
       if (checking) {
         writtenDuringCheck = true;

@@ -17,14 +17,14 @@ export const ACCOUNT_PANEL_ID = 'account-panel';
 const EDGE = 8;
 
 /** What a press must land in to count as the switcher's own: the card, a menu it opened (portalled to the body), or whatever opens it. */
-const OWN_SURFACE = '[role="menu"], [data-account-ring], [data-account-trigger]';
+const OWN_SURFACE = '[role="menu"], [data-account-ring]';
 
 /**
  * Where a card of `width` by `height` stands beside the point it was opened from, in a window of `windowWidth` by `windowHeight`.
  *
  * Over or under the point first, centred on it and clear of it: over it when the point is in the window's lower half and there is
  * room, else under it when there is room there. When neither has room (a tall card opened from a core at the window's foot), or the
- * opener asks for it (`beside`, the rail's button), it stands to the side that has room, level with the point. With no room on any
+ * opener asks for it (`beside`), it stands to the side that has room, level with the point. With no room on any
  * side (a phone) it takes the window, over what opened it. Whatever it chose, it is pushed back inside the window at every edge.
  */
 function placeBeside(anchor: AccountSwitcherAnchor, width: number, height: number, windowWidth: number, windowHeight: number): { left: number; top: number } {
@@ -49,7 +49,7 @@ function placeBeside(anchor: AccountSwitcherAnchor, width: number, height: numbe
 }
 
 /**
- * THE ACCOUNT SWITCHER: one card, opened from an account ring or the rail's account button, holding `AccountPanelBody` under the name of
+ * THE ACCOUNT SWITCHER: one card, opened from an account ring, holding `AccountPanelBody` under the name of
  * the account in use. Used by this module's `AccountSwitcher`, the one place it is mounted.
  *
  * WHERE IT STANDS. Beside the point it was opened from (`anchor`), clear of the ring or button that was pressed wherever the window has

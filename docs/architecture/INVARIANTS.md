@@ -6,7 +6,7 @@ A return to a session whose sent message is older than the loaded page never lan
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && VP=390x844 TAG=phone timeout 500 node /home/lyphe/.claude/state/pipeline-reviews/chat-follow-glide/athena-probes/long-reply-history.mjs
-expect: every "samples:" line reads offsetFromTop between 0 and 24 with btn true (today: offsetFromTop 199, gap 0, btn false, and the scrollTop writes list a landAtMessageTop `align` followed by a settle `tick` writing the foot). About 4 min, 4 Haiku turns; VP=1440x900 shows the same.
+# expect: every "samples:" line reads offsetFromTop between 0 and 24 with btn true (today: offsetFromTop 199, gap 0, btn false, and the scrollTop writes list a landAtMessageTop `align` followed by a settle `tick` writing the foot). About 4 min, 4 Haiku turns; VP=1440x900 shows the same.
 ```
 
 measured 2026-10-01 by chain chain-chat-follow-glide-20261001-140108-5a55, finding H1, HIGH
@@ -20,7 +20,7 @@ The landing is decided once, from the store at the instant of return: a store th
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && timeout 280 node /home/lyphe/.claude/state/pipeline-reviews/chat-follow-glide/athena-probes/ws-dead-away.mjs
-expect: the "after reconnect + catch-up (+7s)" line reads found true, offsetFromTop between 0 and 24, btn true (today: found false, top 2133, gap 0, btn false, and the frames show a 2000 px glide from top 86)
+# expect: the "after reconnect + catch-up (+7s)" line reads found true, offsetFromTop between 0 and 24, btn true (today: found false, top 2133, gap 0, btn false, and the frames show a 2000 px glide from top 86)
 ```
 
 measured 2026-10-01 by chain chain-chat-follow-glide-20261001-140108-5a55, finding M2, MEDIUM

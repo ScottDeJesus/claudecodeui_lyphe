@@ -95,7 +95,7 @@ export const AnsweredQuestion: React.FC<AnsweredQuestionProps> = ({ question, an
           aria-expanded={expanded}
           aria-label={detailsLabel}
           title={detailsLabel}
-          className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="ml-auto inline-flex h-7 w-7 finger:size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <ChevronDown aria-hidden className={cn('h-4 w-4 transition-transform duration-quick', expanded && 'rotate-180')} />
         </button>

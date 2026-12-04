@@ -5,6 +5,7 @@ import type { NextFunction, Request, RequestHandler, Response, Router } from 'ex
 import multer from 'multer';
 
 import { AppError } from '@/shared/utils.js';
+import type { KanbanWriteContext } from '@/shared/kanban-types.js';
 
 import {
   ATTACHMENT_MAX_BYTES,
@@ -83,7 +84,8 @@ const upload = multer({
 });
 
 /**
- * The upload. `201` with the stored row.
+ * The upload. `201` with the stored row. The Kanban intake door mounts this same handler with its own
+ * actor as `context`, so a machine's attachment meets exactly this gate and no second copy of it exists.
  *
  * Every refusal arrives here as a CALLBACK error rather than a thrown one, so each is translated
  * back into the status it means: an over-cap body is the 413 the route table declares, the
@@ -91,8 +93,9 @@ const upload = multer({
  * malformed-multipart complaints, which reach this branch as plain `Error`s — is a bad REQUEST
  * (400). A missing part is a 400 too: the request named no attachment at all.
  */
-function uploadAttachment(
-  dependencies: AttachmentRouteDependencies
+export function uploadAttachment(
+  dependencies: AttachmentRouteDependencies,
+  context?: KanbanWriteContext
 ): RequestHandler<{ cardId: string }> {
   return (request, response, next) => {
     upload.single('file')(request, response, (error: unknown) => {
@@ -129,7 +132,8 @@ function uploadAttachment(
       try {
         const attachment = dependencies.attachments.addAttachment(
           request.params.cardId,
-          { filename: file.originalname, mime: file.mimetype, bytes: file.buffer }
+          { filename: file.originalname, mime: file.mimetype, bytes: file.buffer },
+          context
         );
         response.status(201).json({ attachment });
       } catch (thrown) {

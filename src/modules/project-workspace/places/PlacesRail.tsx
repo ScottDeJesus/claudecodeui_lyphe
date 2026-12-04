@@ -25,8 +25,8 @@ type PlacesRailProps = {
   /** The places away from here with something waiting: the beads on the dial at the rail's head. */
   waiting: Place[];
   /**
-   * Whether Kaylee's core stands at the rail's foot. Not on the two pages that draw her core themselves (the sessions home and her
-   * station): one companion is never drawn twice on a page. Its place is kept either way, so no mark moves between pages.
+   * Whether Kaylee's core stands at the rail's foot. Not on the pages that draw that core themselves (the sessions home, Kaylee's station,
+   * and Autopilot's At work): one companion is never drawn twice on a page. Its place is kept either way, so no mark moves between pages.
    */
   corePlaced: boolean;
   /**
@@ -226,9 +226,8 @@ export function PlacesRail({ places, waiting, corePlaced, acts, pulse, onFold, d
           );
         })}
         {acts.length > 0 && <span className="places-rail-gap" aria-hidden="true" />}
-        {/* HER DOOR, the way to her panel on every page: the views rail that held it (WorkspaceRail's CompanionDock) is drawn only
-            under an application since every screen stood alone, and her core opens the station. Named for her, lit by
-            aria-expanded, as the rail's door was; `data-companion-door` is what her panel hands focus back to as it closes. */}
+        {/* HER DOOR, the way to her panel on every page, and her core opens the station. Named for her, lit by
+            aria-expanded; `data-companion-door` is what her panel hands focus back to as it closes. */}
         <Tooltip position="right" showOnFocus content={doorWords}>
           <button
             type="button"

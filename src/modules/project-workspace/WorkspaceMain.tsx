@@ -10,6 +10,7 @@ import { GitRepositoriesPanel } from '@/modules/git-panel';
 import { PluginTabContent } from '@/modules/plugins';
 import { BrowserUsePanel } from '@/modules/browser-use';
 import { usePaletteOpsRegister } from '@/modules/command-palette';
+import { AtWorkPanel } from '@/modules/at-work';
 import { HealPanel } from '@/modules/heal';
 import { InboxPanel } from '@/modules/inbox';
 import { KanbanPanel } from '@/modules/kanban';
@@ -64,7 +65,6 @@ type WorkspaceMainProps = {
   ws: WebSocket | null;
   sendMessage: (message: unknown) => void;
   isMobile: boolean;
-  onMenuClick: () => void;
   isLoading: boolean;
   onNavigateToSession: (targetSessionId: string, options?: SessionNavigationOptions) => void;
   onSessionEstablished: (sessionId: string, context: SessionEstablishedContext) => void;
@@ -161,7 +161,6 @@ function WorkspaceMain({
   ws,
   sendMessage,
   isMobile,
-  onMenuClick,
   isLoading,
   onNavigateToSession,
   onSessionEstablished,
@@ -401,7 +400,6 @@ function WorkspaceMain({
           selectedSession={selectedSession}
           viewLabel={viewLabel}
           isMobile={isMobile}
-          onMenuClick={onMenuClick}
           newSessionLabel={t('mainContent.newSession')}
         />
       )}
@@ -611,11 +609,16 @@ function WorkspaceMain({
           )}
 
           {/* No gate either: what the scout found is the house's, not the open project's. The project only names where a
-              spike's chat opens. Lazy, so the place loads on its first open. */}
+              spike's chat opens. Lazy, so the place loads on its first open. Its At work face draws each chat's core with the
+              instrument a chat's own is drawn with. */}
           {activeTab === 'rnd' && (
             <div className="h-full overflow-hidden">
               <Suspense fallback={null}>
-                <RndTab projectPath={selectedProject?.fullPath || selectedProject?.path || null} heal={isLoading ? <WorkspaceStateView mode="loading" /> : <HealPanel />} />
+                <RndTab
+                  projectPath={selectedProject?.fullPath || selectedProject?.path || null}
+                  heal={isLoading ? <WorkspaceStateView mode="loading" /> : <HealPanel />}
+                  atWork={<CoreDrawingProvider value={drawChatCore}><AtWorkPanel /></CoreDrawingProvider>}
+                />
               </Suspense>
             </div>
           )}

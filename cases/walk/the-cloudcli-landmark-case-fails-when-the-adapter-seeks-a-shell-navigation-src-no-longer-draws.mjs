@@ -2,9 +2,10 @@
 // writes: none
 //
 // The landmark case ties walk/app.mjs's landmarks to src so a renamed control shows at the change (card: the app sometimes
-// fails to load the workspace for a while, then the check gives up). ready()'s FIRST landmark is the shell, a navigation
-// sought by name; a miss of it is still faulted "app-down", the very misreport the card is about. This case renames that
-// navigation in a scratch copy of the adapter and runs the landmark case against the copy: it must read BROKEN.
+// fails to load the workspace for a while, then the check gives up). ready()'s FIRST landmark is the shell, located by a
+// data- attribute (the hidden sidebar region); a miss of it is still faulted "app-down", the very misreport the card is about.
+// This case renames that attribute in a scratch copy of the adapter and runs the landmark case against the copy: it must
+// read BROKEN.
 
 import { execFile } from "node:child_process";
 import fs from "node:fs";
@@ -15,8 +16,8 @@ import { scratchDir } from "../lib/scratch.mjs";
 
 const ADAPTER = "/home/lyphe/.claude/claudecodeui_lyphe/walk/app.mjs";
 const LANDMARK_CASE = "/home/lyphe/.claude/claudecodeui_lyphe/cases/walk/cloudcli-walk-ready-landmark-matches-src.mjs";
-const SHELL = /getByRole\(\s*(['"])navigation\1\s*,\s*\{\s*name:\s*(['"])(.+?)\2/;
-const RENAMED = "Case-Renamed-Shell-Zq";
+const SHELL = /const shell = page\.locator\(\s*(['"])\[(data-[a-z0-9-]+)/;
+const RENAMED = "data-case-renamed-shell-zq";
 
 function runNode(file, arg) {
   return new Promise((resolve) => {
@@ -30,12 +31,12 @@ runCase(async (t) => {
   for (const file of [ADAPTER, LANDMARK_CASE]) if (!fs.existsSync(file)) return cannotRun(file + " is missing");
   const code = fs.readFileSync(ADAPTER, "utf8");
   const shell = code.match(SHELL);
-  if (!shell) return broken("walk/app.mjs: ready() seeks no named navigation shell to rename");
+  if (!shell) return broken("walk/app.mjs: ready() locates no shell by a data- attribute to rename");
   const copy = path.join(await scratchDir(t, "shell-renamed"), "app.mjs");
-  fs.writeFileSync(copy, code.replace(shell[0], shell[0].replace(shell[3], RENAMED)));
+  fs.writeFileSync(copy, code.replace(shell[0], shell[0].replace(shell[2], RENAMED)));
   const ran = await runNode(LANDMARK_CASE, copy);
   const line = ran.stdout.split("\n").map((l) => l.trim()).filter(Boolean).pop() ?? ran.stderr.trim().split("\n").pop() ?? "";
   if (/^CANNOT RUN/.test(line)) return cannotRun("the landmark case could not run: " + line.slice(0, 200));
-  if (/^BROKEN/.test(line) && line.includes(RENAMED)) return held('a copy whose shell navigation "' + shell[3] + '" is renamed reads ' + line.slice(0, 220));
-  return broken("cases/walk/cloudcli-walk-ready-landmark-matches-src.mjs: a copy of walk/app.mjs whose shell navigation \"" + shell[3] + "\" is renamed reads " + line.slice(0, 200) + " — a renamed shell, still faulted app-down by ready(), never shows at the change");
+  if (/^BROKEN/.test(line) && line.includes(RENAMED)) return held('a copy whose shell attribute "' + shell[2] + '" is renamed reads ' + line.slice(0, 220));
+  return broken("cases/walk/cloudcli-walk-ready-landmark-matches-src.mjs: a copy of walk/app.mjs whose shell attribute \"" + shell[2] + "\" is renamed reads " + line.slice(0, 200) + " — a renamed shell, still faulted app-down by ready(), never shows at the change");
 });

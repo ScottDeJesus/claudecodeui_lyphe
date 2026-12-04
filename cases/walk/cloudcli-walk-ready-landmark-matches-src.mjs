@@ -16,8 +16,8 @@ const ROOT = "/home/lyphe/.claude/claudecodeui_lyphe";
 const ADAPTER = process.argv[2] ?? path.join(ROOT, "walk/app.mjs");
 const SRC = path.join(ROOT, "src");
 const SOURCE_FILE = /\.(tsx?|json)$/;
-/** A data- attribute the adapter locates: [data-x] in a selector string. */
-const LOCATED_ATTRIBUTE = /\[(data-[a-z0-9-]+)\]/g;
+/** A data- attribute the adapter locates: [data-x] or [data-x="v"] in a selector string. */
+const LOCATED_ATTRIBUTE = /\[(data-[a-z0-9-]+)(?:=(?:"[^"]*"|'[^']*'))?\]/g;
 /** A role the adapter seeks by its accessible name: getByRole('<role>', { name: '<name>' }). */
 const NAMED_ROLE = /getByRole\(\s*(['"])(\w+)\1\s*,\s*\{\s*name:\s*(['"])(.+?)\3/g;
 

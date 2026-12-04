@@ -17,8 +17,7 @@ const SESSIONS_HOME_PATH = '/home';
 const WORKSPACE_ADDRESS = '/?walk';
 /**
  * What a walk's pages see of the dev account's stored preferences whatever the account holds: English labels (the
- * dictionary names things by their English words), an expanded sidebar and every rail button shown (the Views rail lives
- * there). Laid over the stored answer for this context only; nothing is written to the account.
+ * dictionary names things by their English words), an expanded sidebar and every rail button shown. Laid over the stored answer for this context only; nothing is written to the account.
  */
 const WALK_PREFERENCES = Object.freeze({
   userLanguage: 'en',
@@ -81,8 +80,9 @@ export async function theme(browserContext, name) {
  * adapter's landmark no longer matches it (a renamed or moved control), which is the helper's breakage, never an outage.
  */
 export async function ready(page, env) {
-  // The rail is in the page from the first render, hidden while the home covers the workspace: the shell is drawn once it is attached.
-  const shell = page.getByRole('navigation', { name: 'Views', exact: true, includeHidden: true });
+  // The sidebar region is in the page from the first render and always hidden (ProjectSidebarRegion keeps it mounted for the
+  // Settings dialog): the shell is drawn once it is attached.
+  const shell = page.locator('[data-sidebar-region="aside"]');
   const signInForm = page.locator('input[type="password"]');
   await waitFor(shell.or(signInForm).first(), 'attached', 'app-down', `the app drew no shell within ${READY_LIMIT_MS} ms at ${env.base}`);
   if (await signInForm.filter({ visible: true }).count()) {
@@ -92,10 +92,10 @@ export async function ready(page, env) {
   // The home's address follows the landing by a replace in an effect, so the page may still stand at the bare root.
   if ((at.pathname === '/' && at.search === '') || at.pathname === SESSIONS_HOME_PATH) await page.goto(new URL(WORKSPACE_ADDRESS, env.base).href);
   // The way to every place marks the workspace: at a desk the standing rail's own head press (PlacesRail.tsx, where
-  // PlacesMenu then draws nothing), else the Places menu's button in a head, or the phone's Open menu.
-  const workspace = railHead(page).or(placesMenu(page)).or(page.getByRole('button', { name: 'Open menu', exact: true })).filter({ visible: true }).first();
+  // PlacesMenu then draws nothing), else the Places menu's button in a head.
+  const workspace = railHead(page).or(placesMenu(page)).filter({ visible: true }).first();
   await workspaceLoaded(page);
-  await waitFor(workspace, 'visible', 'adapter', `the shell drew at ${env.base} but no workspace control showed within ${READY_LIMIT_MS} ms: sought the rail head [data-places-rail-head], the Places "Menu" button or the phone's "Open menu" button; the adapter's landmark no longer matches the app`);
+  await waitFor(workspace, 'visible', 'adapter', `the shell drew at ${env.base} but no workspace control showed within ${READY_LIMIT_MS} ms: sought the rail head [data-places-rail-head] or the Places "Menu" button; the adapter's landmark no longer matches the app`);
 }
 
 async function waitFor(locator, state, fault, why) {
@@ -111,14 +111,14 @@ async function waitFor(locator, state, fault, why) {
  * Makes the places rail's buttons reachable, so a route's {mark: <place id>} finds its place in every layout. First the
  * Settings panel a previous screen left open is closed (it stands over the rail). When a rail place is already on
  * screen (the rail standing at a desk), nothing is pressed. Otherwise one door brings the rail out: the Places menu's
- * button (on a phone, the drawer), else the rail's own head (a rail folded at a desk), else the phone's Open menu.
+ * button (on a phone, the drawer), else the rail's own head (a rail folded at a desk).
  */
 export async function unfold(page) {
   await workspaceLoaded(page);
   await closeSettings(page);
   const railPlaces = page.locator('[data-places-rail-nav] [data-place]').filter({ visible: true });
   if (await railPlaces.count()) return;
-  const doors = [placesMenu(page), railHead(page), page.getByRole('button', { name: 'Open menu', exact: true })];
+  const doors = [placesMenu(page), railHead(page)];
   for (const door of doors) {
     const shown = door.filter({ visible: true });
     if (!(await shown.count())) continue;

@@ -130,7 +130,7 @@ export function openStation(navigate: (to: string) => void): void {
 /**
  * Opens the sessions home: it comes forward over the workspace, which stays mounted under it exactly as it is.
  *
- * Consumed by project-workspace: the views rail's Home button (`WorkspaceRail`) and the command palette's "Open home" (`ProjectCommandPalette`).
+ * Consumed by project-workspace: the command palette's "Open home" (`ProjectCommandPalette`).
  */
 export function openHome(navigate: (to: string) => void): void {
   navigate(SESSIONS_HOME_PATH);

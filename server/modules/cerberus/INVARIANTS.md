@@ -240,7 +240,7 @@ CERBERUS_DB_PATH="$S/c.db" DATABASE_PATH="$S/a.db" TSX_TSCONFIG_PATH=server/tsco
 cd /tmp && rm -rf "$S"
 EOF
 bash "$P"; rm -f "$P"
-expect: while the defect stands — `insert started_at zzz: accepted | latestForCheck since 0: bad`, `end endedAt NaN: true | ended_at: null | re-end: false | openOneOffs(6000): 0`, `end endedAt Infinity: true | open at 9e15: i1`; cured — `threw RangeError` on each write, `latestForCheck … ok1`, nothing open at 9e15
+# expect: while the defect stands — `insert started_at zzz: accepted | latestForCheck since 0: bad`, `end endedAt NaN: true | ended_at: null | re-end: false | openOneOffs(6000): 0`, `end endedAt Infinity: true | open at 9e15: i1`; cured — `threw RangeError` on each write, `latestForCheck … ok1`, nothing open at 9e15
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--store-20261007-023833-2ac9, finding M1, MEDIUM
@@ -272,7 +272,7 @@ CERBERUS_DB_PATH="$S/c.db" DATABASE_PATH="$S/a.db" TSX_TSCONFIG_PATH=server/tsco
 cd /tmp && rm -rf "$S"
 EOF
 bash "$P"; rm -f "$P"
-expect: while the defect stands — four `-> stored` lines, `openOneOffs: e1="null" e2="not json" e3="{}" e4=""`, `done w/o summary: true null | failed w/o error: true null`; cured — each refused (`threw …`) or `openOneOffs: none`
+# expect: while the defect stands — four `-> stored` lines, `openOneOffs: e1="null" e2="not json" e3="{}" e4=""`, `done w/o summary: true null | failed w/o error: true null`; cured — each refused (`threw …`) or `openOneOffs: none`
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--store-20261007-023833-2ac9, finding L1, LOW
@@ -302,7 +302,7 @@ CERBERUS_DB_PATH="$S/c.db" DATABASE_PATH="$S/a.db" TSX_TSCONFIG_PATH=server/tsco
 cd /tmp && rm -rf "$S"
 EOF
 bash "$P"; rm -f "$P"
-expect: while the defect stands — `step filed after the end: true | steps: 1`; cured — `threw RangeError` / `false` and `steps: 0`, or the docblock names the service as owner
+# expect: while the defect stands — `step filed after the end: true | steps: 1`; cured — `threw RangeError` / `false` and `steps: 0`, or the docblock names the service as owner
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--store-20261007-023833-2ac9, finding L2, LOW
@@ -331,7 +331,7 @@ CERBERUS_DB_PATH="$S/c.db" DATABASE_PATH="$S/a.db" TSX_TSCONFIG_PATH=server/tsco
 cd /tmp && rm -rf "$S"
 EOF
 bash "$P"; rm -f "$P"
-expect: while the defect stands — `after reopen runningForCheck: orphan | statements that list running rows: none`; cured — a listing statement is named, or `runningForCheck: none`
+# expect: while the defect stands — `after reopen runningForCheck: orphan | statements that list running rows: none`; cured — a listing statement is named, or `runningForCheck: none`
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--store-20261007-023833-2ac9, finding L3, LOW
@@ -361,7 +361,7 @@ CERBERUS_DB_PATH="$S/c.db" DATABASE_PATH="$S/a.db" TSX_TSCONFIG_PATH=server/tsco
 cd /tmp && rm -rf "$S"
 EOF
 bash "$P"; rm -f "$P"
-expect: while the defect stands — `second running insert for one check: accepted | running rows: 2`; cured — refused or `running rows: 1`
+# expect: while the defect stands — `second running insert for one check: accepted | running rows: 2`; cured — refused or `running rows: 1`
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--store-20261007-023833-2ac9, finding L4, LOW
@@ -375,7 +375,7 @@ LOW — MAN-7927 sends the reader to MAN-7806 for the row types, and MAN-7806's 
 
 ```probe
 docstore get MAN-7806 --text | grep -c "CerberusDiagnosis" || true
-expect: while the defect stands — `0`; cured — a number of 1 or more
+# expect: while the defect stands — `0`; cured — a number of 1 or more
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--store-20261007-023833-2ac9, finding L5, LOW
@@ -389,7 +389,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/cerberus
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && echo "hello doc says kept: $(grep -c 'kept across a reconnect' server/shared/cerberus-types.ts); close doc says dropped with socket: $(grep -c 'drops the session with the socket' server/shared/cerberus-types.ts); warden ends on link.down: $(grep -c "link.on('link.down'" warden/src/diag-tools.mjs)"
-expect: three counts of 1 while the defect stands (the contract says both "kept" and "dropped with the socket"); after the cure `kept` is 0
+# expect: three counts of 1 while the defect stands (the contract says both "kept" and "dropped with the socket"); after the cure `kept` is 0
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--contract-20261007-023833-5787, finding M1, MEDIUM
@@ -403,7 +403,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/read-mod
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && awk '/^\/\*\*/{b=""} {b=b $0 "\n"} /^export type CerberusHelloBody/{print b; exit}' server/shared/cerberus-types.ts | tr '\n' ' ' | grep -c -i "ends it .failed.[^.]*diagnos\|diagnos[^.]*ends it .failed"
-expect: 0 while the hello doc names no rule that ends a held diagnosis (its only `ends it failed` sentences are about runs); 1 once it does
+# expect: 0 while the hello doc names no rule that ends a held diagnosis (its only `ends it failed` sentences are about runs); 1 once it does
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--contract-20261007-023833-5787, finding M2, MEDIUM
@@ -446,7 +446,7 @@ JS
 cd /tmp && timeout 60 node "$D/p.mjs" "$D" 2>&1 | grep '^PROBE'
 EOF
 bash "$D/p.sh"; cd /tmp && case "$D" in /tmp/athena-pr.*) rm -rf "$D";; esac
-expect: `log.read lines=2 …: ok=true truncated=false` and `contains matches nothing: ok=true` (the banner says found-nothing is ok:false and the field doc says a line limit makes truncated true), and `hello diags after link.down: []`
+# expect: `log.read lines=2 …: ok=true truncated=false` and `contains matches nothing: ok=true` (the banner says found-nothing is ok:false and the field doc says a line limit makes truncated true), and `hello diags after link.down: []`
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--contract-20261007-023833-5787, finding M3, MEDIUM
@@ -460,7 +460,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/read-mod
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && echo "contract says refused open gets no opened: $(grep -c 'sends none for the refused id' server/shared/cerberus-types.ts); warden acks after the refusal branch: $(grep -c "say('diag.opened'" warden/src/diag-tools.mjs)"
-expect: `1` and `1` while the two disagree; the same probe in M3 prints `["diag.opened"]` for the second open
+# expect: `1` and `1` while the two disagree; the same probe in M3 prints `["diag.opened"]` for the second open
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--contract-20261007-023833-5787, finding M4, MEDIUM
@@ -474,7 +474,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/read-mod
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && awk '/^\/\*\*/{b=""} {b=b $0 "\n"} /^export type CerberusDiagnosisStep/{print b; exit}' server/shared/cerberus-types.ts | grep -c -i "fixed words\|each tool call\|per tool call\|closing step\|opening step"
-expect: 0 while the doc names only `note` and "when it has something to say"; 1 or more once center's opening, per-call and closing steps are named
+# expect: 0 while the doc names only `note` and "when it has something to say"; 1 or more once center's opening, per-call and closing steps are named
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--contract-20261007-023833-5787, finding L1, LOW
@@ -488,7 +488,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/read-mod
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && echo "result doc names an unplaceable result: $(awk '/^\/\*\*/{b=""} {b=b $0 "\n"} /^export type CerberusDiagResultBody/{print b; exit}' server/shared/cerberus-types.ts | grep -c -i 'never issued\|cannot place\|after .diag.close\|dropped')"
-expect: 0 while the doc is silent; 1 or more once it says what center does with one
+# expect: 0 while the doc is silent; 1 or more once it says what center does with one
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--contract-20261007-023833-5787, finding L2, LOW
@@ -502,7 +502,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/read-mod
 
 ```probe
 cd /home/lyphe/.claude/claudecodeui_lyphe && echo "promotedTo doc says how the name is found: $(awk '/^\/\*\*/{b=""} {b=b $0 "\n"} /^export type CerberusDiagnosisView/{print b; exit}' server/shared/cerberus-types.ts | grep -c -i 'resolves\|looks up\|against the catalog')"
-expect: 0 while the doc is silent; 1 or more once it says where the panel's catalog name comes from
+# expect: 0 while the doc is silent; 1 or more once it says where the panel's catalog name comes from
 ```
 
 measured 2026-10-07 by chain chain-cerberus--diagnosis--contract-20261007-023833-5787, finding L3, LOW
@@ -528,7 +528,7 @@ echo "warden (the real updater) on a same-version offer:"; grep -n "SAME " warde
 EOF
 bash "$D/p.sh"
 cd /tmp && case "$D" in /tmp/athena-p1.*) rm -r "$D";; esac
-expect: the view doc defines `updated` only as `(the node's next hello named `to`)` and mentions "already" 0 times, while the offer doc says "Already on <version>" and the warden's SAME line says nothing else happens; cured when the view doc names what ends that answer (count above 0)
+# expect: the view doc defines `updated` only as `(the node's next hello named `to`)` and mentions "already" 0 times, while the offer doc says "Already on <version>" and the warden's SAME line says nothing else happens; cured when the view doc names what ends that answer (count above 0)
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--contract-20261007-023832-1d31, finding M1, MEDIUM
@@ -553,7 +553,7 @@ echo "the real updater repeats update on every hello until a welcome has followe
 EOF
 bash "$D/p.sh"
 cd /tmp && case "$D" in /tmp/athena-p2.*) rm -r "$D";; esac
-expect: prints `never on a later one`, a word count of 0, and the warden's comment line 22; cured when the claim is qualified and the count is above 0
+# expect: prints `never on a later one`, a word count of 0, and the warden's comment line 22; cured when the claim is qualified and the count is above 0
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--contract-20261007-023832-1d31, finding L1, LOW
@@ -579,7 +579,7 @@ echo "the store's own wording:"; grep -n "stamped with the center" server/module
 EOF
 bash "$D/p.sh"
 cd /tmp && case "$D" in /tmp/athena-p3.*) rm -r "$D";; esac
-expect: both clock-word counts print 0 and the store's comment line prints; cured when the view doc's count is above 0
+# expect: both clock-word counts print 0 and the store's comment line prints; cured when the view doc's count is above 0
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--contract-20261007-023832-1d31, finding L2, LOW
@@ -601,7 +601,7 @@ echo "the warden accepts both forms:"; grep -n "a path is read against the cente
 EOF
 bash "$D/p.sh"
 cd /tmp && case "$D" in /tmp/athena-p4.*) rm -r "$D";; esac
-expect: prints "`url` where to fetch its tarball," and the warden's offerAddress line; cured when the url sentence names its form
+# expect: prints "`url` where to fetch its tarball," and the warden's offerAddress line; cured when the url sentence names its form
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--contract-20261007-023832-1d31, finding L3, LOW
@@ -624,36 +624,11 @@ echo "[lines that list the outbox's members without update.progress: $(grep -c -
 EOF
 bash "$D/p.sh"
 cd /tmp && case "$D" in /tmp/athena-p5.*) rm -r "$D";; esac
-expect: two lines (the `ackedUpto` doc and the NODE SESSIONS banner) and a count of 2; cured at 0
+# expect: two lines (the `ackedUpto` doc and the NODE SESSIONS banner) and a count of 2; cured at 0
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--contract-20261007-023832-1d31, finding L4, LOW
 probe-key: 7948e198a2c88c584ec500a3db868ee344ba27a8
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/read-model/overview.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/cerberus-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/cerberus-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
-
-## INV-7150 — probe — (LOW) — nothing says where `paused` sits against a real reading inside one cell
-
-(LOW) — nothing says where `paused` sits against a real reading inside one cell
-
-```probe
-D=$(mktemp -d /tmp/athena-p6.XXXXXX) || exit 1
-case "$D" in /tmp/athena-p6.*) ;; *) exit 1;; esac
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-f=server/shared/cerberus-types.ts
-cell=$(awk '/^\/\*\*/{b=""} {b=b $0 "\n"} /^export type CerberusCell /{printf "%s", b; exit}' "$f" | tr '\n' ' ' | sed 's/ \* / /g; s/  */ /g')
-printf 'paused in the CerberusCell doc: '; printf '%s\n' "$cell" | grep -c paused
-echo "the read model's ranking (paused 1 < unknown 2 < warn 3 < failing 4):"; grep -n -E "^  (paused|unknown|warn|failing):" server/modules/cerberus/read-model/status-rules.ts
-echo "silence today overrides every status in its window:"; grep -n "windowEnd > silentSince" server/modules/cerberus/read-model/overlays.ts | cut -c1-120
-EOF
-bash "$D/p.sh"
-cd /tmp && case "$D" in /tmp/athena-p6.*) rm -r "$D";; esac
-expect: `paused in the CerberusCell doc: 0` plus the four ranking lines and the overlay line; cured when the count is above 0
-```
-
-measured 2026-10-07 by chain chain-cerberus--updates--contract-20261007-023832-1d31, finding L5, LOW
-probe-key: e2021d6038429f57dffeba0b9aa0e4026e45ebb4
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/read-model/overview.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/cerberus-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/cerberus-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
 
@@ -671,7 +646,7 @@ echo "rc=${PIPESTATUS[0]}"
 EOF
 bash "$D/p.sh"
 cd /tmp && case "$D" in /tmp/athena-p7.*) rm -r "$D";; esac
-expect: `[warn]` lines for both files and rc=1; cured when it prints "All matched files use Prettier code style!" and rc=0
+# expect: `[warn]` lines for both files and rc=1; cured when it prints "All matched files use Prettier code style!" and rc=0
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--contract-20261007-023832-1d31, finding L6, LOW
@@ -696,7 +671,7 @@ awk '/^\/\*\*/{b=""} {b=b $0 "\n"} /^export type CerberusUpdateView /{printf "%s
 EOF
 bash "$D/p.sh"
 cd /tmp && case "$D" in /tmp/athena-p8.*) rm -r "$D";; esac
-expect: the order claim prints, the updater shows `waitForIdle(updateId)` called twice (lines 178 and 183, the second after `install`) besides its definition, and the center-writes count is 0; cured when the claim admits `waiting` after `verified` and the count is above 0
+# expect: the order claim prints, the updater shows `waitForIdle(updateId)` called twice (lines 178 and 183, the second after `install`) besides its definition, and the center-writes count is 0; cured when the claim admits `waiting` after `verified` and the count is above 0
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--contract-20261007-023832-1d31, finding L7, LOW
@@ -851,7 +826,7 @@ JS
 node "$D/listen.mjs"
 EOF
 bash "$D/p.sh"
-expect: "comment lines naming the window: 2" (0 once the comment is cured), "awaits in start() up to the gateway bind: 1" (the bind itself), and "request dialed at the bind was handled AFTER start() synchronous part"
+# expect: "comment lines naming the window: 2" (0 once the comment is cured), "awaits in start() up to the gateway bind: 1" (the bind itself), and "request dialed at the bind was handled AFTER start() synchronous part"
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--docs-20261007-123144-1ebe, finding L1, LOW
@@ -871,7 +846,7 @@ grep -n 'and `linked` whether its warden is connected' server/shared/cerberus-ty
 grep -n -A1 "historyOnlyStep(node, '\(updating\|busy\)')" server/modules/cerberus/diagnosis/diagnosis.service.ts
 EOF
 bash "$D/p.sh"
-expect: the doc line at 1613 (reads "doc line: none" once cured) and, beside it, the `updating` and `busy` branches each followed by `return false`
+# expect: the doc line at 1613 (reads "doc line: none" once cured) and, beside it, the `updating` and `busy` branches each followed by `return false`
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--docs-20261007-123144-1ebe, finding L2, LOW
@@ -892,7 +867,7 @@ import { localStamp } from './warden/src/local-time.mjs';
 for (const v of [undefined, null]) { try { console.log(String(v).padEnd(10), '->', localStamp(v)); } catch (e) { console.log(String(v).padEnd(10), '-> throws', e.constructor.name); } }"
 EOF
 bash "$D/p.sh"
-expect: "undefined  -> throws RangeError" and "null       -> 1970-01-01 00:00:00 +00:00" (the second reads "-> throws RangeError" once cured)
+# expect: "undefined  -> throws RangeError" and "null       -> 1970-01-01 00:00:00 +00:00" (the second reads "-> throws RangeError" once cured)
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--docs-20261007-123144-1ebe, finding L3, LOW
@@ -911,7 +886,7 @@ cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
 diff -rq warden ~/.cerberus-warden/releases/0.11.0/warden | grep -v '^Only in warden' || echo none
 EOF
 bash "$D/p.sh"
-expect: "Files warden/src/local-time.mjs and …/releases/0.11.0/warden/src/local-time.mjs differ" ("none" once a warden release carries the edit)
+# expect: "Files warden/src/local-time.mjs and …/releases/0.11.0/warden/src/local-time.mjs differ" ("none" once a warden release carries the edit)
 ```
 
 measured 2026-10-07 by chain chain-cerberus--judgment--docs-20261007-123144-1ebe, finding L4, LOW

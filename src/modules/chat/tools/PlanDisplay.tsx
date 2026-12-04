@@ -72,7 +72,7 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
               {isStreaming ? <Shimmer>{title}</Shimmer> : title}
             </CardTitle>
           </div>
-          <CollapsibleTrigger className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground">
+          <CollapsibleTrigger className="relative inline-flex h-8 w-8 finger:before:absolute finger:before:-inset-1.5 finger:before:content-[''] items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground">
             <ChevronsUpDown className="h-4 w-4" />
             <span className="sr-only">Toggle plan</span>
           </CollapsibleTrigger>

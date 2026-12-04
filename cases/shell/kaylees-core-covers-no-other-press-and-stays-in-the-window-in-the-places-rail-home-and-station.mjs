@@ -1,17 +1,17 @@
-// protects: src/modules/companion/CompanionCore.tsx, src/modules/project-workspace/places/PlacesRail.tsx, src/modules/project-workspace/home/WorkspaceHome.tsx, src/modules/station/StationKaylee.tsx, src/modules/accounts/AccountWeekRing.tsx, src/modules/project-workspace/places/places.css
+// protects: src/modules/companion/CompanionCore.tsx, src/modules/project-workspace/places/PlacesRail.tsx, src/modules/project-workspace/context/PlacesContext.tsx, src/modules/project-workspace/home/WorkspaceHome.tsx, src/modules/station/StationKaylee.tsx, src/modules/accounts/AccountWeekRing.tsx, src/modules/project-workspace/places/places.css
 // writes: none
 //
 // Card c-1552: in the Places rail at 1440x900 the station core's invisible account band (CompanionCore mounts a pressable
 // AccountWeekRing, 2*(accountRadius+7) px, round a 56 px unlayered core) stood in front of the rail's Show names and ran
 // past the window's left edge. Kaylee's core (CompanionCore) is drawn in three places: the Places rail's foot
-// (PlacesRail.tsx: on every page but the home and the station, here Autopilot, and in a phone's Places drawer), the
+// (PlacesRail.tsx: on every page but the home, the station and Autopilot's At work, here Autopilot's Bugs, and in a phone's Places drawer), the
 // sessions home's foot (WorkspaceHome.tsx) and her station (StationKaylee.tsx). At 1440x900 and 390x844, in each place,
 // every press inside the core (its body, its context band, its account band) must stand in front of no press outside it
 // (sampled with elementFromPoint on a 5x5 grid over each overlap, the other press's box first cut by every ancestor that
 // clips its overflow, and a point counted only where, with the core let through, it reaches that press) and must not run
 // past the window. Where the core is
 // layered at a desk (home, station) a point on the account band's outer rim, outside the body's press, must still reach
-// the account band. The only press made is the rail's Autopilot mark and a phone's Menu; nothing is written.
+// the account band. The only presses made are the rail's Autopilot mark, its strip's Bugs and a phone's Menu; nothing is written.
 
 import { withPage } from "../lib/app.mjs";
 import { broken, held, runCase } from "../lib/case.mjs";
@@ -22,8 +22,10 @@ const SIZES = [
 ];
 const HOME_PATH = "/home"; // src/shared/constants.ts, SESSIONS_HOME_PATH
 const STATION_PATH = "/station"; // src/shared/constants.ts, STATION_PATH
-// The rail's core stands on every page but the home and the station: Autopilot, reached by its mark (walk/screens.toml's autopilot).
+// The rail's core stands on every page but the home, the station and Autopilot's At work (whose floor draws Kaylee itself): Autopilot,
+// reached by its mark (walk/screens.toml's autopilot) and turned to Bugs by its strip, since the mark opens on At work at first.
 const RAIL_MARK = '[data-places-rail-nav] [data-place="autopilot"]';
+const BUGS_TAB = '[data-place-strip="autopilot"] [role="tab"]';
 const PLACES = [
   { file: "PlacesRail.tsx", where: "the Places rail's core on Autopilot", path: null, core: "[data-places-rail-nav] [data-companion-core]", bandAtDesk: false },
   { file: "WorkspaceHome.tsx", where: "the home's core at " + HOME_PATH, path: HOME_PATH, core: "[data-workspace-home] [data-companion-core]", bandAtDesk: true },
@@ -138,6 +140,9 @@ runCase(async (t) => {
         await page.goto(new URL(HOME_PATH, page.url()).href);
         if (!(await visible(page.locator(RAIL_MARK)))) { fails.push(label + ": the rail drew no Autopilot mark"); continue; }
         await page.locator(RAIL_MARK).first().click();
+        const bugs = page.locator(BUGS_TAB, { hasText: /^\s*Bugs\b/ }).first();
+        if (!(await visible(bugs))) { fails.push(label + ": Autopilot's strip drew no Bugs tab"); continue; }
+        if ((await bugs.getAttribute("aria-selected")) !== "true") await bugs.click();
       } else {
         if (!(await visible(page.locator(MENU)))) { fails.push(label + ": no Menu press to bring out the Places drawer"); continue; }
         await page.locator(MENU).first().click();

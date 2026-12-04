@@ -96,7 +96,7 @@ export default function CollapsibleUserText({ turnKey, children }: CollapsibleUs
           type="button"
           onClick={toggle}
           aria-expanded={isOpen}
-          className="mt-1 inline-flex items-center gap-1 rounded text-xs font-medium text-accent-ink hover:underline"
+          className="mt-1 inline-flex items-center gap-1 rounded text-xs font-medium text-accent-ink hover:underline finger:mt-0 finger:min-h-11"
         >
           {isOpen ? t('message.showLess') : t('message.showMore')}
           <ChevronDownIcon className={`h-3.5 w-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />

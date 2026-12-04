@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 
-import { createBoardGate, type BoardGate, type BoardReading } from './dispatcher-board-gate.service.js';
+import { createVersionGate, type BoardReading, type GateReading, type VersionGate } from './dispatcher-board-gate.service.js';
 import { watchDirectory, type DirectoryWatch } from './directory-watch.service.js';
 import { dispatcherHome } from './dispatcher-command.js';
 
@@ -36,6 +36,12 @@ import { dispatcherHome } from './dispatcher-command.js';
  *                                                                 out); the roadmap reads the lock when a phase has stalled
  *   accounts           `claude_account/{accounts,chosen}.json` which payer is in use, told to every tab
  *
+ * THE ROADMAP ASKS ITS OWN GATE. The keeper's index, the daemon's lock and socket, and a store write the board gate let
+ * through do not poke the roadmap directly: they ask a second gate (`createVersionGate` over `dispatcher
+ * roadmap-fingerprint`: the board counter, the lock and socket stamps, each walking phase's chain id, record mtime and
+ * liveness), which pokes only when that line moved, so a keeper run that changed nothing the roadmap reads costs one cheap
+ * verb and not a 0.7 s `roadmap show`. Unknown counts as moved; a blind watch's re-arm and the backstop stay ungated.
+ *
  * WHAT NO FILE CAN SAY — the absence of a write — is the roadmap lane's backstop (`roadmap.module.ts`).
  *
  * WHICH EVENTS COUNT. A reader of a WAL database that is the last connection open creates and deletes
@@ -51,7 +57,11 @@ export type StoreWatchLane = 'status' | 'roadmap' | 'rnd' | 'arete' | 'housekeep
 type Poke = { kind: 'poke'; lanes: readonly StoreWatchLane[]; settleMs: number };
 
 /** What one event is worth: a poke, or — a write to the store's database files — a question for the board counter first. */
-type Interest = Poke | { kind: 'store-write' };
+type Interest =
+  | Poke
+  | { kind: 'store-write' }
+  /** A question for the roadmap gate, with a poke for other lanes that does not wait on it (the keeper's status poke). */
+  | { kind: 'roadmap-question'; alongside: Poke | null };
 
 export type DispatcherStoreWatch = {
   /** Registers a lane's poke; the returned function removes it. */
@@ -64,6 +74,11 @@ export type DispatcherStoreWatchDependencies = {
   logError: (message: string) => void;
   /** One reading of the dispatcher's board counter (`createBoardVersionReader`): what a write to the store's database is asked before it pokes. */
   readBoardVersion: () => Promise<BoardReading>;
+  /**
+   * One reading of the roadmap fingerprint (`createRoadmapFingerprintReader`): what the roadmap's pokes are asked first.
+   * Absent in a composition that predates it (older probes): the roadmap is then poked ungated, as before the gate.
+   */
+  readRoadmapFingerprint?: () => Promise<GateReading<string>>;
   env?: NodeJS.ProcessEnv;
 };
 
@@ -77,18 +92,18 @@ export type DispatcherStoreWatchDependencies = {
 const SETTLE_MS = 300;
 
 /**
- * The keeper's index lands: the status lane's one poke, and the roadmap's for a running phase's chain record. The keeper stats
+ * The keeper's index lands: the status lane's one poke, and a roadmap-gate question for a running phase's chain record. The keeper stats
  * every running chain's chain.json as an input (`keeper_files.input_paths`), so its run is that record's move, already settled.
  */
-const KEPT_LANES: readonly StoreWatchLane[] = ['status', 'roadmap'];
-/** The roadmap lane alone: the daemon's lock and socket, which its stall words read. */
+const KEPT_LANES: readonly StoreWatchLane[] = ['status'];
+/** The roadmap lane alone: what the roadmap gate pokes when its fingerprint moved. */
 const ROADMAP_LANE: readonly StoreWatchLane[] = ['roadmap'];
 /**
- * Every lane whose document a command reads from the store: the roadmap, the R&D lane (`rnd show --json`) and Arete's two
+ * Every lane but the roadmap (which asks its own gate when this one lets a write through) whose document a command reads from the store: the R&D lane (`rnd show --json`) and Arete's two
  * lines (`arete show --json`, `housekeeping show --json`). The R&D and Arete pictures read no daemon lock, so only a store write the board gate lets through
  * and a re-armed watch poke them.
  */
-const STORE_LANES: readonly StoreWatchLane[] = ['roadmap', 'rnd', 'arete', 'housekeeping'];
+const STORE_LANES: readonly StoreWatchLane[] = ['rnd', 'arete', 'housekeeping'];
 /** Every lane a blind watch may have missed a write for. */
 const REARM_LANES: readonly StoreWatchLane[] = ['status', 'roadmap', 'rnd', 'arete', 'housekeeping', 'cases'];
 /** The door's account files: the accounts module tells every tab. */
@@ -109,6 +124,8 @@ const DATABASE_FILES: ReadonlySet<string> = new Set(['dispatcher.db', 'dispatche
 const DAEMON_LOCK_FILE = 'daemon.lock';
 /** A write to the database files: the cases lane is poked for it at once, the store lanes only if the board counter moved. */
 const STORE_WRITE: Interest = { kind: 'store-write' };
+/** The daemon's lock or socket moved: the roadmap's stall words read them, so its gate is asked. */
+const ROADMAP_QUESTION: Interest = { kind: 'roadmap-question', alongside: null };
 const ACCOUNT_FILES: ReadonlySet<string> = new Set(['accounts.json', 'chosen.json']);
 
 /** An explicit home when the dispatcher's own code takes one (`PLAN_RUNNER_*_HOME`), else a folder of the state root. */
@@ -118,7 +135,7 @@ function overrideOr(env: NodeJS.ProcessEnv, name: string, fallback: string): str
 }
 
 export function createDispatcherStoreWatch(dependencies: DispatcherStoreWatchDependencies): DispatcherStoreWatch {
-  const { logError, readBoardVersion } = dependencies;
+  const { logError, readBoardVersion, readRoadmapFingerprint } = dependencies;
   const env = dependencies.env ?? process.env;
 
   // Where the dispatcher's own code looks (`store.home()`, `plan_runner.state.state_root`): the store
@@ -177,7 +194,17 @@ export function createDispatcherStoreWatch(dependencies: DispatcherStoreWatchDep
    * The gate a write to the store's database files is asked of: made by `start` and spent by `stop`, so every start
    * begins knowing nothing and its first check pokes. Absent, a write to those files is no concern of anyone's.
    */
-  let gate: BoardGate | null = null;
+  let gate: VersionGate | null = null;
+  let roadmapGate: VersionGate | null = null;
+
+  /** Asks the roadmap gate, or pokes the roadmap at once when no fingerprint reader was handed in. */
+  const askRoadmap = (): void => {
+    if (readRoadmapFingerprint === undefined) {
+      mark(quickly(ROADMAP_LANE));
+      return;
+    }
+    roadmapGate?.noteChange();
+  };
 
   /**
    * Where an event goes: a poke is gathered by `mark`. A write to the database files is the gate's to ask about for the store
@@ -188,7 +215,12 @@ export function createDispatcherStoreWatch(dependencies: DispatcherStoreWatchDep
       mark(interest);
       return;
     }
-    gate?.noteStoreWrite();
+    if (interest.kind === 'roadmap-question') {
+      if (interest.alongside !== null) mark(interest.alongside);
+      askRoadmap();
+      return;
+    }
+    gate?.noteChange();
     mark(quickly(CASES_LANE));
   };
 
@@ -213,23 +245,38 @@ export function createDispatcherStoreWatch(dependencies: DispatcherStoreWatchDep
 
     start(): void {
       if (sources.length > 0) return;
-      gate = createBoardGate({
+      roadmapGate =
+        readRoadmapFingerprint === undefined
+          ? null
+          : createVersionGate({
+              subject: 'roadmap fingerprint',
+              read: readRoadmapFingerprint,
+              onMoved: () => mark(quickly(ROADMAP_LANE)),
+              minGapMs: SETTLE_MS,
+              logError: (message) => logError(`[dispatcher store watch] ${message}`),
+            });
+      gate = createVersionGate({
+        subject: 'board counter',
         read: readBoardVersion,
-        onMoved: () => mark(quickly(STORE_LANES)),
+        onMoved: () => {
+          mark(quickly(STORE_LANES));
+          askRoadmap();
+        },
         minGapMs: SETTLE_MS,
         logError: (message) => logError(`[dispatcher store watch] ${message}`),
       });
       sources = [
         // The keeper's index: written last by every run, so its arrival is the whole picture landed. Taken on any event,
         // since it arrives as a rename of the keeper's tmp file; the plan files and tmp names beside it are passed by.
-        open(path.join(storeDir, KEPT_DIR), (_kind, name) => (name === KEPT_INDEX ? quickly(KEPT_LANES) : null)),
+        open(path.join(storeDir, KEPT_DIR), (_kind, name) => (name === KEPT_INDEX ? { kind: 'roadmap-question', alongside: quickly(KEPT_LANES) } : null)),
         // The store directory. SQLite files on `change` only (see the head of this file); the daemon's
         // socket on any event, since its creation is the daemon starting and its unlinking is the daemon going.
-        // The database and its WAL poke the cases lane directly and ask the board gate for the store lanes (`gather`).
+        // The database and its WAL poke the cases lane directly and ask the board gate for the store lanes (`gather`);
+        // the daemon's lock and socket ask the roadmap gate.
         open(storeDir, (kind, name) => {
-          if (name === 'wake.sock') return quickly(ROADMAP_LANE);
+          if (name === 'wake.sock') return ROADMAP_QUESTION;
           if (kind !== 'change') return null;
-          if (name === DAEMON_LOCK_FILE) return quickly(ROADMAP_LANE);
+          if (name === DAEMON_LOCK_FILE) return ROADMAP_QUESTION;
           return DATABASE_FILES.has(name) ? STORE_WRITE : null;
         }),
         open(accountDir, (_kind, name) => (ACCOUNT_FILES.has(name) ? quickly(ACCOUNT_LANES) : null)),
@@ -239,6 +286,8 @@ export function createDispatcherStoreWatch(dependencies: DispatcherStoreWatchDep
     stop(): void {
       gate?.stop();
       gate = null;
+      roadmapGate?.stop();
+      roadmapGate = null;
       for (const watch of sources) watch.close();
       for (const { timer } of pending.values()) clearTimeout(timer);
       sources = [];

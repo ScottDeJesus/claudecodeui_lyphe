@@ -99,7 +99,7 @@ export function HealPanel() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                className="h-8 w-8 text-muted-foreground hover:text-foreground finger:size-11"
                 aria-label={settingsLabel}
                 aria-haspopup="dialog"
                 disabled={state.phase !== 'ready'}

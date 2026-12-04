@@ -1,0 +1,98 @@
+/* AT WORK, Autopilot's first face: the floor's marks and their motion (`AtWorkFloor`), the list's rows (`AtWorkList`) and the bench's
+ * presses (`AtWorkBench`). Every rule reads a mark the page draws (`data-phase` on a seat, `data-at-work-line` on Kaylee's line), never a
+ * mode. Work shows as motion: a core rises on the lobe as it arrives and sinks on the settle as it leaves, the helpers go round the foot
+ * of the core that started them, a landing rings its pad green and its word rises. The springs and durations are the tokens'. */
+
+/* ---------- the floor: a hairline grid going back to a horizon, the places standing on it ---------- */
+.at-work-grid { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--hairline); stroke-width: 1; pointer-events: none; }
+.at-work-grid path { vector-effect: non-scaling-stroke; }
+
+/* A PLACE: its pad, its agents standing on it, its name in front of it with a green bar for each thing it landed today. */
+.at-work-place { position: relative; display: flex; min-width: 0; min-height: 0; flex-direction: column; justify-content: flex-end; padding-bottom: 22px; }
+.at-work-pad { position: absolute; left: 6%; right: 6%; border: 1px solid var(--hairline); border-radius: 50%; background: color-mix(in srgb, var(--ink) 3%, transparent); pointer-events: none; }
+.at-work-seats { position: relative; display: flex; min-width: 0; align-items: flex-end; justify-content: center; gap: 12px; }
+.at-work-label { position: absolute; left: 0; right: 0; bottom: 2px; display: flex; height: 18px; align-items: center; justify-content: center; gap: 8px; pointer-events: none; }
+.at-work-tally { display: inline-flex; align-items: center; gap: 3px; }
+.at-work-bar { flex: none; width: 2px; height: 9px; border-radius: 1px; background: var(--pos-dot); opacity: 0.8; transform-origin: 50% 100%; animation: at-work-bar-in var(--duration-lock) var(--ease-lock) both; }
+.at-work-more { align-self: center; margin-bottom: 36px; }
+
+/* A SEAT: one agent. Its core stands on the pad, its name and its line of caps under it. */
+.at-work-seat { display: flex; min-width: 0; flex: none; flex-direction: column; align-items: center; gap: 2px; }
+.at-work-name, .at-work-caps { max-width: 100%; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.at-work-core { position: relative; z-index: 0; flex: none; transform-origin: 50% 85%; animation: at-work-rise var(--duration-lobe) var(--ease-lobe) both; }
+.at-work-glow { position: absolute; left: 50%; bottom: 8%; z-index: 0; width: 70%; height: 16%; translate: -50% 0; border-radius: 50%; background: var(--at-work-mark, var(--accent)); opacity: 0.22; filter: blur(9px); pointer-events: none; }
+.at-work-body { position: relative; z-index: 2; display: block; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+button.at-work-body:focus-visible { outline: 1px solid var(--focus); outline-offset: -10px; }
+.at-work-stand { display: grid; width: 100%; height: 100%; place-items: center; }
+.at-work-ripple { position: absolute; left: 50%; bottom: 8%; z-index: 1; width: 84%; height: 22%; translate: -50% 0; box-sizing: border-box; border: 1.5px solid var(--pos-dot); border-radius: 50%; pointer-events: none; animation: at-work-ripple 1200ms var(--ease-lock) both; }
+.at-work-pip { position: absolute; left: 50%; bottom: 88%; z-index: 4; translate: -50% 0; pointer-events: none; animation: at-work-pip 1400ms var(--ease-lock) both; }
+/* On a phone the place's other agents ride on its one core as marks, down its right side. */
+.at-work-mark { position: absolute; right: -16px; z-index: 4; display: grid; width: 44px; height: 44px; margin: 0; padding: 0; place-items: center; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.at-work-mark:focus-visible { outline: 1px solid var(--focus); outline-offset: -8px; }
+.at-work-seat[data-phase='leaving'] .at-work-core,
+.at-work-seat[data-phase='leaving'] .at-work-name,
+.at-work-seat[data-phase='leaving'] .at-work-caps { animation: at-work-sink var(--duration-settle) var(--ease-settle) both; }
+.at-work-seat[data-phase='leaving'] { pointer-events: none; }
+
+/* A HELPER: a small loop in its model's colour, going round the foot of the core that started it, in front of the core on the near half
+ * of its round and behind it on the far half. */
+.at-work-orbit { position: absolute; left: 50%; bottom: 19%; width: 0; height: 0; pointer-events: none; animation: at-work-orbit-y 7.2s infinite; }
+.at-work-orbit-x { position: absolute; left: 0; top: 0; width: 0; height: 0; animation: at-work-orbit-x 7.2s infinite; }
+.at-work-helper { position: absolute; left: 0; top: 0; display: block; translate: -50% -50%; line-height: 0; }
+
+/* Each loop on the page wears its model's colour (`--at-work-helper`) while it works; at rest it keeps the kit's idle ink. */
+:is(.at-work-helper, .at-work-stand, .at-work-row-mark, .at-work-mark) .vv-signal-loop:not([data-state='idle']) .vv-signal-loop__ring { stroke: var(--at-work-helper); }
+
+/* KAYLEE'S LINE to the chat being read or drafted for: quiet dashes while it is read, dashes running out while a draft is written, the
+ * accent while the draft waits for you. An arc over the floor, body edge to body edge, lifted over whatever stands between. */
+.at-work-line { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; animation: at-work-fade var(--duration-fade) ease both; }
+.at-work-line path { fill: none; stroke: var(--ink-faint); stroke-width: 1; stroke-dasharray: 3 4; stroke-linecap: round; }
+.at-work-line[data-at-work-line='writing'] path { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 5; animation: at-work-flow 700ms linear infinite; }
+.at-work-line[data-at-work-line='held'] path { stroke: var(--accent); }
+
+/* ---------- the list: the same agents as rows, by place ---------- */
+.at-work-row { display: grid; width: 100%; min-height: 52px; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; margin: 0; padding: 6px 12px; border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+@media (min-width: 40rem) {
+  .at-work-row { min-height: 40px; grid-template-columns: 20px minmax(0, 1.6fr) minmax(0, 0.7fr) minmax(0, 1.4fr) minmax(0, 0.8fr) 72px; column-gap: 16px; }
+}
+.at-work-row-mark { display: grid; width: 20px; height: 20px; place-items: center; }
+
+/* ---------- the bench: who the CPU limit holds at the door ---------- */
+.at-work-bench-press { display: flex; min-width: 0; min-height: 44px; align-items: center; gap: 10px; margin: 0; padding: 0 4px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+
+@keyframes at-work-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes at-work-rise { from { transform: translateY(22%) scale(0.35); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes at-work-sink { to { transform: translateY(18%) scale(0.3); opacity: 0; } }
+@keyframes at-work-ripple { from { transform: scale(0.3); opacity: 0.95; } to { transform: scale(2.2); opacity: 0; } }
+@keyframes at-work-pip { 0% { transform: translateY(10px); opacity: 0; } 18% { transform: none; opacity: 1; } 78% { opacity: 1; } 100% { transform: translateY(-16px); opacity: 0; } }
+@keyframes at-work-bar-in { from { transform: scaleY(0); opacity: 0; } to { transform: none; opacity: 0.8; } }
+@keyframes at-work-flow { to { stroke-dashoffset: -10; } }
+@keyframes at-work-orbit-x {
+  0% { transform: translateX(var(--rx)); animation-timing-function: ease-in; }
+  25% { transform: translateX(0); animation-timing-function: ease-out; }
+  50% { transform: translateX(calc(var(--rx) * -1)); animation-timing-function: ease-in; }
+  75% { transform: translateX(0); animation-timing-function: ease-out; }
+  100% { transform: translateX(var(--rx)); }
+}
+@keyframes at-work-orbit-y {
+  0% { transform: translateY(0); z-index: 3; animation-timing-function: ease-out; }
+  25% { transform: translateY(var(--ry)); animation-timing-function: ease-in; }
+  49% { z-index: 3; }
+  50% { transform: translateY(0); z-index: 0; animation-timing-function: ease-out; }
+  75% { transform: translateY(calc(var(--ry) * -1)); animation-timing-function: ease-in; }
+  99% { z-index: 0; }
+  100% { transform: translateY(0); z-index: 3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The helpers' round at a third of its pace; arrivals and departures only fade; the landing's ring and the draft's dashes hold still. */
+  .at-work-orbit, .at-work-orbit-x { animation-duration: 20.6s; }
+  .at-work-core { animation-name: at-work-fade; animation-duration: var(--duration-fade); }
+  .at-work-seat[data-phase='leaving'] .at-work-core,
+  .at-work-seat[data-phase='leaving'] .at-work-name,
+  .at-work-seat[data-phase='leaving'] .at-work-caps { animation: at-work-fade var(--duration-fade) ease reverse both; }
+  .at-work-ripple { animation: none; opacity: 0; }
+  .at-work-pip { animation: at-work-fade var(--duration-fade) ease both; }
+  .at-work-bar { animation: none; }
+  .at-work-line[data-at-work-line='writing'] path { animation: none; }
+}

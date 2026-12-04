@@ -87,8 +87,8 @@ const FOOT_VIEWS: BuiltInView[] = [
 
 /**
  * Read by project-workspace's ProjectCommandPalette (its Navigate rows), WorkspaceMain (the panes' gates and
- * snap-backs) and WorkspaceRail (the buttons, minus the views marked `hiddenFromNav`): the one list of the
- * workspace's views, in rail order, with the preference gates that shaped it.
+ * snap-backs): the one list of the
+ * workspace's views, in nav order, with the preference gates that shaped it.
  * The list carries no count — badges are the rail's alone — so a reader of it does not re-render when a count
  * moves. `views` keeps one identity until a gate, a nav choice, the plugin list or the language really changes.
  *

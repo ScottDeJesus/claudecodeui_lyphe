@@ -10,7 +10,7 @@ import { useStationDoors } from '@/shared/context/StationLayerContext';
 import type { Project, ProjectSession } from '@/shared/types';
 import { Button } from '@/shared/ui';
 import { WAY_BACK } from '@/shared/ui/overlayEscape';
-import { getSessionTitle } from '@/shared/utils';
+import { cn, getSessionTitle } from '@/shared/utils';
 
 type ChatHeadProps = {
   /** The project the open chat belongs to; null before one is chosen. */
@@ -55,7 +55,9 @@ export default function ChatHead({ selectedProject, selectedSession, newSessionL
     <header
       data-chat-head=""
       data-chat-head-desk={side > 0 ? '' : undefined}
-      className={HEAD_ROW}
+      // Over the transcript's own layers: under a finger the way back's catch reaches 4 px below the head (`HEAD_PRESS`), and a
+      // press scrolled there (a file chip, which is positioned under a finger) would otherwise take that strip of it.
+      className={cn(HEAD_ROW, 'relative z-10')}
       style={side > 0 ? ({ '--chat-side': `${side}px` } as CSSProperties) : undefined}
     >
       <Button

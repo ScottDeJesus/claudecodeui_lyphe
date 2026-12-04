@@ -33,6 +33,7 @@ import type { RoadmapEpicWord, RoadmapFeatureWord, RoadmapMilestoneWord } from '
 import type { StationFocusKind } from '@/shared/station-types';
 import type {
   AffectedAreasTrouble,
+  AtWorkPlace,
   CompanionMaterial,
   FileStatusCode,
   LLMProvider,
@@ -384,17 +385,6 @@ export const FAB_DEFAULT_INSET_X = 72;
 /** The same default's vertical inset (see `FAB_DEFAULT_INSET_X`): the window's bottom edge to the FAB's top edge, in px. */
 export const FAB_DEFAULT_INSET_Y = 112;
 
-/**
- * The switcher's FAB, found in the page: the node the switcher's radial fans out from and gives focus back to, and the
- * node the dock hands focus to when the list collapses. The class is `DockableFab`'s own (surfaces.css), and the
- * companion's disc, which is the same kit piece inside its `[data-companion-fab]` layer, is left out, so the match is
- * the applications button whatever order the two mount in.
- *
- * Used by the app-switcher module's AppSwitcherRadial (the press that is its own toggle, and where an Escape or a
- * keyboard-chosen act returns focus) and AppSwitcherDock (where focus lands as the list collapses).
- */
-export const FAB_SELECTOR = '.vv-fab:not([data-companion-fab] .vv-fab)';
-
 // ---------------------------
 
 //----------------- SETTINGS TEXT FIELDS ------------
@@ -409,41 +399,6 @@ export const SETTINGS_FIELD_WIDTH = 'w-64 max-w-full';
 // ---------------------------
 
 //----------------- THE VIEWS RAIL'S BUTTON ------------
-
-/**
- * What every button in the views rail shares: a 40px square (44px below md, the touch floor) that centres a glyph, rounds
- * to the house radius, fades its ground as the hover comes and goes, and stands above its neighbours while focused. On a
- * phone the focus ring sits on the button's edge (offset 0), since a 44px button at the house ring's 2px offset is wider
- * than the 48px rail and its scroll region clips what passes its sides. The lit state, the badge and the letter disc are
- * the rail button's own.
- *
- * Used by the project-workspace module's RailButton, and by the app-switcher module's AppSwitcherDock, whose own button
- * stands in the rail's disc cell while the disc is out of its dock, so the two can never part in size or in feel; and by
- * the companion module's dock cell (CompanionDockView), whose size and shape are the door's it draws.
- */
-export const RAIL_BUTTON_BASE =
-  'group/rail-button relative grid size-11 flex-none place-items-center rounded-lg transition-colors duration-quick focus-visible:z-10 max-md:focus-visible:outline-offset-0 md:size-10';
-
-/** A rail button at rest and under the pointer: muted ink on the rail's canvas, the secondary ground and full ink on hover. Used with `RAIL_BUTTON_BASE` by RailButton (its unlit state), by AppSwitcherDock's own button and by the companion module's door (CompanionDock.tsx's CompanionDoorView, while her panel is closed). */
-export const RAIL_BUTTON_UNLIT = 'text-muted-foreground hover:bg-secondary hover:text-foreground';
-
-/**
- * A lit rail button. Never colour alone: the soft green ground and the deep green ink carry it to the eye, the 2×20px
- * bar on the rail's left edge carries it to an eye that cannot tell the greens apart, and the button's own ARIA state
- * carries it to a reader (`aria-current` on a view, `aria-expanded` on a door). The bar sits on the rail's own edge
- * whatever the button's size: a 40px button in the 48px rail has 4px either side of it, a phone's 44px button 2px.
- * Forced colours flatten the ground and the bar alike to the canvas, which would leave the button unmarked, so there the
- * bar takes the system's Highlight — what forced colours draw for a state.
- *
- * Used with `RAIL_BUTTON_BASE` by the project-workspace module's RailButton (the view on screen) and by the companion
- * module's door (CompanionDock.tsx's CompanionDoorView, her panel open); and on its own by the companion module's
- * dock cell (CompanionDockView: her disc seated, her panel open). So a lit door, a lit seat and a lit view are one look.
- * The station module's left rail lit a row in it too (removed with the old station: the session, epic or feature on the stage, as
- * `aria-current`), its bar drawn inside the row's left edge, where a fold's clipping body cannot cut it: a lit thing is
- * one look on every rail.
- */
-export const RAIL_BUTTON_LIT =
-  'bg-accent-soft text-accent-ink hover:bg-accent-soft-hover before:absolute before:-left-0.5 before:top-1/2 before:h-5 before:w-0.5 before:-translate-y-1/2 before:rounded-r-[2px] before:bg-accent-ink forced-colors:before:bg-[Highlight] md:before:-left-1';
 
 // ---------------------------
 
@@ -1002,9 +957,9 @@ export const CANVAS_REST_FRAME_MS = 100;
 /**
  * THE PLACES THAT ARE ONE PLACE WITH SEVERAL FACES: each is one mark on the navigation and one strip under the head (`PlaceStrip`),
  * turning between screens that each stay what they were. A face is a view (`tab`), and where that view has faces of its own, one of
- * them (`sub`: the R&D view's scout, Arete, Housekeeping or Heal; the Inbox view's Memory or Roadmap asks; the Analytics view's Today or its own sections). `label` is the face's word when the
+ * them (`sub`: the R&D view's At work, scout, Arete, Housekeeping or Heal; the Inbox view's Memory or Roadmap asks; the Analytics view's Today or its own sections). `label` is the face's word when the
  * locale has none under `places.faces.<id>`.
- * - autopilot: the work that runs itself, and the memories its sessions propose.
+ * - autopilot: every agent at work now (its first face, At work), the work that runs itself, and the memories its sessions propose.
  * - roadmap: the roadmap, what it is waiting on him for, and the sky of the house.
  * - cerberus: the fleet's health and the jobs that run on it.
  * - insights: what the house did today, what the services cost and how the work went.
@@ -1014,6 +969,7 @@ export const PLACE_GROUPS = {
   autopilot: {
     label: 'Autopilot',
     faces: [
+      { id: 'atwork', tab: 'rnd', sub: 'atwork', label: 'At work' },
       { id: 'bugs', tab: 'kanban', sub: null, label: 'Bugs' },
       { id: 'suite', tab: 'suite', sub: null, label: 'Test Suite' },
       { id: 'rnd', tab: 'rnd', sub: 'rnd', label: 'R&D' },
@@ -1060,3 +1016,19 @@ export const PLACE_GROUP_KEY = 'place-group.';
  * app-switcher module's `AppDrawerHeader` (New project, in the Apps panel), heard by project-workspace's `PlacesProvider`.
  */
 export const NEW_PROJECT_EVENT = 'places:new-project';
+
+// ---------------------------
+
+//----------------- AT WORK: Autopilot's first face ------------
+
+/**
+ * The places of Autopilot's At work floor, in its order: three abreast at a desk (the chats, Kaylee and the roadmap; under them the bugs,
+ * the heals and R&D), two abreast on a phone. Read by the at-work module's floor and list, which lay their places and sections out in it.
+ */
+export const AT_WORK_PLACES: readonly AtWorkPlace[] = ['chats', 'kaylee', 'roadmap', 'bugs', 'heal', 'rnd'];
+
+/**
+ * Each At work place's name where the locale has none under `atWork.places.<place>` (Kaylee's place wears the companion's own name,
+ * read from the picture). Read by the at-work module's floor (a place's label), list (a section's heading) and opening (its source line).
+ */
+export const AT_WORK_PLACE_WORDS: Record<AtWorkPlace, string> = { chats: 'Chats', kaylee: 'Kaylee', roadmap: 'Roadmap', bugs: 'Bugs', heal: 'Heal', rnd: 'R&D' };

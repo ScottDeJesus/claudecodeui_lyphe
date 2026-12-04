@@ -165,7 +165,7 @@ function Settings({ isOpen, onClose, projects = [], initialTab = 'agents' }: Set
   // the status bar.
   return (
     <div className="vv-dialog__backdrop modal-backdrop fixed inset-0 z-[9999] flex items-center justify-center md:p-4">
-      <div className="pwa-notch-safe vv-dialog__panel flex h-full w-full flex-col overflow-hidden max-md:rounded-none md:h-[90vh] md:max-w-4xl">
+      <div role="dialog" aria-modal="true" aria-label={t('title')} className="pwa-notch-safe vv-dialog__panel flex h-full w-full flex-col overflow-hidden max-md:rounded-none md:h-[90vh] md:max-w-4xl">
         {/* Header */}
         {/* The way out first, as on every page's head: the back arrow at the start, never a cross at the end. */}
         <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3.5 md:px-5">

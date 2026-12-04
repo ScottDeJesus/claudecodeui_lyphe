@@ -23,7 +23,8 @@ function rememberedFace(): RndFace {
 }
 
 /**
- * THE R&D PLACE'S ROOT, four faces of the Autopilot place: Scout is the panel exactly as it stands (RndPanel: what the scout found
+ * THE R&D PLACE'S ROOT, five faces of the Autopilot place: At work is every agent running now, on a floor (the at-work module's panel,
+ * handed in by the workspace as `atWork`, as Heal's is); Scout is the panel exactly as it stands (RndPanel: what the scout found
  * outside); Arete is her station, a chunk of its own loaded the first time her face is turned to; Housekeeping is the same station on her
  * housekeeping line (HousekeepingStation), which makes its own read when turned to, so this place's one read of Arete stays one; Heal is the friction and its heals
  * (the heal module's panel, which stood in the Inbox, handed in by the workspace as `heal`: this module does not lean on that one). Inside the workspace the place's strip over them turns between the faces and
@@ -32,7 +33,7 @@ function rememberedFace(): RndFace {
  *
  * The door of the rnd tab (lazyRndTab) loads this.
  */
-export function RndPlace({ projectPath, heal = null }: { projectPath: string | null; heal?: ReactNode }) {
+export function RndPlace({ projectPath, heal = null, atWork = null }: { projectPath: string | null; heal?: ReactNode; atWork?: ReactNode }) {
   const { t } = useTranslation();
   const autopilot = usePlaceStrip();
   const [ownFace, setOwnFace] = useState<RndFace>(rememberedFace);
@@ -45,7 +46,7 @@ export function RndPlace({ projectPath, heal = null }: { projectPath: string | n
     }
   };
   // Inside the workspace the face is the Autopilot place's; Bugs is another screen, so this one is never asked to draw it.
-  const face: RndFace | 'heal' = autopilot === null ? ownFace : autopilot.rndFace === 'rnd' ? 'scout' : autopilot.rndFace;
+  const face: RndFace | 'heal' | 'atwork' = autopilot === null ? ownFace : autopilot.rndFace === 'rnd' ? 'scout' : autopilot.rndFace;
   // Arete's one read: her count on the strip (or the foot) and her station both draw from it.
   const areteLive = useArete();
   const suggested = suggestedOf(areteLive.read);
@@ -58,7 +59,11 @@ export function RndPlace({ projectPath, heal = null }: { projectPath: string | n
         attention={{ arete: suggested?.high ? t('rnd.faces.highSuggested', { count: suggested.high }) : undefined }}
       />
       <div className="min-h-0 flex-1" data-rnd-face={face}>
-        {face === 'scout' ? (
+        {face === 'atwork' ? (
+          <Suspense fallback={waiting}>
+            {atWork}
+          </Suspense>
+        ) : face === 'scout' ? (
           <RndPanel projectPath={projectPath} />
         ) : face === 'arete' ? (
           <Suspense fallback={waiting}>

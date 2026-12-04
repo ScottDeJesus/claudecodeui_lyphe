@@ -105,6 +105,7 @@ import { createSchedulingReportModule } from './modules/scheduling-report/index.
 import { createDispatcherModule } from './modules/dispatcher/index.js';
 import { sessionlessEnv } from './shared/child-env.js';
 import { createBoardVersionReader } from './shared/dispatcher-board-gate.service.js';
+import { createRoadmapFingerprintReader } from './shared/dispatcher-roadmap-fingerprint.service.js';
 import { dispatcherBin } from './shared/dispatcher-command.js';
 import { createDispatcherStoreWatch } from './shared/dispatcher-store-watch.service.js';
 import { endOpenEventStreams } from './shared/shadow-connector-lane-stream.js';
@@ -371,7 +372,8 @@ app.use('/internal/cerberus/diagnoses', createDiagnosisMcpRouter());
 // the owner's account, land as Backlog cards. Deliberately NO `authenticateToken` — the caller is a machine with no
 // user token; the router's own first middleware checks `X-Kanban-Intake-Secret` against the value in eis_backend's
 // env file, read at call time and never held in this server's environment (the sessions it spawns inherit that).
-// One verb, `POST /cards`, through the card service, every write stamped actor `restorly`.
+// Two verbs, `POST /cards` and `POST /cards/:cardId/attachments`, through the card and attachment services, every
+// write stamped actor `restorly`.
 app.use('/api/kanban-intake', createKanbanIntakeRouter());
 
 // The applications this host serves, and the registry file the switcher's drawer reads (protected).
@@ -415,6 +417,7 @@ app.use('/api/deepseek', authenticateToken, createDeepseekModule());
 const dispatcherStoreWatch = createDispatcherStoreWatch({
   logError: (message) => console.error(message),
   readBoardVersion: createBoardVersionReader({ bin: dispatcherBin(), env: sessionlessEnv() }),
+  readRoadmapFingerprint: createRoadmapFingerprintReader({ bin: dispatcherBin(), env: sessionlessEnv() }),
 });
 // The follow-ups doors and the providers' permission registrar are handed in, not imported by the dispatcher module: each import
 // closed a runtime import loop (through the followups service; through cerberus, kanban and the providers barrel).

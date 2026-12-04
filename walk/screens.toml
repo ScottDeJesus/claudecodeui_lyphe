@@ -37,9 +37,14 @@ seed = { local = { activeTab = "chat" } }
 landmark = { role = "button", name = "Attach a file" }
 
 [screen.autopilot]
-says = "Autopilot: the work that runs itself, one mark over Bugs, Test Suite, R&D, Optimizations, Housekeeping, Heal and Memory; it opens the face last stood on."
+says = "Autopilot: the work that runs itself, one mark over At work, Bugs, Test Suite, R&D, Optimizations, Housekeeping, Heal and Memory; it opens the face last stood on, At work at first."
 steps = [{ click = { mark = "autopilot" } }]
 landmark = { role = "tablist", name = "Autopilot" }
+
+[screen.atwork]
+says = "At work, Autopilot's first face: every agent running now, standing on a floor by place (the chats, Kaylee, the roadmap, the bugs, the heals, R&D) or as a list, and who the CPU limit holds at the door."
+steps = [{ click = { mark = "autopilot" } }, { wait = { role = "tab", name = "At work", exact = false } }, { click = { role = "tab", name = "At work", exact = false } }]
+landmark = { role = "radiogroup", name = "Show the agents as" }
 
 [screen.insights]
 says = "Insights: what the house did today, what the services cost and how the work went; it opens the face last stood on."

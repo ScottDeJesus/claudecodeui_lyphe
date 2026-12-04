@@ -100,8 +100,7 @@ export function PageAnchorsProvider({ children }: { children: ReactNode }) {
  * Registers the element this ref lands on under `key` (null registers nothing); the last mounted element of a key wins
  * and unmounting clears it.
  *
- * Used by the sidebar's rows (a chat's row), chat's ChatComposer, the file-tree module's FileTree and
- * project-workspace's RailButton, which put the returned ref on the element a guide should be able to point at.
+ * Used by the sidebar's rows (a chat's row), chat's ChatComposer and the file-tree module's FileTree, which put the returned ref on the element a guide should be able to point at.
  *
  * OUTSIDE A PROVIDER THIS REGISTERS NOTHING: the rows and the tree are drawn in surfaces that have no guide above them,
  * and a registrar with nobody to hear it has nothing to get wrong. The returned function keeps one identity per key, so

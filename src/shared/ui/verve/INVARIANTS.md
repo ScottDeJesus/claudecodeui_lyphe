@@ -24,7 +24,7 @@ try {
 } finally { await browser.close(); }
 EOF
 node "$D/p.mjs"
-expect: today "no onSelect" prints {"tiles":"D D D","ring":false}, "onSelect" prints {"tiles":"B B* B","ring":true}, the overflow line ends in " B", and max 0 / 2.9 print "B | B B"; cured: the row states each of those edges, or the first line shows a ring
+# expect: today "no onSelect" prints {"tiles":"D D D","ring":false}, "onSelect" prints {"tiles":"B B* B","ring":true}, the overflow line ends in " B", and max 0 / 2.9 print "B | B B"; cured: the row states each of those edges, or the first line shows a ring
 ```
 
 measured 2026-10-17 by chain chain-tour-affected-areas--viewer--docs-20261017-161343-c51e, finding L2, LOW

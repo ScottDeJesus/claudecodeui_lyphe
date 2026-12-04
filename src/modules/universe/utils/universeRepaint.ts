@@ -47,7 +47,7 @@ const ZOOM_EPS = 0.002;
 const FADE_MS = 600;
 
 /** What a frame tells the cadence about itself. */
-export type RepaintState = {
+type RepaintState = {
   /** The camera's geometry this frame — where it is, and how far in. */
   view: Viewport;
   /** Every star is sub-pixel: the sky's coarsest regime, and its cheapest cadence. */
@@ -59,7 +59,7 @@ export type RepaintState = {
 };
 
 /** What the frame owes: the background pass, the star pass, or neither. */
-export type RepaintPlan = { sky: boolean; stars: boolean };
+type RepaintPlan = { sky: boolean; stars: boolean };
 
 export type UniverseRepaint = {
   /** Which layers this frame repaints. Called once a frame, and it keeps the frame's own count. */

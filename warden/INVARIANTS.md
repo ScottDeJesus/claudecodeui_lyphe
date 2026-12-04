@@ -38,7 +38,7 @@ for (const dsn of ['postgresql://docstore:SECRETPW9x%zz@127.0.0.1:5433/docstore'
 JS
 EOF
 bash "$D/p.sh"
-expect: two lines; today each ends LEAK (the value quotes "SECRETPW9x%zz" and "SECRETPW9x@127.0.0.1"); cured, each ends clean
+# expect: two lines; today each ends LEAK (the value quotes "SECRETPW9x%zz" and "SECRETPW9x@127.0.0.1"); cured, each ends clean
 ```
 
 measured 2026-10-06 by chain chain-cerberus--warden--kinds-20261006-113710-7e79, finding M1, MEDIUM
@@ -61,7 +61,7 @@ catch (e) { console.log('REJECTED', e.code); }
 JS
 EOF
 bash "$D/p.sh"
-expect: today REJECTED ERR_INVALID_ARG_VALUE; cured, resolved {"ended":"error","code":"ERR_INVALID_ARG_VALUE"}
+# expect: today REJECTED ERR_INVALID_ARG_VALUE; cured, resolved {"ended":"error","code":"ERR_INVALID_ARG_VALUE"}
 ```
 
 measured 2026-10-06 by chain chain-cerberus--warden--kinds-20261006-113710-7e79, finding L1, LOW
@@ -84,7 +84,7 @@ console.log(r.status, JSON.stringify(r.value), r.tookMs + ' ms');
 JS
 EOF
 bash "$D/p.sh"
-expect: today failing "Did not finish within 2592000 s" in about 4 ms; cured, ok "5" after about 1000 ms
+# expect: today failing "Did not finish within 2592000 s" in about 4 ms; cured, ok "5" after about 1000 ms
 ```
 
 measured 2026-10-06 by chain chain-cerberus--warden--kinds-20261006-113710-7e79, finding L2, LOW
@@ -108,7 +108,7 @@ console.log('parseExpr of 30,000 interior spaces:', r, Math.round(performance.no
 JS
 EOF
 bash "$D/p.sh"
-expect: today null after 800–1200 ms; cured, null after under 5 ms
+# expect: today null after 800–1200 ms; cured, null after under 5 ms
 ```
 
 measured 2026-10-06 by chain chain-cerberus--warden--kinds-20261006-113710-7e79, finding L3, LOW
@@ -212,7 +212,7 @@ timeout 60 node "$D/p.mjs" "$H" 2>&1 | grep -v '^\[warden\]'
 case "$H" in /tmp/athena-w.*) rm -rf "$H";; esac
 SH
 export D; bash "$D/p.sh"; case "$D" in /tmp/athena-w.*) rm -rf "$D";; esac
-expect: "welcome while the floor write fails: linked = false | socket still open at center = 1 | frames queued = 3" then "after the disk heals: linked = true | results center stored = none | frames queued = 0" (cured: the link is recycled or linked after the first failure, and the second line stores r0,r1,r2)
+# expect: "welcome while the floor write fails: linked = false | socket still open at center = 1 | frames queued = 3" then "after the disk heals: linked = true | results center stored = none | frames queued = 0" (cured: the link is recycled or linked after the first failure, and the second line stores r0,r1,r2)
 ```
 
 measured 2026-10-06 by chain chain-cerberus--warden--link-20261006-113710-b85d, finding L5, LOW
@@ -373,7 +373,7 @@ case "$S" in /tmp/athena-probe.*) rm -rf "$S";; esac
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe-l1.*) rm -rf "$D";; esac
-expect: `current -> releases/a; main.mjs reachable: no` with `[launcher] rolled back to a: no hello within 60 s` and a `Cannot find module` stack while the defect stands; once cured the launcher names the missing release and prints `main.mjs reachable: yes`.
+# expect: `current -> releases/a; main.mjs reachable: no` with `[launcher] rolled back to a: no hello within 60 s` and a `Cannot find module` stack while the defect stands; once cured the launcher names the missing release and prints `main.mjs reachable: yes`.
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--warden-update-20261007-023832-67f7, finding L1, LOW
@@ -403,7 +403,7 @@ case "$S" in /tmp/athena-probe.*) rm -rf "$S";; esac
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe-l2.*) rm -rf "$D";; esac
-expect: `starts in 3 s: ` a number in the dozens or more (97–134 measured) while the defect stands; 1–2 once the restart is paced.
+# expect: `starts in 3 s: ` a number in the dozens or more (97–134 measured) while the defect stands; 1–2 once the restart is paced.
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--warden-update-20261007-023832-67f7, finding L2, LOW
@@ -442,7 +442,7 @@ case "$S" in /tmp/athena-probe.*) rm -rf "$S";; esac
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe-l3.*) rm -rf "$D";; esac
-expect: `current -> releases/a` with `up c` then `rolled back to a: no hello within 60 s` while the defect stands; `current -> releases/c` and no rollback once a record for another release is treated as stale.
+# expect: `current -> releases/a` with `up c` then `rolled back to a: no hello within 60 s` while the defect stands; `current -> releases/c` and no rollback once a record for another release is treated as stale.
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--warden-update-20261007-023832-67f7, finding L3, LOW
@@ -487,7 +487,7 @@ case "$S" in /tmp/athena-probe.*) rm -rf "$S";; esac
 EOF
 bash "$D/p.sh"
 case "$D" in /tmp/athena-probe-l4.*) rm -rf "$D";; esac
-expect: `EXIT 75` and `current -> releases/0.0.1` while downgrades are accepted; a `failed` step and `current -> releases/<running>` once refused.
+# expect: `EXIT 75` and `current -> releases/0.0.1` while downgrades are accepted; a `failed` step and `current -> releases/<running>` once refused.
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--warden-update-20261007-023832-67f7, finding L4, LOW
@@ -511,7 +511,7 @@ echo "rows naming that sentence: $(~/.claude/scripts/docstore get MAN-7826 --tex
 EOF
 bash "$D/p.sh" "$D"
 case "$D" in /tmp/athena-probe.?*) cd / && rm -rf -- "$D";; esac
-expect: build prints "The note in warden/package.json must be one line." and "rows naming that sentence: 0" while the row names one sentence for both refusals
+# expect: build prints "The note in warden/package.json must be one line." and "rows naming that sentence: 0" while the row names one sentence for both refusals
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--docs-20261007-053846-b365, finding L1, LOW
@@ -532,7 +532,7 @@ grep -n 'Center serves these three' warden/build.mjs | cut -c1-120
 EOF
 bash "$D/p.sh" "$D"
 case "$D" in /tmp/athena-probe.?*) cd / && rm -rf -- "$D";; esac
-expect: "build.mjs lines naming CERBERUS_WARDEN_DIST: 0" and line 9 "Center serves these three from `dist-warden/`" while the comment is unqualified
+# expect: "build.mjs lines naming CERBERUS_WARDEN_DIST: 0" and line 9 "Center serves these three from `dist-warden/`" while the comment is unqualified
 ```
 
 measured 2026-10-07 by chain chain-cerberus--updates--docs-20261007-053846-b365, finding L2, LOW

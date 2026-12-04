@@ -695,6 +695,8 @@ export const api = {
     saveWeeklyStop: (state: { percent: number }) => put('/api/settings/weekly-stop', state),
     cpuLimit: () => get('/api/settings/cpu-limit'),
     saveCpuLimit: (state: { percent: number | null }) => put('/api/settings/cpu-limit', state),
+    // How busy the box's CPU is now: `busy` (0 to 1 of all its cores) and `cores`. A reading only; At work's bench asks it.
+    cpuLoad: () => get('/api/settings/cpu-load'),
 
     // The dispatcher's three numbers for board cards, `~/.claude/charters/cards.toml` — how many cards it walks at once
     // (`width`, 1-4), how sure the sort must be (`threshold`, 0.50-0.99) and how many whole days (0-30) a queued card waits

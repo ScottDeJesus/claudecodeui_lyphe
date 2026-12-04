@@ -608,7 +608,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/sphere/fixedContai
 | prop | default | does |
 |---|---|---|
 | `content` | none | the bubble's body |
-| `position` | `top` | `top`, `bottom`, `left` or `right` of the wrapper, 8px off, with an arrow |
+| `position` | `top` | the side asked for: `top`, `bottom`, `left` or `right` of the wrapper, 8px off, with an arrow; kept inside the window (below) |
 | `delay` | `350` | ms before a hover or a touch hold shows it |
 | `className` | `''` | added to the bubble |
 | `showOnFocus` | `false` | also show for the keyboard (below) |
@@ -625,11 +625,19 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/sphere/fixedContai
 - The bubble is a `position: fixed` portal into the host window's body (`z-index` 9999), re-placed on resize and scroll, so it follows the floating chat window.
 - The wrapper is a div. A div between `role="tablist"` and `role="tab"` breaks the relationship a screen reader announces the strip by, so `Tabs` titles its tabs natively instead.
 
-## Sites that set `showOnFocus`
-All with `position="right"`: `RailButton` (every view button of the views rail), `AccountRailButton` and the dock's own button (`AppSwitcherDock`). The accessible name of each is its `aria-label`; the tooltip repeats it and no native `title` stands beside it (MAN-9006).
+## Staying inside the window
+`placeBubble` (`src/shared/ui/tooltipPlacement.ts`) places every bubble against the window it is in, 8px off each edge: each time it shows, on resize and scroll, and when the chip's own size changes while it is open (its words changed; a `ResizeObserver` from `resizeObserverIn`, built by the host window). The geometry is the pure `placeTooltip` beside it.
+- It is placed against the one control the wrapper holds (`pressBox`; the wrapper itself when it holds several nodes, or none with a box). why: the label names the control, and the layout around a wrapper can stretch it, as the places drawer stretches its head's to the drawer's width.
+- It is placed in the commit that draws it (a layout effect), before the browser paints, so it is never seen anywhere but where it stands.
+- Three boxes: the outer one is placed, the middle one (`.vv-tooltip-pop`, `feedback.css`) pops and holds the arrow, the chip (`.vv-tooltip`) paints the words. why: a box whose `transform` is animated holds its absolute children for good, so an arrow held by the chip itself counted as overflow of its words; held by the box around it, the chip's `scrollWidth` is its words alone.
+- A bubble that fits on the side asked for stands there: one with room never flips.
+- `left`/`right`: a bubble that does not fit flips to the other side when that side is roomier. When neither side holds it on one line it stays on the roomier side and wraps at that side's room. why: beside the press is where a finger holding it leaves the words readable. With under 120px of room it goes below its press, or above.
+- `top`/`bottom`: a bubble that does not fit flips to the other side when that side is roomier; one wider than the window wraps at the window's width less 16px.
+- Along its press, a bubble that would pass an edge moves back inside the window, and its arrow slides the other way so it still points at the press, stopping 12px from the bubble's end.
+- The bubble is measured off screen at its own width (`width: max-content`, the width the placed box keeps), so a caller's `max-w-*` cap holds and a bubble near the right edge is not squeezed by what is left of the window.
 
-## Proof
-2026-10-25: Tab onto the rail's Chat button shows "Chat" 21–33ms after the key (`node .verify/rail-live.mjs`, MAN-9005).
+## Sites that set `showOnFocus`
+Sites: `CompanionControls`, `StationStage` and `PlacesRail`; the accessible name of each is its `aria-label`, which the tooltip repeats, with no native `title` beside it.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Tooltip.tsx
 

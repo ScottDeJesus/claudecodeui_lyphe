@@ -20,7 +20,6 @@ function ProjectMainRegion({
     selectedSession,
     activeTab,
     setActiveTab,
-    setSidebarOpen,
     isLoadingProjects,
     openSettings,
     externalMessageUpdate,
@@ -28,10 +27,6 @@ function ProjectMainRegion({
     registerOptimisticSession,
     refreshProjectsSilently,
   } = useProjectMainState();
-
-  const handleOpenSidebar = useCallback(() => {
-    setSidebarOpen(true);
-  }, [setSidebarOpen]);
 
   const handleNavigateToSession = useCallback((
     targetSessionId: string,
@@ -60,7 +55,6 @@ function ProjectMainRegion({
       ws={ws}
       sendMessage={sendMessage}
       isMobile={isMobile}
-      onMenuClick={handleOpenSidebar}
       isLoading={isLoadingProjects}
       onNavigateToSession={handleNavigateToSession}
       onSessionEstablished={handleSessionEstablished}

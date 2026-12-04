@@ -12,6 +12,7 @@ import { HeldPage } from '@/shared/ui';
 import ProjectCommandPalette from '@/modules/project-workspace/ProjectCommandPalette';
 import ProjectMainRegion from '@/modules/project-workspace/ProjectMainRegion';
 import ProjectSidebarRegion from '@/modules/project-workspace/ProjectSidebarRegion';
+import { PlacesMenu } from '@/modules/project-workspace/PlacesMenu';
 import { useChatDoor } from '@/modules/project-workspace/hooks/useChatDoor';
 import { useChatHotkey } from '@/modules/project-workspace/hooks/useChatHotkey';
 
@@ -43,9 +44,10 @@ function HeldWorkspace({ children }: { children: ReactNode }) {
 /**
  * Rendered by ProjectWorkspaceShell inside its providers (the chat's host, the application switcher and Kaylee's picture): the fixed container that lays out the sidebar, main region and global overlays, where the pieces that read those providers are wired together.
  *
- * ONE THING FLOATS OVER THE PAGE: THE CHAT. The applications' floating button and Kaylee's are gone from this app: the applications' acts are
- * the sessions home's menu's and the command palette's, the list of applications (`AppSwitcherDrawer`) is mounted here so it can
- * open with no application up, and Kaylee is at the station (her panel is still the rail's door's and the palette's). The floating
+ * ONE THING FLOATS OVER THE PAGE: THE CHAT. The applications' acts are the places rail's foot's (on a phone its drawer's, which the menu's
+ * press in the open application's own head brings out: `AppSwitcherLayer`'s `menu`), the sessions home's menu's and the command palette's; the
+ * list of applications (`AppSwitcherDrawer`) is mounted here so it can open with no application up, and Kaylee is at the station (her panel is
+ * still the rail's door's and the palette's). The floating
  * chat (`ChatHostFloating`: its panel, and the button that is the chat's own core) is mounted here beside the frame, not inside it.
  * The chat's door (`useChatDoor`) is built once here and pressed from two places: the hotkey, wherever the reader's keys land (this tab or
  * the chat's picture-in-picture window), and the command palette's Applications group. The Places menu's "last chat" floats it too.
@@ -83,7 +85,7 @@ export default function WorkspaceFrame({
           style={{ bottom: 'var(--keyboard-height, 0px)' }}
         >
           <ProjectEffects navigate={navigate} />
-          <ProjectSidebarRegion isMobile={isMobile} />
+          <ProjectSidebarRegion />
 
           <div className="relative flex min-w-0 flex-1 flex-col">
             <ProjectMainRegion
@@ -92,7 +94,9 @@ export default function WorkspaceFrame({
               sendMessage={sendMessage}
               navigate={navigate}
             />
-            <AppSwitcherLayer />
+            {/* On a phone no rail stands beside the layer and the page's head is under it, so the layer is handed the menu's press
+                and draws it in a head of its own: the way to the places, whose drawer carries Close app, Reload app and Open in tab. */}
+            <AppSwitcherLayer menu={isMobile ? <PlacesMenu /> : null} />
           </div>
 
           <ProjectCommandPalette chatDoor={door} />

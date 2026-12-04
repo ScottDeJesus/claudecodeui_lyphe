@@ -11,8 +11,7 @@ section: accounts/000
 
 The foot of the views rail, and the same panel drawn again in the chat's right gutter as the Accounts widget: which Claude account signs the next request, how much of its windows that account has spent, what is left on the DeepSeek account this host's builds spend, and the three
 writes that change the first of those. `src/modules/accounts/` is `AccountPanelBody` (with `UsageMeters`,
-`ClaudeAccountRows`, and `DeepseekBalanceReadout`) drawn in two homes — `AccountPopover`, under the one
-`AccountRailButton`, and `AccountsWidgetBody`, in the Accounts gutter widget — over the one
+`ClaudeAccountRows`, and `DeepseekBalanceReadout`) drawn in two homes — `AccountPopover`, opened by `AccountWeekRing`, and `AccountsWidgetBody`, in the Accounts gutter widget — over the one
 `AccountsProvider` (`context/AccountsContext`) its barrel exports. The provider holds
 `hooks/useClaudeAccounts` (the picture, `data`: the door's own, tagged `reachable`, and the
 writes `chooseAccount` / `setAuto` / `removeAccount`),
@@ -38,10 +37,9 @@ accounts picture is read off local files and the usage figures from Anthropic th
 this route goes out to api.deepseek.com for every reading the server takes.
 
 **One provider, one poller, two homes.** The project-workspace module's `ProjectWorkspaceShell` mounts
-`AccountsProvider` once, above the views rail and the main region, so every hook lives in it and the app
+`AccountsProvider` once, above the main region, so every hook lives in it and the app
 holds exactly one poller per reading no matter how many places draw the panel, how often the popover is
-opened or the list collapsed. The rail's `AccountRailButton` (at the rail's foot, the one instance in the app;
-the rail stands whether the chat list shows or is collapsed) owns only the popover's open state; the chat's
+opened or the list collapsed. The provider's `switcher` (`toggleSwitcher`) owns the popover's open state; the chat's
 Accounts gutter widget (`accounts`, MAN-7526) draws the same `AccountPanelBody` from the same provider, so
 unfolding it starts no poller and a switch made in one home is on screen in the other at once. The popover is
 the only way in on a phone: gutters are not drawn there.
@@ -119,18 +117,6 @@ touched, so the answers may not change underneath it. What each answer looks lik
    `GET /api/usage`, `POST /api/accounts/use|auto|remove`) sit behind `authenticateToken` on the
    app's own mount, and no MCP verb, no dispatch path and no board tool reaches them: a choice is a
    person pressing a row. The same fence over the memory lane's own two verbs is MAN-606.
-
-## MAN-462 — What the rail button says
-section: accounts/002 What the rail button says
-
-`AccountRailButton` is a 40px rail button (44px below md) at the foot of the views rail, holding the account's 26px avatar. It draws no label text, no meters and no balance: those are the panel's (MAN-463).
-
-- **Name:** `aria-label="Account <label>"`. `<label>` is the account in use as the door marks it (`in_use`: the chosen account with a checked token, else the live login): its `email`, its `slug` when the saved slot names no email, `—` when no account is marked (before the door's first picture lands, when the door cannot answer, or when the door marks none) (MAN-8847).
-- **Initials:** from the account's slug, local part only (`accountInitials`): everyone here shares a domain, so a domain letter hides identity rather than carrying it. With no slug the avatar is muted and reads `—`.
-- **Tooltip:** `Account`, to the right, on focus as well as hover; hidden while the panel is open, since the panel stands where it would.
-- **Button:** `aria-haspopup="dialog"`, `aria-expanded` while the panel is open, `aria-controls` pointed at the panel only while it is open. A press toggles the panel, which opens beside the rail.
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountRailButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/utils/accountInitials.ts
 
 ## MAN-463 — What the panel says
 section: accounts/003 What the panel says
@@ -281,7 +267,7 @@ section: accounts/006 The rules that bite
    otherwise spend a vendor call; a skipped read is not invisible, since the age line under the
 figure says when the figure was taken.
 
-7. **Neither dismissal fires while a sign-in window is up; a press in a menu is not outside.** The outside-pointer and Escape listeners in `AccountRailButton` attach only while `open && !signInOpen` (the provider's `loginOpen || setup !== null`). The Re-login window and the account's Set up window are drawn on `document.body`, outside the panel's root, so every press in them would read as outside and an Escape meant for the terminal would close the panel behind it. A third sign-in overlay extends that one condition. A `pointerdown` whose target is inside `[role="menu"]` is the panel's own surface — `ActionMenu` portals the row menu to `body`, so without the exemption `Remove` closes the panel before its press lands. Closing either window announces `cloudcli:accounts-changed` (`announceAccountsChanged`), and the provider's one poller re-reads at once.
+7. **Neither dismissal fires while a sign-in window is up; a press in a menu is not outside.** The outside-pointer and Escape listeners in `AccountPopover` attach only while `open && !signInOpen` (the provider's `loginOpen || setup !== null`). The Re-login window and the account's Set up window are drawn on `document.body`, outside the panel's root, so every press in them would read as outside and an Escape meant for the terminal would close the panel behind it. A third sign-in overlay extends that one condition. A `pointerdown` whose target is inside `[role="menu"]` is the panel's own surface — `ActionMenu` portals the row menu to `body`, so without the exemption `Remove` closes the panel before its press lands. Closing either window announces `cloudcli:accounts-changed` (`announceAccountsChanged`), and the provider's one poller re-reads at once.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPopover.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountRailButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/context/AccountsContext.tsx
 
@@ -344,24 +330,23 @@ stub can reach. See MAN-670.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/panel-fill.mjs
 
-## MAN-9033 — The usage ring — UsageRings and UsageRing on the views rail and in the account rows, Meter's ring face, ringTone, .verify/probe-usage-rings.mjs
+## MAN-9033 — The usage ring — UsageRing in the account rows, Meter's ring face, ringTone
 section: accounts/010 The usage rings on the views rail
 
-One ring at the foot of the views rail, directly above the companion dock, which stands above Inbox (`CompanionDock`, committed since 2026-10-27) — the week's, labelled with the time left until it resets ("4d"). `UsageRings` (accounts module, exported through its barrel, mounted by `WorkspaceRail`'s foot: MAN-9005) draws it with `UsageRing` (`UsageRing.tsx`), the module's one ring, on the library's `Meter` in `variant="ring"`. It stands wherever the rail does: docked on a desktop, inside the drawer on a phone (one tree across 768px).
+The week's ring in each account row of the account section (`ClaudeAccountRowViews.tsx`, MAN-8847): `UsageRing` (`UsageRing.tsx`), the module's one ring, on the library's `Meter` in `variant="ring"`, labelled with the time left until the week resets ("4d").
 
-## `UsageRing` — one ring for the rail and the account rows
-- One piece, two forms, so the rail and the rows never hold a second band rule, countdown or set of words. The rail draws it bare; each account row draws it `captioned` (MAN-8847).
+## `UsageRing` — one ring for the account rows
+- One piece, so every row holds the same band rule, countdown and words. Each account row draws it `captioned` (MAN-8847); the uncaptioned form (`captioned` absent) has no caller.
 - Props: `usageWindow` (`ClaudeUsageWindow | null`), `now`, `degraded`, `captioned`, `owner`, `asOf` (the age words from `usageAgeWords`, said after the figure; absent while the figure is current). The ring carries no window key: it is the week's. `data-usage-ring="seven_day"` is the handle every probe finds a ring by (`RING_HANDLE`).
-- **Bare (the rail):** a 32px cell (`size-8`) carrying `data-tone` and `data-usage-ring`; the middle holds the countdown, or "wk" when there is none; the hover opens to the right.
-- **Captioned (the rows):** a 48px column (`w-12`, `data-usage-ring`) — the same 32px ring cell, then a caption (`data-ring-caption`, 10px, `text-muted-foreground`): `wk · 3d`, or `wk` alone when there is no countdown. The middle holds the figure instead (`92`, `0`; `—` for no figure) — the one visible mark that tells a week at 0% from one nobody measured, on a phone with no hover. The hover opens to the ring's left (a row ring stands at the panel's right edge, where a phone has no room to its right) and wraps inside 11rem (`max-w-44 whitespace-normal` on the bubble): on a 320px phone a one-line bubble (about 290px) ran off the screen. `owner` (the row's slug) opens the ring's accessible name — `sdjesus89: This week. …` — so three rows' rings are told apart by ear; the rail passes none.
+- **Captioned (the rows):** a 48px column (`w-12`, `data-usage-ring`) — the same 32px ring cell, then a caption (`data-ring-caption`, 10px, `text-muted-foreground`): `wk · 3d`, or `wk` alone when there is no countdown. The middle holds the figure instead (`92`, `0`; `—` for no figure) — the one visible mark that tells a week at 0% from one nobody measured, on a phone with no hover. The hover opens to the ring's left (a row ring stands at the panel's right edge, where a phone has no room to its right) and wraps inside 11rem (`max-w-44 whitespace-normal` on the bubble): on a 320px phone a one-line bubble (about 290px) ran off the screen. `owner` (the row's slug) opens the ring's accessible name — `sdjesus89: This week. …` — so three rows' rings are told apart by ear.
 
 ## What it reads
-- `accountInUseUsage(usage, accounts, now)` (MAN-8862) — the SAME reading the panel's top meter draws, so the ring and its meter always show one figure. Never the raw `useAccountsContext().usage`: `GET /api/usage` measures the box's live login, which is not always the account in use, and a ring on it would read under the wrong owner. `now` is `useMinuteTick()`. No fetch, no poll.
+- `rowWeek(account, nowMs)` and `rowFable` (`utils/accountInUseUsage.ts`): the week as the row's own account carries it, so each ring reads its row's figure and never the box's live login. `now` is the rows' `useMinuteTick()`. No fetch, no poll.
 - The figure is `windowPercent(window)` — the integer the meter prints. The colour is judged on that integer, so the tooltip never says 75% beside a green ring.
-- The label is `resetCountdown(resetsAt, now)` (`utils/usageWindows.ts`): ONE unit, rounded up — whole days while a day or more is left, then hours, then minutes ("5d", "4h", "45m"), and "0m" once the reset has passed; a figure that rounds up into the next unit is said in it ("1h", never "60m"; "1d", never "24h"). `now` is the rail's minute tick, so the label moves on once a minute. A ring with no figure keeps its name, "wk".
+- The label is `resetCountdown(resetsAt, now)` (`utils/usageWindows.ts`): ONE unit, rounded up — whole days while a day or more is left, then hours, then minutes ("5d", "4h", "45m"), and "0m" once the reset has passed; a figure that rounds up into the next unit is said in it ("1h", never "60m"; "1d", never "24h"). `now` is the rows' minute tick, so the label moves on once a minute. A ring with no figure keeps its name, "wk".
 - The hover words, also the ring's `aria-label` (joined with ". "): `WINDOW_NAMES.seven_day` ("This week"), `windowValue` ("42% used"), `resetsLine(resetsAt)`, then `asOf` capitalised when the figure is old ("As of 5d ago", "Age unknown"). The first three are the meters' own helpers (`utils/usageWindows.ts`, `UsageMeters.tsx`).
 - No reading — `usage` null, unreachable with no filed reading under it, a body with no `windows` array, no `seven_day` window in `windows`, or a window whose `percent` is absent or not finite (`windowPercent` answers `null`, never `NaN`) — draws the track only: no arc element, no `data-tone`, no `aria-valuenow`, and the words say *No reading yet*. The cell never goes away, so the foot never jumps.
-- A degraded reading dims to `opacity-60`, as the panel's bars do. `accountInUseUsage` marks a reading `degraded` once it is 15 minutes old or carries no usable read time (MAN-9485), so the rail ring dims and its words end with the age. A row's ring does not dim; the row says the age beside its state (MAN-9477). A week past its reset never reaches the ring as its old figure: `accountInUseUsage` has carried it to the week that began at the reset, figure unknown (`windowPastReset`, MAN-8862), so the ring draws the track only and its label counts down to the stepped weekly reset.
+- A degraded reading dims to `opacity-60`, as the panel's bars do. A row's ring does not dim; the row says the age beside its state (MAN-9477). A week past its reset never reaches the ring as its old figure: `accountInUseUsage` has carried it to the week that began at the reset, figure unknown (`windowPastReset`, MAN-8862), so the ring draws the track only and its label counts down to the stepped weekly reset.
 - Not a button, no tab stop. The `Tooltip` opens on hover and on a phone's long press.
 
 ## The bands — `ringTone(percent)` in `utils/usageWindows.ts`, the only place a threshold is written
@@ -379,19 +364,10 @@ A figure on a boundary takes the higher colour. A vendor `severity` flag does NO
 - `percent: null` draws no arc. `ariaLabel` names the meter; `value` feeds `aria-valuetext`. `tickAt`, `markAt` and `sub` are bar-only. `stacked` and `inline` are unchanged.
 - The sweep and the colour ease over `--dur-move`; under `prefers-reduced-motion` the arc has no transition (the ring's own rule, and the app's `index.css` reset beneath it).
 
-## Proof
-`node .verify/probe-usage-rings.mjs before|after`, against the production client (:5184, `USAGE_RINGS_APP` points elsewhere; `scripts/prod-client-build.sh` between the two runs). Logs in as the dev account, drops every preference write and refuses every account write.
-- The panel's stacked-meter markup check reads `.vv-meter:not(.vv-meter--ring)` and compares the live meter with the LAST entry of the `before` snapshot (`.verify/out/usage-rings-before-stacked.json`): re-take `before` before a change to the meter's markup, or the check compares against a stale shape. The rows' rings are another register.
-- (a) desktop and phone, light and dark: the one ring directly above the rail item under it (the companion dock, else Inbox), labelled with a countdown, centred, 28px, 4.5px arc; its figure equals its meter's printed figure (the open Accounts widget, else the account popover); its tone is the band rule's and the arc is painted in that tone's colour; no tab stop; the hover words are in the accessible name; the panel's stacked meter keeps its markup; a 560px phone keeps the foot whole while the runs scroll; reduced motion stills the arc; console errors 0.
-- (b) the usage reply replaced in the browser only (`page.route`): the week at 74/75/89/90 → green/yellow/yellow/red; a reset 2½ days ahead labelled "3d"; a reply without the weekly window (the ring keeps its name "wk"); an unreachable reply.
-- The app's anonymous `api.github.com` calls (the star count, the release check) are answered by the harness's `STUBBED_REQUESTS`, as in every probe that builds its own page: GitHub allows 60 an hour per IP and a page past it logs `403 Failed to load resource`, which the console gate would charge to the app.
-- 2026-11-07, prod client build 20261107-063116: `after` ended `all checks passed`.
-
 ## Traps
-- To fake "no reading" the probe must also blank the in-use row's filed `reading`: with an account in use, an unreachable `/api/usage` still draws that row's reading (MAN-8862), in the meters and the rings alike. A faked healthy reply must carry the in-use account's `digest` for the same reason.
-- `Date.now()` in `UsageRings` is a lint failure (`react/purity`); the clock is `useMinuteTick`.
+- `Date.now()` in `UsageRing` is a lint failure (`react/purity`); the clock is `useMinuteTick`.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/UsageRings.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/UsageRing.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/utils/usageWindows.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Meter.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-usage-rings.mjs
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/UsageRing.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/utils/usageWindows.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Meter.tsx
 
 ## MAN-469 — The API tab
 section: api-tab/000
@@ -579,11 +555,9 @@ The FAB, the radial, the command palette and a hotkey press one door, `ChatDoor`
 Three ways in, each `door.toggle`, run inside the press:
 | way | where |
 |---|---|
-| the radial's Chat act | first item of the FAB's radial; "Collapse chat" while the chat floats (MAN-7475) |
 | the palette's Applications group | its Chat row, printing the chord (MAN-7483) |
 | the hotkey | Ctrl+. (⌘. on a Mac), heard in the tab and in the picture-in-picture window (MAN-7492) |
 
-A FAB tap while the chat floats is `door.collapse`; the FAB has no other way in (MAN-486).
 
 **The routing rule** — `toggle` while the chat is not floating:
 1. `open()` runs first and synchronously. why: a picture-in-picture window can be requested only from a user gesture.
@@ -814,97 +788,12 @@ differ — widgets asks origin-only, where being conservative is right because t
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/widgets/docspaceOrigin.ts
 
-## MAN-486 — The FAB
-section: applications/008 The FAB
-
-One control, and it is the reader's way in and out of every pane.
-
-- **It is 28px drawn, docked or floating, inside a 44px round catch**. Its face is the app's logo (`/logo-64.png`), filling the
-  circle inside a 1px accent rim. The catch is a transparent `::before` on `.vv-fab`,
-  so a press up to 22px from the centre starts a drag while `getBoundingClientRect()` still answers
-  28px, and every rect the drag, the clamp and the dock snap read is the circle the reader sees.
-- **A FAB whose owner sets `--vv-fab-size` on it grows about its own centre and stays inside the safe area docked as floating.** The box, the floating `clamp()` and the dock's centring all read that one variable (`surfaces.css`), so the owner's disc is drawn at its size and every other FAB keeps 28px. Docked, `left` and `top` are clamped inside the safe area with the same `safeEdge` the floating placement uses; at 28px the dock's centre is always far enough in for the clamp to do nothing, so every 28px FAB sits where it did. A floating owner hands the kit a point shifted back by half the growth. The kit reports its rect again on each change of the button's own size (a `ResizeObserver`; the first delivery is the start of the observation, not a change), and a drag holds the grabbed point against the PLACED size (`placedRect`), not the painted one: `:active` paints 0.92. The one owner today is Kaylee's disc, 28px at rest and 48–120px while she is active (MAN-9240).
-- **It sits docked at the top of the sidebar's views rail**: the dock's 28px box is centred in the rail's
-  top cell (40px, 44px below md), about 24px in from the rail's left edge and 28px down. The button stays
-  the smallest thing in the rail, and its 44px catch fits the rail's 48px width, so it never reaches the
-  chat list beside it.
-- **The dock is a slot, not an import.** project-workspace's `WorkspaceRail` mounts `<AppSwitcherDock />` in
-  its top cell, and `ProjectSidebarRegion.tsx` hands the rail to `Sidebar` through its `rail` slot, once
-  on every width (one tree: INV-5768; the region is `hidden` on every page). The sidebar module
-  never imports the switcher, exactly as it never imports the tabs. Collapsing the list hides the list
-  column only: the rail, and the dock in it, keep their place in the tree and their rect, so the FAB
-  stays seated through a collapse and the dock never unmounts on one.
-- **The rail can hand the dock a press override** (`pressOverride`, written to the context as `dockPress`): the
-  workspace rail hands "Show the chat list" while the list is collapsed. The pieces, the press order, the
-  dock's own button for a disc dragged out and the focus move: MAN-9014.
-- **Exactly one dock is on the page**: the sidebar renders its `rail` slot once, so one box reports one rect.
-- **It drags.** Past a 4px threshold the press becomes a drag; `onDragStart` fires once, on the first move
-  past it, and the radial closes on it. Clamped to the viewport with 8px of padding on every side, so it can
-  never be thrown off screen and lost.
-- **A tap is `onPress({ keyboard })`** — a click that did not end a drag: a mouse click, a finger's tap, Enter or
-  Space; `keyboard` is true when no pointer was behind it. `AppSwitcherFab` answers it: while the chat floats a
-  tap collapses it; else, seated with a `dockPress`, it runs that (MAN-9014); otherwise a tap
-  opens the radial of the acts that can run and a second tap closes it (MAN-7475). The FAB
-  opens nothing else: the drawer is the Applications act (printed "Apps"), a radial item and a row of the palette's Applications group (MAN-487).
-- **Its label says what a tap will do**, in the same order (MAN-9014): `applications.fabLabelCollapse`
-  ("Collapse chat"), the `dockPress` label, `applications.fabLabelMenu` ("Open the menu"). It is the tooltip too.
-- **Ctrl+. (⌘. on a Mac)** presses the chat's door from anywhere in the workspace and from inside the
-  picture-in-picture window: it floats the chat, or collapses it while it floats (MAN-7492). The radial's Chat
-  act and the palette's Chat row print the chord.
-- **Released within 64px of the dock's centre it snaps back into the dock**; anywhere else it
-  floats where it was let go. A dock that is not on screen means the button floats at its clamped
-  default rather than at a remembered point that no longer exists.
-- **`z-index: 60`**, a measured number with its neighbours in the comment beside it in
-  `src/shared/ui/verve/surfaces.css`: it sits above the layer (`z-40`) and loses to the portalled drawer its Applications act opens and the menus inside
-  it.
-- **The dot (`indicator`) means it is the reader's turn** — an answer finished, a run waiting on them. It is a
-  10px `span.vv-fab__dot[aria-hidden]` INSIDE the one button (`DockableFab.tsx`), hung on the rim's 45° point,
-  14px from the centre, so showing and hiding it never remounts the button and its press and drag are the
-  button's. Fill `--warn-dot` with a 1px `--warn-ink` edge and a 2px `--surface` ring: the amber alone is 2.2:1
-  on the light surface, the edge is 5:1 light and 9:1 dark. `pointer-events: none`. What it means in words is
-  the owner's, put into `label`, which is also the tooltip; the dot is decoration to a screen reader. The pop on
-  arrival is its only motion (none under `prefers-reduced-motion`); forced colours draw `Highlight` with a
-  `Canvas` ring. `AppSwitcherFab` passes `indicator` while `chatDoor.unread`, the chat is not floating and the FAB is not seated (`fabPosition.docked` on a measured dock), and appends `applications.fabUnread` to the label only while the dot is drawn. Seated in the rail the disc draws no dot: badges are the rail's, and its Chat glyph wears the badge 1 for the same reply, so a rail carries no bare dot and a collapsed chat list still says a reply landed. The one exception is a window too short for the rail, where its region scrolls and can take the Chat glyph out of sight: the dock then reports `dockBadgeHidden` (from the rail's `unreadBadgeHidden`, an IntersectionObserver on the Chat button rooted at the region) and the seated disc draws the dot and the unread words, so a waiting reply is never unsigned. `active` (`aria-expanded`, the pressed wash) is on while the radial or the drawer is up.
-
-  What lights it: a `complete` frame (unless the reader aborted the turn) or a `permission_request` for the chat's own conversation, arriving while the chat is out of sight — its tab hidden, or an application covering the main region — and not floating. What clears it: the chat coming on screen (floated, or the chat tab open with nothing over it), or the conversation changing (MAN-7492, MAN-7482).
-
-**Proof:** `node .verify/rail-collapse-live.mjs` (gitignored; live client `:5183`, 1440×900 and a 390×844 leg; `ONLY=dark` for the dark theme; preference writes are dropped, so the dev account is never left collapsed). 2026-10-26: `PASS — 24 ok, 0 skipped, 0 failed`. Legs: seated disc (collapse leaves the same rail node, 48px, alone; the disc stays docked, named "Show the chat list", focused; a press brings the list back and opens no radial); disc dragged out (the dock's own 40×40 button, focused, the floating disc keeps its ordinary name, dropping the disc home docks it and the button gives way); keyboard (Enter on the hide button lands on the disc, or on the dock's own button when the disc is out); list shown (the seated disc opens the radial); a page loading collapsed (the disc named at once, nothing takes focus); phone (the 28px box centred in its 44px cell, the disc seated); the collapsed rail beside the mockup's List collapsed sheet. No leg reads the rail's stacking over an open application or the focus hand-off as the override ends.
-
-**What is remembered is furniture, and only furniture** — one `localStorage` key, `app-switcher`,
-per browser, never the server:
-
-```ts
-export type AppSwitcherRecord = {
-  fab: { docked: boolean; x: number; y: number };
-  dual: boolean;
-  ratio: number;
-};
-```
-
-The FAB's position, whether dual screen is on, and where the divider stands. **Which applications
-are open is deliberately not in it.** A window that reopens onto somebody else's application
-instead of onto the workspace is a surprise — this app opens to the workspace, every time — and
-every pane restored would be an iframe loading on the first paint. Only furniture is remembered;
-the room is always the workspace.
-
-The first position, for a reader who has never touched it: docked from 768px of viewport width up,
-floating near the bottom-right below that. Once the reader moves it, the record wins at every
-width.
-
-On a phone that corner is over the chat composer's first line: the 44px catch covers the right end
-of it, so a press there opens the radial rather than placing the caret, and text under the catch
-cannot be reached. Left as it stands — no fixed pair of insets clears a composer whose height
-follows the text in it and the keyboard, and lifting the button past the composer puts the catch in
-the middle of the conversation, where a press meant for the text moves the button.
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppSwitcherDock.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/DockableFab.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/verve/surfaces.css, /home/lyphe/.claude/claudecodeui_lyphe/.verify/rail-collapse-live.mjs
-
 ## MAN-487 — The drawer
 section: applications/009 The drawer
 
 The applications drawer, on the kit: a sheet down the LEFT,
 `min(88vw, 364px)` on the canvas
-ground, sliding in 22px from the edge the FAB docks on. It has two doors and one act (`setDrawerOpen(true)`): the radial's Applications act, printed "Apps", opened from the FAB (MAN-7475), and the same act in the command palette's Applications group (MAN-7483). Top to bottom in the order a reader's
+ground, sliding in 22px from the edge the FAB docks on. It has two doors and one act (`setDrawerOpen(true)`): the sessions home menu's Applications act, and the same act in the command palette's Applications group (MAN-7483). Top to bottom in the order a reader's
 questions are asked — what is this and how do I leave, how will what I pick be shown, what can I
 pick, how do I add one:
 
@@ -972,7 +861,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppDraw
 section: applications/010 The panes, and the layer
 
 `AppSwitcherLayer` renders `null` when nothing is open, and the workspace is untouched in every
-other state too: it is `absolute inset-0` at `z-40` over the MAIN REGION only. The places rail
+other state too: it is `absolute inset-0` at `z-40` over the MAIN REGION only. At a desk the places rail
 (`PlacesRail`) stands beside the frame and is how the reader gets back to a place, so it is never
 covered; `ProjectSidebarRegion` stays `hidden` with an application up. A chat streaming underneath keeps
 streaming — this is a layer over the workspace, not a route away from it.
@@ -1013,7 +902,7 @@ opening or closing the second pane never remounts what the first is showing.
 - **Reload** bumps a per-pane counter used in the frame's React key, which remounts the element.
   **Open in a new tab** is `window.open(resolved, '_blank', 'noopener')`. Both, and **Close**, are
   acts of `useSwitcherActions` on the FRONT pane, not controls on the frame.
-- **The way out is the FAB**, which floats above every pane and is never covered.
+- **The way out is the places.** At a desk the rail stands beside the layer and its foot carries Close app, Reload app and Open in tab. On a phone no rail stands and the page's head is under the layer, so `WorkspaceFrame` hands the layer the menu's press (`menu={isMobile ? <PlacesMenu /> : null}`) and the layer draws a head over its panes (`data-app-head`, the house's `HEAD_ROW`): the press at its start, then the name of what is up, both names for a split. The press brings the rail out as a drawer with the same foot. Neither the layer nor a pane draws a control of an application. The head takes 37 px of a phone's height from the panes; only the press's transparent catch reaches 3 px into the top of a pane.
 - **A pane whose row leaves the registry comes down.** The provider clears it in the render that
   sees the row gone, and a survivor moves left, once a registry read has landed. The layer's
   `left ?? right` fallback is a one-render defence only.
@@ -1053,12 +942,12 @@ which is what earns a component in this house. Every screen composes them; none 
 - **`DockableFab.tsx`** — one `position: fixed` node for its whole life, docked or floating; docked
   it takes its `left`/`top` from the dock's rect (clamped inside the safe area, as a floating point is), floating from its own `x`/`y`. It is never
   unmounted and re-mounted into the header, because a node that unmounts mid-drag loses its pointer
-  capture and the drag dies in the reader's hand. 28px drawn with a 44px catch, unless its owner sets `--vv-fab-size` on it (Kaylee's disc: MAN-486). Its
+  capture and the drag dies in the reader's hand. 28px drawn with a 44px catch, unless its owner sets `--vv-fab-size` on it. Its
   drag threshold is 4px, its snap radius 64px, its edge padding 8px. It presses on the CLICK, never
   on the pointer release: a phone dispatches a tap's click after the release, at the finger's point,
   into whatever is on screen by then — and what it opens is drawn over it, so a surface opened on the
   release caught its own tap, on its backdrop (shut again) or on an item inside it (pressed that item). The
-  click that ends a drag is swallowed; Enter and Space carry `detail === 0` and always press. `onPress({ keyboard })` reports `keyboard: event.detail === 0`, so an owner that opens a menu moves focus into it for a keys press and leaves it on the button for a tap. `indicator` (optional, default false) draws a dot on the rim as a child of the one button, so showing it never remounts the node (look and meaning: MAN-486). `onDragStart()` (optional) fires once per drag, on the first move past the threshold, so an owner puts away what the button opened before the button moves out from under it.
+  click that ends a drag is swallowed; Enter and Space carry `detail === 0` and always press. `onPress({ keyboard })` reports `keyboard: event.detail === 0`, so an owner that opens a menu moves focus into it for a keys press and leaves it on the button for a tap. `indicator` (optional, default false) draws a dot on the rim as a child of the one button, so showing it never remounts the node. `onDragStart()` (optional) fires once per drag, on the first move past the threshold, so an owner puts away what the button opened before the button moves out from under it.
   `onRectChange(rect)` (optional) reports the button's placed rect after every placement (docked,
   floating, each move of a drag), on every window `resize` and on each change of the button's own size (a `ResizeObserver`), because a floating position is a CSS
   `clamp()` whose pixels exist only after layout. The rect is `getBoundingClientRect()` with the
@@ -1066,7 +955,7 @@ which is what earns a component in this house. Every screen composes them; none 
   where the bare rect says 29.68, so a panel standing off the FAB does not twitch on hover. The latest
   callback is read through a ref, so a new function identity each render neither re-binds the resize
   listener nor re-reports. The node is still never remounted.
-  Sites (MAN-569): `AppSwitcherFab` (MAN-486) and `CompanionFab` (MAN-9125) compose it; the second site added no prop, and the one rule it measured is the docked safe-area clamp, which leaves every 28px FAB where it is (MAN-486). `onDragStart` and `onRectChange` have both as sites; `indicator` only the first.
+  Sites (MAN-569): `ChatHostFab` composes it (MAN-10247). The docked safe-area clamp is the one rule measured across sites.
 - **`SplitPane.tsx`** — two panes and a draggable seam, or one pane filling the row. The seam is
   its own narrow gutter BESIDE the panes rather than over them: a grab area laid over a pane would
   steal the clicks of whatever that application draws flush against its edge. It carries
@@ -1166,7 +1055,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/DockableFab.tsx, /
 ## MAN-491 — The switcher's own files
 section: applications/013 The switcher's own files
 
-`src/modules/app-switcher/`, whose barrel exports eight things and nothing else: four mounts — the provider, the dock, the FAB and the layer — and four hooks, `useCurrentApplication` (an ANSWER: the application in front, or null), `useSwitcherActions` (a set of VERBS: the five acts), `useShowApplication` (a VERB: puts a registered application up at its address plus a path, and MOVES its pane there when it is already up, where the drawer's `open` would take it down — Kaylee's open of a DocSpace page in ArchPulse) and `useBackToWorkspace` (a VERB: takes every application down — the way back to the workspace). Exactly these four leave because each is computed inside the module from the state hook and its own URL rule and hands out a result, never the state: which pane is in front, which row is this app and where an application lives are decided in one place. The state hook (`useAppSwitcher`), the registry hook, the url and storage utils, the drawer and the pane stay inside. A fifth export is how a rule decided in one place starts being read in two. The dock carries one more fact across the seam as a prop, not an export: the rail's press override (`pressOverride`, written to the context as `dockPress`), which the FAB reads.
+`src/modules/app-switcher/`, whose barrel exports seven things and nothing else: three mounts — the provider, the drawer and the layer — and four hooks, `useCurrentApplication` (an ANSWER: the application in front, or null), `useSwitcherActions` (a set of VERBS: the five acts), `useShowApplication` (a VERB: puts a registered application up at its address plus a path, and MOVES its pane there when it is already up, where the drawer's `open` would take it down — Kaylee's open of a DocSpace page in ArchPulse) and `useBackToWorkspace` (a VERB: takes every application down — the way back to the workspace). Exactly these four leave because each is computed inside the module from the state hook and its own URL rule and hands out a result, never the state: which pane is in front, which row is this app and where an application lives are decided in one place. The state hook (`useAppSwitcher`), the registry hook, the url and storage utils, the pane stays inside. A fifth export is how a rule decided in one place starts being read in two.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppRowProjectLink.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppSwitcherDock.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/context/AppSwitcherContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useCurrentApplication.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useFrontPane.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useSwitcherActions.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/utils/paneSlots.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/utils/registryRequests.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectWorkspaceShell.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceFrame.tsx
 
@@ -1175,15 +1064,12 @@ section: applications/013 The switcher's own files/001 `context/AppSwitcherConte
 
 | File | What |
 |---|---|
-| `context/AppSwitcherContext.tsx` | The one state home: the registry, the two panes, dual, the ratio, the FAB position, the dock rect (`registerDock` believes a measured rect only through `dockableRect` and `sameRect`, imported from `src/shared/utils.ts`: MAN-9010), the dock's press override (`dockPress`, with its stable `setDockPress`: MAN-9014), the drawer's open flag, `projects` (`ProjectChoice[]`, handed in by the shell: the one outside list the switcher reads), `frontSide`, `closePane`, `openInDualScreen` (dual-on-and-filled in one update), `putUp(appId, src)` (puts an app up where `open` would and never toggles it down: an app already up is moved to `src` in the half it holds, a new `src` on the same frame, and the same `src` again bumps the slot's `reloadNonce`, which remounts the frame at it) — and `refresh()` on every drawer open. Once a registry read has landed it clears, in the render that sees it, any pane whose row the registry no longer holds; a failed read keeps the last good list, so a refusal never empties a pane. |
-| `AppSwitcherDock.tsx` | `AppSwitcherDock({ unreadBadgeHidden?, pressOverride? })`: the empty 28px box in the top cell of the sidebar's views rail (project-workspace's `WorkspaceRail` mounts it), which holds the space open and reports its rect, and never unmounts on a collapse of the chat list. `pressOverride` (`DockPress`), the dock's own button for a disc dragged out and the focus move: MAN-9014. |
-| `AppSwitcherFab.tsx` · `AppDrawer.tsx` | The kit's FAB wearing the app logo. A tap collapses a floating chat, else (seated with a `dockPress`) runs the rail's override, else opens `AppSwitcherRadial` beside it (drawing only the acts that can run), whose Applications act opens `AppDrawer` (MAN-7475). `AppSwitcherFab({ chatDoor: ChatDoor, onAnchorChange: (rect: DOMRect \| null) => void })` passes the kit's rect report on and reports `null` when it unmounts; it draws the dot while `chatDoor.unread`, the chat is not floating and the disc is not seated in the rail (or is seated with the rail's Chat badge scrolled out of sight: `dockBadgeHidden`) (MAN-486); the module imports nothing of chat-host (MAN-7478). |
-| `AppSwitcherRadial.tsx` · `utils/radialLabels.ts` | The acts that can run drawn on the arc as `role="menuitem"` discs with label pills, and the plan that puts each label on a side of its disc. Not in the barrel; mounted only by `AppSwitcherFab`. Rules, seams, proof: MAN-7475. |
+| `context/AppSwitcherContext.tsx` | The one state home: the registry, the two panes, dual, the ratio, the FAB position, the drawer's open flag, `projects` (`ProjectChoice[]`, handed in by the shell: the one outside list the switcher reads), `frontSide`, `closePane`, `openInDualScreen` (dual-on-and-filled in one update), `putUp(appId, src)` (puts an app up where `open` would and never toggles it down: an app already up is moved to `src` in the half it holds, a new `src` on the same frame, and the same `src` again bumps the slot's `reloadNonce`, which remounts the frame at it) — and `refresh()` on every drawer open. Once a registry read has landed it clears, in the render that sees it, any pane whose row the registry no longer holds; a failed read keeps the last good list, so a refusal never empties a pane. |
 | `AppDrawerHeader.tsx` | The sheet's "Your apps" heading, the count line and Close all — extracted out of `AppDrawer.tsx` at the 300-line ceiling. |
 | `AppDrawerDivider.tsx` · `hooks/useDrawerLayout.ts` · `utils/moveItems.ts` | One divider row with its in-place title; the drawer's layout acts (add/rename/remove a divider, move a row) with their one refusal banner; the kebab's shared Move up / Move down pair. |
 | `AppDrawerRow.tsx` · `NewApplicationForm.tsx` | One application's card, kebab, in-place description edit and Link project…; the inline New application form (name, address, optional description) and its field checks. |
 | `AppRowProjectLink.tsx` | `AppRowProjectLine({ app, choices, fallback })`: the row's second line — the description or host, then ` · ` and the linked project's name; a path no known project carries reads in the warn tone behind ▲ (`applications.projectUnknown`, the path's tail kept, the full path as the tooltip), and against a project list not yet read (empty `choices`) it reads neutral. `AppRowProjectPicker(...)`: the in-place kit `Select` — No project, then every project by name in `projectChoices` order — with `OWNS_ESCAPE`, a ✕ and the server's own refusal under it. Rendered by `AppDrawerRow` only, which is 338 lines (2026-09-30), over the 300-line default; MAN-7448. |
-| `AppPane.tsx` · `AppSwitcherLayer.tsx` | One framed application, carrying `data-pane-side` (`left` or `right`); the panes composed over the main region. |
+| `AppPane.tsx` · `AppSwitcherLayer.tsx` | One framed application, carrying `data-pane-side` (`left` or `right`); the panes composed over the main region, and on a phone the head over them that carries the places menu's press. |
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppRowProjectLink.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppSwitcherDock.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/context/AppSwitcherContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useCurrentApplication.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useFrontPane.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useSwitcherActions.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/utils/paneSlots.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/utils/registryRequests.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectWorkspaceShell.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceFrame.tsx
 
@@ -1214,10 +1100,9 @@ section: applications/013 The switcher's own files/003 `utils/resolveAppUrl.ts` 
 Shared with the companion module, so neither lives here:
 | What | Where | Read by |
 |---|---|---|
-| `dockableRect(rect)`, `sameRect(a, b)`: the two rules a measured dock rect passes before a provider believes it (non-empty and on screen; the same place keeps the object it found) | `src/shared/utils.ts` | `registerDock` of `AppSwitcherContext.tsx` and of the companion's `useCompanionFab` (MAN-9125) |
 | `FAB_DEFAULT_INSET_X` = 72, `FAB_DEFAULT_INSET_Y` = 112: the floating default's inset from the window's bottom-right corner to the disc's top-left | `src/shared/constants.ts` | `appSwitcherStorage.ts` (a reader who never moved the button, on a phone) and `CompanionFab` (her phone corner is one `FAB_CATCH_PX` left of it: change the 72 and the two catches overlap) |
 
-Types live in `src/shared/types.ts`, group `APPLICATION SWITCHER`: `PaneSide`, `PaneSlot`, `CurrentApplication`, `DockPress`, `ChatDoor` (`{ floating, unread, toggle, collapse }`, built by project-workspace's `useChatDoor`: MAN-7478) and `SwitcherAction` (`{ key, label, keywords, icon, disabled, shortcut, run }`).
+Types live in `src/shared/types.ts`, group `APPLICATION SWITCHER`: `PaneSide`, `PaneSlot`, `CurrentApplication`, `ChatDoor` (`{ floating, unread, toggle, collapse }`, built by project-workspace's `useChatDoor`: MAN-7478) and `SwitcherAction` (`{ key, label, keywords, icon, disabled, shortcut, run }`).
 
 **The front pane is read from focus.** A pane is a cross-origin iframe, so the page never hears a click that lands in it. `useFrontPane` reads `document.activeElement`'s `data-pane-side` at two moments:
 
@@ -1231,7 +1116,7 @@ standard asks for and what the ten contexts already in this repo do. The provide
 `src/modules/project-workspace/ProjectWorkspaceShell.tsx`, whose tree is `PageAnchorsProvider` →
 `ChatHostProvider` → `AppSwitcherProvider` → `AccountsProvider` → `CompanionHost` → `WorkspaceFrame`. The layer and the FAB are mounted by
 `src/modules/project-workspace/WorkspaceFrame.tsx`: it gives its main-region wrapper the `relative`
-the layer needs, renders the layer as that wrapper's last child and the FAB as the container's last child but one (Kaylee's disc, `CompanionFab`, is the last: MAN-9125), after the command
+the layer needs, renders the layer as that wrapper's last child and the FAB as the container's last child but one, after the command
 palette — outside the main region, so the button floats over an open application
 instead of being covered by it. It builds the one `door` (`useChatDoor`), hands it to the FAB and to `ProjectCommandPalette` as `chatDoor={door}` and to the hotkey as `door.toggle`, and reports `useCurrentApplication() !== null` to chat-host's `reportCovered` in a layout effect (MAN-7464).
 
@@ -2546,7 +2431,7 @@ section: deepseek-balance/002 The client's one reading
 `src/modules/accounts/hooks/useDeepseekBalance.ts` is the only place in the app that reads the route.
 It holds no timer: it reads on mount and once on reconnect, and takes every later figure from
 `deepseek_balance_state` — the server's own reading (every 180 s, MAN-511) or one any tab's read caused, pushed to
-every socket — and `AccountsProvider.refreshReadings` forces a fresh reading when the popover opens (`AccountRailButton`'s `togglePanel`; on OPEN only: closing the panel
+every socket — and `AccountsProvider.refreshReadings` forces a fresh reading when the popover opens (`toggleSwitcher` of `AccountsContext`; on OPEN only: closing the panel
 reads nothing) and when the Accounts widget is unfolded, because the balance is the figure a person opens the panel for and a number that only
 moves on a timer reads as stale at exactly that moment.
 
@@ -3491,10 +3376,10 @@ THE INPUTS. The status lane has ONE: the keeper's index. The roadmap's, measured
 
 | input | read by | covered by |
 |---|---|---|
-| `status/index.json` under `$DISPATCHER_HOME` (`KEPT_DIR` `status`, `KEPT_INDEX` `index.json`) | status (`dispatcher-kept.reader.ts`, MAN-5634) and roadmap | any event on that directory filtered to that name (the keeper's tmp-then-rename arrives as a rename; plan files and tmp names pass by), `SETTLE_MS`. The keeper writes it LAST on every run, so its arrival is the whole picture landed. Every input of the status picture (a store write, a running phase's `chain.json`, the pacer's readings, the switches, an armed hour) is a keeper input, told to it by `hooks/dispatcher/keeper_tell.py`; the roadmap takes this poke too, since a walk's progress is a keeper input |
+| `status/index.json` under `$DISPATCHER_HOME` (`KEPT_DIR` `status`, `KEPT_INDEX` `index.json`) | status (`dispatcher-kept.reader.ts`, MAN-5634) and roadmap (through the roadmap gate, MAN-9845) | any event on that directory filtered to that name (the keeper's tmp-then-rename arrives as a rename; plan files and tmp names pass by), `SETTLE_MS`. The keeper writes it LAST on every run, so its arrival is the whole picture landed. Every input of the status picture (a store write, a running phase's `chain.json`, the pacer's readings, the switches, an armed hour) is a keeper input, told to it by `hooks/dispatcher/keeper_tell.py`; the roadmap takes this poke too, since a walk's progress is a keeper input |
 | `dispatcher.db`, `dispatcher.db-wal` | roadmap, rnd, arete, housekeeping, cases | `change` events (every commit lands in the WAL; a checkpoint writes the db): cases poked directly (`CASES_LANE`, 300 ms after a burst's first event); roadmap, rnd, arete and housekeeping ASKED OF THE BOARD COUNTER FIRST: THE BOARD GATE, below |
-| `daemon.lock` | roadmap, only while a phase is stalled (`report_stall` asks the daemon's state for the cause, and only then) | `change` (the daemon rewrites it with its pid at claim) |
-| `wake.sock` | nobody — it is the daemon's up/down ANNOUNCEMENT, watched and never read | any event pokes the roadmap (bound on the way up, unlinked on the way out, one rule pass before the lock is released) |
+| `daemon.lock` | roadmap, only while a phase is stalled (`report_stall` asks the daemon's state for the cause, and only then) | `change` (the daemon rewrites it with its pid at claim); asks the roadmap gate (MAN-9845), which pokes only when its fingerprint moved |
+| `wake.sock` | nobody — it is the daemon's up/down ANNOUNCEMENT, watched and never read | any event asks the roadmap gate (MAN-9845) (bound on the way up, unlinked on the way out, one rule pass before the lock is released); the fingerprint carries the stamp, so it pokes |
 | `claude_account/accounts.json`, `chosen.json` | the `accounts` lane, attached by `server/modules/accounts/accounts-lanes.ts`: each poke tells the paced hint `accounts_changed` (at most one per 2 s, to every socket) and, while a tab watches the usage window, pokes its lane, since a switch changes whose window it is | watch on that directory (`ACCOUNT_LANES`) |
 | per-launch `result.json` / `spec.json` / pid files under `dispatch-souls/` | roadmap, for spend, tries and liveness — about 10,200 `result.json` opens per read (most of its 0.44 CPU-s) | NOT watched (thousands of directories): a stage's end is a `chain.json` write, which the keeper turns into an index write, and a planner's end is a store write |
 | the clock, and the absence of a write | roadmap (`report_stall`'s 60 s grace, walker/soul/daemon liveness after a kill) | NO FILE CAN SAY IT: the roadmap lane's backstop, `BACKSTOP_MS` 60 s in `roadmap.module.ts`, re-armed when each reading settles. The status lane has none (`backstopMs: null`): what no write announces is the keeper's own one-shot `dispatcher-keep-*` unit, which writes the index when it fires |
@@ -3504,12 +3389,12 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/dispat
 ## MAN-9845 — The dispatcher lane — The store watch: what pokes the dispatcher and roadmap — THE BOARD GATE (`server/shared/dispatcher-board-gate.service.ts`, made by `start` and spent by
 section: dispatcher/000/008 The store watch. `dispatcher-store-watch.service.ts` pokes the dispatcher and roadmap lanes/001 THE BOARD GATE (`server/shared/dispatcher-board-gate.service.ts`, made by `start` and spent by
 
-THE BOARD GATE (`server/shared/dispatcher-board-gate.service.ts`, made by `start` and spent by `stop`). A write to `dispatcher.db` or `dispatcher.db-wal` pokes the cases lane directly (`gather` marks `CASES_LANE` beside the gate, so the test suite's reading goes stale 300 ms after a burst's first event whatever the counter says; that poke runs no command, MAN-10544) and, for every other store lane, is told to the gate, which runs `dispatcher board-version` (MAN-9840: the one number the store keeps for every row written to a table the board draws, and for none written to `intents`, `case_runs` or `case_triage`) and pokes the roadmap and R&D lanes only when that number differs from the one at the last poke the gate let through.
+THE BOARD GATE (`server/shared/dispatcher-board-gate.service.ts`, made by `start` and spent by `stop`). A write to `dispatcher.db` or `dispatcher.db-wal` pokes the cases lane directly (`gather` marks `CASES_LANE` beside the gate, so the test suite's reading goes stale 300 ms after a burst's first event whatever the counter says; that poke runs no command, MAN-10544) and, for every other store lane, is told to the gate, which runs `dispatcher board-version` (MAN-9840: the one number the store keeps for every row written to a table the board draws, and for none written to `intents`, `case_runs` or `case_triage`) and pokes the R&D, Arete and housekeeping lanes only when that number differs from the one at the last poke the gate let through; a write it lets through also asks the roadmap's own gate (below).
 - Why. Most store writes are case runs (2026-11-11: 7,217 `case_runs` rows against 452 rows in every other table together) and no board picture moves for one; each used to cost the roadmap's reads (about 1.2 s).
 - UNKNOWN COUNTS AS MOVED. The first check after `start`, a verb that fails, times out (5 s, `BOARD_VERSION_TIMEOUT_MS`, and then killed with SIGKILL: the gate stays shut while a check is out) or prints anything but one whole number, and a number that went down each poke, as the watch did before the gate existed; a failure is said once in the journal (`board counter unreadable, so the lanes are poked: …`). The gate may be too eager and is never blind. So each boot of the server spends one redundant read, on the first store write after it.
 - Pacing. The first write after a quiet spell waits `GATHER_MS` (50 ms) for the rest of its commit's events and is then checked; while writes keep coming, a check starts no sooner than `SETTLE_MS` after the last one ended (measured on the monotonic clock, so a step of the wall clock cannot stretch it), however many events arrive, so a sweep of case runs costs a `board-version` (about 0.05 s of CPU, MAN-9840) about twice a second and not a read of the board per run. A write that lands DURING a check is not lost: one more check follows. The poke the gate makes goes through `mark` like any other source's (the 300 ms window), so it joins a poke another source already has waiting: a daemon settling a walk writes the store and the chain record in one breath, and that is one read of each lane, not two.
-- Not gated: the cases lane (every write to the database files), `daemon.lock` (`change`) and `wake.sock` (roadmap), the keeper's `status/index.json` (status and roadmap), a directory watch re-armed after it was blind, and the roadmap's 60 s backstop.
-- DECISION (2026-11-12, reversible): the gate covers the roadmap and R&D lanes; the status lane is poked by the keeper's index alone. The roadmap reads `intents`, `case_runs` and `case_triage` once, for a case's standing (`store_case_words`), so a case's word and the cases standing of a feature, epic and roadmap now follow the roadmap lane's own 60 s backstop and not each run. To have the roadmap follow case runs again, give the three case tables a counter of their own in `store_board` and poke the roadmap lane alone when it moves; the status document reads none of them.
+- Not gated: the cases lane (every write to the database files), the keeper's `status/index.json` for the status lane, a directory watch re-armed after it was blind, and the roadmap's 60 s backstop. The roadmap asks its own gate (card b-157-c-1880): `createVersionGate` over `dispatcher roadmap-fingerprint` (`server/shared/dispatcher-roadmap-fingerprint.service.ts`, `hooks/dispatcher/cmd/roadmap_fingerprint.py`: one line of the board counter, the `daemon.lock` and `wake.sock` stamps, and each walking phase's chain id, `chain.json` mtime and liveness). The keeper's `status/index.json`, `daemon.lock` (`change`), `wake.sock` and a store write the board gate let through each ask it, and it pokes the roadmap only when the line moved; unknown counts as moved and its first check always pokes.
+- DECISION (2026-11-12, reversible): the board counter gates the roadmap (through its gate) and R&D lanes; the status lane is poked by the keeper's index alone. The roadmap reads `intents`, `case_runs` and `case_triage` once, for a case's standing (`store_case_words`), so a case's word and the cases standing of a feature, epic and roadmap now follow the roadmap lane's own 60 s backstop and not each run. To have the roadmap follow case runs again, give the three case tables a counter of their own in `store_board` and poke the roadmap lane alone when it moves; the status document reads none of them.
 - Not gated by this: ArchPulse's live `dispatcher` kind (`ArchPulse/server/live/kinds/dispatcher_watch.ts`) keeps its own count of writes to the same files and re-reads `roadmap --json` on it.
 
 WHICH EVENTS COUNT. A reader of a WAL database that is the last connection open creates and deletes `-wal` and `-shm` around its own read — measured on a scratch copy of the store: two `rename` events per read — so a lane watching anything in the store directory would trigger itself forever. A commit is a `change`; a reader's comings and goings are `rename`s and `-shm` churn. The store's SQLite files are therefore taken on `change` alone. The lane's own reading changes no watched file.
@@ -4983,7 +4868,7 @@ section: hosting/001 What runs
 
 | Unit | What it is | Bind |
 |---|---|---|
-| `cloudcli-server-dev.service` | `/usr/bin/node deploy/dev-supervisor/supervisor.mjs` — the handover supervisor: it boots each edited server beside the running one and retires the old one only when the new one reports READY, and a builder's save waits until the running server says it is quiet (MAN-9553; his **Restart server** press, a reboot request and `systemctl restart` are never held); the API process — the HTTP API, the browser's WebSocket gateway and the warden gateway — is its child | `127.0.0.1:3011` (the API, loopback only) and `100.103.222.79:3012` (`CERBERUS_LISTEN`, tailnet-bound: the warden gateway — see below) |
+| `cloudcli-server-dev.service` | `/usr/bin/node deploy/dev-supervisor/supervisor.mjs` — the handover supervisor: it boots each edited server beside the running one and retires the old one only when the new one reports READY, and a builder's save waits until the running server says it is quiet (MAN-9553; his **Restart server** press, a reboot request and `systemctl restart` are never held); the API process — the HTTP API, the browser's WebSocket gateway and the warden gateway — is its child; a boot that dies on an addon built for another Node is rebuilt once, and when its heals are spent it writes `down.json` and launches one repair (MAN-10584) | `127.0.0.1:3011` (the API, loopback only) and `100.103.222.79:3012` (`CERBERUS_LISTEN`, tailnet-bound: the warden gateway — see below) |
 | `cloudcli-client-dev.service` | `node_modules/.bin/vite --host 0.0.0.0 --port 5183 --strictPort`, started plainly by its unit (template `deploy/systemd/cloudcli-client-dev.service`) — Vite 8.4.0's dev server, the client with HMR (resident memory 120 s after a restart and one full browser load, `ps -o rss=,etimes=`, 2026-11-28: 441 MB on Vite 8.4.0 against Vite 7.1.8's 349 MB; the long-run marks it is held against are 827 MB at ten days and 1,007 MB at 10.7 days), its responses compressed by `vite-plugins/compressResponses.js` (see Rules) | `0.0.0.0:5183`, minus the Docker bridges (see below) |
 | `cloudcli-client-prod.service` | `node_modules/.bin/vite preview --host 0.0.0.0 --port 5184 --strictPort --outDir .prod-client/current`, started plainly by its unit (a preview gets a cacheDir of its own in `vite.config.js`, so Vite 8's command lock never sets it against a scratch preview of this config) — the BUILT client, built by the same Vite 8.4.0 (`scripts/prod-client-build.sh`, `node_modules/.bin/vite build`, run with `NODE_ENV=production` pinned: an inherited `development` once shipped React's dev bundle): no modulepreload and no manual chunks, one entry chunk instead of ~700 unbundled modules (a forced build, `/usr/bin/time -v`, 2026-11-28: 1,630 MB max RSS in 71.4 s on Vite 8.4.0, against Vite 7.1.8's 2,408 MB in 91.1 s), Brotli-precompressed at build time (the page document included; a file whose bytes equal the previous build's file at the same path takes that build's `.br` when it still decompresses to those bytes and the previous build's stamp `.prod-client/builds/<id>.brotli-twins`, kept beside its folder so the preview never serves it, reads the same `quality 10`; the build prints `brotli twins: N reused from the previous build, M compressed`), every `/assets/*` file cached for a year and everything else revalidated by ETag, by `vite-plugins/precompressedAssets.js`. Same `.env`, so it proxies `/api`, `/ws`, `/shell` and `/plugin-ws` to :3011 exactly as :5183 does. No HMR: an edit reaches it through the rebuild below | `0.0.0.0:5184`, minus the Docker bridges |
 | `cloudcli-client-prod-build-watch.service` | `/usr/bin/node deploy/prod-client-watch/watch-build.mjs` — the build watcher: it reads the build inputs from `scripts/prod-client-build.sh --inputs` (`src`, `public`, `shared`, `index.html`, `vite.config.js`, `vite-plugins`, `tsconfig.json`, `.env`, `package.json`, `package-lock.json`) and the paths under them the bundle never reads from `--not-bundled` (`NOT_BUNDLED`: every `*.md` under `src`, `shared` and `vite-plugins`, so a manual-page save neither starts a build nor passes the script's changed-check; public/'s `.md` stay inputs, being copied whole), watches each directory input as a tree (`deploy/tree-watch/tree-watch.mjs`: one inotify watch per directory) and the repo root for every input's name, and runs the script once at its own start and then once per burst of saves: 20 s (`QUIET_MS`) after the burst's last event, never later than 2 min (`MAX_WAIT_MS`) after its first. One build at a time; a burst that settles during a build runs the script once more when it ends. The script builds only when an input changed since the last build's START (~44 s when every Brotli twin is compressed fresh at quality 10, journal 2026-12-01 07:17:44 to 07:18:28, 3.3 s forced with no source change and all 230 twins reused, `/usr/bin/time -v`, 2026-11-28; `Nice=10`; one build at a time under `flock`: a manual run skips while one builds, the watcher's `--wait-lock` run waits for it; a failed build leaves nothing behind), into `.prod-client/builds/<id>`, re-points the `.prod-client/current` symlink in one rename and prints `prod client built: <id>`. The previous build's hashed assets are carried forward for two days, so a tab opened before a swap can still load its lazy chunks. `--force` builds regardless. `Restart=always`; a stop (`KillMode=mixed`, `TimeoutStopSec=600`) waits for a running build to end | — |
@@ -6003,7 +5888,7 @@ here (see §"Where the shapes live").
 
 **One provider, one reader.** `App.tsx` mounts `MemoryIntakeProvider` inside `ProtectedRoute`, so
 the queue is never asked for against the login screen. It reads on mount, on `memory_changed` (MAN-453) and a reconnect, and when the tab is shown again; no timer. The provider holds the READING alone: the
-readers are `useInboxWaiting` (the rail's Inbox badge, through `useRailBadges`), the
+readers are `useInboxWaiting` (the Inbox badge, through `PlacesContext`), the
 chat gutter and the panel; the writers are the panel, the gutter's body and the heal module's rule cards (Inbox → Heal → Rules, MAN-9688), each through
 `useMemoryReview`. The write lifecycle lives there rather than in the context for exactly that reason: a value carrying the in-flight id and the held
 refusals would change on every button press and re-render every reader.
@@ -6267,7 +6152,7 @@ section: memory-intake/009 What is left standing
 ## MAN-610 — Proving it
 section: memory-intake/010 Proving it
 
-Two proofs, and neither reviews a card. `node .verify/phase-19.mjs` is the HTTP half: the four route contracts, no browser. The panel is shown inside the Inbox's Memory section: `node .verify/probe-inbox.mjs` reads the Memory panel's pending badge beside the strip's Memory count and screenshots the panel (MAN-9013), and `node .verify/whole-sidebar-rail.mjs` reads the same sum (MAN-9012). The zero-count half is produced by answering the panel's own read (`GET /api/memory`, the path `api.memory.pending` calls) inside the page, so the live queue is left exactly as it was found. See MAN-670.
+Two proofs, and neither reviews a card. `node .verify/phase-19.mjs` is the HTTP half: the four route contracts, no browser. The panel is shown inside the Inbox's Memory section: `node .verify/probe-inbox.mjs` reads the Memory panel's pending badge beside the strip's Memory count and screenshots the panel (MAN-9013). The zero-count half is produced by answering the panel's own read (`GET /api/memory`, the path `api.memory.pending` calls) inside the page, so the live queue is left exactly as it was found. See MAN-670.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/phase-19.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-inbox.mjs
 
@@ -7775,7 +7660,7 @@ project, and hands back the page plus `shoot()`, `api()`, and the console errors
 `openConsole({ navigationTimeout })` is a number of ms laid over Playwright's 30 s navigation timeout before the first `goto`; default unset. A scratch Vite with a cold dependency cache serves the document at once and then spends a minute or more transforming the module graph, so `waitUntil: 'networkidle'` misses 30 s and the page is photographed empty — a probe on a cold scratch Vite passes it (`.verify/whole-account-switch-panel.mjs`; `probe-pace-override.mjs` sets the same number by hand); the live client leaves it unset. The wait for the first project row is 90 s for every caller (measured 2026-10-22: 21.7 s on a warm client). A probe's own navigation onto the signed-in app uses `gotoApp` / `reloadApp` from `.verify/lib/app-load.mjs`, never `waitUntil: 'networkidle'` (MAN-9136).
 `openConsole({ stubs })` is `[{pattern: RegExp, body}]`, answered locally beside the built-in stubbed requests and registered before the first navigation — for a route that must answer at mount (`.verify/probe-settings-rows.mjs` stubs TaskMaster installed so the Tasks tab draws its one row). It never writes a real flag.
 `openConsole({ project: false })` stops once signed in, with no project selected: a probe that draws its own fixtures over the page (`.verify/kaylee-station-shots.mjs`) needs the app's modules and the account, not a project, and on a loaded box the project list is the step that times out.
-`openConsole({ hotUpdates: false })` routes Vite's hot-update socket (the one on the root path; the app's own is `/ws`) to a stub that never reaches the server, before the first navigation, so the page runs the client as it loaded it. A probe that mounts fixtures for minutes needs it: a soul's save of `src/` otherwise reloads the page and kills the run mid-way (measured 2026-10-30: `kaylee-station-shots.mjs` and `companion-panel-scaffold.mjs` both).
+`openConsole({ hotUpdates: false })` routes Vite's hot-update socket (the one on the root path; the app's own is `/ws`) to a stub that never reaches the server, before the first navigation, so the page runs the client as it loaded it. A probe that mounts fixtures for minutes needs it: a soul's save of `src/` otherwise reloads the page and kills the run mid-way (measured 2026-10-30: `kaylee-station-shots.mjs`).
 `openSettings(page, tab?)` works at any width (below 768px it presses the header's hamburger for the gear, and `tab` is pressed through the rail the width draws), and a Playwright wait that times out carries a `PAGE WHEN THE WAIT GAVE UP:` block in its message — MAN-8078.
 
 The page runs with the service worker **blocked** and the app's two `api.github.com` calls
@@ -9746,7 +9631,7 @@ section: verification/009 What bites people
 |---|---|
 | **Dev account** | `verve` / `verve-dev-2026`, created through the real setup form on the first run. To start over, delete `~/.cloudcli/auth.db` (an operator act) and run the harness again. |
 | **One dev user, so two runs collide** | Every phase signs in as that one account, and `phase-4.mjs` changes its *server-side* preferences mid-run — hiding and revealing the Shell tab, toggling `tasksEnabled` — then restores them inline and asserts it did. Two `all.mjs` runs at once therefore read and overwrite each other's half-done state, which surfaces as a regression rather than as the collision it is: run the harness solo. The restore being inline rather than in a `finally` also means a run that dies part-way leaves the dev user non-default — re-run the phase, or put the switches back by hand. |
-| **`openConsole` writes the dev account's theme, and nothing else** | One write, against the dev account `verve`, before any probe's first gate: `ensureTheme` drives Settings → **Appearance** → **Dark Mode** whenever the stored theme disagrees with the run's, which rewrites the stored theme — so each run leaves the dev user on whichever mode ran last. No other account is touched: no probe signs in as anything but `verve`. A theme read back after a probe signs in is therefore a value the harness itself set, and a probe that asserts a default theme it never set is reading the harness's write as the app's. Every other stored preference the harness leans on is **pinned, not written**: `openConsole` lays `userLanguage: 'en'`, `uiPreferences.sidebarVisible: true`, `uiPreferences.hideFilesTab` / `hideGitTab` / `hideBrowserTab` as `false` and, when it selects a project, `simpleChatList: false` (the simple list hides the `PROJECT_ROW` every probe waits on; a caller's own `simpleChatList` wins; `project: false` lays none; a probe whose SUBJECT is the stored `simpleChatList` calls `await session.releaseProjectTree()`, which lets go of the key and answers the `putBack()` that restores the account's value in its `finally`; the put-back PATCHes the live `API_URL` whatever `appUrl` says, so a probe on a scratch stack never calls it) over the account's own preference read for its own pages, in the context's BASE pin (`pinPreferences(…, { base: true })` in `.verify/lib/prefs-pin.mjs`: a pin a probe lays on that context later answers with the base underneath its own values, later wins per key, so a probe's own pin names only what it changes and the project tree survives it; `.verify/lib/prefs-pin.mjs`, `withProjectTree` in `.verify/lib/console.mjs`, `openConsole({ preferences })`; `null` opts out of all but the `simpleChatList` key), so a probe that died mid-collapse, a session that flipped the language or an account left hiding a rail button or on the simple list cannot leave the next run without a Settings button, a project row or a `railButton('Git')`, and the account's stored sidebar mode stays its owner's; a probe whose subject is a Hide switch lays its own value over the pin (MAN-674). The composer's provider (`selectedProvider`) is rewritten by opening any conversation and is not pinned by default: INV-7428. |
+| **`openConsole` writes the dev account's theme, and nothing else** | One write, against the dev account `verve`, before any probe's first gate: `ensureTheme` drives Settings → **Appearance** → **Dark Mode** whenever the stored theme disagrees with the run's, which rewrites the stored theme — so each run leaves the dev user on whichever mode ran last. No other account is touched: no probe signs in as anything but `verve`. A theme read back after a probe signs in is therefore a value the harness itself set, and a probe that asserts a default theme it never set is reading the harness's write as the app's. Every other stored preference the harness leans on is **pinned, not written**: `openConsole` lays `userLanguage: 'en'`, `uiPreferences.sidebarVisible: true`, `uiPreferences.hideFilesTab` / `hideGitTab` / `hideBrowserTab` as `false` and, when it selects a project, `simpleChatList: false` (the simple list hides the `PROJECT_ROW` every probe waits on; a caller's own `simpleChatList` wins; `project: false` lays none; a probe whose SUBJECT is the stored `simpleChatList` calls `await session.releaseProjectTree()`, which lets go of the key and answers the `putBack()` that restores the account's value in its `finally`; the put-back PATCHes the live `API_URL` whatever `appUrl` says, so a probe on a scratch stack never calls it) over the account's own preference read for its own pages, in the context's BASE pin (`pinPreferences(…, { base: true })` in `.verify/lib/prefs-pin.mjs`: a pin a probe lays on that context later answers with the base underneath its own values, later wins per key, so a probe's own pin names only what it changes and the project tree survives it; `.verify/lib/prefs-pin.mjs`, `withProjectTree` in `.verify/lib/console.mjs`, `openConsole({ preferences })`; `null` opts out of all but the `simpleChatList` key), so a probe that died mid-collapse, a session that flipped the language or an account left hiding a rail button or on the simple list cannot leave the next run without a Settings button, a project row or the palette's `Go to Git` row, and the account's stored sidebar mode stays its owner's; a probe whose subject is a Hide switch lays its own value over the pin (MAN-674). The composer's provider (`selectedProvider`) is rewritten by opening any conversation and is not pinned by default: INV-7428. |
 | **Headless Chromium paints no scrollbars** | `chromium.launch()` passes `--hide-scrollbars`, so a probe that measures a scrollbar gutter reads zero and one that photographs a scroll pane shows none. `openConsole({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } })` launches without it (`probe-widget-scrollbars.mjs`). The harness's own init script is guarded for the same family of surprise: it runs in every frame, and a sandboxed widget frame's `localStorage` read throws. |
 | **A tall screenshot turns a phone's pointer into a mouse** | In a context made with `isMobile` and `hasTouch`, a screenshot that does not fit the viewport (an element taller than it, `fullPage: true`, or any shot of a page with no viewport meta, whose layout is 980 px wide) leaves the page reading `(pointer: coarse)` false and `(hover: hover)` true for the rest of its life; a shot that fits the viewport, a tap and `page.mouse.move` do not (measured 2026-10-17, Playwright's Chromium). A phone probe that photographs a tall host and then measures touch geometry or hover paint therefore reads the desktop rules, as the proving tables' phone proofs did. Measure before the first tall shot, or after it send `Emulation.setTouchEmulationEnabled({ enabled: true, maxTouchPoints: 1 })` through `context.newCDPSession(page)`, which puts both back. |
 | **A route handler that awaits `route.fetch()` ends the probe when the browser closes under it** | `route.fetch` rejects (`route.fetch: Request context disposed.`) and nobody awaits the handler's promise, so Node 24 crashes a probe that had printed every reading: `Exit code 1` with a stack, after the work was done. Of the five such ledger rows of 10-06 to 10-09 one came from a lib and four from throwaway scripts, so there are two doors. A LIB or phase wraps the handler in `guardRoute(label, handler, { fault })` (`.verify/lib/guard-route.mjs`): a teardown race (Playwright's own `Request context disposed` / `Target … closed` wording, never a `TypeError` that merely names a property `closed`) is silent; any other throw is said once, sets exit code 1, and the request is aborted (`fault: 'abort'`, the default, for a fixture the page must never replace with the real reply) or answered with the real reply, the fetched one when it fetched, never sent twice (`'passthrough'`). `ask-lane.mjs`, `settings-rows-walk.mjs` (abort) and `prefs-pin.mjs`, `update-run-kit.mjs`, `phase-18.mjs` (passthrough) use it. A SCRIPT that routes without it closes with `await closeBrowser(browser)` from the same file, not `browser.close()`: it calls `context.unrouteAll({ behavior: 'ignoreErrors' })` first, and the same bare handler exits 0 with it and 1 without. A handler that answers at once with a constant has no window and needs none. |
@@ -10651,7 +10536,7 @@ Three parts that decide when the chat is drawn out of sight, who presses it, and
 - **On screen** = floating, or home with the chat tab showing and no application covering the main region (`reportCovered`).
 - **Lights** on a frame for the chat's own `sessionId`, arriving while the chat is off screen, that is a `complete` (not an `aborted` one: the reader's own act) or a `permission_request`. Every other frame leaves it alone.
 - **Clears** when the chat comes on screen, and when the conversation changes.
-- Drawn by `AppSwitcherFab` as the dot: `indicator` while `chatDoor.unread`, the chat is not floating and the disc is not seated in the rail (or is seated with the rail's Chat badge scrolled out of sight) (MAN-486).
+- Drawn by `AppSwitcherFab` as the dot: `indicator` while `chatDoor.unread`, the chat is not floating and the disc is not seated in the rail (or is seated with the rail's Chat badge scrolled out of sight).
 - The frame is judged against the latest facts: the socket subscription is bound once and reads `sessionId` and `onScreen` through refs written in a layout effect.
 - `WorkspaceFrame` reports `covered` from a layout effect. why: a passive one lets a reply that lands right after the drawer closes be judged against a chat still in sight (INV-6010).
 
@@ -11654,7 +11539,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/LockAnswe
 
 ## MAN-7540 — The plan card — the ask's bell and the In flight tab's amber pill (`DispatcherAskBell`, `waiting`, `TabItem.attention`)
 
-**What says, outside the card, that the lane owes the operator a word: a chime, the amber pill of the Roadmap view's In flight face tab, an amber widget badge.** The rail's Roadmap button carries no mark; its asks reach the rail through the Inbox's badge (MAN-9013, MAN-9005). All three read the `asking` key of the lane's plans (MAN-7532); none draws a question panel (the composer's `.chat-composer-shell` holds no `[data-question-card]`; the transcript's answered questions wear it too).
+**What says, outside the card, that the lane owes the operator a word: a chime, the amber pill of the Roadmap view's In flight face tab, an amber widget badge.** The Roadmap view carries no mark; its asks reach the Inbox's badge (MAN-9013). All three read the `asking` key of the lane's plans (MAN-7532); none draws a question panel (the composer's `.chat-composer-shell` holds no `[data-question-card]`; the transcript's answered questions wear it too).
 
 | piece | file | does |
 |---|---|---|
@@ -12958,17 +12843,16 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/faceContext.
 
 ## MAN-7654 — The Roadmap tab — its place on the rail, ungated, the In flight switch's pill and amber mark, two faces, palette row and landing (useWorkspaceViews, WorkspaceMain)
 
-The Roadmap tab is the workspace view whose id is `runner`: label `Roadmap`, glyph lucide `Route` ("a route for the roadmap, the path the work is on"). Faces: Roadmap (`RoadmapTreeFace`, MAN-7829) and In flight (`RunnerPanel`, MAN-642). Face switch and its state: MAN-7640. Landing mechanics: MAN-7531. Mark's feed: MAN-7540. Module: MAN-7635. The views rail it stands on: MAN-9005. The views list: MAN-8999.
+The Roadmap tab is the workspace view whose id is `runner`: label `Roadmap`, glyph lucide `Route` ("a route for the roadmap, the path the work is on"). Faces: Roadmap (`RoadmapTreeFace`, MAN-7829) and In flight (`RunnerPanel`, MAN-642). Face switch and its state: MAN-7640. Landing mechanics: MAN-7531. Mark's feed: MAN-7540. Module: MAN-7635. The views list: MAN-8999.
 
 ## On the rail
 | fact | value |
 |---|---|
 | run | `plans` (`PLAN_VIEWS` in `src/modules/project-workspace/hooks/useWorkspaceViews.ts`), FIRST of it |
-| rail order | `chat` · `files git browser (shell tasks)` · `runner kanban schedules rnd notes` · `universe cerberus api` · plugins · `inbox` (foot); the runs are `SCROLL_GROUPS` of `WorkspaceRail.tsx`, a hairline between two drawn runs |
 | id | `runner`, kept. why: `VALID_TABS` (`useProjectsState.ts`), `RUNNER_LANDING_PARAM` (`src/shared/constants.ts`), the server's `landingPathOf` and a stored `activeTab` all say `runner` |
 | label | `tabs.runner` = `Roadmap` (`en/common.json`); the ten other locales hold no `tabs.runner` and fall back to English |
 | glyph | `Route`; the glyph comment at the top of `useWorkspaceViews.ts` names it |
-| badge | none: `useRailBadges` (MAN-9005) carries Chat, Cerberus and Inbox only. The lane's open asks reach the rail through the Inbox's badge (`useInboxWaiting().roadmap`, the sum's third part) |
+| badge | none: the lane's open asks reach the Inbox's badge (`useInboxWaiting().roadmap`, the sum's third part) |
 
 ## Ungated
 - No gate exists for it anywhere: `useWorkspaceViews` carries `runner` unconditionally and `WorkspaceMain` mounts the pane on `activeTab === 'runner'` alone.
@@ -13444,7 +13328,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/custom-c
 
 **Proof, on the running dev app.** `openSettings(page, 'Agents')` then `openSettings(page, 'Appearance')`, closed between, at 1440×900 → 390×844 → 320×568 → 768×1024 → 390×844 → 1440×900: 12 of 12 legs, the right pane each time (before: 390×844 timed out at 30.7 s). The real script of one failing session (`ae70a50b`, the phase-11 shots: light and dark at 1440×900 and 390×844) ran to exit 0. `probe-settings-rows.mjs after` (every Settings tab at 390 and 1440, the rail, a resize across 768) passed before and after the timeout block was added; `custom-compaction-live-shots.mjs` (read-only) exit 0. On forced timeouts the block named a Vite overlay's message (a `$&` in it survived), the Settings dialog and its buttons, and the strip's tabs; the try/finally shape carried it.
 
-**Left on purpose.** `openTab(page, label)` still counts DOM nodes and returns false only for a rail button the page does not have (more than twenty callers assert "the X view is on the rail" on it). **Below 768px, with an application up, the views rail is inside the sidebar drawer** (on every other page, the sessions home and a chat among them, the rail and the drawer are `aside` and hidden at every width: `openTab` goes through the palette there, from the home or the station by way of the Insights place first (a false answer steps back to the page it left), and `openSettings` through Settings' place in the places rail) — in the DOM, hidden until the drawer is open, and a press on a view closes the drawer again, as a person's does — so the SECOND `openTab` of a phone run found the rail hidden and waited its 30 s. Since 2026-10-26 `openTab` opens the drawer itself when the button is not on screen (`openDrawer(page, railButton(label))`) and puts back a drawer it opened (`restoreDrawer`); a drawer the caller opened is the caller's, and docked (≥768px) it presses nothing. Proof: `probe-rail-helpers.mjs` at 390×844, `openTab Git`, then `openTab Files` with the drawer shut — the second press lands, the drawer is closed after (before: `locator.click: Timeout 4000ms exceeded`, the heal ledger's three rows of 10-25 from one review). A script that waits on the rail itself still waits for visible and times out on a phone: `RAIL`'s doc says to wait `{ state: 'attached' }`. The sidebar's docked menu button (`DockableFab`, `vv-fab--docked`) sits over the hamburger while the drawer is open — by design — and `openDrawer` leaves the drawer open so that a second call finds the gear and presses nothing; the open drawer covers the page (a click on the composer is intercepted, a shot photographs the drawer), so `closeSettings` puts back a drawer `openSettings` opened (`restoreDrawer`; `Escape` does not close it, the click goes to the backdrop itself), and a script that opens it with `openDrawer`, or calls `openSettings` and never `closeSettings`, closes it with `closeDrawer`. `openDrawer` skips the hamburger when ANY visible button on the page matches its target (`button:has-text("Settings"):visible` for the gear): checked only on the new-session view and the open drawer, not on chat, Files, Git or Roadmap at a phone width. `openConsole` no longer selects a sidebar project row: it lands on the sessions home and presses its first chat (`openFirstHomeChat`, `HOME_CHAT_PRESS`), and a step that throws after `chromium.launch` (sign-in, the chat, `ensureTheme`, the resize) closes the browser before its own error rises, so the caller's node process exits.
+**Left on purpose.** `openTab(page, label)` goes through the command palette (Ctrl+K, row `Go to <label>`) at every width; it returns false only for a view the palette has no row for (more than twenty callers assert "the X view is there" on it), and a false answer steps back to the page it left. Below 768px the places rail is a drawer that is in the page only while it is open, so a script waits for `APP_DRAWN` (`:is(RAIL, PLACES_MENU)`), never for `RAIL`, and presses one place through `placeButton(place)`. There is no view rail: the rail's current place is `[data-places-rail-nav] button[aria-current="page"]`, by its `data-place` id (`chat`, `roadmap`, `cerberus`); the workspace's views, Files included, are the `chat` place. The sidebar's docked menu button (`DockableFab`, `vv-fab--docked`) sits over the hamburger while the drawer is open — by design — and `openDrawer` leaves the drawer open so that a second call finds the gear and presses nothing; the open drawer covers the page (a click on the composer is intercepted, a shot photographs the drawer), so `closeSettings` puts back a drawer `openSettings` opened (`restoreDrawer`; `Escape` does not close it, the click goes to the backdrop itself), and a script that opens it with `openDrawer`, or calls `openSettings` and never `closeSettings`, closes it with `closeDrawer`. `openDrawer` skips the hamburger when ANY visible button on the page matches its target (`button:has-text("Settings"):visible` for the gear): checked only on the new-session view and the open drawer, not on chat, Files, Git or Roadmap at a phone width. `openConsole` no longer selects a sidebar project row: it lands on the sessions home and presses its first chat (`openFirstHomeChat`, `HOME_CHAT_PRESS`), and a step that throws after `chromium.launch` (sign-in, the chat, `ensureTheme`, the resize) closes the browser before its own error rises, so the caller's node process exits.
 
 **Not done, named.** Fifteen probe files still carry their own hamburger press (a button drawn only with an application up, never on the sessions home or a chat) (`DRAWER_TOGGLE` or an inline `[aria-label="Open menu"]`) (`phase-0/5/18/20/26/27`, `probe-whole-folders`, `probe-simple-*`, `git-last-pushed`, `chat-host-home`, `claude-updates-auto-install`, `settings-pwa-bleed`…) and thirty declare `RUNNER_TAB = '[role="tab"][aria-label="Runner"]'` — a tab the standing app no longer draws (it is the Roadmap tab's In flight face, MAN-679; the rail lists no Runner), so a wait on it times out. Both are a mechanical import swap or a retirement sweep of pinned probes, apart from this change. `console.mjs` is over the 500-line soft cap — a split candidate.
 
@@ -13600,12 +13484,11 @@ Reference: door face MAN-8843 (`claude-account status --json`); the routes MAN-8
 |---|---|
 | `ClaudeAccountRows.tsx` | `ClaudeAccountRows`: header, rows, candidates, auto switch, last switch, closing sentence |
 | `ClaudeAccountRowViews.tsx` | `AccountRowView` (one account the store holds), `CandidateRow` (one live identity the store lacks) |
-| `UsageRing.tsx` | `UsageRing`: the one usage ring, drawn by the rows (`captioned`) and by the rail's `UsageRings` (MAN-9033) |
+| `UsageRing.tsx` | `UsageRing`: the one usage ring, drawn by the rows (`captioned`: MAN-9033) |
 | `claude-accounts-fake.ts` | `claudeAccountFakes(nowMs)`: 18 whole-value states, one per `FakeClaudeAccountsState`; nothing in `src/` imports it |
 | `AccountPanelBody.tsx` | mounts `<ClaudeAccountRows picture={accounts} …/>` after the meters and balances, above `↻ Re-login`, the panel's one sign-in door; drawn by the popover and by the Accounts widget alike |
 | `AccountPopover.tsx` | the popover's `Card` chrome around the body |
 | `AccountsWidgetBody.tsx` | the Accounts gutter widget's body: the same panel body, refreshed on unfolding and on the page becoming visible |
-| `AccountRailButton.tsx` | the rail's account button; owns the popover's open state |
 | `context/AccountsContext.tsx` | `AccountsProvider` (mounted once by `ProjectWorkspaceShell`): the four hooks, the acts, the account-change re-read, the open-time refresh, and a second `ProviderLoginModal` beside the Re-login one, running `~/.claude/scripts/claude-account setup-token <slug>` under the title `Set up <slug>'s sign-in token`, mounted only while `setup !== null` |
 | `hooks/useAccountSetup.ts` | `{setup, openSetup, closeSetup}`; `setup` is `{slug} \| null`, one object so an open window always has a slug |
 | `hooks/useClaudeAccounts.ts` | `data` (the picture off the one poll), `chooseAccount`, `setAuto`, `removeAccount`, all through one `doorWrite` |
@@ -13693,7 +13576,7 @@ Reference: the meters' states MAN-464; the door's picture MAN-8843 and its relay
 | anything else | `pictureReading(row, nowMs)` — the row's newest reading as a `ClaudeUsage` |
 
 - The route's body is never drawn under another account's name: identity match plus health is the test. `GET /api/usage` measures the box's live login (`account` = its digest, MAN-464); once the store chooses another account those figures belong to the outgoing login.
-- Callers: `AccountPanelBody` (`UsageMeters`) — drawn by the popover and by the Accounts widget alike — and `UsageRings` (the ring on the views rail, MAN-9033). Both read it so the ring and its meter show the same figure.
+- Callers: `AccountPanelBody` (`UsageMeters`) — drawn by the popover and by the Accounts widget alike; the account rows' rings read `rowWeek` of the same file (MAN-9033).
 
 ## `pictureReading` — the row's reading as `ClaudeUsage`
 | door field | `ClaudeUsage` field |
@@ -13713,7 +13596,7 @@ THE ONE RULE (`utils/usageWindows.ts`), applied to every window any surface draw
 - **The reset it names is the next one.** A weekly window (`seven_day*`, `weekly_scoped:*`) steps its reset by whole 7-day steps (604800 s, epoch-exact, so the local clock can move an hour across a DST change) to the first one ahead of now — a reset three weeks back lands on stored + 28 days, not stored + 7. Any other window (`limit:*`) states NO reset (`resetsAt: null`): it starts at first use or at a period nobody here knows, so after its reset there is no running window and no reset to count to. The meter then draws no reset line.
 - **When a window is past its reset.** The server marked it `rolled` (`usage-windows.ts` `markRolled`, which stays the fact it is), or its reset is at or before now and fell AFTER the reading was taken: `staleSince ?? checkedAt` for the route's body, the row's filed-at (`reading.at`) for a door row. A reading taken at or after the instant is the provider's word for that moment and is never zeroed (clock skew must not draw a false-safe 0%); a reset that names no instant (null, unreadable) carries nothing, and neither does a window with NO figure (`windowPercent` answers `null`): there is no closed window's number to protect, and a carried 0% would draw a window nobody measured as "nothing used" — it stays unknown, with its stamp as it came.
 - **What a carried window drops.** The old figure, the vendor's `severity` flag (it flagged the closed window; it would keep a 0% bar amber) and the `rolled` mark. The pacer's marks on it go with the figure they were projected from: `used7` becomes null, the projected end and the caption (`words`) are dropped, the ceiling — a setting — stays.
-- **Where it is applied.** `withCarriedWindows` runs at the end of `pictureReading` (a door row) and in `accountInUseUsage` on the route's body, on the pass-through when no account is in use included. `rowWeek(row, nowMs)` hands the account rows the same week, so the rows, the meters and the ring never disagree. `UsageMeters` and `UsageRings` carry no `rolled` presentation of their own: no dim, no "was".
+- **Where it is applied.** `withCarriedWindows` runs at the end of `pictureReading` (a door row) and in `accountInUseUsage` on the route's body, on the pass-through when no account is in use included. `rowWeek(row, nowMs)` hands the account rows the same week, so the rows, the meters and the ring never disagree. `UsageMeters` and `UsageRing` carry no `rolled` presentation of their own: no dim, no "was".
 - **Drawn, never filed.** The carried window is presentation. `pacer-door.ts` keeps refusing a `rolled` window; nothing here files anything.
 - **Judged on the browser's clock.** The carry reads `nowMs`, the minute tick, not the server's time: a door row carries no server time, and the server's `rolled` mark reaches only the route's body. A browser clock AHEAD of the server's therefore carries a window early — it draws the window unknown for as long as the skew (seconds when the clock is NTP-synced), ending at the real reset. The `readAt < reset` guard keeps a figure read at or after its reset. A server-time anchor (the accounts read's `Date` header) would remove the window; it is not built.
 - **A `null` or absent `pace` is no pace.** A carried window drops the pacer's marks only when a pace is there (`!pace`); the key is absent on a reading with none, and a `null` on the wire is read the same way.
@@ -13726,7 +13609,7 @@ section: The meters follow the account in use — accountInUseUsage.ts/002 Rules
 1. **`accountInUseUsage.ts` is the one place the door's fractions become the meters' percent.** Any new window or pacer figure is converted here; no renderer multiplies.
 2. **Unknown is `null`, never `0` and never `NaN`.** `points(fraction)` returns `null` for `null`, absent or non-finite input (`Math.round(undefined*100)` is `NaN`, which `Meter` draws as a live bar with `aria-valuenow="NaN"`). `ClaudeAccountRow.reading.week` is `number | null` (INV-9252).
 3. **Every wire stamp is read through a finite check.** `resetStamp` returns `null` for null, absent or non-finite seconds, and for finite seconds past the Date range (`1e20`: an invalid Date) — `toISOString()` on an invalid Date throws in render and takes the whole app down, and every row's windows are built here. `reading.at` is normalised once into `filedAt`: unreadable → the conversion moment, so `checkedAt` stays a number.
-4. **`nowMs` is the callers' minute tick** (`useMinuteTick`: `AccountPanelBody`'s `now`, the row's `nowTick`, `UsageRings`' own), not a fresh `Date.now()`. This file reads it to stamp `checkedAt` when there is no reading or its `at` is unreadable, and to judge whether a reset has passed — so a popover left open flips a window at the first tick after its reset, with no reload.
+4. **`nowMs` is the callers' minute tick** (`useMinuteTick`: `AccountPanelBody`'s `now`, the row's `nowTick`), not a fresh `Date.now()`. This file reads it to stamp `checkedAt` when there is no reading or its `at` is unreadable, and to judge whether a reset has passed — so a popover left open flips a window at the first tick after its reset, with no reload.
 5. **Row-side figures obey the same rules.** `ClaudeAccountRowViews.tsx` reads each row's week through `rowWeek` (this file) and draws it with `UsageRing`, the rail's own ring (`windowPercent`, `resetCountdown`), so a row, the meters and the ring agree; it applies the null / non-finite / unreadable-instant guard at its own read site for the token's expiry (`tokenNoticeInWords`; MAN-8847); a guard added to one file is added to the other.
 6. **No whole-object validator at the door boundary.** The edge guards live at each read site, after the `resetStamp` precedent.
 7. **An old or unstamped reading leaves `pictureReading` degraded.** `readAtSeconds` returns `null` for a non-finite `at` or one before 2020-01-01 (`PLAUSIBLE_AT_FLOOR_S`; `at: 0` names no reading time). A reading with `readAt === null` or `READING_OLD_AFTER_MS` (15 min) old leaves with `degraded: true`, `reason` `unaged` / `old`, `staleSince` its filed-at, so the meters dim under their *As of* line (`UsageMeters.tsx` `DEGRADED_REASONS`) and `usageAgeWords` ends the rail ring's and core ring's names with the age. Only the live login is metered (`server/modules/accounts/usage.service.ts`): the usage endpoint answers a saved sign-in token `403` / `429`, so no other account's figure refreshes without a chat or stream on it. `readingAgeWords` is the row's own line: "Not read yet", "Age unknown", "Reset · not read since", "As of 17h ago".
@@ -14016,7 +13899,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/bin/followups.mjs, /home/lyphe/.
 
 ## MAN-9013 — The Inbox — InboxPanel, its three sections and entry rule, useInboxWaiting, and the Roadmap section's WaitingAsks
 
-The Inbox is everything waiting on the operator, in three sections behind one strip: Memory (the memories sessions proposed), Heal (the live friction) and Roadmap (each ask a feature or an epic is stopped on). The view is `inbox`, the foot of the views rail (MAN-9005). Module: `src/modules/inbox/`. The words say feature and epic, never plan or arc (INV-6394).
+The Inbox is everything waiting on the operator, in three sections behind one strip: Memory (the memories sessions proposed), Heal (the live friction) and Roadmap (each ask a feature or an epic is stopped on). The view is `inbox`. Module: `src/modules/inbox/`. The words say feature and epic, never plan or arc (INV-6394).
 
 ## Where it stands
 | fact | value |
@@ -14024,7 +13907,7 @@ The Inbox is everything waiting on the operator, in three sections behind one st
 | view | `inbox` (`AppTab`), group `foot`, lucide `Inbox`, label `tabs.inbox` = `Inbox`, keywords `inbox memory heal roadmap waiting asks proposals friction` (`useWorkspaceViews.ts`, MAN-8999) |
 | gate | none. why: an Inbox that hid on a quiet day could never say that nothing waits. `WorkspaceMain` mounts `<InboxPanel projectChoices={projectChoices} />` on `activeTab === 'inbox'` alone, with or without a selected project (MAN-9002); the Inbox does not read them (the Inbox cannot import the workspace that mounts it) |
 | palette | `Go to Inbox`; there is no `Go to Memory` and no `Go to Heal` (MAN-8999) |
-| badge | `useRailBadges` draws `useInboxWaiting().total` on the Inbox button, words `rail.badge.inbox` = `{{count}} waiting on you` (MAN-9005) |
+| badge | `PlacesContext` draws `useInboxWaiting().total` on the Inbox place's badge, words `rail.badge.inbox` = `{{count}} waiting on you` |
 | stored ids | `AppTab` and `VALID_TABS` hold `inbox`; a stored `memory` or `heal` reads back as `inbox` (`readPersistedTab`, MAN-9011) |
 | barrel | `src/modules/inbox/index.ts`: `InboxPanel` (`lazy`, its own chunk, loaded on the first open) and `useInboxWaiting` |
 | leaving | choosing a conversation sends every view back to `chat` (`handleSessionSelect`) |
@@ -14058,47 +13941,9 @@ A reading not yet landed counts as zero.
 - Empty: `EmptyState` `inbox.asks.empty` = `Nothing waits on your word`, with `inbox.asks.emptyMessage`. There is no loading state: the lane collapses "nothing retained yet" into an empty lane.
 
 ## Proof
-`node .verify/probe-inbox.mjs` (gitignored; dev client `:5183`; the page's lane rewritten to `.verify/lib/ask-lane.mjs`'s fixture, every non-GET answered in the page): the palette's Navigate rows and `Go to Inbox`; each section's count beside what its own body prints (the Memory panel's pending badge, `live` of `GET /api/heal/summary`, the Roadmap section's row count) and their sum; each section's panel; the asks rows (a loose feature's Accept, an epic's one Accept over two features, a round of questions); an Answer on the loose row and on the epic's landing on that card in In flight; the entry rule's four cases; `localStorage.activeTab` `inbox` after a reload. Exit 1 with the failed readings counted. 2026-10-26: `PASS — 30 ok, 0 skipped, 0 failed` (counts memory 42, heal 429, roadmap 3 on the fixture lane). The whole walk: MAN-9012.
+`node .verify/probe-inbox.mjs` (gitignored; dev client `:5183`; the page's lane rewritten to `.verify/lib/ask-lane.mjs`'s fixture, every non-GET answered in the page): the palette's Navigate rows and `Go to Inbox`; each section's count beside what its own body prints (the Memory panel's pending badge, `live` of `GET /api/heal/summary`, the Roadmap section's row count) and their sum; each section's panel; the asks rows (a loose feature's Accept, an epic's one Accept over two features, a round of questions); an Answer on the loose row and on the epic's landing on that card in In flight; the entry rule's four cases; `localStorage.activeTab` `inbox` after a reload. Exit 1 with the failed readings counted. 2026-10-26: `PASS — 30 ok, 0 skipped, 0 failed` (counts memory 42, heal 429, roadmap 3 on the fixture lane).
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/WaitingAsks.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/inbox/hooks/useInboxWaiting.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/inbox/InboxPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/inbox/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/hooks/useRevealCard.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-inbox.mjs
-
-## MAN-9014 — The disc's dock press — DockPress, pressOverride, dockPress, the dock's own button and the focus move
-
-What a press on the switcher's disc (the FAB, MAN-486) does while it sits in the views rail and the chat list is collapsed. The rail says what the press is; the FAB decides which press goes which way.
-
-## Pieces
-| piece | where | fact |
-|---|---|---|
-| `DockPress` | `src/shared/types.ts` | `{ label: string, run: () => void }`: `label` is the disc's tooltip and accessible name, `run` the act |
-| `pressOverride` | `AppSwitcherDock({ unreadBadgeHidden?, pressOverride?: DockPress \| null })` | handed in by the owner of the rail. `WorkspaceRail` hands `{ label: t('rail.showList'), run: list.expand }` while `list.collapsed`, else null; memoised on `list.collapsed`, `list.expand`, `t`, so the dock writes once per change of the collapse |
-| `dockPress` / `setDockPress` | `AppSwitcherContext.tsx` | `DockPress \| null` and its stable setter. The dock writes `pressOverride` from a layout effect and clears it on unmount; the cleanup runs before each write and the two are batched, so the FAB never sees the null between them. Why a layout effect: no frame where the list is collapsed and the disc still opens the radial |
-| `seated` | `AppSwitcherFab.tsx`, `AppSwitcherDock.tsx` | `fabPosition.docked && dockRect !== null`: the disc is drawn in the dock |
-
-## Press order (`AppSwitcherFab.handlePress`)
-| order | when | does |
-|---|---|---|
-| 1 | the chat floats | collapses it (`chatDoor.collapse()`) |
-| 2 | `seated` and `dockPress` set | `dockPress.run()`; opens no radial |
-| 3 | otherwise | toggles the radial |
-- The label follows the same order: `applications.fabLabelCollapse` (`Collapse chat`), then `dockPress.label` (`Show the chat list`), then `applications.fabLabelMenu` (`Open the menu`). It is the tooltip too.
-- `indicator = showsDot` with `showsDot = chatDoor.unread && !chatDoor.floating && (!seated || dockBadgeHidden)`: no dot while the disc sits in the rail unless the rail's Chat badge has scrolled out of sight (MAN-486).
-- With the override up the radial's acts stay reachable from the palette's Applications group (MAN-7483).
-
-## The dock's own button
-- A disc dragged out of its dock is not seated, so nothing seated answers an override. With `pressOverride` set and `!seated` the dock draws a 40px rail button (`RAIL_BUTTON_BASE` + `RAIL_BUTTON_UNLIT`) over its box: lucide `PanelLeftOpen`, `aria-label` = `label`, the kit `Tooltip position="right" showOnFocus`, `onClick` = `run`.
-- The 28px box keeps registering its rect beneath that button, so a drag back still docks.
-
-## The focus move
-A focused button that unmounts leaves focus on `<body>` and fires no event anyone hears. The hide button of the list unmounts with the collapse it ran, so the dock moves focus itself.
-- It moves only when the override's presence CHANGES (`hadOverride` starts as the mount's value), `document.activeElement` is the body, and the last element that held focus (`focusin` is remembered) is no longer connected.
-- Arrival: focus goes to the seated disc (`FAB_SELECTOR` = `.vv-fab:not([data-companion-fab] .vv-fab)`, `src/shared/constants.ts`: the kit's FAB less Kaylee's, which is the same kit piece inside her layer, MAN-9125), or to the dock's own button when the disc is out (`seatedRef`, read at the arrival so a later drag does not re-run it).
-- Departure (the dock's own button was pressed to show the list and unmounts): focus goes to the disc.
-- A page that loads with the list collapsed, or a collapsed preference that arrives after load or from another tab, has no such element and moves nothing.
-
-## Proof
-`node .verify/rail-collapse-live.mjs` (MAN-486): the seated disc named "Show the chat list" and focused after a collapse, its press bringing the list back with no radial; the disc dragged out, the dock's own button carrying the same name and act; with the list shown the disc still opens the radial. `node .verify/rail-live.mjs` and the whole walk (MAN-9012) read the same names.
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppSwitcherDock.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/context/AppSwitcherContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceRail.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/rail-collapse-live.mjs
 
 ## MAN-9021 — Proving the Accounts widget — .verify/probe-accounts-widget.mjs
 
@@ -14161,7 +14006,7 @@ The diagnostic for treating a site: the navigation is followed directly by a wai
 
 **Left on purpose (not the same disease).** The pre-auth `goto` in `openConsole`, `signOut` and `read-only-page.mjs`: the login screen boots no data and the wait behind it (`#password`, 15 s) is shorter than the navigation's. `whole-check-window-legs.mjs` `goto('/')` (about line 135): its comment says the app is let to settle at `/` so a boot effect cannot replace the pushState that follows — the idle is what it measures. The two `frame.goto` rows of 2026-10-22 out of `openConsole` on a scratch Vite (`:5294`, "the page shows no text"): a cold dependency cache, which `openConsole({ navigationTimeout })` is for (MAN-674); the caller did not pass it. The 31 `page.goto … never reached READY` rows of 2026-10-19 to 10-23: `/opt/eis-app`'s mock-app runner, a different harness, quiet since. A dev app that never draws in 90 s still ends in the `[BLOCKED: the sidebar rendered with no project row…]` throw with the page block; and the app's own request ceiling is `REQUEST_TIMEOUT_MS` = 30 s (`src/shared/api.ts`), so a projects answer later than that fails in the APP, not the kit.
 
-**Not done, named.** 51 one-off probes in `.verify/` still `reload({ waitUntil: 'networkidle' })` (72 sites; `phase-4/11/15/17/18`, `probe-simple-*`, `companion-*`, `whole-sidebar-rail`…) and 88 more `goto` the same way (148 sites). Most are followed by a 20-30 s project-row wait, which is shorter than the navigation's budget, so the diagnosis does not hold for them, and each is a pinned probe of a past plan; a script of a soul's own that does this meets the same timeout (rows 53752 `select-x2.mjs`, 33452 `athena-cerb/kit.mjs` are two). A new probe uses `gotoApp` / `reloadApp` from `lib/app-load.mjs`.
+**Not done, named.** 51 one-off probes in `.verify/` still `reload({ waitUntil: 'networkidle' })` (72 sites; `phase-4/11/15/17/18`, `probe-simple-*`, `companion-*`…) and 88 more `goto` the same way (148 sites). Most are followed by a 20-30 s project-row wait, which is shorter than the navigation's budget, so the diagnosis does not hold for them, and each is a pinned probe of a past plan; a script of a soul's own that does this meets the same timeout (rows 53752 `select-x2.mjs`, 33452 `athena-cerb/kit.mjs` are two). A new probe uses `gotoApp` / `reloadApp` from `lib/app-load.mjs`.
 
 **To read it next time.** A `page.reload` / `frame.goto` timeout "waiting for navigation until networkidle" whose stack names `parkOnProjectTree` or `openScratchChatOnHaiku` came from a kit that still had this fault; with the fix it cannot. A timeout at one of the sites above that now reads `page.waitForSelector: Timeout 90000ms exceeded` (or `frame.waitForSelector`; the ledger shape `page.waitforselector: timeout #ms exceeded.`), or, out of `selectFirstProject`, the `[BLOCKED: the sidebar rendered with no project row…]` text, is the app: 90 s is `APP_BOOT_MS`, and the page block under it says what the app drew. A Playwright timeout never names the constant its budget came from; the 90000 is the observable.
 
@@ -14284,11 +14129,14 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatch-souls/cp
 
 ## MAN-9985 — The Kanban intake door — POST /api/kanban-intake/cards, a machine door for eis_backend's problem reports
 
-`server/modules/kanban-intake/` — one route by which a trusted machine puts a card on a board. Its one caller is eis_backend's `POST /api/eis/problem-reports` (Restorly's "Something not working?" panel, from any account). Mounted in `server/index.ts` at `/api/kanban-intake` with NO `authenticateToken` — the caller holds no user JWT. It sits after `app.use('/api', validateApiKey)`: a no-op while `API_KEY` is unset (2026-11-18: unset); set it and every eis_backend call is 401 `Invalid API key`, because eis_backend sends no `x-api-key`.
+`server/modules/kanban-intake/` — the routes by which a trusted machine puts a card on a board (`POST /cards`) and attaches an image to one (`POST /cards/:cardId/attachments`). Its one caller is eis_backend's `POST /api/eis/problem-reports` (Restorly's "Something not working?" panel, from any account). Mounted in `server/index.ts` at `/api/kanban-intake` with NO `authenticateToken` — the caller holds no user JWT. It sits after `app.use('/api', validateApiKey)`: a no-op while `API_KEY` is unset (2026-11-18: unset); set it and every eis_backend call is 401 `Invalid API key`, because eis_backend sends no `x-api-key`.
 
 - **The guard** is the router's first middleware: header `X-Kanban-Intake-Secret`, compared constant-time (`secretsMatch`) with `KANBAN_INTAKE_SECRET` read from eis_backend's env file — `KANBAN_INTAKE_ENV_FILE`, default `/opt/shadow-connector/.eis_backend.env` — at call time, its parse cached by the file's mtime and size so a rotation needs no restart. No usable secret in the file → 503; a missing or wrong header → 401 (one sentence for both). A path spelled in another case reaches the same guard (a prefix mount).
-- **The verb:** `POST /cards` `{ boardId, title, description?, tags?, priority?, status?, reporter? }` (title ≤ 200, description ≤ 8000, ≤ 8 tags of ≤ 40 characters, duplicates collapse; `priority` one of `KANBAN_PRIORITIES` — `low` | `medium` | `high`, trimmed, `medium` when absent or null, anything else a 400; `status` one of `INTAKE_STATUSES` — `not_ready` (Backlog) | `todo` (To do), trimmed, `todo` when absent or null, anything else 400 `status must be one of not_ready, todo`; `reporter` a trimmed name of 1 to 60 characters on one line (`REPORTER_MAX_CHARS`; any C0/C1 control character, U+2028 or U+2029 is refused), none when absent or null, anything else 400 `reporter must be one line of at most 60 characters`; other keys ignored) → 201 `{ card }`; an `Idempotency-Key` header (16 to 128 of `[A-Za-z0-9_-]`, anything else 400 `Idempotency-Key must be 16 to 128 letters, digits, "_" or "-"` with nothing filed) is stored as `kanban_cards.client_key` (partial unique index `ux_kanban_cards_board_client_key` on `(board_id, client_key)`, added to older databases by `migrations-kanban-intake-key.ts`), and a repeat with that key on the same board answers 200 `{ card }` with the card it filed, as it stands — no second card, no event, no tag re-added; the same key on another board files that board's own card; no header files a card every time; the first bad field → 400 `{ error: <sentence naming it> }`. It goes through `kanbanCardsService.createCard` with the title `cardTitle(title, reporter)` — the title alone with no reporter, else `<reporter>: <title>` cut to at most 200 with a closing `…` (a cut never leaves half an emoji, so it may land one unit short) (the door renders the name because the Bugs view draws a card by its title) — and the parsed status and priority: the caller chooses Backlog or To do, To do when it names none, then `addTag` per tag, every write with actor `restorly` — so ids, `card.created` / `tag.added` events and the board broadcasts are the service's own. An unknown board is the service's 404.
+- **The first verb:** `POST /cards` `{ boardId, title, description?, tags?, priority?, status?, reporter? }` (title ≤ 200, description ≤ 8000, ≤ 8 tags of ≤ 40 characters, duplicates collapse; `priority` one of `KANBAN_PRIORITIES` — `low` | `medium` | `high`, trimmed, `medium` when absent or null, anything else a 400; `status` one of `INTAKE_STATUSES` — `not_ready` (Backlog) | `todo` (To do), trimmed, `todo` when absent or null, anything else 400 `status must be one of not_ready, todo`; `reporter` a trimmed name of 1 to 60 characters on one line (`REPORTER_MAX_CHARS`; any C0/C1 control character, U+2028 or U+2029 is refused), none when absent or null, anything else 400 `reporter must be one line of at most 60 characters`; other keys ignored) → 201 `{ card }`; an `Idempotency-Key` header (16 to 128 of `[A-Za-z0-9_-]`, anything else 400 `Idempotency-Key must be 16 to 128 letters, digits, "_" or "-"` with nothing filed) is stored as `kanban_cards.client_key` (partial unique index `ux_kanban_cards_board_client_key` on `(board_id, client_key)`, added to older databases by `migrations-kanban-intake-key.ts`), and a repeat with that key on the same board answers 200 `{ card }` with the card it filed, as it stands — no second card, no event, no tag re-added; the same key on another board files that board's own card; no header files a card every time; the first bad field → 400 `{ error: <sentence naming it> }`. It goes through `kanbanCardsService.createCard` with the title `cardTitle(title, reporter)` — the title alone with no reporter, else `<reporter>: <title>` cut to at most 200 with a closing `…` (a cut never leaves half an emoji, so it may land one unit short) (the door renders the name because the Bugs view draws a card by its title) — and the parsed status and priority: the caller chooses Backlog or To do, To do when it names none, then `addTag` per tag, every write with actor `restorly` — so ids, `card.created` / `tag.added` events and the board broadcasts are the service's own. An unknown board is the service's 404.
 - **Proof:** `curl -X POST :3011/api/kanban-intake/cards` with no header and with a wrong one → 401; a real card filed through eis_backend lands on `b-143` tagged `bug` with both events by `restorly`; a card filed with `"status":"not_ready","reporter":"Lupe Marquez"` answers 201 with `card.status` `not_ready` and `card.title` `Lupe Marquez: <title>`, then is archived (`POST /api/kanban/cards/<id>/archive`).
+
+
+**`POST /cards/:cardId/attachments`** — the second verb, behind the same secret guard: one multipart part `file`, handled by the board's own `uploadAttachment` (exported from `routes/attachment.routes.ts` through `@/modules/kanban`, mounted with `{ actor: 'restorly' }`), so the 8 MB cap (413), the mime allow-list and byte sniff (422), a missing part (400) and an unknown card (404 `KANBAN_CARD_NOT_FOUND`) are the user route's, with no second copy. Answers `201 { attachment }`. eis_backend calls it for each screenshot of a report it has just filed (MAN-9984).
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-intake/
 
@@ -14631,3 +14479,42 @@ creates can be mistaken for the operator's. Nothing is left behind on a bad day:
 the scratch database, every scratch root, and the Cerberus store and key.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/scripts/sunset-probe.sh
+
+## MAN-10584 — dev-supervisor — a Node change heals, and spent heals open a down state
+
+Code: `deploy/dev-supervisor/native.mjs`, `down.mjs`, `child.mjs`, wired from `supervisor.mjs`. Narrative: `deploy/dev-supervisor/README.md` §"When Node changed, and when the heals run out".
+
+## native.mjs — an addon built for another Node
+
+| fact | value |
+|---|---|
+| trigger | a failed boot whose captured stderr has `did not self-register`, `NODE_MODULE_VERSION` or `was compiled against a different Node.js version` |
+| package named | read from the `.node` path in the error; `addonPackageOf` returns `{name, dir}` |
+| command | the package's own `scripts.install` from its `package.json` (better-sqlite3: `prebuild-install || node-gyp rebuild --release`); else `node-gyp rebuild` when only `binding.gyp` exists; run `/bin/sh -c` in the package dir |
+| PATH | folder of `process.execPath` first, then the package's and the repo's `node_modules/.bin` |
+| never | `npm` — the apt swap that changes Node takes `/usr/bin/npm` away (NodeSource owns it; Ubuntu's nodejs ships none) |
+| after | boots again without spending a heal; a failed rebuild spends one like any failed boot |
+| limit | once per package until a server serves (`nativeHeal.clear()` in `supervisor.mjs`) |
+| needs | no prebuilt for the new Node ⇒ `node-gyp` in `node_modules/.bin` or on PATH, and a C++ toolchain |
+
+`child.mjs` keeps up to 200 lines of a failed boot's stderr: Node's mismatch error spans four lines and only the later ones name the cause.
+
+## down.mjs — heals spent
+
+`supervisor.mjs` stays up (its watcher boots the cure; an exit only has `Restart=always` boot the same failure; the unit never shows failed). `markDown({repo, detail, log})` runs when the retries run out; `markUp(log)` when a server serves.
+
+| thing | value |
+|---|---|
+| `DOWN_FILE` | `<state>/down.json`, `{since, detail, node, supervisorPid, repo}`, created with flag `wx` |
+| `<state>` | `~/.claude/state/dev-supervisor`, or `CLOUDCLI_SUPERVISOR_STATE` |
+| journal | `DOWN — the API is not serving (…)`; `UP — serving again, … removed` |
+| repair | spawns `~/.claude/scripts/dev_api_repair.py --repo --detail --node --state` detached (MAN-10583); answer in `<state>/repair.log` |
+| file exists, claimant alive (`/proc/<pid>/cmdline` has `supervisor.mjs`; unreadable-but-not-ENOENT counts alive) | logs "already has its repair"; launches nothing |
+| file exists, claimant gone | `reclaimIncident`: temp file + rename keeps `since`, launches the repair again (a unit restart kills the repair with the cgroup) |
+| `CLOUDCLI_REPAIR_DRY_RUN=1` | adds `--dry-run`: brief written, chain recorded, none started |
+
+- The apt side of the same incident is refused by MAN-10585.
+- Nothing reads `down.json` yet; HTTP checks on :3011 already see the API down.
+- The repair runs inside the unit's cgroup: it must never restart `cloudcli-server-dev`; it boots a fix by saving a file under `server/`.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/deploy/dev-supervisor/child.mjs, /home/lyphe/.claude/claudecodeui_lyphe/deploy/dev-supervisor/down.mjs, /home/lyphe/.claude/claudecodeui_lyphe/deploy/dev-supervisor/native.mjs, /home/lyphe/.claude/claudecodeui_lyphe/deploy/systemd/cloudcli-server-dev.service

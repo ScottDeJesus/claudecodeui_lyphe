@@ -16,8 +16,10 @@ type AppPaneProps = {
 
 /**
  * One application, full-bleed: an iframe and nothing else. No title bar, no close button, no
- * watchdog — the FAB floats above every pane and is the way out, and a chrome strip here would
- * take height from the application for a control that already exists.
+ * watchdog. The way out is the places: the rail beside the layer at a desk, and on a phone the
+ * menu's press in the layer's own head (`AppSwitcherLayer`), which brings the rail out as a drawer.
+ * Its foot carries Close app, Reload app and Open in tab, so a control here would be a second copy
+ * of one that already exists.
  *
  * The one thing drawn instead of the frame is a card, for an address the browser would block: a
  * plain-http application inside this page while it is open over https is mixed content, and the

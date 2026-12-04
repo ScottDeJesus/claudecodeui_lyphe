@@ -157,6 +157,8 @@ export function createSettingsRouter(
   // is read. One value on the PUT body — a whole percent of the box's cores, or `null` for off — because the file holds one word.
   router.get('/cpu-limit', respond(() => service.getCpuLimit()));
   router.put('/cpu-limit', respond((req) => service.setCpuLimit(req.body?.percent)));
+  // How busy the box's CPU is now (`busy`, 0 to 1 of all its cores) and its core count: a reading, nothing written.
+  router.get('/cpu-load', respond(() => service.getCpuLoad()));
   // The heal reflex's four switches, host-wide and read the same way: they are flag files steering a
   // worker on this host, so no `userId` is read. THE MASTER is the first of the family — one line,
   // `off` or `on`, and the only one of the four the reflex's whole launching hangs on. The CYCLE

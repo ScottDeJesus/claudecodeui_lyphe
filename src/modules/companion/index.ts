@@ -1,5 +1,5 @@
 // Kaylee's public surface, for the project-workspace module (its shell holds the provider, its frame draws the panel and her
-// button, its rail her dock, its command palette opens her), the settings module (its voice tab draws her section) and the
+// button, its command palette opens her), the settings module (its voice tab draws her section) and the
 // station module (its route mounts the page's other `CompanionProvider`, with an `onOpen` that puts what she opens on the
 // stage; its fallback and its floor hook read `useCompanion`; its right rail draws her action card; its dock draws her draft
 // card; its head, conversation, portrait and talk control compose her face, state words, controls, log, reply, attachment strip, talk button and composer rather
@@ -7,7 +7,6 @@
 // Everything else in this module is private.
 export { CompanionProvider, useCompanion } from '@/modules/companion/context/CompanionContext';
 export { CompanionPanel } from '@/modules/companion/CompanionPanel';
-export { CompanionDock } from '@/modules/companion/CompanionDock';
 export { CompanionSettingsSection } from '@/modules/companion/CompanionSettingsSection';
 // The action waiting for his word, as the companion's panel draws it in its dock, with every rule of MAN-9186.
 export { CompanionActionCard } from '@/modules/companion/CompanionActionCard';

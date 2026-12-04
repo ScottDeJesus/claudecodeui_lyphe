@@ -14,7 +14,7 @@ type ProjectsState = ReturnType<typeof useProjectsState>;
 
 type ProjectSidebarState = Pick<
   ProjectsState,
-  'sidebarOpen' | 'setSidebarOpen' | 'sidebarSharedProps' | 'activeTab' | 'setActiveTab'
+  'sidebarSharedProps' | 'activeTab' | 'setActiveTab'
 >;
 
 type ProjectMainState = Pick<
@@ -23,7 +23,6 @@ type ProjectMainState = Pick<
   | 'selectedSession'
   | 'activeTab'
   | 'setActiveTab'
-  | 'setSidebarOpen'
   | 'isLoadingProjects'
   | 'openSettings'
   | 'externalMessageUpdate'
@@ -49,7 +48,7 @@ type ProjectCommandState = Pick<
 
 type ProjectEffectsState = Pick<
   ProjectsState,
-  'openSettings' | 'refreshProjectsSilently' | 'setActiveTab' | 'setSidebarOpen'
+  'openSettings' | 'refreshProjectsSilently' | 'setActiveTab'
 >;
 
 type ProjectActiveSessionState = {
@@ -118,8 +117,6 @@ export function ProjectsStateProvider({
 
   const sidebarState = useMemo<ProjectSidebarState>(
     () => ({
-      sidebarOpen: state.sidebarOpen,
-      setSidebarOpen: state.setSidebarOpen,
       sidebarSharedProps: state.sidebarSharedProps,
       // The views rail renders in the sidebar, so the sidebar needs the same tab state the main
       // region switches its panes on — the one `useProjectsState` already owns.
@@ -129,8 +126,6 @@ export function ProjectsStateProvider({
     [
       state.activeTab,
       state.setActiveTab,
-      state.sidebarOpen,
-      state.setSidebarOpen,
       state.sidebarSharedProps,
     ],
   );
@@ -201,7 +196,6 @@ export function ProjectsStateProvider({
       selectedSession: state.selectedSession,
       activeTab: state.activeTab,
       setActiveTab: state.setActiveTab,
-      setSidebarOpen: state.setSidebarOpen,
       isLoadingProjects: state.isLoadingProjects,
       openSettings: state.openSettings,
       externalMessageUpdate: state.externalMessageUpdate,
@@ -226,7 +220,6 @@ export function ProjectsStateProvider({
       state.selectedProject,
       state.selectedSession,
       state.setActiveTab,
-      state.setSidebarOpen,
     ],
   );
 
@@ -245,13 +238,11 @@ export function ProjectsStateProvider({
       openSettings: state.openSettings,
       refreshProjectsSilently: state.refreshProjectsSilently,
       setActiveTab: state.setActiveTab,
-      setSidebarOpen: state.setSidebarOpen,
     }),
     [
       state.openSettings,
       state.refreshProjectsSilently,
       state.setActiveTab,
-      state.setSidebarOpen,
     ],
   );
 

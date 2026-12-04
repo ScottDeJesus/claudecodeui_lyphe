@@ -46,8 +46,8 @@ type UsageRingProps = {
 /**
  * The week as a ring: fill = percent used, colour = `ringTone`'s band, the countdown to its reset, and the full
  * words ("This week. 65% used. Resets Friday 01:00 PM · about 3 days left") as its accessible name and its hover. Used by
- * the accounts module's UsageRings (the rail's ring) and ClaudeAccountRowViews (each account row's ring), so the
- * rail and the rows draw one ring, one band rule and one countdown.
+ * the accounts module's ClaudeAccountRowViews (each account row's ring), so every row draws one ring, one band rule
+ * and one countdown.
  *
  * A status, not a control: no button, no tab stop. A row ring stands outside the row's Use button on purpose — a long
  * press on it is a phone's way to read its words, and must never switch the account.

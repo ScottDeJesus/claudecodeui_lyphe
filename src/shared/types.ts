@@ -249,6 +249,8 @@ export type RunningSessionListItem = {
   lastActivity: string | null;
   /** A question or permission prompt in this run is waiting on the user. */
   awaitingInput: boolean;
+  /** The model the chat runs with as the app recorded it for the session; null while none is recorded (or from an older server). */
+  model: string | null;
 };
 
 // ---------------------------
@@ -2293,12 +2295,6 @@ export type PaletteGroup = {
   }>;
 };
 
-/** One view's badge on the workspace rail: `count` is the figure the badge draws (above zero — a zero is no badge at all), `words` the sentence a screen reader hears for it through the button's `aria-describedby`, since the drawn figure is hidden from it. `useRailBadges` builds them; RailButton draws them. */
-export type RailBadge = {
-  count: number;
-  words: string;
-};
-
 // ---------------------------
 
 //----------------- PROVIDER AUTHENTICATION ------------
@@ -2533,12 +2529,6 @@ export type ProjectSortOrder = 'name' | 'date';
 
 /** Which list the sidebar is currently showing: projects, conversation search results, running sessions or archived items. */
 export type SidebarSearchMode = 'projects' | 'conversations' | 'running' | 'archived';
-
-/** The sidebar's chat list as `Sidebar` hands it to its `rail` slot: whether the list is collapsed (the rail then stands alone), and the act that brings it back. The sidebar owns the collapse, so the rail reads it here and never decides it. */
-export type SidebarListState = {
-  collapsed: boolean;
-  expand: () => void;
-};
 
 /** A Project narrowed to the archived state so archived entries can be listed and restored without being mistaken for active projects. */
 export type ArchivedProjectListItem = Project & { isArchived: true };
@@ -4178,9 +4168,6 @@ export type SwitcherAction = {
   run: () => void;
 };
 
-/** What a press on the seated disc does INSTEAD of opening the radial, with the name it carries: `label` is the disc's tooltip and accessible name, `run` the act. Handed to `AppSwitcherDock` as `pressOverride` by the owner of the rail (the workspace rail names "Show the chat list" while the list is collapsed), written to the switcher's context as `dockPress`, and read back by the FAB. Null is no override. */
-export type DockPress = { label: string; run: () => void };
-
 // ---------------------------
 //----------------- AUTH TRACE: why a page ended, or refused to end, its session ------------
 
@@ -4500,6 +4487,64 @@ export type LocaleWords = { key: string; english: string };
  * `STATION_NEED_KINDS`, which gives each its glyph, its word, its tone and its one act.
  */
 export type StationNeedKind = Exclude<StationNeed['kind'], 'ask'> | StationAskKind;
+
+// ---------------------------
+
+//----------------- AT WORK: every agent running now, on Autopilot's first face ------------
+
+/**
+ * The places of the At work floor, in the floor's order: the chats, Kaylee, the roadmap's work (plan stages and planners), the bug
+ * board's (card stages), the heals, and R&D (the scouts and the house's own work: Optimizations, Housekeeping). Read by the at-work module.
+ */
+export type AtWorkPlace = 'chats' | 'kaylee' | 'roadmap' | 'bugs' | 'heal' | 'rnd';
+
+/**
+ * Where an agent's Open goes: its chat (floated over the floor), its plan's card on the roadmap, its bug card's drawer, another face of
+ * Autopilot (Heal, R&D, Housekeeping), or Kaylee's panel. Built by the at-work module's roster and pressed by its opening.
+ */
+export type AtWorkDoor =
+  | { kind: 'chat'; sessionId: string }
+  | { kind: 'plan'; plan: string }
+  | { kind: 'ticket'; board: string; card: string }
+  | { kind: 'face'; face: 'heal' | 'rnd' | 'housekeeping' }
+  | { kind: 'kaylee' };
+
+/**
+ * ONE AGENT ON THE AT WORK FLOOR, as the at-work module's roster (`useAtWorkRoster`) joins it from what the app already holds: a running
+ * chat, Kaylee, a dispatched soul (a card's or a plan's stage, a planner, a scout, a hand-launched soul), a heal, or a plan or a card
+ * that asks for a word. `id` is its own key across readings (`chat:<id>`, `soul:<launch id>`, `heal:<id>`, `ask:<…>`, `kaylee`).
+ *
+ * `state` is the core's form: a chat with helpers out is writing (dispatching), a soul's form follows the work its role names (a
+ * builder writes, a reviewer or a scout reads, the rest think), anything that waits on the reader listens. `link` names another agent
+ * on the floor it is turned to (Kaylee's chat). `since` is when it started, in ms, or null where nothing says. `tokens` and `costUsd`
+ * are what it has spent where a record says so (a soul's receipt is written when it ends), never a guess. `phase` is `working` while
+ * it runs, then `landed` (it ended well) and `leaving` for the moments its core takes to go.
+ */
+export type AtWorkAgent = {
+  id: string;
+  place: AtWorkPlace;
+  title: string;
+  role: string;
+  project: string | null;
+  model: string | null;
+  provider: 'claude' | 'deepseek' | null;
+  state: 'idle' | 'thinking' | 'reading' | 'writing' | 'speaking' | 'listening';
+  /** What it is doing, in words: Kaylee's own, a chat's ask or its helpers, else the words for its form. */
+  doing: string;
+  since: number | null;
+  /** The models of the helpers it has out, one entry each (`''` for a model not recorded). */
+  helpers: readonly string[];
+  link: string | null;
+  phase: 'working' | 'landed' | 'leaving';
+  /** The word its landing says ("Done", "Healed"); null while it works. */
+  pip: string | null;
+  tokens: number | null;
+  costUsd: number | null;
+  door: AtWorkDoor | null;
+};
+
+/** An agent the runner holds at the door while the box's CPU is over its line: its launch (Start now names it), when it began waiting (ms), and the gate's own words. */
+export type AtWorkWaiting = { launchId: string; title: string; role: string; model: string | null; place: AtWorkPlace; since: number; words: string };
 
 // ---------------------------
 

@@ -133,7 +133,7 @@ export function UniversePanel() {
       </div>
 
       <div className="absolute right-4 top-4 flex items-center gap-1">
-        <Button variant="outline" size="icon" aria-label="Recenter" title="Recenter" disabled={!hasMap} onClick={onRecenter}>
+        <Button variant="outline" size="icon" className="finger:size-11" aria-label="Recenter" title="Recenter" disabled={!hasMap} onClick={onRecenter}>
           <LocateFixed aria-hidden="true" />
         </Button>
         <UniverseTweaksPanel tweaks={tweaks} onChangeTweak={setTweak} onResetTweaks={resetTweaks} />
