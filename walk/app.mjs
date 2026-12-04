@@ -169,6 +169,17 @@ async function workspaceLoaded(page) {
   });
 }
 
+/**
+ * Called by the walk library after a screen's address is opened or its page reloaded: waits out the workspace's loading view, so a
+ * screen reached by address (a chat at /session/{id}) is looked for once the pane is drawn, not inside the startup projects read.
+ */
+export async function landed(page, env) {
+  // Just after the address loads the app may not have drawn its loader yet, so a bare wait for it to be hidden passes at once:
+  // the workspace's own control is drawn first (in the same render as the loader), then the loader is waited out.
+  await waitFor(railHead(page).or(placesMenu(page)).filter({ visible: true }).first(), 'visible', 'adapter', `no workspace control showed within ${READY_LIMIT_MS} ms of opening ${page.url()} at ${env.base}`);
+  await workspaceLoaded(page);
+}
+
 /** Closes the Settings panel when it shows (its heading "Settings"), by its own close button (Settings.tsx, settings close). */
 async function closeSettings(page) {
   const panel = page.getByRole('heading', { name: 'Settings', exact: true }).filter({ visible: true });

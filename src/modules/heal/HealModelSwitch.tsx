@@ -71,6 +71,7 @@ export function HealModelSwitch({ model }: { model: 'deepseek' | 'claude' }) {
     <span className="flex shrink-0 items-center gap-1.5" data-heal-model>
       <Chip
         size="sm"
+        className="finger:min-h-11 finger:min-w-11 finger:justify-center"
         selected={on}
         tone={on ? (peak ? 'warn' : 'positive') : undefined}
         indeterminate={unknown}

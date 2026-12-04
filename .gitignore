@@ -165,6 +165,10 @@ apps.icons.local.json.*.tmp
 # first boot (toolsets.registry.ts), private to this machine, and never written by the server again.
 toolsets.local.json
 
+# Companion face bake output and seed photos: runtime data the server reads from ~/.cloudcli/companion-faces
+# and ~/.claude/state/images/kaylee, never from here. Ignored so an automatic checkpoint cannot sweep it in again.
+/faces/
+
 # Per-box build records and design exports: kept on disk, never published.
 /docs/plans/
 /design/

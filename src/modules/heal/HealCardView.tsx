@@ -67,6 +67,11 @@ export function HealCardView({ heal, onOpenChain }: { heal: HealCard; onOpenChai
           </p>
           <Badge tone={statusTone(heal.status)}>{statusWord(heal.status)}</Badge>
           <span className="flex-none font-mono text-xs text-muted-foreground">{clock}</span>
+          {heal.status === 'blocked' && heal.blocked_reason && (
+            <p className="w-full min-w-0 break-words text-xs leading-snug text-muted-foreground" data-heal-blocked-reason>
+              {t('heal.cards.blockedWhy', { defaultValue: 'Why: {{why}}', why: heal.blocked_reason })}
+            </p>
+          )}
         </div>
       </CardHeader>
 

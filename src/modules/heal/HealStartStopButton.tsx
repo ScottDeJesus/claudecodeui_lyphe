@@ -76,6 +76,7 @@ export function HealStartStopButton({ master, cycleOpen }: { master: boolean; cy
     <>
       <Button
         size="sm"
+        className="finger:min-h-11"
         variant={cycleOpen ? 'secondary' : 'default'}
         disabled={!cycleOpen && !master}
         title={cycleOpen
