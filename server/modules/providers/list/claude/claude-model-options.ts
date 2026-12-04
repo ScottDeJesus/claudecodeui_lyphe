@@ -29,6 +29,7 @@
  */
 import type { ModelInfo } from '@anthropic-ai/claude-agent-sdk';
 
+import { QWEN_COLAB_LABEL, QWEN_COLAB_MODEL_VALUE, qwenColabModel } from '@/modules/self-hosted/index.js';
 import type { ProviderModelOption, ProviderModelsDefinition } from '@/shared/types.js';
 
 /**
@@ -72,6 +73,8 @@ export const CLAUDE_MODEL_VALUE_BY_ALIAS = {
   fable: 'fable',
   sonnet: 'sonnet[1m]',
   haiku: 'haiku',
+  // Not a Claude family: the self-hosted row, run against the Colab endpoint (self-hosted/qwen-colab-endpoint.ts).
+  qwen: QWEN_COLAB_MODEL_VALUE,
 } as const;
 
 /** One of the house's model names (a key of `CLAUDE_MODEL_VALUE_BY_ALIAS`). Consumed by the companion module's `draft-tools.ts`, `companion-send.ts` and `send-options.ts`. */
@@ -263,6 +266,9 @@ export function buildClaudeModelsDefinition(
     };
   });
   if (options.length === 0) return null;
+  // No Claude catalog lists the self-hosted row, so every answer carries it, and a stored turn it answered is captioned by it.
+  options.push(qwenColabOption());
+  labelsByModelId[qwenColabModel()] ??= QWEN_COLAB_LABEL;
 
   return {
     OPTIONS: options,
@@ -270,6 +276,11 @@ export function buildClaudeModelsDefinition(
     DEFAULT: options.some((option) => option.value === CLAUDE_DEFAULT_MODEL) ? CLAUDE_DEFAULT_MODEL : options[0].value,
     LABELS_BY_MODEL_ID: labelsByModelId,
   };
+}
+
+/** The self-hosted Qwen row: no effort levels, since llama-server takes none. */
+function qwenColabOption(): ProviderModelOption {
+  return { value: CLAUDE_MODEL_VALUE_BY_ALIAS.qwen, label: QWEN_COLAB_LABEL, description: 'Self-hosted on a Colab GPU' };
 }
 
 const FALLBACK_EFFORT_LEVELS: readonly EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max'];
@@ -298,6 +309,7 @@ export const CLAUDE_FALLBACK_MODELS: ProviderModelsDefinition = {
     fallbackOption('fable', FALLBACK_EFFORT_LEVELS),
     fallbackOption('sonnet', FALLBACK_EFFORT_LEVELS),
     fallbackOption('haiku', []),
+    qwenColabOption(),
   ],
   DEFAULT: CLAUDE_DEFAULT_MODEL,
 };

@@ -50,6 +50,7 @@ import { createCompleteMessage, createNormalizedMessage } from '@/shared/utils.j
 import { capToolResult } from '@/shared/message-unification.js';
 import { userFacingEnv } from '@/shared/child-env.js';
 import { chosenAccount } from '@/modules/accounts/index.js';
+import { assertQwenColabAnswers, isQwenColabLaunch, QWEN_COLAB_MODEL_VALUE, QwenColabOfflineError, qwenColabLaunchEnv, qwenColabModel } from '@/modules/self-hosted/index.js';
 
 import { armKeepaliveSpawn, keepaliveReadopt, mainThreadRequestOf } from './session-host/index.js';
 import { launchAccountEnv, recordLaunch } from './claude-launch-account.js';
@@ -382,6 +383,13 @@ function mapCliOptionsToSDK(options = {}) {
     effort,
     options.effortModels || CLAUDE_FALLBACK_MODELS,
   ));
+
+  // The picker's Qwen row runs this same CLI against the Colab endpoint: its own env (no Claude credential, every model role
+  // on Qwen) and the name llama-server serves, never a Claude alias. Every other model keeps the env above.
+  if (sdkOptions.model === QWEN_COLAB_MODEL_VALUE) {
+    sdkOptions.env = qwenColabLaunchEnv(sdkOptions.env);
+    sdkOptions.model = qwenColabModel();
+  }
 
   sdkOptions.systemPrompt = {
     type: 'preset',
@@ -1435,13 +1443,16 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
       // The account in use and the environment its sign-in token rides, read ONCE here — the spawn —
       // and never for a re-adoption, whose CLI already runs with the environment it was started on.
       // With no token the environment is empty and this launch rides the live login exactly as before.
-      const launch = reattach ? null : await launchAccountEnv();
+      // A Qwen launch rides no Claude account: its env holds its own endpoint and token, and no account's usage or limits are its.
+      const launch = reattach || isQwenColabLaunch(sdkOptions.env) ? null : await launchAccountEnv();
       if (launch) sdkOptions.env = { ...sdkOptions.env, ...launch.env };
       // The one door every CLI start on THIS machine goes through (a send, an edited send, a
       // compaction's restart, a respawn after a retirement), so the one place a vanished project
       // folder is caught. Skipped for a re-adoption (its CLI is already running) and for a node's
       // project (its folder lives on the node, not here).
       if (!reattach && !options.node) await assertProjectFolderExists(sdkOptions.cwd);
+      // Colab is started by hand and may be off: one short check, and a plain line in the chat instead of a CLI retrying a dead endpoint.
+      if (!reattach && isQwenColabLaunch(sdkOptions.env)) await assertQwenColabAnswers();
       // Ours, so Stop can end a process that will not answer an interrupt: aborting it has the SDK
       // close the transport and kill the CLI (SIGTERM, then SIGKILL) — through the host when there is one.
       sdkOptions.abortController = processAbort;
@@ -2154,7 +2165,7 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
       }
 
     } catch (error) {
-      if (error instanceof ProjectFolderMissingError) {
+      if (error instanceof ProjectFolderMissingError || error instanceof QwenColabOfflineError) {
         // An expected refusal, not a crash: one line, no stack.
         console.warn(`[Claude SDK] Not starting a process for session ${sessionKey() || 'NEW'}: ${error.message}`);
       } else if (!supersededInstances.has(queryInstance) && !abortedInstances.has(queryInstance)) {
@@ -2185,7 +2196,7 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
 
       // Check if Claude CLI is installed for a clearer error message. A missing project folder
       // names its own cause and has nothing to do with the install.
-      const installed = error instanceof ProjectFolderMissingError || await context.isProviderInstalled();
+      const installed = error instanceof ProjectFolderMissingError || error instanceof QwenColabOfflineError || await context.isProviderInstalled();
       const errorContent = !installed
         ? 'Claude Code is not installed. Please install it first: https://docs.anthropic.com/en/docs/claude-code'
         : error.message;

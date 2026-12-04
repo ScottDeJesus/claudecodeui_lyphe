@@ -103,10 +103,17 @@ export type LaunchProfile = {
   account: string | null;
   /** The account's name in every sentence a person reads; kept beside `account` so a respawn's words need no lookup. */
   accountSlug: string | null;
+  /**
+   * The endpoint the process was launched against (`ANTHROPIC_BASE_URL` of its env), null for Anthropic's own. A launch
+   * argument: a self-hosted row (the Qwen one) and a Claude model never share a process. Absent on a profile recorded
+   * before the field existed, and read as null.
+   */
+  endpoint?: string | null;
 };
 
 type SdkOptionsShape = {
   cwd?: string;
+  env?: Record<string, string | undefined>;
   resumeSessionAt?: string;
   mcpServers?: Record<string, unknown>;
   permissionMode?: string;
@@ -147,7 +154,8 @@ export function launchProfileOf(
     disallowedTools: [...(sdkOptions.disallowedTools ?? [])],
     cliVersion: typeof cliVersion === 'string' ? cliVersion : null,
     account: typeof account === 'string' ? account : null,
-    accountSlug: typeof accountSlug === 'string' ? accountSlug : null
+    accountSlug: typeof accountSlug === 'string' ? accountSlug : null,
+    endpoint: sdkOptions.env?.ANTHROPIC_BASE_URL || null
   };
 }
 
@@ -209,6 +217,12 @@ export function planLiveChanges(
   // or unreadable, is a "not heard", and never a reason to replace a healthy process.
   const accountChange = accountRespawn(live, next);
   if (accountChange) return { respawn: accountChange, changes: null };
+  // A process talks to the endpoint its env named at launch: a chat switched between a Claude model and a self-hosted row
+  // (either way) is relaunched, never handed a `setModel` its endpoint cannot serve.
+  const nextEndpoint = next.endpoint ?? null;
+  if ((live.endpoint ?? null) !== nextEndpoint) {
+    return { respawn: `the endpoint changed to ${nextEndpoint ?? "Anthropic's"}`, changes: null };
+  }
   if (live.unknown) {
     // Re-adopted: nothing to diff against, so apply every live setter once. A bypass request
     // on a process that was not launched with it fails at the SDK and falls back to a respawn.
