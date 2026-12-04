@@ -1,4 +1,4 @@
-import { SUBAGENT_DOT_FILL } from '@/shared/constants';
+import { MOST_HELPER_DOTS, SUBAGENT_DOT_FILL } from '@/shared/constants';
 import type { SimpleChatMark, SubagentDot } from '@/shared/types';
 import { cn } from '@/shared/utils';
 
@@ -12,8 +12,6 @@ type SessionTileProps = {
   className?: string;
 };
 
-/** The most dots a tile draws in its row: the plate is 57 wide, and seven sit under it with air between. A chat with more out shows seven. */
-const MOST_DOTS = 7;
 /** From one dot's middle to the next. */
 const DOT_STEP = 6;
 
@@ -29,7 +27,7 @@ const DOT_STEP = 6;
  * Used by `BoardChatRow`, once per chat on the sessions board.
  */
 export function SessionTile({ marks, subagents, isAsleep, className }: SessionTileProps) {
-  const dots = subagents.slice(0, MOST_DOTS);
+  const dots = subagents.slice(0, MOST_HELPER_DOTS);
   // A turn or a question means the chat is awake whatever the host's census last said.
   const awake = !isAsleep || marks.running || marks.awaitingInput;
   return (

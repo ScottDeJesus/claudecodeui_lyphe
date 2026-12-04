@@ -4,9 +4,10 @@
 // THE SESSIONS HOME'S LIST IS THE BOARD ITSELF, LAID OUT ANOTHER WAY (2026-12-04). The home keeps its choice on the device as Bugs and
 // Cerberus do (`useHoopView('home')`, the screen named in its union) and draws the kit's switch in its head (`HoopViewSwitch`), handing
 // the sessions board `view`. The board draws the same folders (`BoardFolder`) and the same rows (`BoardChatRow`) in both, each handed
-// `layout={view}`, so every press, verb and carry is one code; its root says `data-board-view={view}`. In the list a row writes its
-// state in words with no pointer near it (its words carry no hover-hidden opacity), and a folder carried over another lands above or
-// below it: `boardFolderTargetAt` reads the board's `data-board-view` and compares the pointer's y in the list, its x on the board.
+// `layout={view}`, so every press, verb and carry is one code; its root says `data-board-view={view}`. The list is the compact view
+// (2026-12-04, Scott: do away with the windows): its row draws no tile (`SessionTile`) and writes its state in words with no pointer
+// near it (its words carry no hover-hidden opacity), and a folder carried over another lands above or below it: `boardFolderTargetAt`
+// reads the board's `data-board-view` and compares the pointer's y in the list, its x on the board.
 // Files are read as text, comments left out; nothing is imported or run.
 
 import fs from "node:fs";
@@ -55,6 +56,7 @@ runCase(async () => {
     if (!words) wrong.push(ROW + "'s list row writes no words");
     else if (/opacity-0/.test(words[0])) wrong.push(ROW + "'s list row hides its words until a pointer comes");
     if (!/data-board-age/.test(listBranch[1])) wrong.push(ROW + "'s list row writes no age");
+    if (/<SessionTile\b/.test(listBranch[1])) wrong.push(ROW + "'s list row still draws its tile");
   }
 
   const target = code[TARGET];
@@ -66,5 +68,5 @@ runCase(async () => {
   }
 
   if (wrong.length > 0) return broken(wrong.join("; "));
-  return held("the home keeps its own choice and draws the switch in its head; the board hands its view to both folder draws and its rows (carry kept); the list's row writes its words unhidden and its age; a folder is carried up or down by y in the list");
+  return held("the home keeps its own choice and draws the switch in its head; the board hands its view to both folder draws and its rows (carry kept); the list's row draws no tile and writes its words unhidden and its age; a folder is carried up or down by y in the list");
 });

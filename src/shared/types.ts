@@ -2567,8 +2567,9 @@ export type SimpleChatMark = 'awaitingInput' | 'unread' | 'running' | 'subagents
 
 /**
  * How the sessions home lays its chats out: `board`, a column per folder side by side, each chat a tile with its title; `list`, the
- * same folders one under another, each chat a row that also says its state, its project and when it last moved. Chosen by the
- * home's head switch and kept on the device; read by the sidebar module's `SessionsBoard`, `BoardFolder` and `BoardChatRow`.
+ * compact view, the same folders one under another, each chat one line with no tile that says its state in words, its project and
+ * when it last moved. Chosen by the home's head switch and kept on the device; read by the sidebar module's `SessionsBoard`,
+ * `BoardFolder` and `BoardChatRow`.
  */
 export type SessionsBoardView = 'board' | 'list';
 

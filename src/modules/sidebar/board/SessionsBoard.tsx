@@ -54,10 +54,10 @@ type SessionsBoardProps = {
  * THE ORDER is the feed's: folders in the order the list draws them, each folder's chats in its own order, and the chats in no folder gathered, in their
  * order, in one last column.
  *
- * AS A LIST (`view`), the same folders stand one under another, each headed by its name and its count on a hairline, and each chat is a row
- * across the page: its tile, its title, its state in words (always written, where the board waits for a pointer), its project, and how long
- * since it last moved (drawn again each minute). Every press, verb and carry is the board's; a folder is carried up or down instead of
- * left or right.
+ * AS A LIST (`view`), the compact view, the same folders stand one under another, each headed by its name and its count on a hairline, and
+ * each chat is one line across the page with no tile: its title, its state in words (always written, where the board waits for a pointer)
+ * with a dot for each helper at work, its project, and how long since it last moved (drawn again each minute). Every press, verb and
+ * carry is the board's; a folder is carried up or down instead of left or right.
  *
  * Exported through the sidebar barrel for project-workspace's sessions home (`WorkspaceHome`), which hands it the workspace's projects and its three presses.
  */
@@ -212,7 +212,7 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
         </div>
       ) : (
         <>
-          <div className={view === 'list' ? 'flex flex-col gap-7' : 'grid items-start gap-x-8 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr))]'}>
+          <div className={view === 'list' ? 'flex flex-col gap-6' : 'grid items-start gap-x-8 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr))]'}>
             {folders.map((folder) => (
               <BoardFolder
                 key={folder.folderId}
