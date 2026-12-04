@@ -65,14 +65,17 @@ export function boardChatTargetAt(board: Element, x: number, y: number, carriedI
 /**
  * What a carried FOLDER is over: the other folder's column nearest the pointer, before it when the pointer is left of its middle and
  * after it otherwise. A folder lands beside another folder and nowhere else: the column of the chats in no folder is no place
- * for it, and neither is its own.
+ * for it, and neither is its own. On the home drawn as a list (the board's `data-board-view="list"`) the folders stand one under
+ * another, so it is above or below the middle that says before or after.
  */
 export function boardFolderTargetAt(board: Element, x: number, y: number, carried: SimpleListItemRef): SimpleListDropTarget | null {
+  const stacked = board.getAttribute('data-board-view') === 'list';
   const columns = [...board.querySelectorAll<HTMLElement>(COLUMN_SELECTOR)].filter((column) => {
     const id = column.dataset.boardFolder;
     return id !== undefined && id !== NO_FOLDER && id !== carried.id;
   });
   const found = nearestColumn(columns, x, y);
   if (found === null) return null;
-  return { at: 'row', item: { kind: 'folder', id: found.column.dataset.boardFolder ?? '' }, edge: x < found.box.left + found.box.width / 2 ? 'before' : 'after' };
+  const before = stacked ? y < found.box.top + found.box.height / 2 : x < found.box.left + found.box.width / 2;
+  return { at: 'row', item: { kind: 'folder', id: found.column.dataset.boardFolder ?? '' }, edge: before ? 'before' : 'after' };
 }

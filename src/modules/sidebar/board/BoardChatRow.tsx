@@ -4,9 +4,9 @@ import type { TFunction } from 'i18next';
 
 import { SessionTile } from '@/modules/sidebar/board/SessionTile';
 import { chatMarks } from '@/modules/sidebar/utils/simpleChatMarks';
-import type { RecentConversationListItem, SimpleListDragProps, SubagentDot } from '@/shared/types';
+import type { RecentConversationListItem, SessionsBoardView, SimpleListDragProps, SubagentDot } from '@/shared/types';
 import { ActionMenu } from '@/shared/ui';
-import { cn } from '@/shared/utils';
+import { cn, formatRelativeTime } from '@/shared/utils';
 
 type BoardChatRowProps = {
   row: RecentConversationListItem;
@@ -37,6 +37,10 @@ type BoardChatRowProps = {
   isDragging?: boolean;
   /** A carried chat would land on this edge of this row. */
   dropEdge?: 'before' | 'after' | null;
+  /** A tile and its title on the board, or a row across the page in the list: the tile smaller, the state always in words, the project and the age beside it. */
+  layout?: SessionsBoardView;
+  /** The list's project column: drawn only while the home's chats are in more than one project, where it tells them apart. */
+  showProject?: boolean;
   t: TFunction;
 };
 
@@ -55,12 +59,17 @@ type BoardChatRowProps = {
  * CARRIED BY THE ROW ITSELF (`dragProps`): anywhere on it that is not a control. Where a carried chat would land beside this one is a
  * line in the accent on that edge (`dropEdge`). While its title is open for typing the row is not carried.
  *
+ * IN THE LIST (`layout`) the row runs across the page: the tile drawn smaller, the title, the state in words, the project (while the home
+ * holds more than one), and how long since it last moved, each in its own column so the rows read down as a table; on a phone, the
+ * title over the state, and the age. The words are always written there: a list is read, not pointed at. Rows are parted by hairlines.
+ *
  * Used by `BoardFolder`, once per chat of a column.
  */
 export function BoardChatRow({
   row, isRunning, isAwaitingInput, isSubagentRunning, subagents, isAsleep, isRemoveFailed, projectNameHint,
-  onSelect, onClose, onTogglePin, onDelete, onRename, onMoveToFolder, dragProps, isDragging = false, dropEdge = null, t,
+  onSelect, onClose, onTogglePin, onDelete, onRename, onMoveToFolder, dragProps, isDragging = false, dropEdge = null, layout = 'board', showProject = true, t,
 }: BoardChatRowProps) {
+  const listed = layout === 'list';
   // Whether the title is open for typing: the menu's Rename opens it, Enter or a blur saves, Escape leaves it as it was.
   const [isEditing, setIsEditing] = useState(false);
   // The rename input's live value, seeded from the row's title when editing starts.
@@ -86,6 +95,8 @@ export function BoardChatRow({
     marks.subagents ? t('simpleList.subagentsRunning') : null,
   ].filter(Boolean).join(' · ');
   const project = projectNameHint ? `${row.projectDisplayName} · ${projectNameHint}` : row.projectDisplayName;
+  const wordsTone = isRemoveFailed ? 'text-destructive' : marks.awaitingInput ? 'text-accent-ink' : 'text-muted-foreground';
+  const titleTone = marks.awaitingInput ? 'text-accent-ink' : marks.unread ? 'text-foreground' : awake ? 'text-secondary-foreground' : 'text-muted-foreground';
 
   return (
     <li
@@ -95,7 +106,7 @@ export function BoardChatRow({
       data-pinned={row.pinned ? 'true' : undefined}
       data-dragging={isDragging ? 'true' : undefined}
       data-drop-edge={dropEdge ?? undefined}
-      className="group/row relative flex min-w-0 items-center pl-3.5"
+      className={cn('group/row relative flex min-w-0 items-center pl-3.5', listed && '[&+li]:border-t [&+li]:border-[color:var(--hairline)]')}
     >
       {dropEdge !== null && (
         // One step above the carried row (`z-40` over the kit's 30), which is drawn under the pointer, over this very row.
@@ -120,8 +131,8 @@ export function BoardChatRow({
       </button>
 
       {isEditing ? (
-        <div className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 py-1 pr-1.5">
-          <SessionTile marks={marks} subagents={subagents} isAsleep={isAsleep} />
+        <div className={cn('flex min-w-0 flex-1 items-center gap-3 py-1 pr-1.5', listed ? 'min-h-11 finger:min-h-13' : 'min-h-[52px]')}>
+          <SessionTile marks={marks} subagents={subagents} isAsleep={isAsleep} className={listed ? 'h-8 w-12' : undefined} />
           <input
             type="text"
             value={draft}
@@ -137,6 +148,45 @@ export function BoardChatRow({
             className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-1 text-sm focus:outline-hidden focus:ring-1 focus:ring-primary"
           />
         </div>
+      ) : listed ? (
+        <a
+          href={`/session/${row.sessionId}`}
+          draggable={false}
+          title={project}
+          className={cn(
+            'grid min-h-11 min-w-0 flex-1 items-center gap-x-3 gap-y-0.5 py-1.5 pr-1.5 finger:min-h-13 focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ring',
+            // A phone: the tile, the title over the state, the age. From a laptop up: the tile, the title, the state, the project, the age.
+            'grid-cols-[48px_minmax(0,1fr)_auto] sm:gap-x-5',
+            showProject ? 'sm:grid-cols-[48px_minmax(0,2.2fr)_minmax(0,1.3fr)_minmax(0,1fr)_88px]' : 'sm:grid-cols-[48px_minmax(0,2.4fr)_minmax(0,1.6fr)_88px]',
+          )}
+          onClick={(event) => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            onSelect();
+          }}
+        >
+          {/* Placed in the grid: on a phone the state stands under the title and the age beside both; from a laptop up each has its column. */}
+          <SessionTile marks={marks} subagents={subagents} isAsleep={isAsleep} className="row-span-2 h-8 w-12 sm:row-span-1" />
+          <span className={cn('col-start-2 row-start-1 truncate text-sm leading-[18px]', titleTone)}>{row.sessionTitle}</span>
+          <span data-board-words className={cn('col-start-2 row-start-2 truncate font-mono text-[10px] uppercase leading-[14px] tracking-[0.04em] sm:col-start-3 sm:row-start-1', wordsTone)}>
+            {isRemoveFailed ? t('simpleList.removeFailed') : words}
+          </span>
+          {showProject && (
+            <span data-board-project className="hidden truncate font-mono text-[10px] uppercase leading-[14px] tracking-[0.04em] text-muted-foreground sm:col-start-4 sm:row-start-1 sm:block">
+              {project}
+            </span>
+          )}
+          <time
+            data-board-age
+            dateTime={row.lastActivity ?? undefined}
+            className={cn(
+              'col-start-3 row-span-2 row-start-1 truncate text-right font-mono text-[10px] uppercase leading-[14px] tracking-[0.04em] text-muted-foreground tabular-nums sm:row-span-1',
+              showProject ? 'sm:col-start-5' : 'sm:col-start-4',
+            )}
+          >
+            {formatRelativeTime(row.lastActivity)}
+          </time>
+        </a>
       ) : (
         <a
           href={`/session/${row.sessionId}`}
@@ -154,7 +204,7 @@ export function BoardChatRow({
             <span
               className={cn(
                 'truncate text-sm leading-[18px] transition-transform [@media(hover:hover)]:translate-y-2 [@media(hover:hover)]:group-focus-within/row:translate-y-0 [@media(hover:hover)]:group-hover/row:translate-y-0',
-                marks.awaitingInput ? 'text-accent-ink' : marks.unread ? 'text-foreground' : awake ? 'text-secondary-foreground' : 'text-muted-foreground',
+                titleTone,
               )}
             >
               {row.sessionTitle}

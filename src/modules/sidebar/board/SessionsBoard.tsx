@@ -6,6 +6,7 @@ import { BoardChatRow } from '@/modules/sidebar/board/BoardChatRow';
 import { ClosedChatsDialog } from '@/modules/sidebar/board/ClosedChatsDialog';
 import { BoardFolder } from '@/modules/sidebar/board/BoardFolder';
 import { useBoardCarry } from '@/modules/sidebar/hooks/useBoardCarry';
+import { useMinuteTick } from '@/modules/sidebar/hooks/useMinuteTick';
 import { useSimpleChatFolders } from '@/modules/sidebar/hooks/useSimpleChatFolders';
 import { useSimpleChatList } from '@/modules/sidebar/hooks/useSimpleChatList';
 import { useSimpleChatProject } from '@/modules/sidebar/hooks/useSimpleChatProject';
@@ -19,7 +20,7 @@ import { useSessionHostLiveSet } from '@/shared/context/SessionHostLivenessConte
 import { useAwaitingInputSessionIdSet, useBusySessionIdSet, useSubagentRunningSessionIdSet } from '@/shared/context/SessionProtectionContext';
 import { useSubagentModelsBySession } from '@/shared/context/subagentModelsContext';
 import { projectNameHints } from '@/shared/projectNameHints';
-import type { Project, RecentConversationListItem } from '@/shared/types';
+import type { Project, RecentConversationListItem, SessionsBoardView } from '@/shared/types';
 import { Button, ConfirmDialog, EmptyState, Spinner } from '@/shared/ui';
 
 type SessionsBoardProps = {
@@ -33,6 +34,8 @@ type SessionsBoardProps = {
   onNewChat: (project: Project) => void;
   /** A chat was closed or deleted from the board, so the workspace lets go of it if it was the one open. */
   onSessionRemoved: (sessionId: string) => void;
+  /** The folders side by side (the board), or one under another with a row per chat (the list); the board where none is said. */
+  view?: SessionsBoardView;
 };
 
 /**
@@ -51,9 +54,14 @@ type SessionsBoardProps = {
  * THE ORDER is the feed's: folders in the order the list draws them, each folder's chats in its own order, and the chats in no folder gathered, in their
  * order, in one last column.
  *
+ * AS A LIST (`view`), the same folders stand one under another, each headed by its name and its count on a hairline, and each chat is a row
+ * across the page: its tile, its title, its state in words (always written, where the board waits for a pointer), its project, and how long
+ * since it last moved (drawn again each minute). Every press, verb and carry is the board's; a folder is carried up or down instead of
+ * left or right.
+ *
  * Exported through the sidebar barrel for project-workspace's sessions home (`WorkspaceHome`), which hands it the workspace's projects and its three presses.
  */
-export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSessionRemoved }: SessionsBoardProps) {
+export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSessionRemoved, view = 'board' }: SessionsBoardProps) {
   const { t } = useTranslation(['sidebar', 'common']);
   const busySessionIds = useBusySessionIdSet();
   const awaitingInputSessionIds = useAwaitingInputSessionIdSet();
@@ -62,6 +70,8 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
   const liveHostSessionIds = useSessionHostLiveSet();
 
   const [closedOpen, setClosedOpen] = useState(false);
+  // Drawn again each minute while a list, so the ages its rows write stay true.
+  useMinuteTick(view === 'list');
 
   // No chat is open on the board, so the feed is asked to keep none in view.
   const { items, hasMore, isLoading, hasError, reload, loadMore, patchLocal, patchFolderLocal, removeLocal, moveLocal } = useSimpleChatList(null, enabled);
@@ -112,6 +122,8 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
 
   const folders = items.flatMap((item) => (item.kind === 'folder' ? [item.folder] : []));
   const loose = items.flatMap((item) => (item.kind === 'chat' ? [item.chat] : []));
+  // The list writes each chat's project only while they are not all in one: a column saying the same word on every row says nothing.
+  const manyProjects = new Set([...folders.flatMap((folder) => folder.chats), ...loose].map((chat) => chat.projectId ?? chat.projectDisplayName)).size > 1;
 
   const chatRow = (chat: RecentConversationListItem) => (
     <BoardChatRow
@@ -135,6 +147,8 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
       dragProps={dragProps}
       isDragging={dragging !== null && dragging.kind === 'chat' && dragging.id === chat.sessionId}
       dropEdge={rowTarget !== null && rowTarget.item.kind === 'chat' && rowTarget.item.id === chat.sessionId ? rowTarget.edge : null}
+      layout={view}
+      showProject={manyProjects}
       t={t}
     />
   );
@@ -183,7 +197,7 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
   );
 
   return (
-    <div ref={boardRef} data-sessions-board data-board-carrying={dragging?.kind} className="mx-auto flex w-full min-w-0 max-w-[1180px] flex-col gap-7">
+    <div ref={boardRef} data-sessions-board data-board-view={view} data-board-carrying={dragging?.kind} className="mx-auto flex w-full min-w-0 max-w-[1180px] flex-col gap-7">
       {hasError && items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground">
           {t('recent.loadFailed', 'Could not load recent conversations')}
@@ -198,7 +212,7 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
         </div>
       ) : (
         <>
-          <div className="grid items-start gap-x-8 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr))]">
+          <div className={view === 'list' ? 'flex flex-col gap-7' : 'grid items-start gap-x-8 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr))]'}>
             {folders.map((folder) => (
               <BoardFolder
                 key={folder.folderId}
@@ -211,6 +225,8 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
                 isDragging={dragging !== null && dragging.kind === 'folder' && dragging.id === folder.folderId}
                 dropInto={dropTarget !== null && dropTarget.at === 'into' && dropTarget.folderId === folder.folderId}
                 dropSide={rowTarget !== null && rowTarget.item.kind === 'folder' && rowTarget.item.id === folder.folderId ? rowTarget.edge : null}
+                layout={view}
+                count={folder.chats.length}
                 t={t}
               >
                 {folder.chats.map(chatRow)}
@@ -225,6 +241,8 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
                 onRename={NO_RENAME}
                 onDelete={NO_PRESS}
                 dropInto={dropTarget !== null && dropTarget.at === 'end'}
+                layout={view}
+                count={loose.length}
                 t={t}
               >
                 {loose.map(chatRow)}

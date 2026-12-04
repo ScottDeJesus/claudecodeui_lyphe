@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Edit2, MoreHorizontal, Trash2 } from 'lucide-react';
 import type { TFunction } from 'i18next';
 
-import type { SimpleListDragProps, SimpleListFolder } from '@/shared/types';
+import type { SessionsBoardView, SimpleListDragProps, SimpleListFolder } from '@/shared/types';
 import { ActionMenu } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 
@@ -26,6 +26,10 @@ type BoardFolderProps = {
   dropInto?: boolean;
   /** A carried folder would land on this side of this column. */
   dropSide?: 'before' | 'after' | null;
+  /** A column of the board, or a section of the list: one under another, headed by a hairline with its count at the end. */
+  layout?: SessionsBoardView;
+  /** How many chats it holds: the list's heading ends with it. */
+  count?: number;
   t: TFunction;
 };
 
@@ -42,9 +46,15 @@ const DROP_MARK = 'pointer-events-none absolute z-40 bg-primary';
  * CARRIED BY ITS NAME (`dragProps`): the whole column travels. Where a carried chat or folder would land is a line in the accent: across
  * the head of its chats for a chat with no chat to land beside (`dropInto`), down one side of the column for a folder (`dropSide`).
  *
+ * IN THE LIST (`layout`) it is a section across the page: its name on a hairline with its count at the line's end, as the design system's
+ * Rule heads a section, its menu after the count. A folder carried over it lands above or below it, and the line says which.
+ *
  * Used by `SessionsBoard`, once per folder and once for the chats in none.
  */
-export function BoardFolder({ folder, isFresh, onFreshShown, onRename, onDelete, children, dragProps, isDragging = false, dropInto = false, dropSide = null, t }: BoardFolderProps) {
+export function BoardFolder({
+  folder, isFresh, onFreshShown, onRename, onDelete, children, dragProps, isDragging = false, dropInto = false, dropSide = null, layout = 'board', count = 0, t,
+}: BoardFolderProps) {
+  const listed = layout === 'list';
   const name = folder?.name ?? t('simpleList.noFolder');
   // Whether the name is open for typing: a fresh folder opens it on its own, the menu's Rename by hand.
   const [isEditing, setIsEditing] = useState(false);
@@ -83,12 +93,22 @@ export function BoardFolder({ folder, isFresh, onFreshShown, onRename, onDelete,
       data-drop-into={dropInto ? 'true' : undefined}
       className="group/folder relative min-w-0"
     >
-      {/* Half way into the gap between two columns, so the line reads as between them. */}
-      {dropSide !== null && <span aria-hidden="true" className={cn(DROP_MARK, 'inset-y-0 w-0.5', dropSide === 'before' ? '-left-4' : '-right-4')} />}
+      {/* Half way into the gap between two columns (two sections, in the list), so the line reads as between them. */}
+      {dropSide !== null && (
+        <span
+          aria-hidden="true"
+          className={cn(DROP_MARK, listed ? 'inset-x-0 h-0.5' : 'inset-y-0 w-0.5', listed ? (dropSide === 'before' ? '-top-3.5' : '-bottom-3.5') : dropSide === 'before' ? '-left-4' : '-right-4')}
+        />
+      )}
       <header
         {...(folder !== null && !isEditing ? dragProps : undefined)}
         data-board-folder-handle={folder !== null ? folder.folderId : undefined}
-        className={cn('mb-1.5 ml-[13px] flex min-h-7 items-center justify-between gap-2', folder !== null && dragProps !== undefined && !isEditing && 'cursor-grab')}
+        className={cn(
+          'mb-1.5 ml-[13px] flex min-h-7 items-center gap-2',
+          // The list's heading is the design system's Rule: its name, a hairline, its count, then its menu.
+          listed ? 'ast-hrule' : 'justify-between',
+          folder !== null && dragProps !== undefined && !isEditing && 'cursor-grab',
+        )}
       >
         {isEditing ? (
           <input
@@ -111,9 +131,20 @@ export function BoardFolder({ folder, isFresh, onFreshShown, onRename, onDelete,
             className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-1 text-sm focus:outline-hidden focus:ring-1 focus:ring-primary"
           />
         ) : (
-          <h2 className="min-w-0 truncate font-mono text-[10px] font-medium uppercase leading-[14px] tracking-[0.18em] text-muted-foreground transition-colors group-focus-within/folder:text-foreground group-hover/folder:text-foreground">
+          <h2
+            className={cn(
+              'min-w-0 truncate font-mono text-[10px] font-medium uppercase leading-[14px] text-muted-foreground transition-colors group-focus-within/folder:text-foreground group-hover/folder:text-foreground',
+              listed ? 'ast-hrule-label' : 'tracking-[0.18em]',
+            )}
+          >
             {name}
           </h2>
+        )}
+        {listed && !isEditing && (
+          <>
+            <span className="ast-hrule-line" aria-hidden="true" />
+            <span className="ast-hrule-end" data-board-folder-count={count}>{count}</span>
+          </>
         )}
         {folder !== null && !isEditing && (
           <div className="flex-none transition-opacity focus-within:opacity-100 group-hover/folder:opacity-100 [&:has([aria-expanded=true])]:opacity-100 [@media(hover:hover)]:opacity-0">
