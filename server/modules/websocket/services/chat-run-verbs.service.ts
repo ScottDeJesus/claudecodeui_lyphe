@@ -26,9 +26,10 @@ async function abortUnregisteredTurn(
  * Stops one app session's running turn and emits the terminal `complete` on its behalf (runtimes skip
  * their own `complete` for an aborted run, and the registry drops any duplicate).
  *
- * A turn can run with no registered run: a steer that missed its turn is the CLI's next turn and a background
- * task's wake-up is another, and neither opens a run. Stop reaches those too: with no running run it asks the
- * runtime whether the chat's process is in a turn (`abortUnregisteredTurn`) and stops that.
+ * A turn the CLI starts on its own (a background task's wake-up, a steer that missed its turn) opens a run of its own at
+ * its first message, so it is stopped here like any other. Before that message (the CLI has been woken and its turn is
+ * about to start) there is no run yet: with no running run Stop asks the runtime whether the chat's process is in or about
+ * to start a turn (`abortUnregisteredTurn`) and stops that.
  *
  * Answers `'not_running'` when the session has no turn in flight at all, so each caller words that for its own
  * audience: the socket handler as a `NO_ACTIVE_RUN` protocol error, the companion as a sentence to her.

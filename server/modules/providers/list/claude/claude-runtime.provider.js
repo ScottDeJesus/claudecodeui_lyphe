@@ -87,6 +87,7 @@ import { MCP_ELICITATION_TOOL_NAME, toElicitationResult } from './claude-elicita
 import { createSignalState, detectRuntimeSignals } from './claude-runtime-signals.js';
 import { installedCliVersionForLaunch } from './installed-cli-version.js';
 import { SURFACE_ENV, SURFACE_PROMPT_APPEND, leadWithFollowupsSignal } from './surface-signal.js';
+import { openUnaskedTurnRun } from './claude-turn-seams.js';
 
 const activeSessions = new Map();
 const pendingToolApprovals = new Map();
@@ -1084,6 +1085,22 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
   // The CLI is between an `init` and its `result`: a user turn, or a follow-up turn a task
   // completion pushed on its own. Either way the process must not be closed under it.
   let turnInFlight = false;
+  // Whether the turn in flight is one the CLI began with no message pending (a background task's wake-up, a missed
+  // steer's own turn) and so runs on a run of its own, opened at its first message: its result owes that run the
+  // terminal `complete` no message's turn will send.
+  let unaskedTurnRun = false;
+  // A turn starts. One no message is pending for opens its run here, and from now its events, its `complete` and
+  // every tab's busy mark belong to that run instead of the finished run before it.
+  const beginTurn = () => {
+    if (turnInFlight) return;
+    turnInFlight = true;
+    if (pendingTurn !== null) return;
+    const writer = openUnaskedTurnRun(context, { appSessionId: sessionId, userId: ws?.userId ?? runUserId });
+    if (!writer) return;
+    ws = writer;
+    if (capturedSessionId && typeof ws.setSessionId === 'function') ws.setSessionId(capturedSessionId);
+    unaskedTurnRun = true;
+  };
   // Set at an `init` the follow-up latch was waiting for — the turn the CLI pushed to answer a task's
   // notification — and read at that turn's `result`, which then has no other hold to release.
   let followUpAnswersNotification = false;
@@ -1347,7 +1364,8 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
       return steeredUuids.size > 0;
     },
     /**
-     * Pushes one uuid-stamped user message into a turn in flight, opening no turn; false when no turn is pending or the process is closing.
+     * Pushes one uuid-stamped user message into a turn in flight, opening no turn; false when no turn is pending or in flight on a run of
+     * its own (`beginTurn`), or the process is closing.
      *
      * `messageId` (a uuid the composer made) becomes the message's uuid, which the CLI keeps as the transcript row's own and echoes when
      * it reads the message: that echo is shown on the run, and is how the composer learns its message was taken. `images` and `files`
@@ -1356,7 +1374,7 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
      */
     async steer(content, { messageId, images, files } = {}) {
       // A Stop marks the instance before it interrupts: a steer accepted after that would be answered as a turn of its own.
-      const cannotTake = () => closing || !queue || pendingTurn === null || abortedInstances.has(queryInstance);
+      const cannotTake = () => closing || !queue || (pendingTurn === null && !unaskedTurnRun) || abortedInstances.has(queryInstance);
       if (cannotTake()) return false;
       const [message] = await buildPromptMessages(content, images, files, turnOptions.cwd, undefined, messageId);
       // Reading an attachment takes a moment: the turn may have ended, or a Stop landed, meanwhile.
@@ -1785,7 +1803,7 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
         }
 
         if (message.type === 'system' && message.subtype === 'init') {
-          turnInFlight = true;
+          beginTurn();
           if (followUp.expected) followUpAnswersNotification = true;
           followUp.release();
           // The engine's list of terminal-bound commands rides this frame and no other (an idle read
@@ -1793,8 +1811,10 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
           if (Array.isArray(message.terminal_slash_commands)) {
             void noteTerminalCommands(message.claude_code_version, message.terminal_slash_commands);
           }
-        } else if (message.type === 'assistant') {
-          turnInFlight = true;
+        } else if (message.type === 'assistant' && !message.parent_tool_use_id) {
+          // A background subagent streams its own frames (parent_tool_use_id set) after the main turn's result;
+          // only a top-level frame means the CLI itself started a turn.
+          beginTurn();
         }
         if (message.type === 'system') {
           if (message.subtype === 'background_tasks_changed' && Array.isArray(message.tasks)) {
@@ -1971,6 +1991,8 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
         if (message.type === 'result') {
           firstResultHandled = true;
           turnInFlight = false;
+          const unaskedTurn = unaskedTurnRun;
+          unaskedTurnRun = false;
           followUp.release();
           const wokenByNotification = followUpAnswersNotification;
           followUpAnswersNotification = false;
@@ -1986,7 +2008,7 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
               steeredUuids.delete(uuid);
               shownSteers.delete(uuid);
             }
-            if (answersTurn && unlisted.length > 0) {
+            if ((answersTurn || unaskedTurn) && unlisted.length > 0) {
               console.log(`[Claude SDK] A steer for session ${sessionKey() || 'NEW'} missed its turn and runs as a turn of its own`);
               for (const uuid of unlisted) {
                 steeredUuids.delete(uuid);
@@ -2046,10 +2068,8 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
             // that joined during it has opened its own turn, which this result does not end.
             if (pendingTurn === turn) settleTurn();
           } else if (!abortPending && ownSteers.length > 0) {
-            // The end of a missed steer's own turn. No run is registered for it (the run ended with the turn the steer
-            // missed, and the registry ignores a second `complete`), so it is announced the way a run's end is: the
-            // "finished" notification — never background work, which it is not. Stop reaches it by asking the runtime
-            // (`abortChatRun`).
+            // The end of a missed steer's own turn, announced the way a run's end is: the "finished" notification —
+            // never background work, which it is not.
             if (!failedResult) notifyRunStopped({
               userId: ws?.userId || null,
               provider: 'claude',
@@ -2074,6 +2094,11 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
             // — and says nothing about the other holds, which may still be running.
             const oldest = deferredTools.values().next();
             if (!wokenByNotification && !oldest.done) deferredTools.delete(oldest.value);
+          }
+          // The CLI's own turn ran on the run opened at its start (`beginTurn`), and nothing else ends that run. A Stop's
+          // abort already sent this turn's `complete`.
+          if (unaskedTurn && !abortPending) {
+            ws.send(createCompleteMessage({ provider: 'claude', sessionId: capturedSessionId || sessionId || null, exitCode: failedResult ? 1 : 0 }));
           }
           // Work still running as this turn ends (a launch whose notification has not come)
           // reports back as a turn of its own; the idle closer keeps its hands off the process
@@ -2190,6 +2215,12 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
       settleTurn();
       settleFirstTurn();
       followUp.release();
+      // The process ended inside a turn the CLI began on its own: its run ends here, as `dispatchRun`'s safety net ends
+      // a message's, or the chat would read as working with no process behind it (the registry drops a second `complete`).
+      if (unaskedTurnRun) {
+        unaskedTurnRun = false;
+        ws.send(createCompleteMessage({ provider: 'claude', sessionId: capturedSessionId || sessionId || null, exitCode: 1 }));
+      }
       retireSession();
       releaseReservation();
       // The process is gone. Unless a newer process holds the session key or is on its way to it (a

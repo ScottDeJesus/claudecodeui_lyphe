@@ -397,6 +397,10 @@ app.use('/api/toolsets-cmd', toolsets.commandRouter);
 // route; the switch is the house's (`code-mode set chats on|off`, the Settings card).
 createCodeModeModule();
 
+// A turn the Claude CLI starts on its own (a finished background task waking it) opens a run like a message's, so the
+// chat reads as working everywhere `chatRunRegistry.isProcessing` is asked, and its end clears it.
+providerRuntimeService.useChatTurns({ openUnaskedTurn: chatRunRegistry.openUnaskedRun });
+
 // Installed CLI version + what the live runs are on (protected)
 app.use('/api/cli-version', authenticateToken, createCliVersionModule());
 
