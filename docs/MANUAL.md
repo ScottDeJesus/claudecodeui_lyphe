@@ -18,8 +18,7 @@ writes `chooseAccount` / `setAuto` / `removeAccount`),
 `hooks/useAccountSetup` (the account the Set up window signs in), `hooks/useClaudeUsage`
 (the readings), `hooks/useDeepseekBalance` and `hooks/useJevBalance` (the two balances), and the two sign-in
 windows; `utils/accountInUseUsage`
-choosing which account the meters draw (MAN-8862), and `utils/accountInitials` drawing the
-two letters on the avatar. `ClaudeAccountRows` (MAN-8847) is the account section. Everything but the
+choosing which account the meters draw (MAN-8862). `ClaudeAccountRows` (MAN-8847) is the account section. Everything but the
 balance comes from this app's own server, in `server/modules/accounts/`: `accounts.routes.ts` holds the
 routes (the door's picture at the top of `GET /api/accounts`, `GET /api/usage`, and
 `POST /api/accounts/use|auto|remove`, MAN-8858) and the calm 200, `usage.service.ts` the reading and its

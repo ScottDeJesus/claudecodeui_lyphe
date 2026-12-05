@@ -2565,6 +2565,14 @@ export type RecentConversationListItem = Pick<
 /** The four marks a simple-list chat can draw, by name. */
 export type SimpleChatMark = 'awaitingInput' | 'unread' | 'running' | 'subagents';
 
+/**
+ * How the sessions home lays its chats out: `board`, a column per folder side by side, each chat a tile with its title; `list`, the
+ * compact view, the same folders one under another, each chat one line with no tile that says its state in words, its project and
+ * when it last moved. Chosen by the home's head switch and kept on the device; read by the sidebar module's `SessionsBoard`,
+ * `BoardFolder` and `BoardChatRow`.
+ */
+export type SessionsBoardView = 'board' | 'list';
+
 /** One top-level row of the simple list as the feed's `layout` spells it: a chat by its id, or a folder with its chats' ids in order. */
 export type SimpleListLayoutItem =
   | { kind: 'chat'; sessionId: string }
@@ -4267,7 +4275,8 @@ export type HoopHandle = {
  * How a screen shows the set its instrument turns through: `hoop`, the slots on a band round the core; `list`, the same things as
  * plain rows under the core, run by run (the kit's `HoopList`), for a set too crowded to read round a band. Chosen with the kit's
  * `HoopViewSwitch` in the screen's head and kept on the device (`useHoopView`); read by the kanban module's `BugInstrument` and the
- * cerberus module's `CerberusInstrument`. Docked at a foot an instrument is always its hoop.
+ * cerberus module's `CerberusInstrument`. Docked at a foot an instrument is always its hoop. The sessions home reads it too, where
+ * `hoop` is its own form, the board of folders side by side, and `list` the same chats as rows (the sidebar module's `SessionsBoard`).
  */
 export type HoopView = 'hoop' | 'list';
 

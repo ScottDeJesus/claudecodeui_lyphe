@@ -3000,6 +3000,8 @@ The seams tool sets cross, as types and one hook. The Claude runtime reaches the
 | `INERT_TOOLSET_HOOKS` | same | default; `launchFor` answers `{ env: {}, servers: null, promptLine: null }`, a fresh object per call, so a launch is today's |
 | `ProviderRuntimeContext.codeMode` (`ChatCodeModeHooks`, `server/shared/code-mode-types.ts`) | `server/shared/types.ts` | the context's third hook, always present; `launchFor({ appSessionId, onNode, cwd, servers })` → `ChatCodeModeLaunch` (`{ on: false, prompt? }` or `{ on: true, tools, server, prompt, env, agents? }`; both optional fields absent is a launch applied exactly as before), `serversChanged({ appSessionId, servers })` → void. Neither shape crosses a wire, so `src/shared` has no mirror; the file is listed in `.oxlintrc.json` (INV-6548) |
 | `useChatCodeMode(hooks)` | `provider-runtime.service.ts` | stores the hooks; called by `server/modules/code-mode/` at boot (MAN-10091) |
+| `ProviderRuntimeContext.turns` (`ChatTurnHooks`) | `server/shared/types.ts` | always present, inert (`openUnaskedTurn` → null) until `useChatTurns` registers; `openUnaskedTurn({ appSessionId, provider, userId })` → the new run's `ProviderRuntimeWriter`, or null when the session already has a running run. Read at CALL time like `toolsets` |
+| `useChatTurns(hooks)` | `provider-runtime.service.ts` | stores the hook; called by `server/index.ts` with `chatRunRegistry.openUnaskedRun` |
 | `INERT_CODE_MODE_HOOKS` | same | default; `launchFor` answers `{ on: false }` (a fresh object per call), `serversChanged` does nothing, so a launch is today's |
 | `IProviderRuntime.syncToolsets?(appSessionId)` | `server/shared/interfaces.ts` | optional; only a runtime with a live process per chat has it; answers `ToolsetSyncOutcome` |
 | `syncToolsets(provider, appSessionId)` | `provider-runtime.service.ts` | asks the provider's runtime, calling the verb as a method (`this` holds); answers `{ live: false }` for a runtime without the verb, a sync that throws or rejects, or a provider that fails to resolve; the last three log `[provider-runtime] could not sync the tool sets of <provider> session <id>:` |
@@ -15628,7 +15630,7 @@ The Inbox's Heal section (`HealPanel`, MAN-9013) and Cerberus's Uploads view dra
 ## Exports
 | export | file | what | the caller hands it |
 |---|---|---|---|
-| `HealCardView({ heal, onOpenChain })` | `HealCardView.tsx` | one heal as a whole card: kind, who fired and built it, status and clock, Athena's verdict, rows closed, spend, shapes claimed, and Open brief where its chain launched. Handles `data-heal-card`, `data-heal-id`, `data-heal-status`, `data-heal-open-chain` | `onOpenChain`: `useOpenHealBrief()` |
+| `HealCardView({ heal, onOpenChain })` | `HealCardView.tsx` | one heal as a whole card: kind, who fired and built it, status and clock, a `Why: …` line on a `blocked` heal (`blocked_reason`, key `heal.cards.blockedWhy`), Athena's verdict, rows closed, spend, shapes claimed, and Open brief where its chain launched. Handles `data-heal-card`, `data-heal-id`, `data-heal-status`, `data-heal-open-chain` | `onOpenChain`: `useOpenHealBrief()` |
 | `HealItemRow({ item, onOpen })` | `HealItemRow.tsx` | one friction row as ONE `<li>` (`data-heal-item`); the caller owns the `<ul>`. A row with a transcript carries the press `<file>.jsonl:<line>` | `onOpen`: `useOpenFrictionLine()` |
 | `useOpenHealBrief()` | `hooks/useOpenHealBrief.ts` | `(heal) => void`: opens `state/heal_reflex/briefs/<heal id>.md` at line 1; nothing for a heal whose `chain_id` is `null` | |
 | `useOpenFrictionLine()` | `hooks/useOpenFrictionLine.ts` | `(item) => void`: opens the row's `transcript` at its `transcript_line`; nothing for a row with none | |
@@ -17491,3 +17493,32 @@ Surface: `AtWorkPanel` (header count), `AtWorkFloor`, `AtWorkList`, `AtWorkOpeni
 - Undo for "chat awaiting an answer stays": filter chats out of the roster when `run.awaitingInput || awaiting.has(run.sessionId)`.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/AtWorkFloor.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/AtWorkList.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/AtWorkOpening.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/AtWorkPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/hooks/useAtWorkRoster.ts
+
+## MAN-10597 — useProjectsState — the projects list after a failed read: unconfirmed mark, one re-read per unseen project
+
+The list every door to a new chat offers is the `projects` state of `useProjectsState` (`projectChoices`, `sidebarSharedProps.projects`). It heals after a failed `GET /api/projects` by events, with no timer or retry loop.
+
+## A failed read is a failure
+- `fetchProjects` and `handleSidebarRefresh` throw `GET /api/projects answered <status>` when `!response.ok`, before `response.json()`. The list keeps what it had.
+- `fetchProjects` clears `projectsAskedAboutRef` in its `catch`.
+
+## Refs
+| ref | meaning |
+|---|---|
+| `projectsReadInFlightRef` | true while a projects read is out; cleared with `isLoadingProjects` by the newest read only |
+| `projectsAskedAboutRef` | `Set` of `projectId`s a `session_upserted` named while the list lacked them; once per project, so a project the server's list leaves out (a hidden root's) costs one read; emptied when a read fails |
+| `projectsUnconfirmedSinceRef` | `number \| null`: "list may be short". Set to `projectsRequestIdRef.current` when an upsert names a project the list lacks; cleared to `null` only by a successful read whose `requestId` is greater |
+
+## `session_upserted` handler
+1. An upsert whose `project.projectId` is not in `projectsRef.current` and not in `projectsAskedAboutRef` adds it there and sets `projectsUnconfirmedSinceRef`.
+2. While `projectsUnconfirmedSinceRef` is set and no read is out, the handler calls `refreshProjectsSilently()`.
+3. The stand-in project entry the handler makes still draws the chat at once.
+
+## Rules
+- "List is short" is held as state (`projectsUnconfirmedSinceRef`), never inferred from membership. why: the stand-in entry puts its project in the list, so a hung-then-failed first read left only the live-chat projects.
+- A read already out when the mark was set cannot clear it; a superseded or failed read leaves it set.
+- A websocket reconnect still re-reads the list.
+- A read that never settles holds `projectsReadInFlightRef` until a reconnect starts a newer read.
+- 2026-12-04 measured on the live app (:5183): first read 503 → picker offered 2 projects before, 65 after the heal.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useProjectsState.ts

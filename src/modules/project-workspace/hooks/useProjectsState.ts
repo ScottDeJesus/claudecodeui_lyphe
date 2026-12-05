@@ -431,6 +431,21 @@ export function useProjectsState({
    * on every refresh.
    */
   const mountFetchStartedRef = useRef(false);
+  /** True while a `/api/projects` read is out, so a burst of upserts for a project the list lacks asks for one re-read, not one each. */
+  const projectsReadInFlightRef = useRef(false);
+  /**
+   * Projects a session upsert named while the list lacked them, already answered by a re-read. Once per project, so a
+   * project the server's list leaves out (a hidden root's) costs one read, not one per upsert; emptied when a read
+   * fails, so the next upsert asks again.
+   */
+  const projectsAskedAboutRef = useRef<Set<string>>(new Set());
+  /**
+   * Set while the list may be short of the server's: the id of the newest read started when an upsert named a project
+   * the list lacked, null once a read started after that succeeds. Held as state, never inferred from membership: the
+   * entry an upsert makes puts its project in the list, and a read that hangs and then fails would otherwise leave the
+   * list holding only the projects whose chats were live meanwhile.
+   */
+  const projectsUnconfirmedSinceRef = useRef<number | null>(null);
   /**
    * Ref mirrors for state the websocket subscription handler needs.
    *
@@ -510,11 +525,22 @@ export function useProjectsState({
       if (showLoadingState) {
         setIsLoadingProjects(true);
       }
+      projectsReadInFlightRef.current = true;
       const response = await api.projects.list();
+      // A refused or failed read is a failure, never a list: the list keeps what it had, and the next upsert of a
+      // project it lacks asks again (the session_upserted handler below).
+      if (!response.ok) {
+        throw new Error(`GET /api/projects answered ${response.status}`);
+      }
       const projectData = (await response.json()) as Project[];
 
       if (projectsRequestIdRef.current !== requestId) {
         return;
+      }
+
+      // A read that started after the list was marked short answers for every project it lacked.
+      if (projectsUnconfirmedSinceRef.current !== null && requestId > projectsUnconfirmedSinceRef.current) {
+        projectsUnconfirmedSinceRef.current = null;
       }
 
       setProjects((prevProjects) => {
@@ -550,6 +576,7 @@ export function useProjectsState({
           : previousProject;
       });
     } catch (error) {
+      projectsAskedAboutRef.current.clear();
       console.error('Error fetching projects:', error);
     } finally {
       // Only the newest request clears the flag, and it clears it whether or not
@@ -563,6 +590,7 @@ export function useProjectsState({
       // StrictMode double-mount — supersedes the initial fetch and used to
       // trigger exactly that flash.
       if (projectsRequestIdRef.current === requestId) {
+        projectsReadInFlightRef.current = false;
         setIsLoadingProjects(false);
       }
     }
@@ -802,6 +830,24 @@ export function useProjectsState({
         setExternalMessageUpdate((prev) => prev + 1);
       } else {
         markSessionAttention(upsert.sessionId);
+      }
+
+      // A session of a project the list does not hold means the list may not be the server's whole list: the first
+      // read failed or is still out, or the project is new. The entry made below draws the chat at once; the list stays
+      // marked short until a read started after this succeeds, and while it is marked and no read is out, an upsert
+      // asks for the whole list, so no door to a new chat offers only the projects whose chats are live. Each project
+      // marks once, so one the server's list leaves out (a hidden root's) costs one read, not one per upsert.
+      const upsertProjectId = upsert.project?.projectId;
+      if (
+        upsertProjectId
+        && !projectsAskedAboutRef.current.has(upsertProjectId)
+        && !projectsRef.current.some((project) => project.projectId === upsertProjectId)
+      ) {
+        projectsAskedAboutRef.current.add(upsertProjectId);
+        projectsUnconfirmedSinceRef.current = projectsRequestIdRef.current;
+      }
+      if (projectsUnconfirmedSinceRef.current !== null && !projectsReadInFlightRef.current) {
+        void refreshProjectsSilently();
       }
 
       setProjects((previousProjects) => {
@@ -1117,6 +1163,9 @@ export function useProjectsState({
   const handleSidebarRefresh = useCallback(async () => {
     try {
       const response = await api.projects.list();
+      if (!response.ok) {
+        throw new Error(`GET /api/projects answered ${response.status}`);
+      }
       const freshProjects = (await response.json()) as Project[];
       const projectsWithTaskMaster = mergeTaskMasterCache(freshProjects, projects);
       const mergedProjects = mergeExpandedSessionPages(projects, projectsWithTaskMaster);

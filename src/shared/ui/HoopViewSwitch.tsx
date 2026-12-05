@@ -18,8 +18,8 @@ type HoopViewSwitchProps = {
  * view" is its name and its title. It is drawn as the head's other presses are (`HEAD_PRESS`): 36 px at a desk, 28 px under a finger
  * and still caught at 44.
  *
- * Used by the kanban module's `BugHead` (the board and its proposed features) and the cerberus module's `CerberusPanel` (the fleet,
- * drawn into the screen head through `HeadTools`).
+ * Used by the kanban module's `BugHead` (the board and its proposed features), the cerberus module's `CerberusPanel` (the fleet,
+ * drawn into the screen head through `HeadTools`), and project-workspace's `WorkspaceHome` (the sessions home, at its head's end).
  */
 export function HoopViewSwitch({ view, onChange }: HoopViewSwitchProps) {
   const { t } = useTranslation();

@@ -412,6 +412,26 @@ export const chatRunRegistry = {
     return runs.get(appSessionId)?.status === 'running';
   },
 
+  /**
+   * Opens the run of a turn the Claude CLI began on its own (`ChatTurnHooks.openUnaskedTurn`) and joins every tab that
+   * has the session open, as `dispatchRun` does for a run no socket asked for: from here the turn is a running run to
+   * every reader of `isProcessing` — the subscribe ack, each tab's busy map, Stop, auto-close, scheduled sends. Null
+   * when the session already has a running run. Written without `this`: it is handed over as a bare function.
+   */
+  openUnaskedRun(input: { appSessionId: string; provider: LLMProvider; userId: string | number | null }): ChatSessionWriter | null {
+    const run = chatRunRegistry.startRun({
+      appSessionId: input.appSessionId,
+      provider: input.provider,
+      providerSessionId: sessionsDb.getSessionById(input.appSessionId)?.provider_session_id ?? null,
+      connection: null,
+      userId: input.userId,
+    });
+    if (!run) return null;
+    console.log(`[ChatRunRegistry] A turn the CLI started on its own opened a run for session ${input.appSessionId}`);
+    joinOpenTabsToRun(run.writer, run.appSessionId, run.events);
+    return run.writer;
+  },
+
   listRunningRuns(): Array<{
     sessionId: string;
     provider: LLMProvider;

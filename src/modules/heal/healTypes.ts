@@ -123,6 +123,8 @@ export type HealCard = {
   tokens_in?: number;
   tokens_out?: number;
   chain_id: string | null;
+  /** Why a `blocked` heal stopped: its run's own cause, or the closer's words when no run could say. `null` on any other status. */
+  blocked_reason: string | null;
 };
 
 /**

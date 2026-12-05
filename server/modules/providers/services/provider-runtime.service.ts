@@ -8,6 +8,7 @@ import type {
   AnyRecord,
   ChatCompactionHooks,
   ChatProcessActivity,
+  ChatTurnHooks,
   LLMProvider,
   ProviderPermissionDecision,
   ProviderRuntimePermissionGateway,
@@ -61,6 +62,12 @@ const INERT_CODE_MODE_HOOKS: ChatCodeModeHooks = {
   serversChanged: async () => {},
 };
 
+// What a chat is answered while nothing has registered the run registry's hook: no run for a turn the CLI starts on
+// its own, which then writes to the writer of the turn before it.
+const INERT_TURN_HOOKS: ChatTurnHooks = {
+  openUnaskedTurn: () => null,
+};
+
 /**
  * Creates the application-facing provider runtime dispatcher.
  *
@@ -100,6 +107,13 @@ export function createProviderRuntimeService(
     serversChanged: (input) => codeModeHooks.serversChanged(input),
   };
 
+  let turnHooks: ChatTurnHooks = INERT_TURN_HOOKS;
+  // The same shape and reason as `toolsets` above: read at CALL time, because a process spawned before the
+  // registration keeps its context for its whole life and its later turns must still open their runs.
+  const turns: ChatTurnHooks = {
+    openUnaskedTurn: (input) => turnHooks.openUnaskedTurn(input),
+  };
+
   const createRuntimeContext = (
     provider: IProvider,
   ): ProviderRuntimeContext => ({
@@ -119,6 +133,7 @@ export function createProviderRuntimeService(
     compaction,
     toolsets,
     codeMode,
+    turns,
   });
 
   const run = (
@@ -150,6 +165,12 @@ export function createProviderRuntimeService(
     // after carries it (see `codeMode` above).
     useChatCodeMode(hooks: ChatCodeModeHooks): void {
       codeModeHooks = hooks;
+    },
+
+    // Registered once, by the server entrypoint with the chat run registry; every context built before or after
+    // carries it (see `turns` above).
+    useChatTurns(hooks: ChatTurnHooks): void {
+      turnHooks = hooks;
     },
 
     // Pushes the chat's on-sets into its live process, asked of the provider's runtime; a provider whose

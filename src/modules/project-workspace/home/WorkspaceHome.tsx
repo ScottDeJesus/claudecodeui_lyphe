@@ -10,7 +10,9 @@ import { SessionsBoard } from '@/modules/sidebar';
 import { openStation } from '@/shared/cloudcliDoors';
 import { HEAD_MENU_ROOM, HEAD_ROW, HOLDS_PLACES, ROADMAP_CIRCLE_AT_DESK, ROADMAP_CIRCLE_ON_PHONE, SCREEN_FRAME } from '@/shared/constants';
 import { useStationDoors } from '@/shared/context/StationLayerContext';
+import { useHoopView } from '@/shared/hooks/useHoopView';
 import type { Project, RecentConversationListItem, RoadmapStackRest } from '@/shared/types';
+import { HoopViewSwitch } from '@/shared/ui';
 import { cn, frameStartIn } from '@/shared/utils';
 
 /** The side of the square Kaylee's docked core is drawn in, in px: on a phone, and larger at a desk, where the foot has the room. */
@@ -51,6 +53,11 @@ type WorkspaceHomeProps = {
  *   the same frame (`SCREEN_FRAME`) as a page that is read, so it stands on the spot it has on R&D, Analytics and the rest.
  * - THE ROADMAP'S CIRCLE, at the head on the start side, over Kaylee's core: small until pressed, then the whole stack over the home (`RoadmapCircle`,
  *   which lies over the home's box and takes no press but the circle's while it is small).
+ * - THE LIST'S SWITCH, at the head's end (`HoopViewSwitch`, as Bugs and Cerberus have theirs): the board's folders side by side, or the same
+ *   folders one under another with a row per chat that also says its state, its project and when it last moved. Kept on this device
+ *   (`useHoopView`, `home`), so a phone can keep the list while a desk keeps the board.
+ * - NEW CHAT, NEW FOLDER AND CLOSED are the board's own (`SessionsBoard`): they stand at its top, under the roadmap's circle and over the
+ *   first folder, not in this head.
  *
  * The root is the workspace frame's own box (`pwa-status-clear fixed inset-0`, its bottom riding `--keyboard-height`), so in the home-screen app it clears
  * the status bar and lifts over the keyboard as the frame does.
@@ -86,6 +93,8 @@ export function WorkspaceHome({ visited }: WorkspaceHomeProps) {
   }), [doors]);
   const { picture } = useCompanion();
   const companionName = picture?.settings.name ?? t('companion.defaultName');
+  // The board or the list, as this device last chose (the hoop's word is the board's here).
+  const [view, setView] = useHoopView('home');
 
   const openChat = useCallback((chat: RecentConversationListItem) => doors.openChatInWorkspace(chat.sessionId), [doors]);
   // The workspace's own New chat: it stands the workspace on its new-chat screen while the home still covers it (its move is held), then the page follows.
@@ -116,11 +125,21 @@ export function WorkspaceHome({ visited }: WorkspaceHomeProps) {
           head, kept to the page's frame. */}
       <header className={cn(HEAD_ROW, SCREEN_FRAME, 'justify-start')} style={{ height: circle.cy + circle.radius + HEAD_BELOW_CIRCLE }}>
         <PlacesMenu />
+        <div className="ml-auto flex" data-home-view-switch="">
+          <HoopViewSwitch view={view} onChange={setView} />
+        </div>
       </header>
 
       <main className="scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-2 md:px-12">
         <h1 className="sr-only">{t('home.title')}</h1>
-        <SessionsBoard projects={projects} enabled={visited} onOpenChat={openChat} onNewChat={newChat} onSessionRemoved={sessionRemoved} />
+        <SessionsBoard
+          projects={projects}
+          enabled={visited}
+          onOpenChat={openChat}
+          onNewChat={newChat}
+          onSessionRemoved={sessionRemoved}
+          view={view === 'list' ? 'list' : 'board'}
+        />
       </main>
 
       {/* At a desk the foot is taller for the larger core, which keeps its middle under the roadmap's circle (66 px into the frame): the foot

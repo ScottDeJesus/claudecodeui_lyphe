@@ -69,8 +69,9 @@ runCase(async (t: any) => {
     "  sed 's#" + at(5) + "#" + missing + "#g' \"$job\" | \"" + REAL_ENGINE + "\" \"$@\"",
     "  exit $?",
     "fi",
+    // A resident request line is appended to the log BEFORE it is passed on: tee wrote the pipe first, so a missing path's at-once {error} could beat its own log line and jobs() read one request late.
     "if [ \"$verb\" = serve ]; then",
-    "  tee -a \"" + log + "\" | sed -u 's#" + at(5) + "#" + missing + "#g' | \"" + REAL_ENGINE + "\" \"$@\"",
+    "  while IFS= read -r line; do printf '%s\\n' \"$line\" >> \"" + log + "\"; printf '%s\\n' \"$line\"; done | sed -u 's#" + at(5) + "#" + missing + "#g' | \"" + REAL_ENGINE + "\" \"$@\"",
     "  exit $?",
     "fi",
     "exec \"" + REAL_ENGINE + "\" \"$@\"",

@@ -24,10 +24,10 @@ import {
   withoutAnchors,
   type StitchedClaudeHistory,
 } from '@/modules/providers/list/claude/claude-compacted-history.js';
+import { readSubagentTranscriptsMemoised } from '@/modules/providers/list/claude/claude-subagent-memo.js';
 import {
   isTranscriptEngineRefusal,
   readClaudeHistoryRows,
-  readSubagentTranscripts,
   type SubagentTranscriptRecord,
   type SubagentTranscriptResult as SubagentEngineResult,
   type SubagentUsageEntry,
@@ -170,10 +170,11 @@ const CLOSING_STOP_REASONS: ReadonlySet<string> = new Set(['end_turn', 'stop_seq
  * `subagents` verb reads the rows (rust/transcript-engine/src/subagents/) and cuts the window; this
  * turns its record into the card's terms. The history path asks for the first
  * `MAX_TRANSMITTED_SUBAGENT_ACTIVITIES` steps; `claude-transcript-activity.ts` asks for the newest
- * `SUBAGENT_TRANSCRIPT_LIMIT` of one file for the chat's Subagents widget.
+ * `SUBAGENT_TRANSCRIPT_LIMIT` of one file for the chat's Subagents widget. Each file's record is
+ * memoised on its stat and window (`claude-subagent-memo.ts`), so only files that moved reach the engine.
  */
 export async function readClaudeSubagentTranscripts(filePaths: string[], window: SubagentWindow): Promise<ClaudeSubagentTranscript[]> {
-  const records = await readSubagentTranscripts(filePaths, window);
+  const records = await readSubagentTranscriptsMemoised(filePaths, window);
   return records.map((record, index) => claudeSubagentTranscriptOf(filePaths[index], record));
 }
 

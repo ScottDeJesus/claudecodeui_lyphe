@@ -20,7 +20,8 @@ const REGISTRY = "/home/lyphe/.claude/hooks/web_walk/apps.toml";
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DICTIONARY = path.join(REPO, "walk", "screens.toml");
 // The rail's Home place stands on every page of the shell; the scratch screens wait on it.
-const LANDMARK = '{ role = "button", name = "Home", exact = true }';
+// The rail's Home place by its data-place mark: a loaded home also draws a second button "Home", so a role-and-name landmark is ambiguous.
+const LANDMARK = '{ mark = "home" }';
 const EXTRA = `
 [screen.case-parent]
 says = "a parent screen seeded from a parameter"

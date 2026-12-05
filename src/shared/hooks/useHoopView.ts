@@ -5,8 +5,11 @@ import type { HoopView } from '@/shared/types';
 /** Where this device keeps each screen's choice: one key per screen, after this prefix. */
 const HOOP_VIEW_STORAGE_PREFIX = 'hoop-view:';
 
-/** The screens whose instrument can be shown as a list: the Bugs view (its board and its proposed features) and Cerberus's fleet. */
-type HoopViewScreen = 'bugs' | 'fleet';
+/**
+ * The screens whose set can be shown as a list: the Bugs view (its board and its proposed features), Cerberus's fleet, and the sessions
+ * home, whose own form is its board of folders side by side rather than a hoop (`hoop` there is that board).
+ */
+type HoopViewScreen = 'bugs' | 'fleet' | 'home';
 
 /** The choice this device last made for a screen; the hoop where none was made, or where the storage cannot be read. */
 function readStoredHoopView(screen: HoopViewScreen): HoopView {
@@ -22,8 +25,8 @@ function readStoredHoopView(screen: HoopViewScreen): HoopView {
  * phone can show a crowded board as a list while a desk keeps the hoop. It is read once as the screen mounts, so the first paint is
  * already the one chosen; the hoop until a choice is made.
  *
- * Used by the kanban module's `KanbanPanel` (`bugs`) and the cerberus module's `CerberusPanel` (`fleet`), each the one owner of its
- * screen's choice; the switch in the head is theirs to draw (`HoopViewSwitch`).
+ * Used by the kanban module's `KanbanPanel` (`bugs`), the cerberus module's `CerberusPanel` (`fleet`) and project-workspace's
+ * `WorkspaceHome` (`home`), each the one owner of its screen's choice; the switch in the head is theirs to draw (`HoopViewSwitch`).
  */
 export function useHoopView(screen: HoopViewScreen): [HoopView, (next: HoopView) => void] {
   // The screen's choice as this device last made it: read once on mount, then each press writes it here and to the device.

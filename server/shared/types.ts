@@ -1171,6 +1171,18 @@ export type ChatCompactionHooks = {
 };
 
 /**
+ * The run registry's one hook for a turn the CLI begins on its own: a finished background task waking it, or a steer that
+ * missed its turn running as the next. `openUnaskedTurn` opens that turn's run, as `dispatchRun` opens a message's, and
+ * answers the run's writer, which the runtime writes the turn to and ends with its `complete`; null when the session
+ * already has a running run (a message raced the wake-up), which stays the chat's one run. Registered at boot by
+ * `server/index.ts` (`providerRuntimeService.useChatTurns`); the default opens nothing.
+ * Consumed by the Claude runtime through `ProviderRuntimeContext.turns`.
+ */
+export type ChatTurnHooks = {
+  openUnaskedTurn(input: { appSessionId: string; provider: LLMProvider; userId: string | number | null }): ProviderRuntimeWriter | null;
+};
+
+/**
  * The idle compaction check a chat's session host remembers for the chat's last turn end: `at` is when the
  * check last STARTED a compaction (epoch ms) and `tries` how many starts that turn end has had, a failed or
  * refused one counting as the limit. The compaction module writes it through the host's own `note` (the
@@ -1205,6 +1217,8 @@ export type ProviderRuntimeContext = {
   toolsets: ChatToolsetHooks;
   /** Code Mode's two hooks (`launchFor`, `serversChanged`); always present, and inert until the code-mode module registers them. */
   codeMode: ChatCodeModeHooks;
+  /** The run registry's hook for a turn the CLI begins on its own; always present, and opens nothing until `server/index.ts` registers it. */
+  turns: ChatTurnHooks;
 };
 
 export type ProviderRunFunction = (
