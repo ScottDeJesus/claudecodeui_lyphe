@@ -159,7 +159,8 @@ export function usePlaces(): PlacesValue {
  * before this one, as a browser's back goes. It keeps every place in the order stood on (a place come to again is on it again), and
  * a step back takes off what was walked after the place gone back to, so each press goes one further back and never forward to where
  * the reader just was; a place picked on the held trail is a step back the same way. With nothing behind (the app opened here) it
- * goes to Kaylee Station when that was the last page over the workspace, else the sessions home, as every back arrow did before.
+ * goes to Kaylee Station when that was the last page over the workspace, else the sessions home, as every back arrow did before; at
+ * the station itself, to the sessions home. The station's own back arrow takes it too, once its panel is put away (`StationShell`).
  *
  * EVERY GO IS A DOOR THE APP ALREADY HAS: a page is `openHome` or `openStation`; a screen is the workspace's view brought forward at
  * the address it held (an application over the workspace stepped back first, as Kaylee's own opens do); a chat is the station's
@@ -663,14 +664,16 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     stepBackTo(key);
   }, [stepBackTo]);
 
-  // THE WAY BACK every head's arrow takes: the place behind the reader, else the page over the workspace that showed last.
+  // THE WAY BACK every head's arrow takes: the place behind the reader, else the page over the workspace that showed last, which at
+  // the station itself is the sessions home (a way back never stays where it is).
   const behindKey = behind?.key ?? null;
   const behindLabel = behind?.label ?? null;
-  const fromStation = doors.cameFrom() === 'station';
+  const toStation = doors.cameFrom() === 'station' && !stationShowing;
   const wayBack = useMemo<WayBack>(() => {
-    if (behindKey !== null && behindLabel !== null) return { label: behindLabel, go: () => stepBackTo(behindKey) };
-    return { label: fromStation ? stationName : homeName, go: () => (doors.cameFrom() === 'station' ? goStation() : goHome()) };
-  }, [behindKey, behindLabel, stepBackTo, fromStation, stationName, homeName, doors, goStation, goHome]);
+    if (behindKey !== null && behindLabel !== null) return { label: behindLabel, place: behindKey, go: () => stepBackTo(behindKey) };
+    if (toStation) return { label: stationName, place: 'station', go: goStation };
+    return { label: homeName, place: 'home', go: goHome };
+  }, [behindKey, behindLabel, stepBackTo, toStation, stationName, homeName, goStation, goHome]);
   const closeTrail = useCallback(() => {
     // The focus goes back to the arrow it hung from.
     trailFrom?.arrow.focus({ preventScroll: true });

@@ -15,8 +15,8 @@ import { StationKaylee } from '@/modules/station/StationKaylee';
 import type { StationKayleeForm } from '@/modules/station/StationKaylee';
 import { StationStage } from '@/modules/station/StationStage';
 import { StationTalk } from '@/modules/station/StationTalk';
-import { openHome } from '@/shared/cloudcliDoors';
 import { HEAD_MENU_ROOM, ROADMAP_CIRCLE_AT_DESK, ROADMAP_CIRCLE_ON_PHONE } from '@/shared/constants';
+import { useWayBack } from '@/shared/context/HeadBackContext';
 import { useIsPageHeld } from '@/shared/context/HeldPageContext';
 import { useHostWindow } from '@/shared/context/HostWindowContext';
 import { useStationDoors } from '@/shared/context/StationLayerContext';
@@ -38,8 +38,11 @@ const STAGE_TRACK_MAX = 1152;
 const CIRCLE_TOP = 66;
 const CIRCLE_RADIUS = 33;
 
-/** Where the roadmap's circle rests on a phone, at the head's start: the sessions home's own place for it, so it does not move between the two. */
-const CIRCLE_ON_PHONE: RoadmapStackRest = { ...ROADMAP_CIRCLE_ON_PHONE, cx: ROADMAP_CIRCLE_ON_PHONE.cx + HEAD_MENU_ROOM };
+/**
+ * Where the roadmap's circle rests on a phone, in the head: the sessions home's own place for it, past the menu's press, and past the
+ * way back too, which the station's head has and the home's has not.
+ */
+const CIRCLE_ON_PHONE: RoadmapStackRest = { ...ROADMAP_CIRCLE_ON_PHONE, cx: ROADMAP_CIRCLE_ON_PHONE.cx + 2 * HEAD_MENU_ROOM };
 
 /** The halo's width in px, by where it stands: beside the lines, over them in the companion's column, and on a phone. */
 const HALO_BESIDE = 300;
@@ -59,7 +62,7 @@ type StationScenePieces = {
   action: ReactNode;
   /** The one box: the field, the plus that attaches, the talk press and send (`StationTalk`'s `box`). */
   talk: ReactNode;
-  /** The menu to every other place in every head's corner (`PlacesCorner` on the page); nothing on a fixture. */
+  /** Every head's two presses in their corners, the way back and the menu (`PlacesCorner` on the page); nothing on a fixture. */
   corner?: ReactNode;
 };
 
@@ -108,7 +111,8 @@ type StationShellViewProps = {
  * (`stationScene.css`, keyed on `data-station-scene` and `data-station-arrangement`), so neither is re-parented and each keeps its
  * state across the change.
  *
- * The way out is the companion's core, pressed (the sessions home), or Escape.
+ * THE WAY OUT IS EVERY PAGE'S: the back arrow at the head's start (`corner`), and Escape, which presses it. It steps the panel back
+ * first, then puts the panel away, then goes to the last place stood on before the station. The companion's core is not a way out.
  *
  * A pure view: `StationShell` below binds it to the station.
  */
@@ -187,14 +191,17 @@ function StationHeldAction() {
  * `resize` and the pointer query's `change` (the context reads both), never a timer. There is no Compact switch, so a stored one
  * is not read.
  *
- * ESCAPE is the way back: it puts away what is on the panel, and with nothing there goes to the sessions home. It stands down for
- * anything open in front (a sheet, a menu, a dialog, the roadmap's stack stood up, a card on it), for a press another listener has
- * taken, for a key typed into a field, and while the station is held under another page.
+ * THE WAY BACK is every page's, one press at the head's start (`PlacesCorner`'s `back`): what stood on the panel before this, as the
+ * panel's head once had its own arrow for; with nothing before it, the panel put away; with nothing on it, the last place stood on
+ * before the station (`useWayBack`), the roadmap carried home along with the reader while its stack stands. Its name says where it
+ * goes: that thing's label, the station's name, or the place's. ESCAPE presses it. The key stands down for anything open in front (a sheet, a menu, a dialog, the roadmap's stack stood up, a
+ * card on it), for a press another listener has taken, for a key typed into a field, and while the station is held under another
+ * page.
  *
  * A LETTER TYPED WITH NOTHING IN FOCUS goes to the box: the field takes the focus on the key's way down, so the letter lands in it.
  */
 export function StationShell() {
-  const { tier, phone, sideways, focus, setFocus, canGoBack, back } = useStation();
+  const { tier, phone, sideways, focus, setFocus, backTo, back } = useStation();
   const doors = useStationDoors();
   const hostWindow = useHostWindow();
   const isPageHeld = useIsPageHeld();
@@ -210,11 +217,25 @@ export function StationShell() {
     arrive();
     return doors.onShowingChange(arrive);
   }, [doors]);
-  // The way home. With the stack standing (nothing on the panel, and not a phone, which has only the circle), the roadmap goes with the reader.
-  const goHome = useCallback(() => {
-    if (!staged && arrangement !== 'phone') doors.markRoadmapTravel('home');
-    openHome(doors.navigate);
-  }, [staged, arrangement, doors]);
+  // THE WAY BACK, one step at a time: the panel's last thing, then the panel put away, then the last place before the station. Going
+  // home with the stack standing (nothing on the panel, and not a phone, which has only the circle), the roadmap goes with the reader.
+  const { t } = useTranslation();
+  const wayBack = useWayBack();
+  const stepBack = useCallback(() => {
+    if (staged && backTo !== null) back();
+    else if (staged) setFocus(null);
+    else {
+      if (wayBack.place === 'home' && arrangement !== 'phone') doors.markRoadmapTravel('home');
+      wayBack.go();
+    }
+  }, [staged, backTo, back, setFocus, wayBack, arrangement, doors]);
+  // Its name, where it goes: the thing before on the panel (the panel's own name for one with none); the station at rest; the place
+  // before the station.
+  const backLabel = !staged
+    ? wayBack.label
+    : backTo === null
+      ? t('station.title', { defaultValue: 'Kaylee Station' })
+      : backTo.label || t('station.stage.name', { defaultValue: 'Panel' });
 
   useEffect(() => {
     const hostDocument = hostWindow.document;
@@ -230,10 +251,8 @@ export function StationShell() {
         const field = (event.target as Element | null)?.closest?.('input, textarea, select, [contenteditable="true"]') ?? null;
         if (field !== null) return;
         event.preventDefault();
-        // The key is the way back: to what stood on the panel before this, as the panel's own arrow goes; then the panel put away; then home.
-        if (staged && canGoBack) back();
-        else if (staged) setFocus(null);
-        else goHome();
+        // The key presses the way back.
+        stepBack();
         return;
       }
       // One printable character, unmodified, with the focus on nothing: it is meant for the companion.
@@ -245,7 +264,7 @@ export function StationShell() {
     // is still there to be seen. It stops nothing: the key goes on to whoever owns it.
     hostWindow.addEventListener('keydown', onKeyDown, true);
     return () => hostWindow.removeEventListener('keydown', onKeyDown, true);
-  }, [staged, canGoBack, back, hostWindow, isPageHeld, doors, setFocus, goHome]);
+  }, [hostWindow, isPageHeld, doors, stepBack]);
 
   // Where the sessions home's circle stands in this window (its place in the home's frame), for the stack to arrive from it.
   const homeCircle = { ...ROADMAP_CIRCLE_AT_DESK, cx: ROADMAP_CIRCLE_AT_DESK.cx + frameStartIn(hostWindow.innerWidth) };
@@ -259,12 +278,12 @@ export function StationShell() {
       staged={staged}
       scene={{
         stage: <StationStage />,
-        kaylee: (form, haloWidth) => <StationKaylee form={form} haloWidth={haloWidth} onHome={goHome} />,
+        kaylee: (form, haloWidth) => <StationKaylee form={form} haloWidth={haloWidth} />,
         road: <RoadmapStanding arriveFrom={homeCircle} arrivals={arrivals} />,
         circle: (rest) => <RoadmapCircle rest={rest} />,
         action: <StationHeldAction />,
         talk: <StationTalk tier={tier} density="full" part="box" />,
-        corner: <PlacesCorner frame={block} />,
+        corner: <PlacesCorner frame={block} back={{ label: backLabel, onBack: stepBack }} />,
       }}
     />
   );

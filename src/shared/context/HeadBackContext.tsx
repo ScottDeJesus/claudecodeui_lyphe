@@ -39,7 +39,8 @@ export function WayBackProvider({ value, children }: { value: WayBack; children:
 /**
  * The way back to the last place the reader stood on. Throws outside `WayBackProvider`, so a head placed wrong fails at once.
  *
- * Used by project-workspace's `ChatHead` and `ScreenHead` and the kanban module's `BugHead`, for their back arrows.
+ * Used by project-workspace's `ChatHead` and `ScreenHead`, the kanban module's `BugHead` and the station module's `StationShell`, for
+ * their back arrows.
  */
 export function useWayBack(): WayBack {
   const wayBack = useContext(WayBackContext);

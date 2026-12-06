@@ -64,10 +64,10 @@ type StationBus = { topic: string; payload: unknown }[];
 export type StationFixture = { focus: StationFocus | null; slots: Partial<Record<FakeSlot, unknown>>; bus: StationBus };
 
 /**
- * The stage's drawing in one picture: the focus's view with its props, whether the back-stack holds a focus, and her cards'
- * shelf over it (null where she has none).
+ * The stage's drawing in one picture: the focus's view with its props, and the shelf of the companion's cards over it (null where it
+ * has none).
  */
-type StationStageDrawing = StationDrawing & { canGoBack: boolean; shelf: StationDrawing | null };
+type StationStageDrawing = StationDrawing & { shelf: StationDrawing | null };
 
 /**
  * THE REGIONS' SLICES, one line per region (`<slot>: <SLOT>_FAKE`, from `fake/<slot>.ts`), each added by its region's
@@ -111,7 +111,6 @@ export const FAKE_STAGE: Record<StationPicture, StationStageDrawing | null> = {
       onWriteGoal: NO_PRESS,
       onSelectFeature: NO_PRESS,
     } satisfies ComponentProps<typeof CardStageView>,
-    canGoBack: true,
     shelf: shelfFor('waiting', WAITING_FOCUS),
   },
   walkthrough: { ...WALK_STAGE, shelf: shelfFor('walkthrough', WALK_FOCUS) },

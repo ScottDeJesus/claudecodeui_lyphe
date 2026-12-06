@@ -50,8 +50,11 @@ type StationContextValue = {
   restaged: number;
   /** Puts the most recent replaced focus back on the stage and pops it. Nothing when the back-stack is empty. */
   back: () => void;
-  /** Whether Back has a focus to return to. */
-  canGoBack: boolean;
+  /**
+   * The focus Back returns to (the most recent replaced one), or null while the back-stack is empty. Its label names the station's
+   * back arrow while it steps the panel back (`StationShell`).
+   */
+  backTo: StationFocus | null;
   /** The window's arrangement: wide (≥ 1360 px), laptop (1024–1359 px) or narrow (below), read on `resize`. */
   tier: StationTier;
   /** True in a window under 768 px wide, or a touch window under 500 px tall (a phone on its side). */
@@ -228,7 +231,7 @@ export function StationProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<StationContextValue>(
-    () => ({ focus: stage.focus, setFocus, placed, restaged, back, canGoBack: stage.stack.length > 0, tier, phone, sideways, scrollMemory }),
+    () => ({ focus: stage.focus, setFocus, placed, restaged, back, backTo: stage.stack.at(-1) ?? null, tier, phone, sideways, scrollMemory }),
     [stage, setFocus, placed, restaged, back, tier, phone, sideways, scrollMemory],
   );
   const talkTextValue = useMemo<StationTalkText>(
