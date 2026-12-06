@@ -3901,6 +3901,7 @@ Reference: door verbs MAN-8842, the picture's shape MAN-8843, the types' mirror 
 |---|---|
 | `account-door-relay.ts` | `accountsPicture()`, `writeDoor(args)`, `AccountDoorRefusal`, `doorBin()`, `redact()`, `DOOR_TIMEOUT_MS` |
 | `account-door.ts` | re-exports `AccountDoorRefusal` and `accountsPicture`; `useAccount(slug)`, `setAuto(on)`, `removeAccount(slug)` (each → the door's line); the credential read (MAN-8849) |
+| `idle-usage-read.service.ts`, `accounts-lanes.ts` | the idle reader's clock, started by `startAccountsLanes` (MAN-10604) |
 | `accounts.routes.ts` | the routes below and `GET /api/usage`; the whole account route surface is these five |
 
 ## Routes — mounted at `/api` behind `authenticateToken`
@@ -17521,3 +17522,25 @@ The list every door to a new chat offers is the `projects` state of `useProjects
 - 2026-12-04 measured on the live app (:5183): first read 503 → picker offered 2 projects before, 65 after the heal.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useProjectsState.ts
+
+## MAN-10604 — accounts/ — the idle reader's clock (idle-usage-read.service.ts, startAccountsLanes)
+
+The idle reader's clock — `server/modules/accounts/idle-usage-read.service.ts`, started by `startAccountsLanes` in `accounts-lanes.ts`. It asks `claude-account read-idle --json` on a cadence so an account not in use has a figure when no tab is open; the door decides what is due (the due rule, the request and the holds: the claude_account idle reader row).
+
+## `startIdleUsageReader({ onRead, logError })`
+- First tick 60 s after boot (`FIRST_TICK_DELAY_MS`), then every 15 min; both timers `unref`'d, so the reader never keeps the process alive.
+- A tick still running makes the next one skip.
+- Runs `doorBin()` (`account-door-relay.ts`) with `['read-idle', '--json']` through `execFileViaHelper`, timeout `READ_IDLE_TIMEOUT_MS`.
+- `isBusyAnswer`: the door's `{"accounts":[],"busy":true}` logs `another read-idle is running; this tick read nothing` and reads nothing else.
+- One journal line per tick, prefix `[accounts idle read]`, one segment per account (`<slug>: <outcome> — <why>`).
+- A failed door (non-zero exit, timeout, unparseable answer) is one `logError` line and changes nothing else.
+- At least one account read: `onRead` is called once; `startAccountsLanes` passes `() => hint.tell()`, the existing `accounts_changed` hint the account rows already redraw on. No new frame type.
+
+## Rules an editor must not break
+| edit | breaks | why |
+|---|---|---|
+| Gate the start on a watching socket | an idle account's figure goes stale with no tab open | the auto switch consumes the figure, tab or none |
+| Add a due test in the clock | a second copy of the rule drifts from the door's | the door's due rule is the only bound on vendor reads |
+| Start the reader outside `startAccountsLanes` | no accounts hint to tell | the hint lives there |
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/accounts-lanes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/idle-usage-read.service.ts
