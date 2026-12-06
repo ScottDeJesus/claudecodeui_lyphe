@@ -3,6 +3,7 @@ import { Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { matchPath, useLocation } from 'react-router-dom';
 
 import { useAccountsContext } from '@/modules/accounts';
 import { useBackToWorkspace, useCurrentApplication, useSwitcherActions } from '@/modules/app-switcher';
@@ -23,6 +24,7 @@ import { StationGlyph } from '@/modules/project-workspace/places/StationGlyph';
 import { useRndMark } from '@/modules/rnd';
 import { openHome, openStation } from '@/shared/cloudcliDoors';
 import { NEW_PROJECT_EVENT, PLACE_GROUPS, PLACE_GROUP_KEY } from '@/shared/constants';
+import { WayBackProvider } from '@/shared/context/HeadBackContext';
 import { PlaceStripProvider } from '@/shared/context/PlaceStripContext';
 import { useAwaitingInputSessionIdSet } from '@/shared/context/SessionProtectionContext';
 import { createStableContext } from '@/shared/context/stableContext';
@@ -30,7 +32,7 @@ import { useHomeShowing, useStationDoors, useStationShowing } from '@/shared/con
 import { useSetUiPreference, useUiPreferences } from '@/shared/context/UiPreferencesContext';
 import { useDeviceSettings } from '@/shared/hooks/useDeviceSettings';
 import { useVersionCheck } from '@/shared/hooks/useVersionCheck';
-import type { AppTab, AutopilotPulse, ChatDoor, Place, PlaceGroupId, PlaceId, PlaceMark, PlaceTrailStep, SettingsMainTab } from '@/shared/types';
+import type { AppTab, AutopilotPulse, ChatDoor, Place, PlaceGroupId, PlaceId, PlaceMark, PlaceTrailStep, SettingsMainTab, WayBack } from '@/shared/types';
 import { getSessionTitle, rememberedGroupFace } from '@/shared/utils';
 
 /** The grouped places, in the navigation's order. */
@@ -55,6 +57,11 @@ const SCREEN_PLACES: ReadonlyArray<{ id: PlaceId; tab: AppTab; ring: Place['ring
 /** How many places the trail keeps, the newest last: as many as a course can name side by side. */
 const TRAIL_LENGTH = 6;
 
+/** How many places the way back keeps behind the reader, the newest last: far more than anyone steps back through in one sitting. */
+const WAY_BACK_LENGTH = 50;
+/** How long a step back waits to be stood on, in ms: arriving there later is a step of its own, as if the door had never been asked. */
+const BACK_GOOD_MS = 4000;
+
 /** How long a press must rest on a back arrow, or on Kaylee's core, before it is a hold, in ms; and how far it may drift and still be one. */
 const HOLD_MS = 450;
 const HOLD_SLOP_PX = 8;
@@ -77,6 +84,18 @@ function walkedTo(trail: PlaceTrailStep[], step: PlaceTrailStep): PlaceTrailStep
   // The same place renamed (a chat's title read in after it opened): the step keeps its place and takes the new name.
   if (last?.key === step.key) return [...trail.slice(0, -1), step];
   return [...trail.filter((each) => each.key !== step.key), step].slice(-TRAIL_LENGTH);
+}
+
+/**
+ * The way back with `step` stood on. The same place renamed keeps its spot and takes the new name. Stood on by a step back (`back`),
+ * everything walked after the place gone back to comes off, as a browser's back takes it off, so the next press goes one further
+ * back and never forward to where the reader just was. Any other step goes on the end, a place come to again added again.
+ */
+function steppedTo(course: PlaceTrailStep[], step: PlaceTrailStep, back: boolean): PlaceTrailStep[] {
+  if (course.at(-1)?.key === step.key) return [...course.slice(0, -1), step];
+  const at = back ? course.map((each) => each.key).lastIndexOf(step.key) : -1;
+  if (at >= 0) return [...course.slice(0, at), step];
+  return [...course, step].slice(-WAY_BACK_LENGTH);
 }
 
 type PlacesValue = {
@@ -134,8 +153,13 @@ export function usePlaces(): PlacesValue {
  *
  * THE TRAIL is the places the reader has stood on in this page's life, newest last, each once: a page, a screen of the workspace, a
  * chat. Recorded as the page, the screen or the chat changes; drawn as a course (`PlaceTrail`) when a back arrow that says it holds
- * it (`HOLDS_TRAIL`: the chat's head, the Bugs view's) is held, so a reader steps back several places in one press. A plain press of
- * the arrow is still the way back.
+ * it (`HOLDS_TRAIL`: every head's) is held, so a reader steps back several places in one press.
+ *
+ * THE WAY BACK is a plain press of that arrow, and Escape with it (`WayBackProvider`, read by every head): to the place stood on
+ * before this one, as a browser's back goes. It keeps every place in the order stood on (a place come to again is on it again), and
+ * a step back takes off what was walked after the place gone back to, so each press goes one further back and never forward to where
+ * the reader just was; a place picked on the held trail is a step back the same way. With nothing behind (the app opened here) it
+ * goes to Kaylee Station when that was the last page over the workspace, else the sessions home, as every back arrow did before.
  *
  * EVERY GO IS A DOOR THE APP ALREADY HAS: a page is `openHome` or `openStation`; a screen is the workspace's view brought forward at
  * the address it held (an application over the workspace stepped back first, as Kaylee's own opens do); a chat is the station's
@@ -190,22 +214,58 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const sessionTitle = selectedSession ? getSessionTitle(selectedSession) : null;
   const screenName = views.find((view) => view.id === activeTab)?.label ?? null;
 
-  // WHERE THE READER STANDS: a page over the workspace, else the workspace's screen, a chat by its session.
-  const standing = useMemo<PlaceTrailStep | null>(() => {
-    if (stationShowing) return { key: 'station', label: stationName, kind: 'page' };
-    if (homeShowing) return { key: 'home', label: homeName, kind: 'page' };
-    if (activeTab === 'chat') return sessionId !== null && sessionTitle !== null ? { key: `chat:${sessionId}`, label: sessionTitle, kind: 'chat' } : null;
-    return screenName !== null ? { key: `view:${activeTab}`, label: screenName, kind: 'screen' } : null;
-  }, [stationShowing, homeShowing, activeTab, sessionId, sessionTitle, screenName, stationName, homeName]);
+  // The chat the address names (`/session/<id>`). A chat opened from elsewhere moves the address first, and the workspace reads the
+  // chat itself a moment later (at once from the projects it holds, after a lookup for one they do not): until then the chat it has
+  // chosen is the one being left, and the one on screen is known only by the address.
+  const { pathname } = useLocation();
+  const addressedSessionId = matchPath('/session/:sessionId', pathname)?.params.sessionId ?? null;
+  const chatWord = t('chatHead.chat', { defaultValue: 'Chat' });
 
-  // THE TRAIL, walked as the reader moves: a step stood on is recorded in the render that first stands on it, the newest last.
-  const [trail, setTrail] = useState<PlaceTrailStep[]>(() => (standing === null ? [] : [standing]));
+  // WHERE THE READER STANDS: a page over the workspace, else the workspace's screen, a chat by its session; `named` while its name is
+  // its own (a chat the workspace has not read yet is called Chat).
+  const { standing, named } = useMemo<{ standing: PlaceTrailStep | null; named: boolean }>(() => {
+    if (stationShowing) return { standing: { key: 'station', label: stationName, kind: 'page' }, named: true };
+    if (homeShowing) return { standing: { key: 'home', label: homeName, kind: 'page' }, named: true };
+    if (activeTab === 'chat') {
+      const id = addressedSessionId ?? sessionId;
+      if (id === null) return { standing: null, named: false };
+      const read = id === sessionId && sessionTitle !== null;
+      return { standing: { key: `chat:${id}`, label: read ? sessionTitle : chatWord, kind: 'chat' }, named: read };
+    }
+    return { standing: screenName !== null ? { key: `view:${activeTab}`, label: screenName, kind: 'screen' } : null, named: true };
+  }, [stationShowing, homeShowing, activeTab, sessionId, sessionTitle, addressedSessionId, chatWord, screenName, stationName, homeName]);
+
+  // THE TRAIL, walked as the reader moves: a step stood on is recorded in the render that first stands on it, the newest last, once
+  // it has its own name (the trail and the last chat are read by name).
+  const [trail, setTrail] = useState<PlaceTrailStep[]>(() => (standing === null || !named ? [] : [standing]));
+  // THE WAY BACK, walked in the same render: every place in the order stood on, cut back by each step back (`steppedTo`). A chat is
+  // on it from the moment the address names it, called Chat until the workspace has read it, so a chat left at once is still behind.
+  const [course, setCourse] = useState<PlaceTrailStep[]>(() => (standing === null ? [] : [standing]));
+  // The step back on its way (the back arrow, Escape, a place picked on the held trail), by the place it goes to: standing there
+  // cuts the way back to it. Kept until that place is stood on, or for a few seconds (`BACK_GOOD_MS`), so a chat the address reaches
+  // a render before the workspace does is still that step back when it arrives.
+  const [goingBack, setGoingBack] = useState<{ key: string } | null>(null);
   const standingSignature = standing === null ? null : `${standing.key}\u0000${standing.label}`;
   const [recorded, setRecorded] = useState(standingSignature);
   if (standingSignature !== recorded) {
     setRecorded(standingSignature);
-    if (standing !== null) setTrail((before) => walkedTo(before, standing));
+    if (standing !== null) {
+      if (named) setTrail((before) => walkedTo(before, standing));
+      const back = goingBack !== null && goingBack.key === standing.key;
+      setCourse((before) => steppedTo(before, standing, back));
+      if (back) setGoingBack(null);
+    }
   }
+  // A chat on the way back takes the workspace's name for it whenever that is newer, a chat left before it was read included: the
+  // workspace goes on reading the chat it holds.
+  const heldChatKey = sessionId === null ? null : `chat:${sessionId}`;
+  if (heldChatKey !== null && sessionTitle !== null && course.some((step) => step.key === heldChatKey && step.label !== sessionTitle)) {
+    setCourse((before) => before.map((step) => (step.key === heldChatKey ? { ...step, label: sessionTitle } : step)));
+  }
+  // Where the way back goes: the place before the one stood on, or, where the reader stands on no place yet (a chat not yet begun),
+  // the newest; null with nothing behind.
+  const hereKey = standing?.key ?? null;
+  const behind = course.at(-1)?.key === hereKey ? course.at(-2) ?? null : course.at(-1) ?? null;
 
   // THE LAST CHAT: the newest the trail holds, else the one the workspace has open under whatever page covers it.
   let lastChat: { id: string; title: string } | null = null;
@@ -587,13 +647,30 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const goBackTo = useCallback((key: string) => {
-    setTrailFrom(null);
+  // A step back to a place by its key, through the door the place already has; the way back is cut to it as it is stood on.
+  const stepBackTo = useCallback((key: string) => {
+    // Its own object, so the time running out on an earlier step back never ends this one.
+    const step = { key };
+    setGoingBack(step);
+    window.setTimeout(() => setGoingBack((now) => (now === step ? null : now)), BACK_GOOD_MS);
     if (key === 'home') goHome();
     else if (key === 'station') goStation();
     else if (key.startsWith('view:')) goScreen(key.slice('view:'.length) as AppTab);
     else if (key.startsWith('chat:')) goChat(key.slice('chat:'.length));
   }, [goHome, goStation, goScreen, goChat]);
+  const goBackTo = useCallback((key: string) => {
+    setTrailFrom(null);
+    stepBackTo(key);
+  }, [stepBackTo]);
+
+  // THE WAY BACK every head's arrow takes: the place behind the reader, else the page over the workspace that showed last.
+  const behindKey = behind?.key ?? null;
+  const behindLabel = behind?.label ?? null;
+  const fromStation = doors.cameFrom() === 'station';
+  const wayBack = useMemo<WayBack>(() => {
+    if (behindKey !== null && behindLabel !== null) return { label: behindLabel, go: () => stepBackTo(behindKey) };
+    return { label: fromStation ? stationName : homeName, go: () => (doors.cameFrom() === 'station' ? goStation() : goHome()) };
+  }, [behindKey, behindLabel, stepBackTo, fromStation, stationName, homeName, doors, goStation, goHome]);
   const closeTrail = useCallback(() => {
     // The focus goes back to the arrow it hung from.
     trailFrom?.arrow.focus({ preventScroll: true });
@@ -611,7 +688,9 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
 
   return (
     <PlacesContext.Provider value={value}>
-      <PlaceStripProvider value={strip}>{children}</PlaceStripProvider>
+      <WayBackProvider value={wayBack}>
+        <PlaceStripProvider value={strip}>{children}</PlaceStripProvider>
+      </WayBackProvider>
       {rail && <PlacesRail pulse={pulse} folded={railFolded} names={railNames} onNames={toggleRailNames} places={railPlaces} waiting={waiting} corePlaced={corePlaced} acts={acts} onFold={foldRail} />}
       {drawer && drawerOut && (
         <PlacesRail drawer pulse={pulse} places={railPlaces} waiting={waiting} corePlaced={corePlaced} acts={acts} onFold={foldRail} onHide={hideDrawer} />

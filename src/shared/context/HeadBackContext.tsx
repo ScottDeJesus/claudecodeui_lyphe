@@ -2,7 +2,7 @@ import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { createStableContext } from '@/shared/context/stableContext';
-import type { HeadBackClaim } from '@/shared/types';
+import type { HeadBackClaim, WayBack } from '@/shared/types';
 
 /** A claim as the provider holds it: the claiming page's own number, and what it claims. */
 type HeldClaim = { id: number; claim: HeadBackClaim };
@@ -24,6 +24,28 @@ type HeadLevelValue = { shown: boolean; names: string[] };
 const HeadBackActionsContext = createStableContext<HeadBackActions | null>(import.meta.hot, 'HeadBackActionsContext', null);
 const HeadBackStateContext = createStableContext<HeadBackState>(import.meta.hot, 'HeadBackStateContext', { top: null, readers: 0 });
 const HeadLevelContext = createStableContext<HeadLevelValue>(import.meta.hot, 'HeadLevelContext', { shown: true, names: [] });
+const WayBackContext = createStableContext<WayBack | null>(import.meta.hot, 'WayBackContext', null);
+
+/**
+ * THE WAY BACK, ONE FOR EVERY HEAD: the place the reader stood on before this one, and the door to it (`WayBack`). Every head's back
+ * arrow takes it, and Escape with it, unless a page inside the screen claims the arrow (`useClaimHeadBack`), whose step up wins.
+ *
+ * Rendered by project-workspace's `PlacesProvider`, which keeps the places walked, round every page.
+ */
+export function WayBackProvider({ value, children }: { value: WayBack; children: ReactNode }) {
+  return <WayBackContext.Provider value={value}>{children}</WayBackContext.Provider>;
+}
+
+/**
+ * The way back to the last place the reader stood on. Throws outside `WayBackProvider`, so a head placed wrong fails at once.
+ *
+ * Used by project-workspace's `ChatHead` and `ScreenHead` and the kanban module's `BugHead`, for their back arrows.
+ */
+export function useWayBack(): WayBack {
+  const wayBack = useContext(WayBackContext);
+  if (wayBack === null) throw new Error('useWayBack must be used within a WayBackProvider');
+  return wayBack;
+}
 
 /** Each claiming page's own number, so a claim it makes again replaces its own and never another's. */
 let nextClaimId = 1;

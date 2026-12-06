@@ -34,16 +34,20 @@ type ChatDeskProps = {
   side: number;
   /** The open chat, by id; null on a chat not yet begun. The hoop of chats round the core arrives turned to it. */
   sessionId: string | null;
+  /** The chat's head (`ChatHead`), drawn at the top of the chat's surface, over the chat and its panel alike; null while the chat floats. */
+  head: ReactNode;
   /** The chat's pane. It keeps one place in the tree whether or not the column is drawn, so the chat is never remounted by a resize. */
   children: ReactNode;
 };
 
 /**
- * THE CHAT'S SCREEN UNDER ITS HEAD, LAID OUT (the head, `ChatHead`, is every screen's, over the whole of this). On a narrow screen it
- * is the chat, one column, the chat's core beside its line.
+ * THE CHAT'S SCREEN, LAID OUT. On a narrow screen it is the chat, one column, its head (`head`, the `ChatHead`) at the top and the
+ * chat's core beside its line.
  *
  * AT A DESK IT IS THE STATION'S ARRANGEMENT: a column at the start, and the chat beside it as a surface of its own, wider (its words
- * run to 1100 px). In the column, from the top: the roadmap as its small circle (`RoadmapCircle`: a press stands the whole stack up
+ * run to 1100 px), with the chat's head at the top of that surface, over the chat and its panel alike, the way back and the chat's name
+ * at its start and the chat's own switches at its end. The column runs from the window's top, beside the surface, with nothing over
+ * either. In the column, from the top: the roadmap as its small circle (`RoadmapCircle`: a press stands the whole stack up
  * over the chat's screen, the back arrow or Escape lays it down), the chat's core, and the chat's follow-ups with their ticks
  * (`SessionFollowups`). The core is the composer's own (`ChatCore`), drawn into the box kept for it here (`ChatCorePlaceProvider`),
  * so its rings, its readings and its presses are the ones it has beside the line.
@@ -56,7 +60,7 @@ type ChatDeskProps = {
  *
  * Used by `WorkspaceMain`, as the Chat view's pane.
  */
-export function ChatDesk({ side, sessionId, children }: ChatDeskProps) {
+export function ChatDesk({ side, sessionId, head, children }: ChatDeskProps) {
   const doors = useStationDoors();
   // The box the core is drawn into. State, not a ref: the core's portal is made when the box arrives and unmade when it leaves.
   const [corePlace, setCorePlace] = useState<HTMLDivElement | null>(null);
@@ -103,6 +107,7 @@ export function ChatDesk({ side, sessionId, children }: ChatDeskProps) {
           </aside>
         )}
         <div className="chat-desk__main">
+          {head}
           <div className="chat-desk__body">{children}</div>
         </div>
         {beside && <RoadmapCircle rest={{ cx: side / 2, cy: circleY, radius: CIRCLE_RADIUS }} />}

@@ -388,12 +388,13 @@ function WorkspaceMain({
     <SessionPanelProvider sessionId={activeTab === 'chat' && !floating ? (selectedSession?.id ?? null) : null} followupsApart={chatSide > 0}>
     <div className="flex h-full flex-col">
       {/* EVERY VIEW STANDS ALONE, at every width: a head with the way back, the view's name and the menu to every other place, and no
-          old sidebar, rail or phone's strip round it. Every head is drawn in one row (`HEAD_ROW`): the chat's (`ChatHead`, over its pane
-          and the column beside it), the Bugs view's own (`BugHead`, in its panel) and every other view's (`ScreenHead`). A head stands
-          over what it heads: over a page that is read (`FRAMED_VIEWS`) it keeps to the page's frame (`SCREEN_FRAME`), the same frame on
-          every such page, so at a wide desk the arrow and the Menu stand on the page's edges and on the same spots from one such page to
-          the next; over a chat it keeps to the desk's block (`ChatHead`'s `side`); over an instrument that fills the window it runs the
-          window's width. The phone's strip stays only for the Chat view while its chat floats. */}
+          old sidebar, rail or phone's strip round it. Every head is drawn in one row (`HEAD_ROW`): the chat's (`ChatHead`, the top of
+          the chat's own surface, handed to `ChatDesk`), the Bugs view's own (`BugHead`, in its panel) and every other view's
+          (`ScreenHead`). A head stands over what it heads: over a page that is read (`FRAMED_VIEWS`) it keeps to the page's frame
+          (`SCREEN_FRAME`), the same frame on every such page, so at a wide desk the arrow and the Menu stand on the page's edges and on
+          the same spots from one such page to the next; a chat's is the head of the surface the chat stands on; over an instrument that
+          fills the window it runs the window's width. Every head's back arrow goes back to the last place the reader stood on
+          (`useWayBack`). The phone's strip stays only for the Chat view while its chat floats. */}
       {activeTab === 'chat' && floating && (
         <WorkspaceHeader
           selectedProject={selectedProject}
@@ -412,9 +413,12 @@ function WorkspaceMain({
 
       <div className="flex min-h-0 min-w-[200px] flex-1 flex-col overflow-hidden">
         <div className={`h-full flex-col ${activeTab === 'chat' ? 'flex' : 'hidden'}`}>
-          {!floating && <ChatHead selectedProject={selectedProject} selectedSession={selectedSession} newSessionLabel={t('mainContent.newSession')} side={chatSide} />}
           <div className="min-h-0 flex-1">
-          <ChatDesk side={chatSide} sessionId={selectedSession?.id ?? null}>
+          <ChatDesk
+            side={chatSide}
+            sessionId={selectedSession?.id ?? null}
+            head={floating ? null : <ChatHead selectedProject={selectedProject} selectedSession={selectedSession} newSessionLabel={t('mainContent.newSession')} />}
+          >
           {selectedProject ? (
             <WorkspaceErrorBoundary showDetails>
               <CoreDrawingProvider value={drawChatCore}>
