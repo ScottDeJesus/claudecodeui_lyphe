@@ -3,8 +3,8 @@
  *
  * The free usage read answers only the live login, so an account not in use goes stale unless the house
  * reads it. The door decides by itself which accounts are DUE (not the live login, newest reading missing,
- * past its reset or six hours old, not held) and reads each with one Haiku request; a tick that finds
- * nothing due spends nothing. So a tick every fifteen minutes bounds vendor reads to about four a day per
+ * past its reset or a day old, not held) and reads each with one Haiku request; a tick that finds
+ * nothing due spends nothing. So a tick every fifteen minutes bounds vendor reads to about one a day per
  * idle account — the cadence asks, the door's due rule decides.
  *
  * It runs with no socket watching: the auto switch is a consumer of the figure, and it must have one when
