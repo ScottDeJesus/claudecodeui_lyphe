@@ -127,7 +127,8 @@ function clockOf(stamp: string): string {
  *
  * - THE CORE is the companion's own drawing, live as everywhere, drawn as a chat's core is (`CompanionCore`): the body alone, with the
  *   context of the companion's conversation and the account's week as two rings on it. The body is no way out (the head's back arrow is
- *   the station's, as every page's): pressed it does nothing, held it shows the navigation. At a desk the inner ring opens the
+ *   the station's, as every page's): pressed it is the page's one talk press, the talk button's own (the mic opens; the next press
+ *   stops and sends); held it shows the navigation. At a desk the inner ring opens the
  *   conversation and the outer the accounts. While the companion holds a draft for your Send, it waits as a bead on the core's orbit and
  *   opens beside the core when pressed (`StationDraftAlert`). Round it stands THE HALO (`halo`), every chat a slot on a hoop; the slot at the front is read out
  *   under it, and pressed, opens its chat.
@@ -311,7 +312,7 @@ export function StationKayleeView({
  */
 export function StationKaylee({ form, haloWidth }: { form: StationKayleeForm; haloWidth: number }) {
   const { t } = useTranslation();
-  const { picture, readFailure, reread, voice, sayAgain, ears, saveSettings, interrupt, clear } = useCompanion();
+  const { picture, readFailure, reread, voice, sayAgain, ears, saveSettings, interrupt, clear, talk } = useCompanion();
   const presence = useCompanionPresence();
   const { sessions } = useStationSessions();
   const waiting = useNeedsCount();
@@ -347,6 +348,12 @@ export function StationKaylee({ form, haloWidth }: { form: StationKayleeForm; ha
     };
   }, [placings, seenAtMount]);
   const name = picture?.settings.name ?? t('companion.defaultName', { defaultValue: 'Kaylee' });
+  // The talk press's name by its state, in the talk button's own words (`CompanionTalkButton`).
+  const talkLabel = talk.state === 'listening'
+    ? t('companion.talk.stop', { defaultValue: 'Stop and send' })
+    : talk.state === 'transcribing'
+      ? t('companion.talk.transcribing', { defaultValue: 'Transcribing · press to talk again' })
+      : t('companion.talk.start', { defaultValue: 'Talk to {{name}}', name });
   const turnRunning = picture?.turnId != null;
   const answered = picture !== null && picture.log.some((entry) => entry.role === 'kaylee' && entry.turnId !== null && entry.index !== null);
   const activity = picture?.activity ?? null;
@@ -379,8 +386,9 @@ export function StationKaylee({ form, haloWidth }: { form: StationKayleeForm; ha
       core={(px, openConversation) => (
         <CompanionCore
           size={px}
-          // No press on the body: it is named for the companion.
-          label={name}
+          // The body is the page's one talk press, named as the talk button names it.
+          label={talkLabel}
+          onPress={talk.toggle}
           // Each ring a press of its own at a desk; on a phone and as the small mark the core is a reading, with no press.
           layered={!phone && form !== 'mark'}
           context={{ label: t('companion.log.label', { name }), onPress: openConversation }}

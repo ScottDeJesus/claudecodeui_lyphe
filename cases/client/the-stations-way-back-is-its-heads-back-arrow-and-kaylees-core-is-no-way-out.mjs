@@ -6,7 +6,7 @@
 // its head's start (`PlacesCorner`'s `back`, held it shows the trail of places), and Escape presses the same step: the panel's last
 // thing first, then the panel put away, then the way back every head takes (`useWayBack`), never the sessions home picked by the
 // station itself. The arrow names where it goes (the thing before on the panel, from the station's `backTo`). The panel draws no back
-// of its own, Kaylee's core at the station has no press on its body, and in one column with a thing on the panel the companion's row
+// of its own, Kaylee's core at the station is the page's talk press and no way home, and in one column with a thing on the panel the companion's row
 // stands under the head's presses, not under the arrow.
 // Files are read as text, comments left out; nothing is imported or run.
 
@@ -60,10 +60,10 @@ runCase(async () => {
   if (!/backTo\.label/.test(code[SHELL])) wrong.push(SHELL + "'s back arrow does not name the thing before on the panel (backTo.label)");
   if (!/backTo:\s*stage\.stack\.at\(-1\)/.test(code[CONTEXT])) wrong.push(CONTEXT + " does not say what Back returns to (backTo)");
 
-  // Kaylee's core at the station is no way out, and the panel has no back of its own.
+  // Kaylee's core at the station is the talk press and no way out, and the panel has no back of its own.
   const core = /<CompanionCore\b[\s\S]*?\/>/.exec(code[KAYLEE]);
   if (!core) wrong.push(KAYLEE + " draws no CompanionCore");
-  else if (/\bonPress=/.test(core[0])) wrong.push(KAYLEE + "'s core still has a press on its body");
+  else if (!/\bonPress=\{talk\.toggle\}/.test(core[0])) wrong.push(KAYLEE + "'s core's body is not the page's talk press (talk.toggle)");
   if (/onHome/.test(code[KAYLEE])) wrong.push(KAYLEE + " is still handed a way home (onHome)");
   if (/data-station-stage-back|ArrowLeft|onBack/.test(code[STAGE])) wrong.push(STAGE + " still draws a back of the panel's own");
 
@@ -74,5 +74,5 @@ runCase(async () => {
   }
 
   if (wrong.length > 0) return broken(wrong.join("; "));
-  return held("the station's head draws every head's back arrow, which steps the panel back, puts it away, then takes the way back, and Escape presses it; it names where it goes; Kaylee's core there is no press, the panel has no back of its own, and in one column the companion's row stands under the presses");
+  return held("the station's head draws every head's back arrow, which steps the panel back, puts it away, then takes the way back, and Escape presses it; it names where it goes; Kaylee's core there is the talk press, the panel has no back of its own, and in one column the companion's row stands under the presses");
 });
