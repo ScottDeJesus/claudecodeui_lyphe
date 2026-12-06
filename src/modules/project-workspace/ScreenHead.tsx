@@ -1,12 +1,9 @@
 import { ArrowLeft } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
 
 import { PlacesMenu } from '@/modules/project-workspace/PlacesMenu';
-import { openHome, openStation } from '@/shared/cloudcliDoors';
 import { HEAD_BAND, HEAD_FRAMED_ROW, HEAD_NAME, HEAD_PRESS, HEAD_ROW, HOLDS_TRAIL, SCREEN_FRAME } from '@/shared/constants';
-import { useHeadBack } from '@/shared/context/HeadBackContext';
+import { useHeadBack, useWayBack } from '@/shared/context/HeadBackContext';
 import { HeadToolsPlace } from '@/shared/context/HeadToolsContext';
-import { useStationDoors } from '@/shared/context/StationLayerContext';
 import { Button } from '@/shared/ui';
 import { WAY_BACK } from '@/shared/ui/overlayEscape';
 import { cn } from '@/shared/utils';
@@ -30,11 +27,11 @@ type ScreenHeadProps = {
  * Over an instrument that fills the window (the sky, a terminal, the files) it runs the window's width, as the instrument does. Under
  * 80rem the two are the same row.
  *
- * ONE WAY BACK PER SCREEN. The arrow goes to Kaylee Station when the screen was reached from there, else the sessions home; but while
- * a page inside the screen stands (a carrier's pages, a bulletin's page, a tour, a panorama) that page claims it (`useHeadBack`): the
- * arrow steps up one level to where the page says, and the head names the page under the screen and the levels it is inside
- * ("CERBERUS · BULLETINS" over "Allstate"). The page then draws no back of its own. Escape presses the arrow (`WAY_BACK`); held, it
- * opens the trail of places (`HOLDS_TRAIL`).
+ * ONE WAY BACK PER SCREEN. The arrow goes back to the last place the reader stood on, as every head's does (`useWayBack`): the screen,
+ * the page or the chat he came from, one more step back with each press. But while a page inside the screen stands (a carrier's pages,
+ * a bulletin's page, a tour, a panorama) that page claims it (`useHeadBack`): the arrow steps up one level to where the page says, and
+ * the head names the page under the screen and the levels it is inside ("CERBERUS · BULLETINS" over "Allstate"). The page then draws
+ * no back of its own. Escape presses the arrow (`WAY_BACK`); held, it opens the trail of places (`HOLDS_TRAIL`).
  *
  * It stands in place of the old sidebar, its rail and the phone's strip, which no screen draws now while no application is up.
  * Under a finger it is one line, the arrow drawn 28 px and still caught at 44, as the chat's head is.
@@ -43,11 +40,9 @@ type ScreenHeadProps = {
  * module's `BugHead`).
  */
 export function ScreenHead({ name, framed = false }: ScreenHeadProps) {
-  const { t } = useTranslation();
-  const doors = useStationDoors();
   const claim = useHeadBack();
-  const home = doors.cameFrom() === 'station' ? t('station.title', { defaultValue: 'Kaylee Station' }) : t('home.title', { defaultValue: 'Home' });
-  const back = claim?.label ?? home;
+  const wayBack = useWayBack();
+  const back = claim?.label ?? wayBack.label;
   const eyebrow = claim === null ? null : [name, ...(claim.within ?? [])].join(' · ');
   const title = claim?.title ?? name;
 
@@ -62,11 +57,7 @@ export function ScreenHead({ name, framed = false }: ScreenHeadProps) {
         className={HEAD_PRESS}
         aria-label={back}
         title={back}
-        onClick={() => {
-          if (claim !== null) claim.onBack();
-          else if (doors.cameFrom() === 'station') openStation(doors.navigate);
-          else openHome(doors.navigate);
-        }}
+        onClick={() => (claim !== null ? claim.onBack() : wayBack.go())}
       >
         <ArrowLeft aria-hidden="true" />
       </Button>

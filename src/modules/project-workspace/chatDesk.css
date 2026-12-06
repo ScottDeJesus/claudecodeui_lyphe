@@ -1,6 +1,6 @@
-/* THE CHAT'S SCREEN (`ChatDesk`), under the head every screen wears (`ChatHead`). One column on a narrow screen: the chat. At a desk
- * it is laid out as the station is with a thing on its panel: a column at the start with the roadmap's small circle at its top, the
- * chat's core under it and the chat's follow-ups under that; and the chat beside it, a surface of its own.
+/* THE CHAT'S SCREEN (`ChatDesk`). One column on a narrow screen: the chat, its head (`ChatHead`) at the top. At a desk it is laid out
+ * as the station is with a thing on its panel: a column at the start with the roadmap's small circle at its top, the chat's core
+ * under it and the chat's follow-ups under that; and the chat beside it, a surface of its own whose head is the chat's.
  *
  * ONE BLOCK, CENTRED. The column and the chat stand together in the middle of the window, never the column at the window's edge and
  * the chat in the middle of what is left. The chat's words run to 1100 px there (`--chat-measure`), and the block is no wider than
@@ -16,11 +16,9 @@
   --chat-measure: 68.75rem;
   --chat-column: none;
 }
-/* The block, and the chat's head over it (`ChatHead` at a desk), which keeps to it so the way back stands over the column's start and the
- * menu over the surface's end. As wide as the column, then the surface: the measure, the rail's 28 px, 1rem at each side, the surface's
- * two hairlines and its 16 px of air; in the middle of the window. */
-.chat-desk[data-chat-desk='side'],
-[data-chat-head][data-chat-head-desk] {
+/* The block. As wide as the column, then the surface: the measure, the rail's 28 px, 1rem at each side, the surface's two hairlines and
+ * its 16 px of air; in the middle of the window. */
+.chat-desk[data-chat-desk='side'] {
   width: 100%;
   max-width: calc(var(--chat-side) + 68.75rem + 28px + 2rem + 2px + 16px);
   margin-inline: auto;
@@ -32,6 +30,13 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
+}
+/* Its head (`ChatHead`), the top of the surface, as the station's panel's head is: a hairline under it, where the chat scrolls away. */
+.chat-desk[data-chat-desk='side'] > .chat-desk__main > [data-chat-head] { border-bottom: 1px solid var(--border); }
+/* Under a finger the head is one line, kept to 4 px of air at the window's top (`HEAD_ROW`); inside the surface's hairline that is
+ * cramped, so there it keeps 8 px over and under its 28 px presses. The `finger:` variant's own query. */
+@media (pointer: coarse), (max-width: 767.98px) {
+  .chat-desk[data-chat-desk='side'] > .chat-desk__main > [data-chat-head] { padding-top: 8px !important; padding-bottom: 8px !important; }
 }
 
 
