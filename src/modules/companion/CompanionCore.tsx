@@ -15,10 +15,10 @@ const PRESS = 'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 round
 type CompanionCoreProps = {
   /** The side of the square the core is drawn in, in px. Its body is `CORE_BODY_SHARE` of it, and its rings stand on the body. */
   size: number;
-  /** What a press on the body does, in words: its name for a screen reader and its title for a pointer. */
+  /** What a press on the body does, in words, or with no press what the body is: its name for a screen reader and its title for a pointer. */
   label: string;
-  /** The body, pressed. */
-  onPress: () => void;
+  /** The body, pressed. Left off, the body takes no press: a drawing with its name and readings, still held by `pressMarks`' marks. */
+  onPress?: () => void;
   /**
    * Whether each ring keeps a press of its own: at a desk, round a core large enough for bands a pointer can tell apart. Otherwise the
    * whole square is the body's press and the core carries no account band at all (a phone: a ring's band is no target for a finger; the
@@ -45,12 +45,14 @@ type CompanionCoreProps = {
  * the account's own bands), whatever her material. At rest the two lie flat and still; they tip into orbit while she works, speaks or
  * listens (the instrument's own rule).
  *
- * THE PRESSES, ONE INSIDE THE OTHER where the core is `layered`: the body (`onPress`), the inner ring's band (`context`, her
- * conversation), and the outer ring's band (`AccountWeekRing`, the account switcher, mounted only here). Each band runs from halfway to its inner neighbour
- * to halfway to its outer one, so a press on a ring lands on that ring. Not layered, the whole square is the body's.
+ * THE PRESSES, ONE INSIDE THE OTHER where the core is `layered`: the body (`onPress`), the inner ring's band (`context`, the
+ * companion's conversation), and the outer ring's band (`AccountWeekRing`, the account switcher, mounted only here). Each band runs from halfway to its inner neighbour
+ * to halfway to its outer one, so a press on a ring lands on that ring. Not layered, the whole square is the body's. A body with no
+ * `onPress` is no press at all (the station's: the page's way out is its head's back arrow): it is drawn the same, says its name and
+ * readings, and keeps `pressMarks`, so a hold on it still shows the navigation.
  *
- * Used, through the barrel, by the station module's `StationKaylee` (the core in the halo) and the project-workspace module's
- * `WorkspaceHome` (the core docked at the home's foot). `data-companion-core-context` carries the context's reading in percent for a
+ * Used, through the barrel, by the station module's `StationKaylee` (the core in the halo, with no press on its body) and the
+ * project-workspace module's `WorkspaceHome` (the core docked at the home's foot, whose body opens the station). `data-companion-core-context` carries the context's reading in percent for a
  * script; it is empty while the conversation has not been counted.
  */
 export function CompanionCore({ size, label, onPress, layered, context: contextPress, around, pressMarks }: CompanionCoreProps) {
@@ -80,6 +82,14 @@ export function CompanionCore({ size, label, onPress, layered, context: contextP
     ...(layered && contextPress !== undefined ? [] : [contextWords]),
     ...(layered ? [] : [week.words]),
   ].join(' · ');
+  const bodyName = layered ? label : `${label}. ${week.words}`;
+  // The drawing keeps its own square, pinned by its middle to the body's box, whatever the box's size: where the box is the body alone
+  // it is smaller than the square, and the rings the drawing wears run past it.
+  const face = (
+    <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center" style={{ width: size, height: size }}>
+      <CompanionFace size={size} bare gauges={gauges} />
+    </span>
+  );
 
   return (
     <span data-companion-core="" data-companion-core-context={counted === null ? '' : percent} className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
@@ -98,23 +108,26 @@ export function CompanionCore({ size, label, onPress, layered, context: contextP
           style={{ width: contextBand, height: contextBand }}
         />
       )}
-      <button
-        type="button"
-        {...pressMarks}
-        // Unlayered, no account band names the week: the body's name carries it, so a screen reader still learns the outer ring.
-        aria-label={layered ? label : `${label}. ${week.words}`}
-        // Where a ring has no press of its own, the body's title names it too: a pointer resting on it learns the reading.
-        title={bodyTitle}
-        onClick={onPress}
-        className={cn(PRESS, 'transition-transform duration-150 hover:scale-[1.04] focus-visible:ring-offset-4 focus-visible:ring-offset-background')}
-        style={{ width: bodyPress, height: bodyPress }}
-      >
-        {/* The drawing keeps its own square, pinned by its middle to the press's, whatever the press's size: where the press is the body
-            alone it is smaller than the square, and the rings the drawing wears run past it. */}
-        <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center" style={{ width: size, height: size }}>
-          <CompanionFace size={size} bare gauges={gauges} />
+      {onPress !== undefined ? (
+        <button
+          type="button"
+          {...pressMarks}
+          // Unlayered, no account band names the week: the body's name carries it, so a screen reader still learns the outer ring.
+          aria-label={bodyName}
+          // Where a ring has no press of its own, the body's title names it too: a pointer resting on it learns the reading.
+          title={bodyTitle}
+          onClick={onPress}
+          className={cn(PRESS, 'transition-transform duration-150 hover:scale-[1.04] focus-visible:ring-offset-4 focus-visible:ring-offset-background')}
+          style={{ width: bodyPress, height: bodyPress }}
+        >
+          {face}
+        </button>
+      ) : (
+        // No press: the same box, named and titled as the press would be, for a reader and a resting pointer, and held as it would be.
+        <span {...pressMarks} role="img" aria-label={bodyName} title={bodyTitle} className={PRESS} style={{ width: bodyPress, height: bodyPress }}>
+          {face}
         </span>
-      </button>
+      )}
       {around?.(accountRadius)}
     </span>
   );

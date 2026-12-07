@@ -114,11 +114,10 @@ export const ROADMAP_PICTURES: Record<keyof typeof HOUSE_CHATS, RoadmapPicture> 
   empty: roadmapPictureOf(null),
 };
 
-/** `home`'s stage: the chat he pressed, drawn whole; Back returns to what stood there before it. */
+/** `home`'s stage: the chat he pressed, drawn whole; the station's way back returns to what stood there before it. */
 export const HOME_CHAT_STAGE = {
   view: ChatStageView,
   props: { focus: HOME_FOCUS, session: TREE_POLISH, onOpenChat: NO_PRESS } satisfies ComponentProps<typeof ChatStageView>,
-  canGoBack: true,
 };
 
 /** A chat the stage still holds (pressed before it went, or put back by a reload) that his sessions no longer list. */
