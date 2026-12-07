@@ -129,6 +129,10 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
   // The list writes each chat's project only while they are not all in one: a column saying the same word on every row says nothing.
   const manyProjects = new Set([...folders.flatMap((folder) => folder.chats), ...loose].map((chat) => chat.projectId ?? chat.projectDisplayName)).size > 1;
 
+  // The list view reads newest first; the board keeps the dragged order.
+  const when = (chat: RecentConversationListItem) => Date.parse(chat.lastActivity ?? '') || 0;
+  const inOrder = (chats: RecentConversationListItem[]) => (view === 'list' ? [...chats].sort((a, b) => when(b) - when(a)) : chats);
+
   const chatRow = (chat: RecentConversationListItem) => (
     <BoardChatRow
       key={chat.sessionId}
@@ -235,7 +239,7 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
                 count={folder.chats.length}
                 t={t}
               >
-                {folder.chats.map(chatRow)}
+                {inOrder(folder.chats).map(chatRow)}
               </BoardFolder>
             ))}
             {/* The chats in no folder; and, with none, the same column drawn empty while a chat is in the hand, so it can be carried out of its folder. */}
@@ -251,7 +255,7 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
                 count={loose.length}
                 t={t}
               >
-                {loose.map(chatRow)}
+                {inOrder(loose).map(chatRow)}
               </BoardFolder>
             )}
           </div>

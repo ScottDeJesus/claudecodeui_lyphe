@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { useCurrentApplication } from '@/modules/app-switcher';
 import { CompanionCore, useCompanion } from '@/modules/companion';
+import { useDispatcherPlans } from '@/modules/dispatcher';
+import { usePlaces } from '@/modules/project-workspace/context/PlacesContext';
 import { useProjectSidebarState } from '@/modules/project-workspace/context/ProjectsStateContext';
 import { PlacesMenu } from '@/modules/project-workspace/PlacesMenu';
 import { RoadmapCircle } from '@/modules/roadmap';
@@ -85,6 +87,11 @@ export function WorkspaceHome({ visited }: WorkspaceHomeProps) {
     ? { ...CIRCLE_ON_PHONE, cx: CIRCLE_ON_PHONE.cx + HEAD_MENU_ROOM }
     : { ...CIRCLE_AT_DESK, cx: CIRCLE_AT_DESK.cx + frameStartIn(homeWidth) };
   const coreSize = isMobile ? CORE_SIZE : CORE_SIZE_AT_DESK;
+  // The head keeps the circle's room only while the circle is drawn (`RoadmapCircle` draws nothing with no plan). With no circle and the rail standing (so `PlacesMenu` draws nothing), the head holds the switch alone: it takes no room and the switch floats at its end.
+  const { plans } = useDispatcherPlans();
+  const { rail } = usePlaces();
+  const circleDrawn = plans.length > 0;
+  const headFloats = !circleDrawn && rail;
   const doors = useStationDoors();
   // How many times the reader has come back from the station with its roadmap standing: the circle lies down from standing each time (`RoadmapCircle`).
   const [returns, setReturns] = useState(0);
@@ -121,16 +128,19 @@ export function WorkspaceHome({ visited }: WorkspaceHomeProps) {
       className="pwa-status-clear fixed inset-0 flex flex-col bg-background text-foreground"
       style={{ bottom: 'var(--keyboard-height, 0px)' }}
     >
-      {/* As tall as the roadmap's circle needs (it lies over the frame's start, `RoadmapCircle` below), the menu at its end: the row of every
+      {/* As tall as the roadmap's circle needs only while the circle is drawn (it lies over the frame's start, `RoadmapCircle` below), the menu at its end: the row of every
           head, kept to the page's frame. */}
-      <header className={cn(HEAD_ROW, SCREEN_FRAME, 'justify-start')} style={{ height: circle.cy + circle.radius + HEAD_BELOW_CIRCLE }}>
+      <header
+        className={cn(HEAD_ROW, SCREEN_FRAME, 'justify-start', headFloats && 'pointer-events-none absolute inset-x-0 top-0 z-10')}
+        style={circleDrawn ? { height: circle.cy + circle.radius + HEAD_BELOW_CIRCLE } : undefined}
+      >
         <PlacesMenu />
-        <div className="ml-auto flex" data-home-view-switch="">
+        <div className="pointer-events-auto ml-auto flex" data-home-view-switch="">
           <HoopViewSwitch view={view} onChange={setView} />
         </div>
       </header>
 
-      <main className="scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-2 md:px-12">
+      <main className={cn('scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 md:px-12', headFloats ? 'pt-3' : 'pt-2')}>
         <h1 className="sr-only">{t('home.title')}</h1>
         <SessionsBoard
           projects={projects}
