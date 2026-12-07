@@ -24,7 +24,7 @@ import { AppError } from '@/shared/utils.js';
  *
  * WHERE THE JUDGING LIVES. The routes decide transport shape. Everything here decides whether the content is USABLE: a title is
  * one plain line, a page is an absolute http(s) address, a picture is an address or an image file that is on this box now, a
- * diagram and a widget are text within their ceilings. A thing is REFUSED, never repaired, in a sentence the chat reads.
+ * diagram and a widget are text with no size ceiling. A thing is REFUSED, never repaired, in a sentence the chat reads.
  *
  * A PICTURE KEPT AS A FILE IS READ WHERE IT LIES. The row stores the file's absolute path, and the reader's door streams the file
  * when the panel draws it, so the picture is the file as it is then. A file that has since gone is said to be gone.
@@ -42,15 +42,8 @@ const KEEP_VERSIONS = 30;
 /** A title's ceiling, in characters after trimming. */
 const TITLE_MAX = 80;
 
-/** The ceilings of the two kinds that carry text, in characters: a diagram's mermaid source and a widget's HTML body. */
-const DIAGRAM_MAX = 20_000;
-const WIDGET_MAX = 300_000;
-
 /** The longest address a page or a picture may name: the embed frame's own ceiling (`classifyWidgetBody.ts`). */
 const ADDRESS_MAX = 2048;
-
-/** The largest picture file the panel will draw, in bytes. */
-const PICTURE_FILE_MAX = 20 * 1024 * 1024;
 
 /** The picture files the panel draws, by extension, with the type each is served as. */
 const PICTURE_TYPES: Readonly<Record<string, string>> = {
@@ -120,15 +113,13 @@ function judgePicture(raw: string): string {
   }
   const file = pictureFileAt(body);
   if (file === null) throw refused(`There is no picture file at ${body}.`);
-  if (file.size > PICTURE_FILE_MAX) throw refused(`A picture file can be ${PICTURE_FILE_MAX / (1024 * 1024)} MB at most.`);
   return body;
 }
 
-/** A text body (a diagram's source, a widget's HTML) as stored, or the 422. It is kept as written, less the blank space round it. */
-function judgeText(raw: string, what: string, max: number): string {
+/** A text body (a diagram's source, a widget's HTML) as stored, or the 422. It is kept as written, less the blank space round it. No length ceiling: the panel is local, and a body is never refused for its size. */
+function judgeText(raw: string, what: string): string {
   const body = raw.trim();
   if (body === '') throw refused(`${what} cannot be empty.`);
-  if (body.length > max) throw refused(`${what} can be ${max} characters at most; this one is ${body.length}.`);
   return body;
 }
 
@@ -136,8 +127,8 @@ function judgeText(raw: string, what: string, max: number): string {
 function judgeBody(kind: SessionPanelKind, raw: string): string {
   if (kind === 'page') return judgeAddress(raw, 'A page\'s address');
   if (kind === 'picture') return judgePicture(raw);
-  if (kind === 'diagram') return judgeText(raw, 'A diagram', DIAGRAM_MAX);
-  return judgeText(raw, 'A widget', WIDGET_MAX);
+  if (kind === 'diagram') return judgeText(raw, 'A diagram');
+  return judgeText(raw, 'A widget');
 }
 
 /** One row's head as the wire carries it. */
@@ -231,7 +222,7 @@ export const sessionPanelService = {
     const row = sessionPanelDb.getForUser(id, userId);
     if (row === undefined) throw versionGone();
     const file = row.kind === 'picture' ? pictureFileAt(row.body) : null;
-    if (file === null || file.size > PICTURE_FILE_MAX) {
+    if (file === null) {
       throw new AppError('That picture is no longer where the chat showed it from.', { code: 'SESSION_PANEL_PICTURE_GONE', statusCode: 404 });
     }
     return { path: row.body, ...file };
