@@ -43,7 +43,7 @@ Accounts gutter widget (`accounts`, MAN-7526) draws the same `AccountPanelBody` 
 unfolding it starts no poller and a switch made in one home is on screen in the other at once. The popover is
 the only way in on a phone: gutters are not drawn there.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPanelBody.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountRailButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/context/AccountsContext.tsx
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPanelBody.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/context/AccountsContext.tsx
 
 ## MAN-461 — The nine rules the server half keeps
 section: accounts/001 The nine rules the server half keeps
@@ -179,7 +179,7 @@ drawn in the payload's own words as a `limit:<kind>` row.
 
 **How a tab hears the meter.** The server reads the window only while some socket watches it, and puts `accounts_usage_state` on the wire only when the window moved since the last frame it sent, kept across the lane restarting each time its last watcher leaves and the next arrives (`sendUsageIfMoved`, `server/modules/accounts/accounts-lanes.ts`): `useClaudeUsage` reads `GET /api/usage` once on mount (and on `websocket_reconnected`) and holds `useLaneWatch('accounts_usage', null, true)`; the lane (`server/modules/accounts/accounts-lanes.ts`, `createPolledLane` with `backstopMs` 180 000) starts on the lane's first watcher and stops on its last, and sends `accounts_usage_state` `{ kind, at, usage }` to every socket when the reading moved (`checkedAt`, stamped from the clock on a pending or degraded answer, is left out of that comparison and kept on the wire). Its reads are a poke from the store watch's `accounts` lane (a write to `accounts.json` / `chosen.json`), a poke from every reading that reached the provider and landed in `readUsage` (`onVendorReading(listener)`, `usage.service.ts`; also one a tab's `GET /api/usage` took, so the 180 s backstop counts from it; a cache answer tells nothing; a reading the lane itself took through `readUsageForLane` pokes nothing, the `isLaneReading` flag being set while it runs), and one more three minutes after the last: the vendor's percentages move with use and no file announces them, so this is the one poll, at the floor the meter always kept, and `readUsage`'s own cache still answers inside a window. Each read that reaches the provider logs `[usage] reading the usage window from the provider`, so the journal says how often this host asked.
 
-Which accounts the meter reads: the LIVE login alone. An account in use by its saved sign-in token (`chosen`, not `live`) and every account not in use are never metered: the usage endpoint gave no figure for a saved token (2026-11-24: `403 oauth_scope_insufficient`, then `429 rate_limit_error` on two tries), and no read that spends usage is allowed (operator, 2026-11-24: "i dont want it if it has to take usage"). Their figure is what the chats and streams on them file (`pacer-door.ts` `note`, sources `chat`/`stream`); that figure reaches the meters, the rail ring and the core ring `degraded` once it is 15 minutes old (reason `old`, or `unaged` with no stamp), so they dim and say *As of …*, and the account row says its age beside its state (`readingAgeWords`, MAN-8862).
+Which accounts the meter reads: the LIVE login alone. An account in use by its saved sign-in token (`chosen`, not `live`) and every account not in use are never metered: the usage endpoint gave no figure for a saved token (2026-11-24: `403 oauth_scope_insufficient`, then `429 rate_limit_error` on two tries), and the meter spends no usage. Their figure is what the chats and streams on them file (`pacer-door.ts` `note`, sources `chat`/`stream`), plus one Haiku request the house's idle reader sends when it is stale (`claude-account read-idle`, source `idle`; operator 2026-12-06: "accepted with haiku on low"; MAN-10605, MAN-10604); that figure reaches the meters, the rail ring and the core ring `degraded` once it is 15 minutes old (reason `old`, or `unaged` with no stamp), so they dim and say *As of …*, and the account row says its age beside its state (`readingAgeWords`, MAN-8862).
 
 `GET /api/usage` carries `account`: the digest of the live login the figures were read from (`liveAccountDigest()`, read beside the token; `''` when it cannot be told), on cached, pending and degraded answers alike, so the panel can tell whether the numbers belong to the account in use (the client's test and its fallback: MAN-8862). An `expiresAt` (epoch ms) already passed means the token is never sent: the pass is renewed first (`renewSavedLogin` runs `claude auth status` on the saved login, MAN-461), and the fetch goes on in the same call with the new one; a pass that could not be renewed — and a login the CLI itself cleared (`accessToken: ""`, what it writes when the refresh token is refused) — is degraded `expired`, status 0, no fetch, with *the saved login has expired and could not be renewed; sign in again with claude /login*. A login file that cannot be read is `credentials`. A `401`/`403` — the endpoint refusing a token the clock still counted live — earns one renewal and one retry, only when the file then holds a different token; otherwise it is `auth`. With `CLAUDE_CONFIG_DIR` set the token is read from that directory and `account` is `''`, because `~/.claude.json` would name another login.
 
@@ -222,7 +222,7 @@ section: accounts/005 The two writes
 
 **Set up.** Not a write from this app: the row opens a `ProviderLoginModal` on `claude-account setup-token <slug>`, the door saves the token itself, and closing the window (`useAccountSetup.closeSetup`) re-reads the picture.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountRailButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/context/AccountsContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useClaudeAccounts.ts
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/context/AccountsContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useClaudeAccounts.ts
 
 ## MAN-466 — The rules that bite
 section: accounts/006 The rules that bite
@@ -268,48 +268,7 @@ figure says when the figure was taken.
 
 7. **Neither dismissal fires while a sign-in window is up; a press in a menu is not outside.** The outside-pointer and Escape listeners in `AccountPopover` attach only while `open && !signInOpen` (the provider's `loginOpen || setup !== null`). The Re-login window and the account's Set up window are drawn on `document.body`, outside the panel's root, so every press in them would read as outside and an Escape meant for the terminal would close the panel behind it. A third sign-in overlay extends that one condition. A `pointerdown` whose target is inside `[role="menu"]` is the panel's own surface — `ActionMenu` portals the row menu to `body`, so without the exemption `Remove` closes the panel before its press lands. Closing either window announces `cloudcli:accounts-changed` (`announceAccountsChanged`), and the provider's one poller re-reads at once.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPopover.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountRailButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/context/AccountsContext.tsx
-
-## MAN-467 — What is left standing
-section: accounts/007 What is left standing
-
-- **The balance under the account name is not that account's.** It is the HOST's DeepSeek account —
-  one key in this box's `.env`, one figure — and the route is scoped to `authenticateToken` and no
-  further, so a second person signing in reads the same number under THEIR name and nothing on
-  screen says whose it is. Correct for a single-operator box, worth knowing on a shared one; the
-  server half is MAN-518.
-- **`ProviderLoginModal` has no Escape handler.** It is a plain fixed overlay rather than the
-  library `Dialog`: this panel's own dismissals stand down while it is up, and nothing takes their
-  place. It neither traps focus nor hands it back on close. A turn running behind it is safe: it is
-  a `role="dialog"` with `aria-modal="true"`, and the chat's stop-on-Escape steps aside while one is
-  open (`useEscapeToAbortSession`). Pre-existing and shared with that modal's other callers — a
-  follow-up outside this module.
-- **One Escape dismisses the frontmost overlay AND this panel behind it.** Marking rather than
-  stopping is what lets the overlay have its key; the panel's own handler still fires on the same
-  event. Measured, and the lesser of the two costs.
-- **The avatar hue is positional.** The rail button always draws hue 0 and the panel indexes by row, so
-  the same account can carry one colour on the rail and another in the list.
-- **The panel scrolls to its action.** Usage renders above the account section by the plan's own step
-  order, and the panel grows upward into the space above the row, so `↻ Re-login` sits at the foot of
-  a panel that scrolls. `panel-fill.mjs` (MAN-8847) opens it at 1440 × 900 and at 390 × 844, in
-  both themes, and photographs its top, its rows and its foot; it asserts the button is there, not that it
-  is on screen without scrolling.
-- **Two live addresses draw the same `SD`.** A property of the addresses, not of the rule; the
-  mitigations are the per-row hue and the full address in a `title` on every label (the rail button's
-  accessible name carries it whole: `Account <email>`).
-- **Nothing marks the panel inert while the login window covers it.** Both dismissals stand down so
-  the panel is not closed behind the window, but the panel keeps its own focus order behind the
-  overlay, and the window traps neither focus nor body scroll.
-- **Two library gaps, left in the library.** `Banner` carries no `role` or `aria-live`, so a refusal
-  is not announced; `Meter` emits `role="meter"` with no `aria-valuenow` on a null percent, which is
-  correct-by-omission but reads as an incomplete widget to a strict validator.
-- **Lint reads one of this class, on the sibling.** `useClaudeUsage.ts:44` carries a
-  `react(set-state-in-effect)` on its mount fetch — the shape this repo's other pollers already
-  have, and the module's only finding. The balance hook beside it, of the same shape, reads clean.
-  The repo reads 129 warnings and 0 errors, one fewer than before this pass, and nothing here added
-  a class.
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountRailButton.tsx
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPopover.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/context/AccountsContext.tsx
 
 ## MAN-468 — Proving it
 section: accounts/008 Proving it
@@ -1056,7 +1015,7 @@ section: applications/013 The switcher's own files
 
 `src/modules/app-switcher/`, whose barrel exports seven things and nothing else: three mounts — the provider, the drawer and the layer — and four hooks, `useCurrentApplication` (an ANSWER: the application in front, or null), `useSwitcherActions` (a set of VERBS: the five acts), `useShowApplication` (a VERB: puts a registered application up at its address plus a path, and MOVES its pane there when it is already up, where the drawer's `open` would take it down — Kaylee's open of a DocSpace page in ArchPulse) and `useBackToWorkspace` (a VERB: takes every application down — the way back to the workspace). Exactly these four leave because each is computed inside the module from the state hook and its own URL rule and hands out a result, never the state: which pane is in front, which row is this app and where an application lives are decided in one place. The state hook (`useAppSwitcher`), the registry hook, the url and storage utils, the pane stays inside. A fifth export is how a rule decided in one place starts being read in two.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppRowProjectLink.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppSwitcherDock.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/context/AppSwitcherContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useCurrentApplication.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useFrontPane.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useSwitcherActions.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/utils/paneSlots.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/utils/registryRequests.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectWorkspaceShell.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceFrame.tsx
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppRowProjectLink.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/context/AppSwitcherContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useCurrentApplication.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useFrontPane.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useSwitcherActions.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/utils/paneSlots.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/utils/registryRequests.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectWorkspaceShell.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceFrame.tsx
 
 ## MAN-9008 — The switcher's own files — `context/AppSwitcherContext.tsx`
 section: applications/013 The switcher's own files/001 `context/AppSwitcherContext.tsx`
@@ -1070,7 +1029,7 @@ section: applications/013 The switcher's own files/001 `context/AppSwitcherConte
 | `AppRowProjectLink.tsx` | `AppRowProjectLine({ app, choices, fallback })`: the row's second line — the description or host, then ` · ` and the linked project's name; a path no known project carries reads in the warn tone behind ▲ (`applications.projectUnknown`, the path's tail kept, the full path as the tooltip), and against a project list not yet read (empty `choices`) it reads neutral. `AppRowProjectPicker(...)`: the in-place kit `Select` — No project, then every project by name in `projectChoices` order — with `OWNS_ESCAPE`, a ✕ and the server's own refusal under it. Rendered by `AppDrawerRow` only, which is 338 lines (2026-09-30), over the 300-line default; MAN-7448. |
 | `AppPane.tsx` · `AppSwitcherLayer.tsx` | One framed application, carrying `data-pane-side` (`left` or `right`); the panes composed over the main region, and on a phone the head over them that carries the places menu's press. |
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppRowProjectLink.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppSwitcherDock.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/context/AppSwitcherContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useCurrentApplication.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useFrontPane.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useSwitcherActions.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/utils/paneSlots.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/utils/registryRequests.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectWorkspaceShell.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceFrame.tsx
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppRowProjectLink.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/context/AppSwitcherContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useCurrentApplication.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useFrontPane.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useSwitcherActions.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/utils/paneSlots.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/utils/registryRequests.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectWorkspaceShell.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceFrame.tsx
 
 ## MAN-9009 — The switcher's own files — `hooks/useFrontPane.ts`
 section: applications/013 The switcher's own files/002 `hooks/useFrontPane.ts`
@@ -4089,7 +4048,7 @@ section: dispatcher/020 The In flight face and the Runs widget
 
 **THE HEADER IS THE MASTER CONTROLLER'S** (operator, 2026-10-15: "a master controller … everything should be moved up as a single controller"). Its first row is the title, the count and `Dismiss done · N`; its second is `MasterController` (MAN-8442) on a line of its own: the **Claude · DeepSeek** house switch (`useDeepSeekFeaturesSwitch`, the features switch apart from the chat's), **Start · N** (drawn only while `route.waiting` says a plan the operator held back waits for its first Start — `dispatcher start`, MAN-8441; never a hidden plan), **Pause all** / **Resume all** and the running readout (`<running> running`, or `Paused · tasks out finish`). Every control is one unbreakable piece, so a phone's header wraps between whole controls and never inside one. THE RUNS WIDGET MOUNTS THE SAME `MasterController` at its top, above the Planning card (MAN-8430): one component, two mounts, one frame, so a press in either place is the same press. Under the decks, each card's own controls are an `OverrideFold` (closed by default; its folded line names every override it holds): an epic's model and a feature's model, each dropdown's first option `Follow top · <value>` sending `default`. The deck draws no Start; a feature card keeps its own Start, the override that walks past the queue (INV in MAN-8441). **The panel is the landing's destination** (MAN-7531, MAN-7654): `RunnerPanel` takes `revealPlan` / `onRevealed` and scrolls that plan's card into view (an arc's plan: its deck, then the deck's strip is paged to the plan's own card, `pageStripToCard`, then that card is scrolled whole into view with `block: 'nearest'`, so on a phone the epic's header above it does not push its foot past the window); nothing unfolded, nothing un-hidden. A lane with nothing on it draws `EmptyState` here, never a missing tab.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/MasterController.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/hooks/useQueueLineSort.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/RunnerPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-runner-widget-list.mjs
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/MasterController.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/hooks/useQueueLineSort.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/RunnerPanel.tsx
 
 ## MAN-8428 — The In flight face and the Runs widget — RunnerPanel and RunnerWidgetBody — The panel is a wall for the plans of no arc, and an ARC is not a row of it
 section: dispatcher/020 The In flight face and the Runs widget/001 The panel is a wall for the plans of no arc, and an ARC is not a row of it
@@ -4104,14 +4063,14 @@ section: dispatcher/020 The In flight face and the Runs widget/001 The panel is 
 3. One `PlanCard` per plan NO arc holds, in the operator's card order (MAN-7577; no status, ask or concurrency press moves a card), in the panel's OWN wall (`ul[data-runner-loose-plans]`, `LANE_WALL_GRID`, `src/shared/constants.ts` — columns of at least 22rem, one card a row on a phone); the queue's decks, the other decks and the wall are three sortable lists. A card is passed no `defaultOpen`: a plan card's phases are shown in every home it has, so the panel and the gutter cannot disagree about what it shows.
 4. `HiddenPlans`, in a left-aligned `max-w-2xl` measure and only when something is hidden: its rows put a plan's name and its `Show` at either end of a line, and across the wall the two would be a screen apart.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/MasterController.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/hooks/useQueueLineSort.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/RunnerPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-runner-widget-list.mjs
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/MasterController.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/hooks/useQueueLineSort.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/RunnerPanel.tsx
 
 ## MAN-8429 — The In flight face and the Runs widget — RunnerPanel and RunnerWidgetBody — Every press passes the lane's `carriedNames`: a card's corner is `usePutAway(carriedNames).plan(plan)`
 section: dispatcher/020 The In flight face and the Runs widget/002 Every press passes the lane's `carriedNames`: a card's corner is `usePutAway(carriedNames).plan(plan)`
 
 Every press passes the lane's `carriedNames`: a card's corner is `usePutAway(carriedNames).plan(plan)` at either depth, and the panel's header ends in `Dismiss done · N` (`data-dismiss-done`, `doneDismiss`, one write, nothing added to `Hidden`) at `ml-auto` whenever a drawn plan is complete. `HiddenPlans` closes the panel's wall and the widget's list, and sits under each one's EmptyState too, because a lane whose every unfinished plan is hidden must still offer the way back. `EmptyState` is drawn under the Planning card, which is always drawn, and shows only when the count is zero AND `arcs` is empty AND the Planning card has no line; its words are `runner.empty` at nothing hidden and `dispatcher.hidden.allHidden` ("Every unfinished feature is hidden") as soon as anything is, since a hidden plan may still be finishing the task it had in flight — a soul at work with no card of its own is still something on this screen.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/RunnerPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-runner-widget-list.mjs
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/RunnerPanel.tsx
 
 ## MAN-8430 — The In flight face and the Runs widget — RunnerPanel and RunnerWidgetBody — The gutter. `RunnerWidgetBody` (`src/modules/runner-tab/RunnerWidgetBody.tsx`) draws the lane as ONE
 section: dispatcher/020 The In flight face and the Runs widget/003 The gutter. `RunnerWidgetBody` (`src/modules/runner-tab/RunnerWidgetBody.tsx`) draws the lane as ONE
@@ -4125,7 +4084,7 @@ section: dispatcher/020 The In flight face and the Runs widget/003 The gutter. `
 - **The master controller's proof**: `node .verify/master-controller-widget.mjs [--url …] [--before]` — the live app, READ ONLY (every write to the dispatcher or the settings is aborted and counted, the live dial, switch and the count of plans paused at the gate read before and after — never the dispatcher's event count, which moves by itself every few minutes — and the account's preference blob answered locally and dropped): at 1920 and at the narrowest gutter (1830, a 301px column), light and dark, the controller read inside `data-runner-widget` (one group, at the top; the dial, switch, `Start · N` because plans wait, Pause all, the readout, each equal to the frame's), every control whole, the one dropdown opened and closed without choosing with every option HIT-TESTED at its centre — in a Runs window the gate itself caps at 166px (his four-widget column's measured window; DOM only, lifted after), because the test can only fail where the scroller is short enough to cut a list off, and the saved column decides that — and the test is shown failing on an in-place list built in the page; one epic fold's one dropdown the same, no Start on an epic deck, a Start on each held feature card, every fold closed with its override line; at 360 and 700 that no Runs widget is drawn. It follows the live board: `Start · N` is checked against `route.waiting` (drawn only while it is above 0), and a Start on each held feature card is checked for the held cards that exist — a board with none held passes that check with nothing to prove. Shots in `.verify/shots/master-controller-widget/`.
 - **The standing proof**: `node .verify/probe-runner-widget-list.mjs --when after` (1920, dark and light, from a chat that opened a loose plan; the preferences PINNED over the answer, never written — `.verify/lib/prefs-pin.mjs`): no ‹ › and no `n of m` outside the cards, the list in the card order (computed in the run), its pin on every plan of that chat, the items at the panel wall's gap, the arc's strip moving one card on ArrowRight (noted when there is no arc), and 0 console errors; every write is answered locally. The probe still opens the tab by `[role="tab"][aria-label="Runner"]` (`RUNNER_TAB`), which finds nothing now (MAN-679), and needs a loose plan with a chat of its own on the lane.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/RunnerPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/master-controller-widget.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-runner-widget-list.mjs
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/RunnerPanel.tsx
 
 ## MAN-8431 — The In flight face and the Runs widget — RunnerPanel and RunnerWidgetBody — The queue's wiring proof: `node .verify/probe-epic-queue.mjs [--url http://127.0.0.1:5183] [--only
 section: dispatcher/020 The In flight face and the Runs widget/004 The queue's wiring proof: `node .verify/probe-epic-queue.mjs [--url http://127.0.0.1:5183] [--only
@@ -4135,7 +4094,7 @@ section: dispatcher/020 The In flight face and the Runs widget/004 The queue's w
 
 The widget's `EmptyState` shows under its Planning card only when there is no plan, no arc and no Planning line, with the same two words, `HiddenPlans` under it. Its badge in `ChatGutterLayout` is `useDispatcherPlans().count`, `warn`-toned while `waiting > 0` (`countTone`). Its cards fold on the same memory as the panel's: a fold pressed in one home is folded in the other.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/RunnerPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/epic-queue-scaffold.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/queue-lane.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-epic-queue.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-runner-widget-list.mjs
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/runner-tab/RunnerPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/epic-queue-scaffold.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/queue-lane.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-epic-queue.mjs
 
 ## MAN-5412 — The card fold
 section: dispatcher/030 The card fold
@@ -13406,7 +13365,7 @@ Every control is one unbreakable piece (`flex-none`) in a wrapping row, so a hea
 ## Proof
 `node .verify/master-controller-live.mjs` — READ-ONLY on the live lane (whatever the board holds for its Start is his: nothing is pressed or chosen; every non-GET to the dispatcher, the preferences and the settings is aborted and counted, and the live dial, switch and gate are read before and after): the switch, `Start · N` while plans wait (N equal to `route.waiting`, no Start when none), Pause all, no Start on any epic deck, a Start on each held feature card (none held: nothing to prove), every fold closed with its override line equal to the document's, and at 1440 / 360 / 700 px, light and dark, every control whole and nothing overflowing; before/after shots in `.verify/shots/master-controller/` (the "before" from the previous build, `--before`). `node .verify/master-controller-widget.mjs` — the same read, inside the chat gutter's Runs widget (MAN-8430). `node .verify/master-controller-folds.mjs` — a FIXTURE LANE (`installAskLane`'s `lane`; both lanes stub `GET /api/settings/deepseek-features`, the house switch's endpoint, so the live file is never read — `deepseek-flash` is the chat's alone): the states the live board cannot show (an epic holding DeepSeek, an epic stopped mid-walk drawing Resume), AND every press answered by the probe — each request the controls send is read exactly (the switch, `start`, `epics pause`, an epic's `model` words, a feature's `model` and its own Start). The dispatcher's half: `python3 .verify/master-controller-scratch.py` (MAN-8441). `node .verify/pause-all-start-card.mjs` — the live board, read-only, Pause all laid over the browser's own read alone: a real live plan the pause holds draws Start beside Stop and `Waiting · Pause all is on`, at 1440×900 and 390×844, light and dark, with 0 console errors and no write. `node .verify/pacer-fill-live.mjs` — the pacer's line beside the readout at 320×800, light and dark, equal to a fresh `GET /api/dispatcher/plans` `route.pace.words`, with its two handles, and the account panel's meter marks against a fresh `GET /api/usage` (MAN-8680); its third leg rewrites the page's own lane with `route.epics.paused` true, and the controller then reads `Paused · tasks out finish`, draws Resume all, and reads a census of `{paused, planning_through, running}` alone.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/hooks/useBoardVerbs.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/HouseSwitch.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/MasterController.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/master-controller-folds.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/master-controller-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/master-controller-widget.mjs
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/hooks/useBoardVerbs.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/HouseSwitch.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/MasterController.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/master-controller-folds.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/master-controller-live.mjs
 
 ## MAN-8680 — The pacer's picture on the board — the live keys, PaceLine, PaceHoldLine and the Meter's tick and mark
 
@@ -13501,7 +13460,7 @@ Reference: door face MAN-8843 (`claude-account status --json`); the routes MAN-8
 - The rail button names the account in use as `Account <email>`, its `slug` when that is null, else `—`; its avatar's initials come from the slug. The panel's meters draw that account's windows from `accountInUseUsage` (MAN-8862).
 - Every row and candidate names its account by `email`, the `slug` standing in when it is null. Acts, aria-labels, data attributes, initials and the door's `why` keep the slug.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPanelBody.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPopover.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountRailButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRows.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRowViews.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/claude-accounts-fake.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/context/AccountsContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useAccountSetup.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useClaudeAccounts.ts
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPanelBody.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPopover.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRows.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRowViews.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/claude-accounts-fake.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/context/AccountsContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useAccountSetup.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useClaudeAccounts.ts
 
 ## MAN-9477 — The account section — ClaudeAccountRows over the door's picture — The row — `AccountRowView`
 section: The account section — ClaudeAccountRows over the door's picture/001 The row — `AccountRowView`
@@ -13521,7 +13480,7 @@ section: The account section — ClaudeAccountRows over the door's picture/001 T
 | `nowMs` | the caller's clock, epoch ms; omitted, the section ticks its own minute (`useMinuteTick`) |
 | `onUse(slug)` `onSetAuto(on)` `onRemove(slug)` `onSetup(slug)` | the four acts; each defaults to `NO_ACT` (the fakes' fixture), so a press with no handler does nothing |
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPanelBody.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPopover.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountRailButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRows.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRowViews.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/claude-accounts-fake.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/context/AccountsContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useAccountSetup.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useClaudeAccounts.ts
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPanelBody.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPopover.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRows.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRowViews.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/claude-accounts-fake.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/context/AccountsContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useAccountSetup.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useClaudeAccounts.ts
 
 ## MAN-9478 — The account section — ClaudeAccountRows over the door's picture — Rules an editor must not break
 section: The account section — ClaudeAccountRows over the door's picture/002 Rules an editor must not break
@@ -13539,7 +13498,7 @@ section: The account section — ClaudeAccountRows over the door's picture/002 R
 11. **A token date is said only when someone has to act on it, and only from a readable `expires_at`.** `tokenNoticeInWords` answers within 30 days of the expiry (`TOKEN_NOTICE_MS`) — `sign-in token expires <date>` — or after it — `sign-in token expired <date>` — in the warn tone, and `null` further out. It returns `null` for a null, absent or non-finite expiry: `new Date(NaN).toISOString()` throws in render and takes the whole app to the error screen, not one row.
 12. **Closing the Set up window writes nothing.** The door saves only a token the window captured; a window closed without signing in leaves the store untouched. Close → `announceAccountsChanged()` → one re-read.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPanelBody.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPopover.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountRailButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRows.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRowViews.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/claude-accounts-fake.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/context/AccountsContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useAccountSetup.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useClaudeAccounts.ts
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPanelBody.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPopover.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRows.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRowViews.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/claude-accounts-fake.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/context/AccountsContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useAccountSetup.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useClaudeAccounts.ts
 
 ## MAN-9479 — The account section — ClaudeAccountRows over the door's picture — Fakes — `claude-accounts-fake.ts`
 section: The account section — ClaudeAccountRows over the door's picture/003 Fakes — `claude-accounts-fake.ts`
@@ -13559,7 +13518,7 @@ section: The account section — ClaudeAccountRows over the door's picture/003 F
 - Not pressed by the suite: the row menu (`Remove`).
 - 2026-10-21: 19 states × 3 widths × 2 themes = 114 readings, 0 page errors, 0 horizontal overflow; frame 294 px inside 320.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/index.css, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPanelBody.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPopover.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountRailButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRows.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRowViews.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/claude-accounts-fake.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/context/AccountsContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useAccountSetup.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useClaudeAccounts.ts
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/index.css, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPanelBody.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPopover.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRows.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRowViews.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/claude-accounts-fake.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/context/AccountsContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useAccountSetup.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useClaudeAccounts.ts
 
 ## MAN-8862 — The meters follow the account in use — accountInUseUsage.ts
 
@@ -13894,7 +13853,7 @@ Every run checks that :5184 was built after this change's own client files, and 
 
 `.verify/probe-followups-widget.mjs` (headless, live app, production client :5184, one Haiku turn in the scratch project): the chat filed a next step and a known gap by itself; the widget showed them with no reload, dark and light, badge 2; ticking one moved it to "Done (1)" and it stayed done after a reload; a second chat's widget showed none; the phone chat view is pixel-for-pixel what it was and makes no followups request; the command door refused 241 characters, a two-line text and an empty text with 422 sentences, answered an id of another chat with 404, and a half-bad batch filed nothing; the user door returned only the caller's own rows and refused the chat credential; the probe chats' rows went with the chats; the operator's notes and gutter arrangement were byte-identical after. The only failed responses after sign-in were the app's own 404 of an empty chat's `token-usage` read, which the pre-change client makes too.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/bin/followups.mjs, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/surface-signal.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/followups/, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/followups-kit.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-followups-widget.mjs
+governs: /home/lyphe/.claude/claudecodeui_lyphe/bin/followups.mjs, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/surface-signal.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/followups/, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/followups-kit.mjs
 
 ## MAN-9013 — The Inbox — InboxPanel, its three sections and entry rule, useInboxWaiting, and the Roadmap section's WaitingAsks
 
@@ -13943,48 +13902,6 @@ A reading not yet landed counts as zero.
 `node .verify/probe-inbox.mjs` (gitignored; dev client `:5183`; the page's lane rewritten to `.verify/lib/ask-lane.mjs`'s fixture, every non-GET answered in the page): the palette's Navigate rows and `Go to Inbox`; each section's count beside what its own body prints (the Memory panel's pending badge, `live` of `GET /api/heal/summary`, the Roadmap section's row count) and their sum; each section's panel; the asks rows (a loose feature's Accept, an epic's one Accept over two features, a round of questions); an Answer on the loose row and on the epic's landing on that card in In flight; the entry rule's four cases; `localStorage.activeTab` `inbox` after a reload. Exit 1 with the failed readings counted. 2026-10-26: `PASS — 30 ok, 0 skipped, 0 failed` (counts memory 42, heal 429, roadmap 3 on the fixture lane).
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/WaitingAsks.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/inbox/hooks/useInboxWaiting.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/inbox/InboxPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/inbox/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/hooks/useRevealCard.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-inbox.mjs
-
-## MAN-9021 — Proving the Accounts widget — .verify/probe-accounts-widget.mjs
-
-Headless Playwright against the running client; no model call, no chat turn, no test file. Panel and widget: MAN-460, MAN-463.
-
-## Run
-
-| Step | Command | Writes |
-|---|---|---|
-| 1 | `ACCOUNTS_APP=<url of a client built from the commit before the change> node .verify/probe-accounts-widget.mjs before` | `.verify/out/accounts-before-*` (shots, `accounts-before-readings.json`, `accounts-before-picture.json`) |
-| 2 | `node .verify/probe-accounts-widget.mjs after` | `.verify/out/accounts-after-*` (shots, `accounts-after-picture.json`) |
-
-- `ACCOUNTS_APP` defaults to `http://127.0.0.1:5184` (the production client, MAN-558). `before` serves `git archive HEAD` built with `vite build` on a scratch port, run just ahead of `after` so clock-driven lines agree.
-- `after` reads the `before` JSON files; run `before` first.
-- Exit 0 on all checks passed; exit 1 with the failed checks listed; exit 2 on a mode other than `before|after`.
-- Run it ALONE: beside a second probe (the rings probe) check d's request count fails (measured 2026-10-31); alone it passes.
-
-## What `after` checks
-
-| Id | Check |
-|---|---|
-| a | the widget's place in the operator's stored arrangement (right side, directly behind Next steps) and the order inside it: the This week meter, the account rows, DeepSeek and Jev balances; the in-use mark on exactly one row and every row carrying its ring's figure — read off `[data-usage-ring]` and written `wk N%` (`—` for a ring with no figure); every account row in view without scrolling the widget, light and dark (2026-11-03, three accounts: rows end at 668 of the widget frame's 794) |
-| b | the widget's text equals the popover's text, read in one evaluate, both themes |
-| c | a press on another account's `Use` sends `POST /api/accounts/use {"slug":…}` from the widget and from the popover; fulfilled by `page.route`, never sent |
-| d | requests to `/api/accounts`, usage and both balance routes land at the same times with the widget open as folded; mounting the widget adds none |
-| e | phone: no gutter, no widget, popover unchanged; desktop popover unchanged |
-| f | the account in use, the account picture and the operator's stored gutter arrangement equal their start values |
-
-## Guards
-
-- Page is the dev account's; preference reads are pinned (`lib/prefs-pin.mjs`), every preference write is dropped.
-- Every non-GET to `/api/accounts/**` is answered in the probe and never sent.
-- Never presses Re-login, Set up, Remove or the automatic-switch toggle.
-- Every desktop page logs one aborted `GET …/file-tree/…/files` (`net::ERR_ABORTED`) on a project pick, on the pre-change build too. The abort check is scoped to the widget's own routes; the file-tree abort is reported, not judged.
-- The app's anonymous `api.github.com` calls (the star count, the release check) are answered by the harness's `STUBBED_REQUESTS`: GitHub allows 60 an hour per IP, and an unstubbed page past it logs `403 GET /repos/siteboon/claudecodeui/releases/latest`, which the console gate charges to the app.
-- Pages load with `waitUntil: 'load'`, never `networkidle`: the signed-in app polls without end and never goes network-idle.
-- The console and failed-response gates take any page's error, so a FAIL naming another route is the app's: 2026-11-03 `GET /api/cerberus/catalog|wardens` 500.
-- (d) prints each page's request times beside its counts. The two pages load in parallel and each counts over its own load time, so a second probe running beside it moves the count (2026-11-03: open 4/5/3/5 vs folded 4/4/2/4 with two probes at once; three solo runs passed).
-- 2026-11-07, prod client build 20261107-063116: `after` ended `all checks passed`.
-- The meters' "As of …, the provider gave no figures" line comes only from a degraded live reading with no account in use (an in-use account's filed reading is never degraded at any age: MAN-8862); the probe masks it in the before/after comparison.
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-accounts-widget.mjs
 
 ## MAN-9136 — The verify kit's navigations — gotoApp and reloadApp resolve at domcontentloaded and the caller's element wait is the gate; networkidle is advisory, never the gate
 

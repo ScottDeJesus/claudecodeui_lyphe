@@ -803,8 +803,9 @@ export const CORE_GAUGE_GAPS: readonly [number, number] = [6, 13];
 
 /**
  * What a page's back arrow states when HOLDING IT opens the trail, the places the reader has been (project-workspace's
- * `PlacesProvider` hears the long press; its `PlaceTrail` hangs from the arrow). Carried beside `WAY_BACK` by the chat's head
- * (`ChatHead`) and the Bugs view's (`BugHead`). A plain press is still the way back.
+ * `PlacesProvider` hears the long press; its `PlaceTrail` hangs from the arrow). Carried beside `WAY_BACK` by every head's back
+ * arrow: the chat's (`ChatHead`), every other screen's (`ScreenHead`) and the Bugs view's (`BugHead`). A plain press is still the way
+ * back, to the last place stood on (`useWayBack`).
  */
 export const HOLDS_TRAIL = { 'data-holds-trail': '' } as const;
 
@@ -823,7 +824,7 @@ export const HOLDS_PLACES = { 'data-holds-places': '' } as const;
  * The row a page's head is drawn in: 12 px of air over a 36 px line at a desk, 4 px over a 28 px line under a finger, and 16 px (12
  * under a finger) in from each side of what it heads, so the way back and the Menu stand over the page's own edges: the window, for a
  * page that fills it (the sky, a terminal); the page's frame, for a page that is read and the sessions home (`ScreenHead`'s `framed`,
- * `SCREEN_FRAME`); the desk's block, for a chat (`ChatHead`); the station's block, for its Menu (`PlacesCorner`). Never the window's
+ * `SCREEN_FRAME`); the chat's own surface, for a chat (`ChatHead`, its head); the station's block, for its Menu (`PlacesCorner`). Never the window's
  * corners with the page in the middle between them. Its presses stand at its top (`items-start`); what names the page sits between them (`HEAD_NAME`). Under a finger
  * its presses stand 16 px apart (`finger:gap-4`): two 28 px presses side by side each keep a whole 44 px catch, where 8 px let the
  * second take 8 px of the first's. The paddings are
@@ -879,8 +880,8 @@ export const HEAD_WORD_PRESS = "relative h-9 flex-none finger:size-7 finger:px-0
  * of the window, the page's gutter inside it (16 px, 24 from `lg`). Its head stands over it (`ScreenHead`'s `framed`), so the way
  * back stands over the page's first word and the Menu over its last press, and nothing is left at a corner of a wide window. Under
  * 80rem it is the window. A scroller, or a rule meant to run from edge to edge, stays outside it and holds it, so the wheel scrolls
- * anywhere on the page. Instruments that fill the window (the sky, a terminal, the files) are not framed; the chat and the station keep
- * their heads to blocks of their own (`ChatHead`, `PlacesCorner`). Used by project-workspace's `ScreenHead` and `WorkspaceHome` (the
+ * anywhere on the page. Instruments that fill the window (the sky, a terminal, the files) are not framed; the chat keeps its head to
+ * its own surface (`ChatHead`) and the station its Menu to its block (`PlacesCorner`). Used by project-workspace's `ScreenHead` and `WorkspaceHome` (the
  * sessions home's head and foot), and by the pages `WorkspaceMain` frames: the rnd, analytics, schedules, api-tab, jev,
  * deepseek-spend, inbox, memory-intake, heal, dispatcher (`WaitingAsks`), notes, roadmap, runner-tab and cerberus modules; and by the
  * kanban module, whose Bugs view draws its own head (`BugHead`), its dashboard and its foot in it.

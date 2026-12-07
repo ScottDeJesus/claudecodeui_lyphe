@@ -125,11 +125,13 @@ function clockOf(stamp: string): string {
  * THE COMPANION ON THE STATION'S SCENE: the core in its halo, the name with its few presses, and two lines. It is what the station is for
  * and the one thing that is always there; everything else on the scene is the panel, the roadmap and the box to type in.
  *
- * - THE CORE is the companion's own drawing, live as everywhere, drawn as a chat's core is (`CompanionCore`): the body alone, with her
- *   conversation's context and the account's week as two rings on it. The body is a press, the way back to the sessions home; at a desk
- *   the inner ring opens her conversation and the outer the accounts. While she holds a draft for your Send, it waits as a bead on the
- *   core's orbit and opens beside the core when pressed (`StationDraftAlert`). Round it stands THE HALO (`halo`), every chat a slot on a
- *   hoop; the slot at the front is read out under it, and pressed, opens its chat.
+ * - THE CORE is the companion's own drawing, live as everywhere, drawn as a chat's core is (`CompanionCore`): the body alone, with the
+ *   context of the companion's conversation and the account's week as two rings on it. The body is no way out (the head's back arrow is
+ *   the station's, as every page's): pressed it is the page's one talk press, the talk button's own (the mic opens; the next press
+ *   stops and sends); held it shows the navigation. At a desk the inner ring opens the
+ *   conversation and the outer the accounts. While the companion holds a draft for your Send, it waits as a bead on the core's orbit and
+ *   opens beside the core when pressed (`StationDraftAlert`). Round it stands THE HALO (`halo`), every chat a slot on a hoop; the slot at the front is read out
+ *   under it, and pressed, opens its chat.
  * - BY THE NAME, four presses, each a mark: the conversation, which opens the whole log in a sheet (it is not on the scene: the last
  *   line each way is what is usually wanted); the speaker, which says the latest answer again, for a reader who was out of the room;
  *   the ears, lit while they listen for the name; and the controls (the model, Live, the voice, Clear), the kit `Menu` whose panel
@@ -297,8 +299,8 @@ export function StationKayleeView({
  * The companion on the scene, on the page: it hands `StationKayleeView` the core bound to this page's provider, the halo round it
  * (`SessionsHalo`, the simple chat list as a hoop: a chat pressed at its front opens in the workspace), the presence, the picture and
  * the voice, the controls bound to the provider's verbs, Stop while a turn runs, the ears, the speaker's press, the two counts (the
- * chats the station holds as working, and what needs you by the station's one rule, `useNeedsCount`), the whole conversation for its
- * sheet, and the way home (`onHome`, the shell's, which takes the roadmap along). It adds no state of the companion's.
+ * chats the station holds as working, and what needs you by the station's one rule, `useNeedsCount`), and the whole conversation for its
+ * sheet. It adds no state of the companion's.
  *
  * WHEN THE COMPANION PUTS A THING ON THE PANEL ITSELF (`useStation().placed`), the core turns its pointer to the panel for as long as
  * the panel wears the companion's mark, then lets go. A thing you put there turns nothing.
@@ -308,9 +310,9 @@ export function StationKayleeView({
  *
  * Drawn by `StationShell`, in the scene, in the form and at the halo's width the arrangement gives it.
  */
-export function StationKaylee({ form, haloWidth, onHome }: { form: StationKayleeForm; haloWidth: number; onHome: () => void }) {
+export function StationKaylee({ form, haloWidth }: { form: StationKayleeForm; haloWidth: number }) {
   const { t } = useTranslation();
-  const { picture, readFailure, reread, voice, sayAgain, ears, saveSettings, interrupt, clear } = useCompanion();
+  const { picture, readFailure, reread, voice, sayAgain, ears, saveSettings, interrupt, clear, talk } = useCompanion();
   const presence = useCompanionPresence();
   const { sessions } = useStationSessions();
   const waiting = useNeedsCount();
@@ -346,6 +348,12 @@ export function StationKaylee({ form, haloWidth, onHome }: { form: StationKaylee
     };
   }, [placings, seenAtMount]);
   const name = picture?.settings.name ?? t('companion.defaultName', { defaultValue: 'Kaylee' });
+  // The talk press's name by its state, in the talk button's own words (`CompanionTalkButton`).
+  const talkLabel = talk.state === 'listening'
+    ? t('companion.talk.stop', { defaultValue: 'Stop and send' })
+    : talk.state === 'transcribing'
+      ? t('companion.talk.transcribing', { defaultValue: 'Transcribing · press to talk again' })
+      : t('companion.talk.start', { defaultValue: 'Talk to {{name}}', name });
   const turnRunning = picture?.turnId != null;
   const answered = picture !== null && picture.log.some((entry) => entry.role === 'kaylee' && entry.turnId !== null && entry.index !== null);
   const activity = picture?.activity ?? null;
@@ -378,12 +386,13 @@ export function StationKaylee({ form, haloWidth, onHome }: { form: StationKaylee
       core={(px, openConversation) => (
         <CompanionCore
           size={px}
-          label={t('station.kaylee.home')}
-          onPress={onHome}
-          // Each ring a press of its own at a desk; on a phone and as the small mark the whole core is the way home.
+          // The body is the page's one talk press, named as the talk button names it.
+          label={talkLabel}
+          onPress={talk.toggle}
+          // Each ring a press of its own at a desk; on a phone and as the small mark the core is a reading, with no press.
           layered={!phone && form !== 'mark'}
           context={{ label: t('companion.log.label', { name }), onPress: openConversation }}
-          // Held, the core brings up the wheel of places: slide to one and let go.
+          // Held, the core shows the navigation (the places' rail, or its drawer on a phone).
           pressMarks={{ 'data-station-kaylee-core': '', ...HOLDS_PLACES }}
           around={(outerRadius) => <StationDraftAlert ringRadius={outerRadius} still={form === 'mark'} />}
         />

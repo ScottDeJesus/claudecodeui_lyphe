@@ -5801,7 +5801,6 @@
       "controls": "Controls"
     },
     "kaylee": {
-      "home": "Home",
       "again": "Say it again",
       "earsOn": "{{name}} is listening for the name",
       "earsOff": "Listen for the name",
@@ -5829,7 +5828,6 @@
     },
     "stage": {
       "name": "Panel",
-      "back": "Back",
       "clear": "Clear the panel",
       "placedBy": "{{name}} put this on the panel",
       "open": "Open",

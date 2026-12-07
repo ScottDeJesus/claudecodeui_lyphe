@@ -18,8 +18,8 @@ type StationDoors = {
    */
   homeShowing: () => boolean;
   /**
-   * Which of the two pages over the workspace was on screen last, read at the moment of the call: `'station'` or `'home'` (`'home'` until either has shown). A chat's
-   * back arrow (`ChatHead`) returns there, so a chat opened from the station goes back to the station.
+   * Which of the two pages over the workspace was on screen last, read at the moment of the call: `'station'` or `'home'` (`'home'` until either has shown). Every
+   * head's back arrow goes there when no place stands behind the reader (project-workspace's `PlacesProvider`, which keeps the way back).
    */
   cameFrom: () => 'station' | 'home';
   /**

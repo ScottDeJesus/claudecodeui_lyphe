@@ -98,7 +98,7 @@ const walkStage = (walk: CompanionWalk | null | undefined) => ({
 });
 
 /** `walkthrough`'s stage: her walk at item 4 of 15, which she put there; nothing behind it. */
-export const WALK_STAGE = { ...walkStage(WALK), canGoBack: false };
+export const WALK_STAGE = walkStage(WALK);
 
 /** One of her cards on the stage: `note` the card as her picture holds it (undefined while it is read, null once taken down). */
 const noteStage = (focus: Extract<StationFocus, { kind: 'note' }>, note: CompanionNote | null | undefined) => ({
@@ -123,12 +123,12 @@ export const WALK_FOCUS: Extract<StationFocus, { kind: 'walk' }> = { kind: 'walk
 
 /** A card shot over `home`: the card on the stage with the chat he pressed one Back away, every card she holds on the shelf. */
 const homeCard = (note: CompanionNote, notes: CompanionNote[] = ALL_CARDS) => ({
-  picture: 'home' as const, focus: focusOf(note), ...noteStage(focusOf(note), note), canGoBack: true, shelf: shelf(notes, focusOf(note)),
+  picture: 'home' as const, focus: focusOf(note), ...noteStage(focusOf(note), note), shelf: shelf(notes, focusOf(note)),
 });
 
 /** A walk shot over `walkthrough`, its stage at `walk` beside her head (the picture's own), no card on the shelf. */
 const walkShot = (walk: CompanionWalk | null | undefined) => ({
-  picture: 'walkthrough' as const, focus: WALK_FOCUS, ...walkStage(walk), canGoBack: false, shelf: null,
+  picture: 'walkthrough' as const, focus: WALK_FOCUS, ...walkStage(walk), shelf: null,
 });
 
 /** A card she took down while it stood on the stage: the focus still names it, her picture no longer holds it. */
@@ -146,16 +146,16 @@ export const CARDS_STAGE_FAKE = {
   // `home` with the diff on the stage: "a pinned list card on the shelf and a diff card on the stage".
   'card-diff': homeCard(DIFF, HOME_CARDS),
   // `waiting` with the plan card on the stage, the feature whose Accept it holds one Back away.
-  'card-plan': { picture: 'waiting' as const, focus: focusOf(PLAN), ...noteStage(focusOf(PLAN), PLAN), canGoBack: true, shelf: shelf([PLAN], focusOf(PLAN)) },
+  'card-plan': { picture: 'waiting' as const, focus: focusOf(PLAN), ...noteStage(focusOf(PLAN), PLAN), shelf: shelf([PLAN], focusOf(PLAN)) },
   'card-page': homeCard(PAGE),
-  'card-gone': { picture: 'home' as const, focus: GONE_FOCUS, ...noteStage(GONE_FOCUS, null), canGoBack: true, shelf: shelf(ALL_CARDS, GONE_FOCUS) },
-  'card-reading': { picture: 'home' as const, focus: focusOf(RUN), ...noteStage(focusOf(RUN), undefined), canGoBack: false, shelf: null },
+  'card-gone': { picture: 'home' as const, focus: GONE_FOCUS, ...noteStage(GONE_FOCUS, null), shelf: shelf(ALL_CARDS, GONE_FOCUS) },
+  'card-reading': { picture: 'home' as const, focus: focusOf(RUN), ...noteStage(focusOf(RUN), undefined), shelf: null },
   walk: walkShot(WALK),
   'walk-begin': walkShot({ ...WALK, at: 0 }),
   'walk-last': walkShot({ ...WALK, at: WALK.items.length }),
   'walk-ended': walkShot(null),
   // The shelf over an empty stage: his two pinned cards, her three newest, "+2 more in the conversation".
-  shelf: { picture: 'home' as const, focus: null, view: null, props: {}, canGoBack: false, shelf: shelf(ALL_CARDS, null) },
+  shelf: { picture: 'home' as const, focus: null, view: null, props: {}, shelf: shelf(ALL_CARDS, null) },
 };
 
 /**

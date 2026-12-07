@@ -1,12 +1,10 @@
 import { ArrowLeft } from 'lucide-react';
-import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { PlacesMenu } from '@/modules/project-workspace/PlacesMenu';
 import { SessionFollowupsSwitch, SessionPanelSwitch } from '@/modules/session-panel';
-import { openHome, openStation } from '@/shared/cloudcliDoors';
 import { HEAD_NAME, HEAD_PRESS, HEAD_ROW, HOLDS_TRAIL } from '@/shared/constants';
-import { useStationDoors } from '@/shared/context/StationLayerContext';
+import { useWayBack } from '@/shared/context/HeadBackContext';
 import type { Project, ProjectSession } from '@/shared/types';
 import { Button } from '@/shared/ui';
 import { WAY_BACK } from '@/shared/ui/overlayEscape';
@@ -19,46 +17,37 @@ type ChatHeadProps = {
   selectedSession: ProjectSession | null;
   /** What a chat not yet begun is called. */
   newSessionLabel: string;
-  /** The width of the desk's column beside the chat, in px (`ChatDesk`'s `side`); 0 where the chat has none (a narrow window, a phone). */
-  side?: number;
 };
 
 /**
- * THE HEAD OF A CHAT: the way back and what this is. A back arrow at the start goes back to the page the chat was reached from: Kaylee
- * Station when it was opened there, else the sessions home, where every chat is. ESCAPE PRESSES IT (`WAY_BACK`): the key is the way back out
- * of a chat, and no longer stops its turn, which the core's own Stop does. HELD, it opens the trail (`HOLDS_TRAIL`): every place the
- * reader has been, any of them one press away. Beside it, the word Chat with the project's name, and
- * the chat's own title under them. At the end, where the chat has them: the toggle for its next
- * steps (`SessionFollowupsSwitch`) and the switch to its panel (`SessionPanelSwitch`); and always, last, the menu to every other
- * place (`PlacesMenu`). Nothing else: what the chat is doing is its core's to say (`ChatCore`), and everything that sets the chat up
- * is behind that core.
+ * THE HEAD OF A CHAT: the way back and what this is. A back arrow at the start goes back to the last place the reader stood on, as
+ * every head's does (`useWayBack`): the screen, the page or the chat he came from, one more step back with each press, and the
+ * sessions home when there is nothing behind. ESCAPE PRESSES IT (`WAY_BACK`): the key is the way back out of a chat, and no longer
+ * stops its turn, which the core's own Stop does. HELD, it opens the trail (`HOLDS_TRAIL`): every place the reader has been, any of
+ * them one press away. Beside it, the word Chat with the project's name, and the chat's own title under them. At the end, where the
+ * chat has them: the toggle for its next steps (`SessionFollowupsSwitch`) and the switch to its panel (`SessionPanelSwitch`); and
+ * always, last, the menu to every other place (`PlacesMenu`), which draws nothing while the places' rail stands. Nothing else: what
+ * the chat is doing is its core's to say (`ChatCore`), and everything that sets the chat up is behind that core.
  *
- * It stands in place of the sidebar, the rail and the phone's header strip while the Chat view is on screen, at every width: the sessions
- * home is the list of chats now, and the other views are reached from its menu. `pwa-header-safe` keeps it clear of a phone's status bar.
+ * IT IS THE HEAD OF THE CHAT'S OWN SURFACE (`ChatDesk`'s `head`): at a desk it is the top of the surface the chat stands on beside
+ * the column, over the chat and its panel alike, with the surface's hairline under it (`chatDesk.css`), and the column beside it
+ * runs from the window's top. With no column (a narrow window, a phone) it is the top of the screen, the window's width.
+ * `pwa-header-safe` keeps it clear of a phone's status bar. Under a finger it is one line: the words side by side, the title in the
+ * small size, the arrow and the menu drawn 28 px and still caught at 44 (`HEAD_PRESS`).
  *
- * IT IS EVERY SCREEN'S HEAD (`HEAD_ROW`), AND IT STANDS OVER THE DESK. At a desk the chat and the column beside it are one block in the
- * middle of the window (`ChatDesk`), and the head keeps to that block (`data-chat-head-desk`, `chatDesk.css`): the way back stands over
- * the column's start and the menu over the end of the chat's surface, never at the window's corners with the block between them. In a
- * window no wider than the block, and with no column (a narrow window, a phone), it is the window's width. Under a finger it is one line: the words side by side,
- * the title in the small size, the arrow and the menu drawn 28 px and still caught at 44 (`HEAD_PRESS`).
- *
- * Drawn by `WorkspaceMain`, over the chat's pane (`ChatDesk`).
+ * Drawn by `WorkspaceMain`, handed to the chat's pane (`ChatDesk`).
  */
-export default function ChatHead({ selectedProject, selectedSession, newSessionLabel, side = 0 }: ChatHeadProps) {
+export default function ChatHead({ selectedProject, selectedSession, newSessionLabel }: ChatHeadProps) {
   const { t } = useTranslation();
-  const doors = useStationDoors();
+  const wayBack = useWayBack();
   const title = selectedSession ? getSessionTitle(selectedSession) : newSessionLabel;
-  const toStation = doors.cameFrom() === 'station';
-  const back = toStation ? t('station.title', { defaultValue: 'Kaylee Station' }) : t('home.title', { defaultValue: 'Home' });
 
   return (
     <header
       data-chat-head=""
-      data-chat-head-desk={side > 0 ? '' : undefined}
       // Over the transcript's own layers: under a finger the way back's catch reaches 4 px below the head (`HEAD_PRESS`), and a
       // press scrolled there (a file chip, which is positioned under a finger) would otherwise take that strip of it.
       className={cn(HEAD_ROW, 'relative z-10')}
-      style={side > 0 ? ({ '--chat-side': `${side}px` } as CSSProperties) : undefined}
     >
       <Button
         data-chat-head-back=""
@@ -67,9 +56,9 @@ export default function ChatHead({ selectedProject, selectedSession, newSessionL
         variant="outline"
         size="icon"
         className={HEAD_PRESS}
-        aria-label={back}
-        title={back}
-        onClick={() => (doors.cameFrom() === 'station' ? openStation(doors.navigate) : openHome(doors.navigate))}
+        aria-label={wayBack.label}
+        title={wayBack.label}
+        onClick={wayBack.go}
       >
         <ArrowLeft aria-hidden="true" />
       </Button>

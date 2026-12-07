@@ -4,6 +4,7 @@ import { createPacedHint } from '@/shared/index.js';
 import { createPolledLane } from '@/shared/polled-lane.service.js';
 import type { AccountsUsageStateEvent, ClaudeUsage } from '@/shared/types.js';
 
+import { startIdleUsageReader } from './idle-usage-read.service.js';
 import { onVendorReading, readUsage, type LoginRenewer } from './usage.service.js';
 
 /**
@@ -12,6 +13,9 @@ import { onVendorReading, readUsage, type LoginRenewer } from './usage.service.j
  *
  * Both hang off the store watch's `accounts` lane (`accounts.json`, `chosen.json`). A switch changes
  * whose window the meter reads, so the same event that tells the hint pokes the usage lane.
+ *
+ * The idle reader (`idle-usage-read.service.ts`) is started here too and tells the same hint when it
+ * filed an account's figure: a reading lands in the pacer's store, which the store watch does not see.
  */
 
 /** At most one `accounts_changed` per two seconds: a switch rewrites both files in one breath, and each frame costs every tab one read. */
@@ -45,6 +49,9 @@ export function startAccountsLanes(
   renewLogin: LoginRenewer,
 ): void {
   const hint = createPacedHint({ kind: 'accounts_changed', minGapMs: ACCOUNTS_HINT_GAP_MS, send: broadcastToAll });
+
+  // Always on, watched or not: the auto switch reads an idle account's figure when no tab is open.
+  startIdleUsageReader({ onRead: () => hint.tell(), logError });
 
   // A restarted polled lane re-announces its picture (it forgets what it sent on stop), and this lane
   // restarts whenever its last watcher leaves and the next arrives: a tab whose socket churns would

@@ -4632,6 +4632,20 @@ export type HeadBackClaim = {
   within?: string[];
 };
 
+/**
+ * The way back every head's back arrow takes when no page inside the screen claims it: `label` names the place it goes to (the place
+ * the reader stood on before this one: a page, a screen, a chat by its title; Kaylee Station or Home when nothing stands behind),
+ * `place` is that place's key as the places' trail keys it (`home`, `station`, `view:<tab>`, `chat:<session id>`), and `go` goes
+ * there, one step back as a browser's back is. Kept by project-workspace's `PlacesProvider` (`shared/context/HeadBackContext`'s
+ * `WayBackProvider`); read by project-workspace's `ChatHead` and `ScreenHead`, the kanban module's `BugHead` and the station module's
+ * `StationShell` (which carries the roadmap home along when `place` is the home).
+ */
+export type WayBack = {
+  label: string;
+  place: string;
+  go: () => void;
+};
+
 //----------------- SOUNDS: the app's sound set (src/shared/sounds) ------------
 
 /**

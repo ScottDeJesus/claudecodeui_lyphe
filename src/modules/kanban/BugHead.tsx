@@ -2,9 +2,8 @@ import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { openHome, openStation } from '@/shared/cloudcliDoors';
 import { HEAD_BAND, HEAD_FRAMED_ROW, HEAD_NAME, HEAD_PRESS, HOLDS_TRAIL, SCREEN_FRAME } from '@/shared/constants';
-import { useStationDoors } from '@/shared/context/StationLayerContext';
+import { useWayBack } from '@/shared/context/HeadBackContext';
 import { Button } from '@/shared/ui';
 import { WAY_BACK } from '@/shared/ui/overlayEscape';
 import { cn } from '@/shared/utils';
@@ -17,8 +16,8 @@ type BugHeadProps = {
 };
 
 /**
- * THE HEAD OF THE BUGS VIEW, as the chat's head is drawn: the way back at the start (Kaylee Station when the screen was reached
- * from there, else the sessions home; Escape presses it, `WAY_BACK`; held, it opens the trail of places, `HOLDS_TRAIL`), then what this is: BUGS. At the end the menu to
+ * THE HEAD OF THE BUGS VIEW, as the chat's head is drawn: the way back at the start (to the last place the reader stood on, as every
+ * head's goes, `useWayBack`; Escape presses it, `WAY_BACK`; held, it opens the trail of places, `HOLDS_TRAIL`), then what this is: BUGS. At the end the menu to
  * every other place, and before it, on the faces that show the instrument, the switch between its hoop and its list (`view`). The board's
  * picker is not here: it stands under the place strip in KanbanPanel. Nothing
  * else: what the board is doing is its instrument's to say, and everything that sets the board up is behind its core. It is drawn in
@@ -31,9 +30,7 @@ type BugHeadProps = {
  */
 export function BugHead({ view = null, menu }: BugHeadProps) {
   const { t } = useTranslation();
-  const doors = useStationDoors();
-  const toStation = doors.cameFrom() === 'station';
-  const back = toStation ? t('station.title', { defaultValue: 'Kaylee Station' }) : t('home.title', { defaultValue: 'Home' });
+  const wayBack = useWayBack();
 
   return (
     <header data-bug-head="" className={HEAD_BAND}>
@@ -45,9 +42,9 @@ export function BugHead({ view = null, menu }: BugHeadProps) {
           variant="outline"
           size="icon"
           className={HEAD_PRESS}
-          aria-label={back}
-          title={back}
-          onClick={() => (doors.cameFrom() === 'station' ? openStation(doors.navigate) : openHome(doors.navigate))}
+          aria-label={wayBack.label}
+          title={wayBack.label}
+          onClick={wayBack.go}
         >
           <ArrowLeft aria-hidden="true" />
         </Button>

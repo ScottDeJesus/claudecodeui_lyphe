@@ -47,6 +47,16 @@
 /* The companion's column leaves the roadmap's circle its place over the halo. */
 [data-station-arrangement='wide'] [data-station-scene='staged'] [data-station-kaylee-cell],
 [data-station-arrangement='laptop'] [data-station-scene='staged'] [data-station-kaylee-cell] { padding-top: 108px; }
+/* In one column with a thing on the panel the companion's row is the scene's top, and the head's presses (`PlacesCorner`: the way
+ * back, and the menu where the rail is a drawer) stand over its start: the row stands under them, as every page's words stand under
+ * its head. The head's row is 60 px at a desk (its presses end at 48) and 36 under a finger (they end at 32); the row's own 8 px of air
+ * is under that. On its side the row is a column of its own beside the panel, under the presses the same way. */
+[data-station-arrangement='compact'] [data-station-scene='staged'] [data-station-kaylee-cell],
+[data-station-arrangement='phone'] [data-station-scene='staged'] [data-station-kaylee-cell] { padding-top: 52px; }
+@media (pointer: coarse), (max-width: 767.98px) {
+  [data-station-arrangement='compact'] [data-station-scene='staged'] [data-station-kaylee-cell],
+  [data-station-arrangement='phone'] [data-station-scene='staged'] [data-station-kaylee-cell] { padding-top: 32px; }
+}
 /* A window too short for the stack and the companion both (a tablet on its side, a small window): the roadmap gives way. */
 @media (max-height: 620px) {
   [data-station-scene='rest'] [data-station-road] { display: none; }
@@ -70,8 +80,8 @@
 [data-station-scene='rest'] [data-station-stage-cell] { width: 100%; max-width: 720px; margin-inline: auto; }
 [data-station-scene='rest'] [data-station-stage-cell]:has(> [data-station-stage='empty']) [data-station-stage-empty-message] { display: none; }
 [data-station-scene='rest'] [data-station-stage-cell]:has(> [data-station-stage='empty']):not(:has([data-station-shelf])) { display: none; }
-/* In two columns the panel's top stands under the menu's corner (`PlacesCorner`, every head's 60 px row), so the menu never sits on the
- * panel's own head and its presses. In one column the companion's row is at the head, with the menu at its end. */
+/* In two columns the panel's top stands under the head's corner (`PlacesCorner`, every head's 60 px row), so its presses never sit on
+ * the panel's own head and its presses. In one column the companion's row stands under the head's presses, and the panel under it. */
 [data-station-scene='staged'] [data-station-stage-cell] {
   margin: 60px 16px 12px 0;
   overflow: hidden;
