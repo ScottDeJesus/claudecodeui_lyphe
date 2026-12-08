@@ -9985,44 +9985,6 @@ probe-key: 86aef3d809fdef102cfc248d3fca034119b3b834
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/bin/followups.mjs, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/chat-commands/chat-commands.credential.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/followups-schema.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/migrations.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/repositories/followups.db.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/followups/followups.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/surface-signal.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/followups/hooks/useFollowups.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/followups-kit.mjs
 
-## INV-9619 — probe — MEDIUM — a chat that runs on a node is told to run `followups` every turn and carries nothing to run it with
-
-MEDIUM — a chat that runs on a node is told to run `followups` every turn and carries nothing to run it with
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/q.mts" <<'TS'
-const m = await import('@/modules/database/index.js');
-await m.initializeDatabase();
-const { SURFACE_PROMPT_APPEND } = await import('@/modules/providers/list/claude/surface-signal.js');
-const { applyToolsetLaunch } = await import('@/modules/providers/list/claude/claude-toolset-seams.js');
-const { toolsetsService } = await import('@/modules/toolsets/toolsets.service.js');
-for (const onNode of [false, true]) {
-  const launch = await toolsetsService.launchFor({ appSessionId: 'athena-probe-node', onNode });
-  const sdkOptions: any = { env: { PATH: '/bin' }, systemPrompt: { type: 'preset', preset: 'claude_code', append: SURFACE_PROMPT_APPEND } };
-  applyToolsetLaunch(sdkOptions, launch);
-  console.log(`F-node onNode=${onNode}: prompt tells the chat to run followups: ${/followups add --next/.test(sdkOptions.systemPrompt.append)} | env carries the chat credential: ${'CLOUDCLI_TOOLSET_TOKEN' in sdkOptions.env}`);
-}
-process.exit(0);
-TS
-cat > "$D/p.sh" <<'EOF'
-D=$1
-sqlite3 ~/.cloudcli/auth.db ".backup '$D/auth.db'" || exit 1
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-DATABASE_PATH=$D/auth.db TSX_TSCONFIG_PATH=server/tsconfig.json node --import tsx "$D/q.mts" 2>&1 | grep -E '^F-node|Error' | head -5
-printf 'projects whose chats run on a node: '; sqlite3 ~/.cloudcli/auth.db "select group_concat(project_path || ' -> ' || node, ', ') from projects where node is not null and node <> ''"
-EOF
-bash "$D/p.sh" "$D"
-cd /tmp && case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-echo "[probe exit $?]"
-# expect: `onNode=false: … true | env carries the chat credential: true` then `onNode=true: prompt tells the chat to run followups: true | env carries the chat credential: false` while the defect stands; cured, the onNode=true line reads `false | false`
-```
-
-measured 2026-10-25 by chain chain-chat-next-steps-widget-20261025-101705-3041, finding M2, MEDIUM
-probe-key: 2d9c7ce9a54a6752cc898383841eca9212ae8967
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/bin/followups.mjs, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/chat-commands/chat-commands.credential.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/followups-schema.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/migrations.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/repositories/followups.db.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/followups/followups.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/surface-signal.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/followups/hooks/useFollowups.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/followups-kit.mjs
-
 ## INV-9620 — probe — LOW — one `null` in the list the widget reads takes the whole chat pane down
 
 LOW — one `null` in the list the widget reads takes the whole chat pane down
@@ -10098,40 +10060,6 @@ echo "[probe exit $?]"
 
 measured 2026-10-25 by chain chain-chat-next-steps-widget-20261025-101705-3041, finding L2, LOW
 probe-key: f772ca976439b08358b9ca5123d03a8d1f908741
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/bin/followups.mjs, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/chat-commands/chat-commands.credential.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/followups-schema.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/migrations.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/repositories/followups.db.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/followups/followups.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/surface-signal.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/followups/hooks/useFollowups.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/followups-kit.mjs
-
-## INV-9622 — probe — LOW — "one plain line" lets control characters through
-
-LOW — "one plain line" lets control characters through
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/q.mjs" <<'EOF'
-const m = await import('@/modules/database/index.js');
-await m.initializeDatabase();
-const { followupsService: S } = await import('@/modules/followups/followups.service.js');
-m.sessionsDb.createAppSession('athena-probe-ctl', 'claude', '/tmp/athena-probe-ctl', 'ctl');
-for (const [label, text] of [['NUL', 'a\u0000b'], ['ESC colour code', 'a\u001b[31mred\u001b[0mb'], ['vertical tab', 'a\u000bb'], ['form feed', 'a\fb'], ['tab', 'a\tb']]) {
-  let r; try { r = 'stored ' + JSON.stringify(S.add('athena-probe-ctl', 1, [{ kind: 'gap', text }])[0].text); } catch (e) { r = 'refused ' + e.statusCode; }
-  console.log(label.padEnd(16), r);
-}
-process.exit(0);
-EOF
-cat > "$D/p.sh" <<'EOF'
-D=$1
-sqlite3 ~/.cloudcli/auth.db ".backup '$D/auth.db'" || exit 1
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-DATABASE_PATH=$D/auth.db TSX_TSCONFIG_PATH=server/tsconfig.json node --import tsx "$D/q.mjs" 2>&1 | grep -E '^(NUL|ESC|vertical|form|tab)'
-EOF
-bash "$D/p.sh" "$D"
-cd /tmp && case "$D" in /tmp/athena-probe.??????) rm -rf "$D";; esac
-echo "[probe exit $?]"
-# expect: five `stored "…"` lines while the defect stands; cured, at least the NUL and ESC lines read `refused 422`
-```
-
-measured 2026-10-25 by chain chain-chat-next-steps-widget-20261025-101705-3041, finding L3, LOW
-probe-key: 02b4f09f155ab03c523b58e8918627220aefb37b
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/bin/followups.mjs, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/chat-commands/chat-commands.credential.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/followups-schema.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/migrations.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/repositories/followups.db.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/followups/followups.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/surface-signal.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/followups/hooks/useFollowups.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/followups-kit.mjs
 
@@ -10313,29 +10241,6 @@ measured 2026-10-25 by chain chain-sidebar-rail--whole-20261025-170311-1711, fin
 probe-key: f6f68260ba9410d2a994cb59c5e8656d2404bbb2
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/composer/ComposerModelMenu.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/scratch-chat.mjs
-
-## INV-9664 — probe — (MEDIUM) — rows still annotate the deleted strip and known-red harness legs instead of deleting the sentence (healed means deleted; intent item 14)
-
-(MEDIUM) — rows still annotate the deleted strip and known-red harness legs instead of deleting the sentence (healed means deleted; intent item 14)
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'SH'
-#!/usr/bin/env bash
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-for t in MAN-7654 MAN-7830 MAN-7540 MAN-610; do
-  printf '%s: ' "$t"
-  ~/.claude/scripts/docstore get "$t" --text | grep -ciE 'deleted (tab )?strip|legs? (reads?|fails?)|so those legs fail|does not run' || true
-done
-SH
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe.??????) rm -rf "$D";; esac
-```
-
-measured 2026-10-25 by chain chain-sidebar-rail--docs-20261025-180958-6603, finding M2, MEDIUM
-probe-key: d7cf7dfe5806a795acc1dd28e0199013ac75527d
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/command-palette/CommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/DispatcherAskBell.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useRunnerLanding.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useWorkspaceViews.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectCommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceMain.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/RoadmapPicker.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/RoadmapTab.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/RoadmapTreeFace.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/UnplacedBanner.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Tabs.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/verve/feedback.css, /home/lyphe/.claude/claudecodeui_lyphe/.verify/phase-19.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-inbox.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-roadmap-tab.mjs
 
 ## INV-9666 — probe — (LOW) — MAN-7866 says a project row is chosen first on a reload; the house views now open with none
 
@@ -10659,20 +10564,6 @@ probe-key: f04729f22ca37d5db61dce1bff49dee5af438e48
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/session/companion-envelopes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/session/companion-prompt.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/session/sentence-stream.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/companion-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-wire-contract.mjs
 
-## INV-9762 — probe — (LOW) — `CompanionSound`'s doc says which text `at` counts into and not in what unit
-
-(LOW) — `CompanionSound`'s doc says which text `at` counts into and not in what unit
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe && grep -c -i -E 'utf-16|code unit|UTF16' server/shared/companion-types.ts src/shared/companion-types.ts
-# expect: server/shared/companion-types.ts:0 and src/shared/companion-types.ts:0 — no unit named; 1 each once it is
-```
-
-measured 2026-10-26 by chain chain-kaylee--companion--words-20261026-152016-1688, finding L6, LOW
-probe-key: ca0308ce523c271a0afea0682f98d5623ab0dae4
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/session/companion-envelopes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/session/companion-prompt.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/session/sentence-stream.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/companion-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-wire-contract.mjs
-
 ## INV-9765 — probe — LOW — `sendToUser`'s failure depends on whether a page is open, and a non-JSON payload reaches the page as an empty binary frame
 
 LOW — `sendToUser`'s failure depends on whether a page is open, and a non-JSON payload reaches the page as an empty binary frame
@@ -10745,44 +10636,6 @@ probe-key: f5dd83769f676bb2621fcf37274035e87de887f3
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/websocket/services/chat-websocket.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-p3-run-verbs.mjs
 
-## INV-9767 — probe — LOW — `abortChatRun` ends the session's NEXT run when one starts during its `await` (carried verbatim from the old handler; a new door reaches it)
-
-LOW — `abortChatRun` ends the session's NEXT run when one starts during its `await` (carried verbatim from the old handler; a new door reaches it)
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cp /home/lyphe/.cloudcli/auth.db "$D/auth.db" || exit 1
-cat > "$D/p.sh" <<'EOF'
-cat > "$(dirname "$0")/x.mts" <<'EOT'
-const R = '/home/lyphe/.claude/claudecodeui_lyphe/server/modules/websocket/services/';
-const { chatRunRegistry } = await import(R + 'chat-run-registry.service.ts');
-const { abortChatRun } = await import(R + 'chat-run-verbs.service.ts');
-const stub = () => ({ readyState: 1, got: [] as string[], send(d: string) { this.got.push(d); } });
-const a = stub(), b = stub();
-const runA = chatRunRegistry.startRun({ appSessionId: 'r', provider: 'claude', providerSessionId: null, connection: a, userId: 1 })!;
-// While the runtime's abort is awaited, the old run settles on its own and a queued message starts the next one.
-const deps: any = { runtime: { abort: async () => {
-  chatRunRegistry.completeRunIfCurrent(runA, { exitCode: 0 });
-  chatRunRegistry.startRun({ appSessionId: 'r', provider: 'claude', providerSessionId: null, connection: b, userId: 1 });
-  await new Promise((r) => setTimeout(r, 10));
-  return true;
-} } };
-const outcome = await abortChatRun('r', deps);
-const frames = (s: any) => s.got.map((x: string) => { const j = JSON.parse(x); return j.kind + (j.kind === 'complete' ? `(aborted=${j.aborted})` : ''); });
-console.log('outcome', outcome, '| successor status', chatRunRegistry.getRun('r')?.status, '| successor frames', JSON.stringify(frames(b)));
-process.exit(0);
-EOT
-cd /home/lyphe/.claude/claudecodeui_lyphe && DATABASE_PATH="$(dirname "$0")/auth.db" npx tsx --tsconfig server/tsconfig.json "$(dirname "$0")/x.mts" 2>&1 | grep '^outcome'
-EOF
-bash "$D/p.sh"
-# expect: while the defect stands: "outcome stopped | successor status completed | successor frames ["complete(aborted=true)"]" (the stop ended the NEXT run). Cured: "successor status running" and no frames.
-```
-
-measured 2026-10-26 by chain chain-kaylee--companion--run-verbs-20261026-152017-c24a, finding L3, LOW
-probe-key: 8141bc8d88794fde25ff44caa53224faea1aa1be
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/websocket/services/chat-websocket.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-p3-run-verbs.mjs
-
 ## INV-9768 — probe — LOW — a relayed text that trims to nothing marks every blank user row after it
 
 LOW — a relayed text that trims to nothing marks every blank user row after it
@@ -10810,40 +10663,6 @@ bash "$D/p.sh"
 
 measured 2026-10-26 by chain chain-kaylee--companion--mark-20261026-163638-fcef, finding L1, LOW
 probe-key: eb61434b44bc7a84cdf05921d7fa43034cfedcad
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/session-relayed-sends.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-through-mark.mjs
-
-## INV-9769 — probe — LOW — the mark's words are 2.94:1 (light) and 3.83:1 (dark), under the copy control beside them
-
-LOW — the mark's words are 2.94:1 (light) and 3.83:1 (dark), under the copy control beside them
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-python3 -I - <<'PY'
-import re
-css = open('/home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/verve/tokens.css').read()
-def block(sel):
-    i = css.index('\n' + sel + ' {'); return css[i:css.index('}', i)]
-def tok(b, name): return re.search('--' + name + r':(#[0-9a-fA-F]{6})', b).group(1)
-def lum(h):
-    c = [int(h[i:i+2], 16) / 255 for i in (1, 3, 5)]
-    c = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in c]
-    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
-def ratio(a, b):
-    hi, lo = sorted((lum(a), lum(b)), reverse=True)
-    return round((hi + 0.05) / (lo + 0.05), 2)
-for name, sel in (('light', ':root'), ('dark', '.dark')):
-    b = block(sel)
-    print(name, 'ink-faint on the bubble surface2:', ratio(tok(b, 'ink-faint'), tok(b, 'surface2')), '| ink-muted on it:', ratio(tok(b, 'ink-muted'), tok(b, 'surface2')))
-PY
-EOF
-bash "$D/p.sh"
-grep -n 'inline-flex items-center gap-1 text-ink-faint' /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/MessageComponent.tsx || echo "mark no longer ink-faint"
-```
-
-measured 2026-10-26 by chain chain-kaylee--companion--mark-20261026-163638-fcef, finding L2, LOW
-probe-key: 5e762bcd8b57e87730e18c564f953679c1b30d8c
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/session-relayed-sends.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-through-mark.mjs
 
