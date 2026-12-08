@@ -2,9 +2,9 @@
  * as the station is with a thing on its panel: a column at the start with the roadmap's small circle at its top, the chat's core
  * under it and the chat's follow-ups under that; and the chat beside it, a surface of its own whose head is the chat's.
  *
- * ONE BLOCK, CENTRED. The column and the chat stand together in the middle of the window, never the column at the window's edge and
- * the chat in the middle of what is left. The chat's words run to 1100 px there (`--chat-measure`), and the block is no wider than
- * the column and that measure need.
+ * THE WHOLE WINDOW. At a desk the column stands at the window's start and the chat's surface takes all the rest of it, however wide
+ * the window: no block in the middle with empty room at its sides (Scott, 2026-12-07). The chat's words run the surface's width
+ * (`--chat-measure: none`), inside its own air.
  *
  * `--chat-side` is the column's width, set by `ChatDesk` from the window. `--chat-column` is the cap on the chat's own column: 868 px
  * on a narrow screen (its fallback), none at a desk, where the surface is the cap. */
@@ -13,18 +13,10 @@
 .chat-desk__body { flex: 1; min-height: 0; }
 
 .chat-desk[data-chat-desk='side'] {
-  --chat-measure: 68.75rem;
+  --chat-measure: none;
   --chat-column: none;
-}
-/* The block. As wide as the column, then the surface: the measure, the rail's 28 px, 1rem at each side, the surface's two hairlines and
- * its 16 px of air; in the middle of the window. */
-.chat-desk[data-chat-desk='side'] {
   width: 100%;
-  max-width: calc(var(--chat-side) + 68.75rem + 28px + 2rem + 2px + 16px);
-  margin-inline: auto;
 }
-/* With the chat's panel open beside the talk (`SessionPanelLayout`), the block takes the window: the surface holds two panes then. */
-.chat-desk[data-chat-desk='side']:has(.session-panel-layout[data-view='panel'][data-panel-fit='beside']) { max-width: none; }
 /* The surface, as the station's panel is cut: the same air, hairline, corner and ground. */
 .chat-desk[data-chat-desk='side'] > .chat-desk__main {
   margin: 16px 16px 12px 0;
