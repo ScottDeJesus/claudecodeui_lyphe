@@ -282,6 +282,41 @@ export type ScorecardRow = {
 };
 
 /** The whole answer of `soul-scorecard --days N` (moments are epoch seconds). `counted` plus every `left_out` count is `chains_seen`. */
+/**
+ * One group's builds over one span: a week, or one side of a landing. A share is 0 to 1; shares and the mean are null when
+ * no build fell in the span or, beside a landing, when either side is too thin to compare. thin is fewer builds than the
+ * answer's min_builds.
+ */
+export type ScorecardMeasures = {
+  chains: number;
+  first_pass: number;
+  first_pass_share: number | null;
+  zero_fix: number;
+  zero_fix_share: number | null;
+  fix_mean: number | null;
+  thin: boolean;
+};
+
+/** One week of the window, from its Monday 00:00 UTC (epoch seconds): the heals that landed in it (status done, by ended_at) and the rules lifted from corrections. */
+export type ScorecardWeek = { start: number; heals_landed: number; rules_lifted: number };
+
+/** One group's weeks, in the order of the answer's weeks; soul null is every builder together. */
+export type ScorecardTrend = { soul: string | null; weeks: ScorecardMeasures[] };
+
+/** Before and after one landing for one group: too_few when either side holds fewer than min_builds, and then neither side carries a share. */
+export type ScorecardComparison = { too_few: boolean; before: ScorecardMeasures; after: ScorecardMeasures };
+
+/** One heal that landed in the window (newest first), with the builds of span_days before and after it, every builder and each soul. */
+export type ScorecardLanding = ScorecardComparison & {
+  heal: string | null;
+  kind: string | null;
+  at: number;
+  span_days: number;
+  /** Other heals that landed inside the same span: the comparison cannot tell them apart. */
+  others_landed: number;
+  souls: (ScorecardComparison & { soul: string })[];
+};
+
 export type ScorecardAnalytics = {
   days: number;
   generated_at: number;
@@ -291,6 +326,15 @@ export type ScorecardAnalytics = {
   left_out: { running: number; no_review: number; no_model: number; unreadable: number };
   rows: ScorecardRow[];
   souls: ScorecardRow[];
+  /** Fewer builds than this in a week or on a side, and its share is not to be read. */
+  min_builds: number;
+  /** The verb's own sentence on what a before and after cannot show. */
+  limit: string;
+  /** Whether the heal ledger was on disk and readable: false, and no heal or rule could be counted. */
+  heals_known: boolean;
+  weeks: ScorecardWeek[];
+  trend: ScorecardTrend[];
+  landings: ScorecardLanding[];
 };
 
 export type UsageKind = 'skill' | 'command' | 'other';

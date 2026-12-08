@@ -54,7 +54,7 @@ function Retry({ onRetry }: { onRetry: () => void }) {
  * The first row wears `Tags`, because the sort's answer is the tag a card carries; the second wears `Hourglass`, because what it counts
  * is waiting.
  *
- * Used by `RunnerModelContent`, which draws it directly under `RunnerCpuLimitRow`.
+ * Used by `RunnerModelContent`, which draws it directly under `RunnerCrewRow`.
  */
 export default function RunnerBugBoardRow() {
   const { t } = useTranslation('settings');

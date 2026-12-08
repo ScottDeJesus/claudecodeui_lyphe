@@ -35,7 +35,7 @@ export type RndWrites = {
  * Every press of the R&D place, one dispatcher rnd verb each over /api/rnd, and what to say about it.
  *
  * NOTHING IS OPTIMISTIC AND NOTHING HERE HOLDS THE PICTURE: a landed write pokes the lane, and the panel redraws from the rnd_state
- * frame that follows. A landed write's own line (the dispatcher's ADDED, SCOUT LAUNCHED, ADOPTED...) is a toast; a refused one is
+ * frame that follows. A landed write's own line (the dispatcher's ADDED, SCOUT OPENED, ADOPTED...) is a toast; a refused one is
  * the dispatcher's sentence, held as the refusal where the press was made, until he reads it or presses again.
  */
 export function useRndWrites(): RndWrites {

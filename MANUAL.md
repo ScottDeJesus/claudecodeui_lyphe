@@ -8234,7 +8234,7 @@ A RUN is one of two things:
 | chain `ruling` | `stopped for your ruling` | waiting |
 | chain `dead` with `stopped.by` | `stopped` | bad |
 | chain `dead` without it; any other status word | `failed at <failed_stage, else stage, else the start>` | bad |
-| chain `running`, walker alive OR record written < 90 s ago | by the current stage: `athena*`, `iris*`, `review*` → `in review`; `fix*` → `fixing`; `prometheus*` → `writing the docs`; else `building` | running |
+| chain `running`, walker alive OR record written < 90 s ago | by the current stage: `athena*`, `iris*`, `review*`, `also-*` (a joined review) → `in review`; `fix*` → `fixing`; `prometheus*` → `writing the docs`; else `building` | running |
 | chain `running`, walker gone AND not written for 90 s | `failed at <stage>` | bad |
 | soul `running` | the same words by its role | running |
 | soul `completed` / `stopped` | `done` / `stopped` | done / bad |
@@ -17546,3 +17546,46 @@ The idle reader's clock — `server/modules/accounts/idle-usage-read.service.ts`
 | Start the reader outside `startAccountsLanes` | no accounts hint to tell | the hint lives there |
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/accounts-lanes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/idle-usage-read.service.ts
+
+## MAN-10629 — src/modules/analytics/sections/scorecard/ — the Soul scorecard section: trend, landings, files and figures
+
+## src/modules/analytics/sections/scorecard/ — the Soul scorecard section
+
+The Soul scorecard section of the Analytics area (MAN-10105 is the frame). Reads `GET /api/analytics/soul-scorecard?days=N` (server half: MAN-10102, `sections/scorecard.ts`; verb `~/.claude/scripts/soul-scorecard`). No model call.
+
+| File | What it draws |
+|---|---|
+| `ScorecardSection.tsx` | `ScorecardSection({ days })`: left-out counts, then `ScorecardTable` (soul × model, roll-up), then `ScorecardTrend`, then `ScorecardLandings`. The two whole-window tables are unchanged by the trend and landings parts. |
+| `ScorecardTable.tsx` | The whole-window tables. |
+| `ScorecardTrend.tsx` | `ScorecardTrend({ weeks, trend, minBuilds })`: week by week, the shared `DayChart` as lines (first-pass share, pale no-fix-pass share) with a picker: every builder (`'*'`) or one soul. A weekly `DataTable` follows; thin weeks (fewer than `min_builds`) leave the line, are greyed with their count; weeks where heals landed are bold and carry heals landed and rules lifted. |
+| `ScorecardLandings.tsx` | `ScorecardLandings({ landings, limit, minBuilds, healsKnown, days })`: a picker of landed heals named by kind and time (never id; `kindWords`, `landedWords`), then a before → after table per builder (every builder, then each soul) with counts on each side. Opens on `widestReadable()`: the landing with enough builds on both sides and the widest span. A `too_few` side prints "Too few to compare", no share. The verb's `limit` sentence sits above the table. `healsKnown` false → the no-ledger sentence (`landing.noLedger`) in place of the picker. |
+| `scorecardFigures.ts` | `narrowScorecard(data)` (checks the answer key by key, null on a misshapen one, never throws), `percentWords`, `usdWords`, `tokenWords`, `minutesOf`, `weekDayOf(start)` (Monday as YYYY-MM-DD, the chart key), `weekWords`, `landedWords`, `kindWords`. |
+
+Wire fields the section reads beyond the tables (`ScorecardAnalytics`, both `analytics-types.ts`): `min_builds`, `limit`, `heals_known`, `weeks: ScorecardWeek[]` (`start` Monday 00:00 UTC epoch s, `heals_landed`, `rules_lifted`), `trend: ScorecardTrend[]` (`soul` null = every builder, `weeks: ScorecardMeasures[]`), `landings: ScorecardLanding[]` (newest first; `heal`, `kind`, `at`, `span_days`, `others_landed`, `before`, `after`, `too_few`, `souls`).
+
+Rules:
+- `MIN_BUILDS` = 5 (`soul_scorecard_time.py`); the screen reads it from the answer as `min_builds`, never a constant of its own.
+- Span of a landing: `MAX_SPAN_DAYS` = 14, or the time since landing when shorter; equal on both sides.
+- Counts use i18next plural keys `analytics.scorecard.trend.builds_one`/`builds_other`, `landing.span_one`/`span_other`, `landing.others_one`/`others_other`, each asked with `count`.
+- Shared chart draws a short stroke along its baseline under the last weeks; the shared component is not changed for it.
+- Words: the `analytics.scorecard` block of `en/common.json`.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/analytics/sections/scorecard/scorecardFigures.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/analytics/sections/scorecard/ScorecardLandings.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/analytics/sections/scorecard/ScorecardSection.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/analytics/sections/scorecard/ScorecardTrend.tsx
+
+## MAN-10630 — Joined review — the stage name also-<soul>-<n> and the four readers that sort stage names
+
+A JOINED REVIEW is another soul reviewing round N beside the round's own reviewer; its stage is named `also-<soul>-<N>` (`also-argus-1`).
+
+| reader | file | reads |
+|---|---|---|
+| `walkReviewOf(name)` | `src/modules/kanban/utils/walkModel.ts` | `also-<soul>-<n>` → `{ round: n, soul }`; `athena-<n>` → `{ round: n, soul: 'athena' }`; `review-<n>` → `{ round: n, soul: null }`; any other name → `null` |
+| `runKindOf`, `roundsOf`, `verdictTones` | `src/modules/dispatcher/runWords.ts` | the plan card's stage kind, round count and verdict colour |
+| the drawer's review rows | `src/modules/kanban/card-drawer/DrawerChecklist.tsx` | review rows through `walkReviewOf` |
+| `STAGE_WORDS` | `server/modules/companion/eyes/run-state.ts` | `/^(athena|iris|review|also-)/` → `in review` |
+
+- `runWords.ts`: `also-<soul>-<n>` is kind `review`. A review naming the same round as the review before it joins that round (no new round); a stage list with no joined review counts its rounds as before.
+- A round's verdict colour goes by what came after the WHOLE round (its last review, then the fix). Every review of the last round reads positive when the phase is done.
+- A new stage name that sorts as a review is added in all four readers, or one of them reads it as a build.
+- `run-document.service.ts` reads every `.md` file under pipeline-reviews, so a joined review's findings file needs no name rule there.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/run-state.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/runWords.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/card-drawer/DrawerChecklist.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/utils/walkModel.ts

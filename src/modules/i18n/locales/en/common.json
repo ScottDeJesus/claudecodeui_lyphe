@@ -2555,6 +2555,7 @@
         "epic": "How long agents have worked on this epic — its design, its cut, every feature and its judgment; features walking at the same time count once, pauses not at all"
       }
     },
+    "reviewedBy": "reviewed by {{names}}",
     "noStages": "No stage has launched for this task yet.",
     "arcPause": "Pause",
     "resumeTitle": "Resume this feature when DeepSeek’s daily peak lifts — a one-shot timer sends Resume at that hour",
@@ -6001,6 +6002,56 @@
       "fixes": "{{mean}} · max {{max}}",
       "minutes": "{{minutes}} min",
       "tokens": "{{total}} · {{tokensIn}} in / {{tokensOut}} out",
+      "trend": {
+        "title": "Week by week",
+        "who": "Whose weeks",
+        "everyBuilder": "Every builder",
+        "firstPass": "First pass",
+        "zeroFix": "No fix pass",
+        "thisWeek": "This week",
+        "plot": "First-pass and no-fix-pass share each week, {{who}}",
+        "tableLabel": "Week by week, {{who}}",
+        "about": "Weeks start on Monday (UTC). A week with fewer than {{min}} builds is left off the line and greyed in the table: one build would swing its share. Heals landed counts heals that finished done that week; rules lifted counts rules taken from the operator's corrections.",
+        "thinShare": "{{share}} · only {{chains}}",
+        "builds_one": "{{count}} build",
+        "builds_other": "{{count}} builds",
+        "thin": "too few to read (under {{min}})",
+        "heals_one": "{{count}} heal landed",
+        "heals_other": "{{count}} heals landed",
+        "rules_one": "{{count}} rule lifted",
+        "rules_other": "{{count}} rules lifted",
+        "columns": {
+          "week": "Week of",
+          "builds": "Builds",
+          "firstPass": "First pass",
+          "zeroFix": "No fix pass",
+          "fixes": "Fix passes (mean)",
+          "heals": "Heals landed",
+          "rules": "Rules lifted"
+        }
+      },
+      "landing": {
+        "title": "Before and after a heal",
+        "pick": "Landed heal",
+        "name": "{{kind}} heal, landed {{when}}",
+        "unkinded": "Heal of no recorded kind, landed {{when}}",
+        "span_one": "Builds started in the {{count}} day before it against the {{count}} day after.",
+        "span_other": "Builds started in the {{count}} days before it against the {{count}} days after.",
+        "others_one": "{{count}} other heal landed inside that span.",
+        "others_other": "{{count}} other heals landed inside that span.",
+        "none": "No heal landed in the last {{days}} days.",
+        "noLedger": "The heal ledger is missing or could not be read, so no landing can be compared.",
+        "tooFew": "Too few to compare: under {{min}} builds on a side",
+        "moved": "{{before}} → {{after}}",
+        "tableLabel": "Before and after: {{name}}",
+        "columns": {
+          "who": "Builder",
+          "builds": "Builds before → after",
+          "firstPass": "First pass",
+          "zeroFix": "No fix pass",
+          "fixes": "Fix passes (mean)"
+        }
+      },
       "columns": {
         "soul": "Soul",
         "model": "Model",

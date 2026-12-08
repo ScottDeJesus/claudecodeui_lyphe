@@ -55,6 +55,14 @@ export function names(value: unknown, where: string): string[] {
 }
 
 /**
+ * A list of names a build OLDER than the field did not write (absent or `null`), read as `[]` — refused by name when
+ * the key IS there and is not a list of names. `textSince`'s doctrine, for a list (a phase's `reviewers`).
+ */
+export function namesSince(value: unknown, where: string): string[] {
+  return value === undefined || value === null ? [] : names(value, where);
+}
+
+/**
  * A text-or-null field a build OLDER than the field did not write, read as `null` — refused by name
  * when the key IS there and is not text-or-null.
  *

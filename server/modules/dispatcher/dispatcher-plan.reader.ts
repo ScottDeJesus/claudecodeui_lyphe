@@ -1,6 +1,6 @@
 import type { DispatcherEvent, DispatcherPhase, DispatcherPlan, DispatcherStage } from '@/shared/types.js';
 
-import { cpuWaitSince, each, countOrNullSince, countSince, field, flagSince, isCount, isCountOrNull, isFlag, isRecord, isText, isTextOrNull, modelSince, names, need, oneOf, planningPausedSince, stallSince, textSince } from './dispatcher-state.transport.js';
+import { cpuWaitSince, each, countOrNullSince, countSince, field, flagSince, isCount, isCountOrNull, isFlag, isRecord, isText, isTextOrNull, modelSince, names, namesSince, need, oneOf, planningPausedSince, stallSince, textSince } from './dispatcher-state.transport.js';
 import { askingSince } from './dispatcher-ask.reader.js';
 import { decidedSince, rulingSince, waitingSince } from './dispatcher-decided.reader.js';
 import { plannerSince } from './dispatcher-planner.reader.js';
@@ -127,6 +127,13 @@ function phaseOf(raw: unknown): DispatcherPhase {
     position: need(field(phase, 'position'), isCount, 'phase.position'),
     title: need(field(phase, 'title'), isText, 'phase.title'),
     assignee: need(field(phase, 'assignee'), isText, 'phase.assignee'),
+    // The crew the pipeline gave the phase: its type of work and that type's case, every soul that reviews it, and who
+    // picked them (`odysseus` or `script`). A build older than the fields, or a phase cut before types, writes none:
+    // they read null and [] and the phase draws as it always drew.
+    work: textSince(field(phase, 'work'), 'phase.work'),
+    case: textSince(field(phase, 'case'), 'phase.case'),
+    reviewers: namesSince(field(phase, 'reviewers'), 'phase.reviewers'),
+    crew_by: textSince(field(phase, 'crew_by'), 'phase.crew_by'),
     status: oneOf(field(phase, 'status'), PHASE_STATUSES, 'phase.status'),
     chain_id: need(field(phase, 'chain_id'), isTextOrNull, 'phase.chain_id'),
     done_at: need(field(phase, 'done_at'), isTextOrNull, 'phase.done_at'),

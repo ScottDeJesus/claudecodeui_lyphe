@@ -5,11 +5,15 @@ export type RunKind = 'build' | 'fix' | 'review';
 
 /**
  * The dispatcher's own stage names: `builder`, `fix-pass` and a later round's `fix-pass-r<N>` are the builder's seats; a review is
- * named for its round, after the reviewer (`athena-<N>`) or plainly (`review-<N>`, the name a review by another soul carries).
+ * named for its round, after the reviewer (`athena-<N>`) or plainly (`review-<N>`, the name a review by another soul carries). A
+ * JOINED review — another soul reviewing round N beside its own reviewer — is `also-<soul>-<N>`.
  */
 const BUILD = /^builder$/;
 const FIX = /^fix-pass(?:-r\d+)?$/;
 const REVIEW = /^(?:athena|review)(?:-\d+)?$/;
+const JOINED_REVIEW = /^also-.+-\d+$/;
+/** The round number a review's name ends in (`athena-2`, `also-argus-2`). */
+const ROUND_SUFFIX = /-(\d+)$/;
 
 /**
  * The kind of run a stage's name states, or null when it states none of the three (the name is then shown as it is).
@@ -19,7 +23,7 @@ const REVIEW = /^(?:athena|review)(?:-\d+)?$/;
 export function runKindOf(name: string): RunKind | null {
   if (BUILD.test(name)) return 'build';
   if (FIX.test(name)) return 'fix';
-  if (REVIEW.test(name)) return 'review';
+  if (REVIEW.test(name) || JOINED_REVIEW.test(name)) return 'review';
   return null;
 }
 
@@ -43,16 +47,17 @@ export const RUN_KIND_TONE: Record<RunKind, Tone> = { build: 'info', fix: 'warn'
  */
 export function verdictTones(stages: readonly DispatcherStage[], done: boolean): Tone[] {
   const kinds = stages.map((stage) => runKindOf(stage.name));
+  const rounds = roundsOf(stages);
   const lastReview = kinds.lastIndexOf('review');
   return stages.map((stage, index) => {
     const word = (stage.verdict ?? '').trim().toUpperCase();
     if (word.startsWith('PASS')) return 'positive';
     if (word.startsWith('FAIL')) return 'danger';
     if (kinds[index] !== 'review' || word === '') return 'neutral';
-    // The stage that follows a review, before the next review, says how the review came out.
-    const next = kinds.slice(index + 1).find((kind) => kind !== null);
+    // The stage that follows a review's round (past the reviews that joined it), before the next review, says how it came out.
+    const next = kinds.find((kind, later) => later > index && kind !== null && rounds[later] !== rounds[index]);
     if (next === 'fix') return 'danger';
-    return index === lastReview && done ? 'positive' : 'neutral';
+    return lastReview !== -1 && rounds[index] === rounds[lastReview] && done ? 'positive' : 'neutral';
   });
 }
 
@@ -62,13 +67,27 @@ export function verdictTones(stages: readonly DispatcherStage[], done: boolean):
  * mark where each round starts.
  *
  * Used by `PlanPhaseRow`, with the two readings above. A review is either name `runKindOf` reads as one, so a task reviewed
- * under `review-<N>` counts its rounds as one reviewed under `athena-<N>` does.
+ * under `review-<N>` counts its rounds as one reviewed under `athena-<N>` does. A review that names the same round as the review
+ * before it (`athena-1` then `also-argus-1`) joins that round instead of opening one.
  */
 export function roundsOf(stages: readonly DispatcherStage[]): number[] {
   let round = 1;
+  // The review that closed the current round, until a stage that does not join it opens the next.
+  let closingReview: string | null = null;
   return stages.map((stage) => {
-    const mine = round;
-    if (runKindOf(stage.name) === 'review') round += 1;
-    return mine;
+    if (closingReview !== null && !joinsReview(closingReview, stage.name)) {
+      round += 1;
+      closingReview = null;
+    }
+    if (runKindOf(stage.name) === 'review') closingReview = stage.name;
+    return round;
   });
+}
+
+/** Whether `name` is a review of the same numbered round as `review`: a joined review, sat beside the round's own. */
+function joinsReview(review: string, name: string): boolean {
+  if (runKindOf(name) !== 'review') return false;
+  const left = ROUND_SUFFIX.exec(review);
+  const right = ROUND_SUFFIX.exec(name);
+  return left !== null && right !== null && left[1] === right[1];
 }

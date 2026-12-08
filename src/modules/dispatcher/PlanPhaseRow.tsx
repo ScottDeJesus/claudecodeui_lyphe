@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { reviewersWordOf, workWordOf } from '@/modules/dispatcher/crewWords';
 import { clockOf } from '@/modules/dispatcher/dispatcherState';
 import { phaseWord } from '@/modules/dispatcher/phaseWord';
 import { RUN_KIND_TONE, roundsOf, runKindOf, verdictTones } from '@/modules/dispatcher/runWords';
@@ -48,6 +49,8 @@ export function PlanPhaseRow({ phase, open = false }: { phase: DispatcherPhase; 
   const { t } = useTranslation();
   const word = phaseWord(phase);
   const rounds = roundsOf(phase.stages);
+  const work = workWordOf(phase);
+  const reviewers = reviewersWordOf(phase);
   const tones = verdictTones(phase.stages, phase.status === 'done');
   const stageSpend = phase.stages.map((stage) => spendParts(stage.cost_usd, stage.tokens_in, stage.tokens_out, stage.tokens, stage.tokens_cache_read));
   // The heading names the three columns, so it stands only over rows that have them.
@@ -67,6 +70,13 @@ export function PlanPhaseRow({ phase, open = false }: { phase: DispatcherPhase; 
             yet has no rounds and no spend, and the line is its assignee alone, never a `$0.00`. */}
         <span className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1" data-phase-books>
           <span className="min-w-0 break-all font-mono text-xs text-muted-foreground">{phase.assignee}</span>
+          {/* The crew the pipeline gave it: the type's key (and case) beside the builder, and its reviewers when more than one sits. */}
+          {work !== null && (
+            <Badge as="span" tone="neutral" className={cn(SMALL_BADGE, 'normal-case tracking-normal')} data-phase-work={phase.work ?? undefined}>{work}</Badge>
+          )}
+          {reviewers !== null && (
+            <span className="min-w-0 break-all font-mono text-xs text-muted-foreground" data-phase-reviewers>{t('dispatcher.reviewedBy', { names: reviewers })}</span>
+          )}
           {phase.rounds > 0 && (
             <Badge as="span" tone={phase.rounds > 1 ? 'warn' : 'neutral'} className={SMALL_BADGE} data-phase-rounds={phase.rounds}>
               {t('dispatcher.rounds', { count: phase.rounds })}

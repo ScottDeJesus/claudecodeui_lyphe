@@ -732,6 +732,18 @@
       "all": "{{percent}}% (all cores)",
       "unreadable": "The setting could not be read from the server, so its value is unknown. It is retried whenever this page regains focus."
     },
+    "pipelineCrew": {
+      "label": "Who picks the crew",
+      "description": "Who builds and who reviews each phase of a plan.",
+      "choices": {
+        "odysseus": "Odysseus picks",
+        "script": "The pipeline file picks"
+      },
+      "agreed_one": "The pipeline file agreed with Odysseus on {{same, number}}\u00a0of\u00a0{{count, number}} phase.",
+      "agreed_other": "The pipeline file agreed with Odysseus on {{same, number}}\u00a0of\u00a0{{count, number}} phases.",
+      "noneRecorded": "No phase has been recorded yet.",
+      "unreadable": "The setting could not be read from the dispatcher, so its value is unknown. It is retried whenever this page regains focus."
+    },
     "bugBoard": {
       "unreadable": "The setting could not be read from the dispatcher, so its value is unknown. It is retried whenever this page regains focus.",
       "threshold": {

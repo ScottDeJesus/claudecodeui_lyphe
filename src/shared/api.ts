@@ -688,6 +688,10 @@ export const api = {
     saveWeeklyStop: (state: { percent: number }) => put('/api/settings/weekly-stop', state),
     cpuLimit: () => get('/api/settings/cpu-limit'),
     saveCpuLimit: (state: { percent: number | null }) => put('/api/settings/cpu-limit', state),
+    // Who picks a phase's crew, the dispatcher's own switch relayed: both answer `{ by, picks }` read back after the act, `picks` null when
+    // the agreement count could not be read.
+    pipelineCrew: () => get('/api/settings/pipeline-crew'),
+    savePipelineCrew: (state: { by: 'odysseus' | 'script' }) => put('/api/settings/pipeline-crew', state),
     // How busy the box's CPU is now: `busy` (0 to 1 of all its cores) and `cores`. A reading only; At work's bench asks it.
     cpuLoad: () => get('/api/settings/cpu-load'),
 

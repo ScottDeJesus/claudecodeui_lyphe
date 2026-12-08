@@ -2,7 +2,7 @@
 
 ## MAN-8702 — settings
 
-The `/api/settings` module: thin transport in `settings.routes.ts` over `settings.service.ts`, and beside them one small file per host-wide switch — a flag file read and written whole (the two DeepSeek switches, park-at-peak, the pacer's weekly stop, Dactyls, Custom compaction, main-session Dactyls, the heal reflex's four and JEV) — plus `dispatcher-kick.ts`, the one kick every switch write ends with (MAN-1497), and `claude-api-keys.ts`, the Claude API keys' relay over the `claude-api` door (MAN-8701), and `gemini-plan-cap.ts`, the Gemini budget's cap file — one dollar amount, no off state (MAN-8963), and `code-mode.ts`, the Code Mode switches' client of the `code-mode` verb, which reads and writes no flag file of its own (MAN-10079). `settings.module.ts` wires the router, and `index.ts` is the barrel other modules reach it through.
+The `/api/settings` module: thin transport in `settings.routes.ts` over `settings.service.ts`, and beside them one small file per host-wide switch — a flag file read and written whole (the two DeepSeek switches, park-at-peak, the pacer's weekly stop, Dactyls, Custom compaction, main-session Dactyls, the heal reflex's four and JEV) — plus `dispatcher-kick.ts`, the one kick every switch write ends with (MAN-1497), and `claude-api-keys.ts`, the Claude API keys' relay over the `claude-api` door (MAN-8701), and `gemini-plan-cap.ts`, the Gemini budget's cap file — one dollar amount, no off state (MAN-8963), and `pipeline-crew.ts`, the crew switch's client of the dispatcher's `pipeline` verb, which keeps no flag of its own, and `code-mode.ts`, the Code Mode switches' client of the `code-mode` verb, which reads and writes no flag file of its own (MAN-10079). `settings.module.ts` wires the router, and `index.ts` is the barrel other modules reach it through.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/
 
@@ -77,3 +77,24 @@ The grammar is written twice, here and in `ledger.cap_usd`, and answers the same
 Probe server over a scratch file (`GEMINI_PLAN_CAP_FILE` under `mktemp -d`), never the real cap file: `PUT {"usd":7.5}` → `{"usd":7.5}` and the file holds `7.5\n`; `PUT` of `-1`, `"5"`, `{}`, `null`, `true` → 400 `INVALID_GEMINI_PLAN_CAP`; `PUT 0` → `0\n`; `GET` with no file → `{"usd":5}`.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/gemini-plan-cap.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/settings.routes.ts
+
+## MAN-10631 — The crew switch — GET and PUT /api/settings/pipeline-crew
+
+`GET` and `PUT /api/settings/pipeline-crew`: who picks the crew of a phase, the dispatcher's own switch relayed. `pipeline-crew.ts` runs `dispatcher pipeline switch [word] --json` and `dispatcher pipeline picks --json` through `runDispatcherVerb('pipeline', '', …)` (imported through the dispatcher module's barrel; `'pipeline'` is a member of `DispatcherVerb`, `server/shared/types.ts`) and keeps nothing (INV-5703). `settings.service.ts` `getPipelineCrew` / `setPipelineCrew` call it; the routes sit after the cpu-limit pair, host-wide (no `userId`).
+
+| | |
+|---|---|
+| answer (both verbs) | `{ by: 'odysseus' | 'script', picks: { recorded, same } | null }` |
+| PUT body | `{ by }`, one of the two words |
+| `by` | the word the dispatcher reads back after the write, never the input |
+| `picks` | `launches` and `same` summed over the `projects` of `pipeline picks --json`; `null` when the read fails (logged `[settings] pipeline crew: the picks count was not read`) or a project is not in shape — the switch still answers |
+| flag path | the switch's own `flag` is dropped; no answer carries it |
+
+| failure | status | code |
+|---|---|---|
+| PUT `by` not one of the two words (dispatcher not asked) | 400 | `INVALID_PIPELINE_CREW` |
+| switch refused, timed out (15 s), not JSON, or no crew word | 502 | `PIPELINE_CREW_UNANSWERED`, message carries the dispatcher's first line |
+
+Client: `api.settings.pipelineCrew()` / `savePipelineCrew({ by })`; the row is MAN-10624.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/pipeline-crew.ts

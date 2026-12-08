@@ -36,7 +36,7 @@ export type KanbanFlow = 'bug' | 'change' | 'tweak' | 'cure' | 'diagnosed';
 /** One stage of a card's walk, as the dispatcher's feed names it: a soul's one sitting. The keys
  *  are the feed's own, as a walking phase's stages are read. */
 export type KanbanWalkStage = {
-  /** The stage's name in the walk: `diagnose`, `scenarios`, `builder`, `athena-1`, `tweak`. */
+  /** The stage's name in the walk: `diagnose`, `scenarios`, `builder`, `athena-1`, `also-argus-1`, `tweak`. */
   name: string;
   soul: string;
   /** The launch whose transcript is this stage's, or `null` before it was launched. */
@@ -74,6 +74,27 @@ export type KanbanWalk = {
 /** A soul's name as a name: the feed spells it lower case. */
 export function soulName(soul: string): string {
   return soul.length === 0 ? soul : soul.charAt(0).toUpperCase() + soul.slice(1);
+}
+
+/** A review stage of a walk, read from its name: the round it reviews and the soul that sat it, each `null` where the name does not say. */
+export type KanbanWalkReview = { round: number | null; soul: string | null };
+
+/** A joined review: another soul reviewing round N beside the round's own reviewer. */
+const JOINED_REVIEW = /^also-(.+)-(\d+)$/;
+const ROUND_SUFFIX = /-(\d+)$/;
+
+/**
+ * The review a stage's name states, or `null` for a stage that is not a review. `athena-<n>` is round n's review by Athena,
+ * `review-<n>` round n's review by the soul the stage itself names, and `also-<soul>-<n>` round n's review by that soul,
+ * sat beside the round's own.
+ */
+export function walkReviewOf(name: string): KanbanWalkReview | null {
+  const joined = JOINED_REVIEW.exec(name);
+  if (joined !== null) return { round: Number(joined[2]), soul: joined[1] };
+  const isAthena = name.startsWith('athena-');
+  if (!isAthena && !name.startsWith('review-')) return null;
+  const round = ROUND_SUFFIX.exec(name);
+  return { round: round === null ? null : Number(round[1]), soul: isAthena ? 'athena' : null };
 }
 
 /** Whether a sitting is still out. */
