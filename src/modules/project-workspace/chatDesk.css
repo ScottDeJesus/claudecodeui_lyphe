@@ -23,6 +23,8 @@
   max-width: calc(var(--chat-side) + 68.75rem + 28px + 2rem + 2px + 16px);
   margin-inline: auto;
 }
+/* With the chat's panel open beside the talk (`SessionPanelLayout`), the block takes the window: the surface holds two panes then. */
+.chat-desk[data-chat-desk='side']:has(.session-panel-layout[data-view='panel'][data-panel-fit='beside']) { max-width: none; }
 /* The surface, as the station's panel is cut: the same air, hairline, corner and ground. */
 .chat-desk[data-chat-desk='side'] > .chat-desk__main {
   margin: 16px 16px 12px 0;

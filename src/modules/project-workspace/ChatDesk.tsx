@@ -56,7 +56,8 @@ type ChatDeskProps = {
  * Turn it and the chat at the front is read out under it; press that chat and it opens here, in this chat's place. While the core's
  * own rings are open round it the hoop steps out of their way (the stylesheet's rule).
  *
- * What the chat put on its panel is reached from the head (`SessionPanelSwitch`) and stands in the chat's place, at every width.
+ * What the chat put on its panel is opened from the head (`SessionPanelSwitch`) and stands beside the talk inside the surface, the
+ * block then as wide as the window; in a pane too narrow for both it stands in the chat's place (`SessionPanelLayout`).
  *
  * Used by `WorkspaceMain`, as the Chat view's pane.
  */

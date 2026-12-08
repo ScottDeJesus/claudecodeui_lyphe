@@ -3100,6 +3100,14 @@
     "v": "V{{n}}",
     "versions": "{{title}}, its versions",
     "latest": "Latest",
+    "close": "Close the panel",
+    "edge": "Resize the panel",
+    "zoom": {
+      "name": "Zoom",
+      "in": "Zoom in",
+      "out": "Zoom out",
+      "reset": "Zoom {{percent}}%, back to 100%"
+    },
     "kind": {
       "diagram": "Diagram",
       "picture": "Picture",

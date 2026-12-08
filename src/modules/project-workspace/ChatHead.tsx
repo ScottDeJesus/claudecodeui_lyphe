@@ -2,7 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { PlacesMenu } from '@/modules/project-workspace/PlacesMenu';
-import { SessionFollowupsSwitch, SessionPanelSwitch } from '@/modules/session-panel';
+import { SessionFollowupsSwitch, SessionPanelSwitch, useSessionPanelBack } from '@/modules/session-panel';
 import { HEAD_NAME, HEAD_PRESS, HEAD_ROW, HOLDS_TRAIL } from '@/shared/constants';
 import { useWayBack } from '@/shared/context/HeadBackContext';
 import type { Project, ProjectSession } from '@/shared/types';
@@ -22,10 +22,11 @@ type ChatHeadProps = {
 /**
  * THE HEAD OF A CHAT: the way back and what this is. A back arrow at the start goes back to the last place the reader stood on, as
  * every head's does (`useWayBack`): the screen, the page or the chat he came from, one more step back with each press, and the
- * sessions home when there is nothing behind. ESCAPE PRESSES IT (`WAY_BACK`): the key is the way back out of a chat, and no longer
+ * sessions home when there is nothing behind. WHILE THE CHAT'S PANEL IS OPEN it puts the panel away first (`useSessionPanelBack`),
+ * named for the chat it stays in, and only the next press leaves. ESCAPE PRESSES IT (`WAY_BACK`): the key is the way back out of a chat, and no longer
  * stops its turn, which the core's own Stop does. HELD, it opens the trail (`HOLDS_TRAIL`): every place the reader has been, any of
  * them one press away. Beside it, the word Chat with the project's name, and the chat's own title under them. At the end, where the
- * chat has them: the toggle for its next steps (`SessionFollowupsSwitch`) and the switch to its panel (`SessionPanelSwitch`); and
+ * chat has them: the toggle for its next steps (`SessionFollowupsSwitch`) and the toggle for its panel (`SessionPanelSwitch`); and
  * always, last, the menu to every other place (`PlacesMenu`), which draws nothing while the places' rail stands. Nothing else: what
  * the chat is doing is its core's to say (`ChatCore`), and everything that sets the chat up is behind that core.
  *
@@ -41,6 +42,10 @@ export default function ChatHead({ selectedProject, selectedSession, newSessionL
   const { t } = useTranslation();
   const wayBack = useWayBack();
   const title = selectedSession ? getSessionTitle(selectedSession) : newSessionLabel;
+  // An open panel is put away first, as the station's is: the arrow then names the chat it stays in, and the next press leaves it.
+  const closePanel = useSessionPanelBack();
+  const backLabel = closePanel === null ? wayBack.label : title;
+  const goBack = closePanel ?? wayBack.go;
 
   return (
     <header
@@ -56,9 +61,9 @@ export default function ChatHead({ selectedProject, selectedSession, newSessionL
         variant="outline"
         size="icon"
         className={HEAD_PRESS}
-        aria-label={wayBack.label}
-        title={wayBack.label}
-        onClick={wayBack.go}
+        aria-label={backLabel}
+        title={backLabel}
+        onClick={goBack}
       >
         <ArrowLeft aria-hidden="true" />
       </Button>
@@ -74,7 +79,7 @@ export default function ChatHead({ selectedProject, selectedSession, newSessionL
       </div>
       {/* The chat's next steps, shown and put away from here; with none this draws nothing. */}
       <SessionFollowupsSwitch />
-      {/* The chat's panel is a place switched to from here; with no panel this draws nothing. */}
+      {/* The chat's panel is opened and put away from here; with no panel this draws nothing. */}
       <SessionPanelSwitch />
       {/* The way to every other place, last in the head: the same menu at the same end as on every page's head. */}
       <PlacesMenu />
