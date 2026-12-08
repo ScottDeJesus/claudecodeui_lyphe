@@ -189,7 +189,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const backToWorkspace = useBackToWorkspace();
   const switcherActs = useSwitcherActions(NO_CHAT_DOOR);
   // The rail shown or hidden: the reader's choice, and a desk's only (a phone has no width to give a rail).
-  const { placesRail, placesRailNames } = useUiPreferences();
+  const { placesRail, placesRailNames, hideKayleeStation } = useUiPreferences();
   const setPreference = useSetUiPreference();
   const { isMobile } = useDeviceSettings({ trackPWA: false });
   // At a desk the rail's column always stands: whole, or folded to its head's press alone (the reader's `placesRail`), so the press that
@@ -392,10 +392,11 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     const pick = (id: PlaceId) => (screens.has(id) ? [screens.get(id) as Place] : []);
     return [
       { id: 'home', label: homeName, icon: House, ring: 'inner', here: where === 'home', keywords: t('home.keywords'), mark: marks.home ?? null, go: goHome },
-      {
-        id: 'station', label: stationName, icon: StationGlyph, ring: 'inner', here: where === 'station', keywords: 'kaylee station companion watch floor',
+      // Kaylee Station put away (the reader's `hideKayleeStation`): not among the places, unless it is the page on screen.
+      ...(hideKayleeStation && where !== 'station' ? [] : [{
+        id: 'station' as const, label: stationName, icon: StationGlyph, ring: 'inner' as const, here: where === 'station', keywords: 'kaylee station companion watch floor',
         mark: marks.station ?? null, go: goStation,
-      },
+      }]),
       ...pick('roadmap'),
       ...pick('bugs'),
       ...(lastChatId === null || lastChatTitle === null ? [] : [{
@@ -426,7 +427,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
         mark: marks.settings ?? null, go: () => openSettings(settingsTab ?? undefined),
       },
     ];
-  }, [stationShowing, homeShowing, activeTab, lastChatId, lastChatTitle, sessionId, views, homeName, stationName, marks, settingsTab, t, goHome, goStation, goScreen, popChat, openSettings, openAccounts]);
+  }, [stationShowing, homeShowing, activeTab, lastChatId, lastChatTitle, sessionId, views, homeName, stationName, marks, settingsTab, t, goHome, goStation, goScreen, popChat, openSettings, openAccounts, hideKayleeStation]);
 
   const waiting = useMemo(
     () => places.filter((place) => place.mark !== null && !place.here && !(place.id === 'settings' && settingsQuiet)),

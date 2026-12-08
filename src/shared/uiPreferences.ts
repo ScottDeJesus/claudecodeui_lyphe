@@ -62,6 +62,12 @@ export type UiPreferences = {
    * The press at the rail's foot turns it on and off. A phone's drawer always writes the names.
    */
   placesRailNames: boolean;
+  /**
+   * Puts Kaylee Station away: Kaylee's core is not drawn on the sessions home or at the rail's foot, the rail has no button for
+   * Kaylee's panel, and the station is not among the places (the palette's and the trail's). Default off. Its switch is in Settings,
+   * Appearance. Nothing is switched off behind it: the companion still runs, and the station's address still opens the station.
+   */
+  hideKayleeStation: boolean;
 };
 
 export type UiPreferenceKey = keyof UiPreferences;
@@ -86,6 +92,7 @@ const DEFAULTS: UiPreferences = {
   showChatFollowups: true,
   placesRail: true,
   placesRailNames: false,
+  hideKayleeStation: false,
 };
 
 const PREFERENCE_KEYS = Object.keys(DEFAULTS) as UiPreferenceKey[];

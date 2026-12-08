@@ -12,6 +12,7 @@ import { SessionsBoard } from '@/modules/sidebar';
 import { openStation } from '@/shared/cloudcliDoors';
 import { HEAD_MENU_ROOM, HEAD_ROW, HOLDS_PLACES, ROADMAP_CIRCLE_AT_DESK, ROADMAP_CIRCLE_ON_PHONE, SCREEN_FRAME } from '@/shared/constants';
 import { useStationDoors } from '@/shared/context/StationLayerContext';
+import { useUiPreferences } from '@/shared/context/UiPreferencesContext';
 import { useHoopView } from '@/shared/hooks/useHoopView';
 import type { Project, RecentConversationListItem, RoadmapStackRest } from '@/shared/types';
 import { HoopViewSwitch } from '@/shared/ui';
@@ -102,6 +103,8 @@ export function WorkspaceHome({ visited }: WorkspaceHomeProps) {
   const companionName = picture?.settings.name ?? t('companion.defaultName');
   // The board or the list, as this device last chose (the hoop's word is the board's here).
   const [view, setView] = useHoopView('home');
+  // Kaylee Station put away (Settings, Appearance): the foot and its core are not drawn, and the board has the page's height.
+  const { hideKayleeStation } = useUiPreferences();
 
   const openChat = useCallback((chat: RecentConversationListItem) => doors.openChatInWorkspace(chat.sessionId), [doors]);
   // The workspace's own New chat: it stands the workspace on its new-chat screen while the home still covers it (its move is held), then the page follows.
@@ -152,6 +155,8 @@ export function WorkspaceHome({ visited }: WorkspaceHomeProps) {
         />
       </main>
 
+      {!hideKayleeStation && (
+      <>
       {/* At a desk the foot is taller for the larger core, which keeps its middle under the roadmap's circle (66 px into the frame): the foot
           keeps to the page's frame as the head does. */}
       <footer className="mx-auto flex h-[84px] w-full max-w-7xl flex-none items-center justify-between px-3 pb-[var(--safe-area-inset-bottom)] md:h-[100px] md:pl-7 md:pr-11">
@@ -170,6 +175,8 @@ export function WorkspaceHome({ visited }: WorkspaceHomeProps) {
           pressMarks={{ 'data-home-core': '', ...HOLDS_PLACES }}
         />
       </footer>
+      </>
+      )}
 
       <RoadmapCircle rest={circle} returns={returns} />
     </div>

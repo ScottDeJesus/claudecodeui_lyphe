@@ -27,7 +27,7 @@ export default function AppearanceSettingsTab({
   // The sun-follow switch reads the same theme context the Dark Mode switch beside it writes,
   // so the two can never disagree about who is in charge of the colour.
   const { followsSun, setFollowsSun } = useTheme();
-  const { hideShellTab, hideFilesTab, hideGitTab, hideBrowserTab, showRawParameters, showThinking, showWork, showCompactSummary, sendByCtrlEnter, keepProjectsExpanded, placesRail } = useUiPreferences();
+  const { hideShellTab, hideFilesTab, hideGitTab, hideBrowserTab, showRawParameters, showThinking, showWork, showCompactSummary, sendByCtrlEnter, keepProjectsExpanded, placesRail, hideKayleeStation } = useUiPreferences();
   // The transcript's reading size, read and written through the one hook the chat pane reads —
   // so the stepper and the messages can never disagree about how big the text is.
   const chatFontSize = useChatFontSize();
@@ -181,6 +181,18 @@ export default function AppearanceSettingsTab({
               checked={placesRail}
               onChange={(value) => setPreference('placesRail', value)}
               ariaLabel={t('appearance.placesRail.label', { defaultValue: 'Navigation rail' })}
+            />
+          </SettingRow>
+
+          {/* Kaylee Station put away: no core of Kaylee's on the home or the rail, no button for the panel, no station among the places. */}
+          <SettingRow
+            label={t('appearance.hideKayleeStation.label', { defaultValue: 'Hide Kaylee Station' })}
+            description={t('appearance.hideKayleeStation.description', { defaultValue: "Removes Kaylee's core from the home and the side rail, the rail's Kaylee button, and Kaylee Station from the places." })}
+          >
+            <SettingsToggle
+              checked={hideKayleeStation}
+              onChange={(value) => setPreference('hideKayleeStation', value)}
+              ariaLabel={t('appearance.hideKayleeStation.label', { defaultValue: 'Hide Kaylee Station' })}
             />
           </SettingRow>
 
