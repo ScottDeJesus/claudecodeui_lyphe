@@ -65,6 +65,13 @@ runCase(async () => {
   if (branch && !/showProject && \([\s\S]*?data-board-project/.test(branch[1])) wrong.push(ROW + "'s column row does not name its project while there is more than one");
   if (!/export function formatShortAge\(/.test(code[UTILS])) wrong.push(UTILS + " has no short age");
 
+  // The core's rings opened: its box grows to hold the whole disc, and what the disc would stand over steps out.
+  let css = "";
+  try { css = codeOf(fs.readFileSync(path.join(ROOT, "src/modules/project-workspace/chatDesk.css"), "utf8")); } catch { wrong.push("chatDesk.css is not there"); }
+  const grown = /\[data-chat-side-view='list'\]:has\(\[data-chat-core-dock='open'\]\) \{ grid-template-rows: (\d+)px/.exec(css);
+  if (!grown || Number(grown[1]) < 340) wrong.push("the list view's core box does not grow to hold the opened disc (300 px and its plates)");
+  if (!/:has\([^)]*\[data-chat-core-dock='open'\]\) \.chat-desk__switch,/.test(css)) wrong.push("the switch does not step out from under the opened disc");
+
   if (wrong.length > 0) return broken(wrong.join("; "));
   return held("the chat's column keeps the device's choice between the hoop and a list, with its switch; the list is the board in its column view, told the open chat; a row there is a state mark, its title whole, a short age, its words only while it works or waits and a dot per helper, with the home's pin, menus, counts, project and starts; and the carry reads it as stacked");
 });

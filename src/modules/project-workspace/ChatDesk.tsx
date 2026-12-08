@@ -131,7 +131,7 @@ export function ChatDesk({ side, sessionId, head, children }: ChatDeskProps) {
           {head}
           <div className="chat-desk__body">{children}</div>
         </div>
-        {beside && <RoadmapCircle rest={list ? { cx: 56, cy: 62, radius: CIRCLE_RADIUS } : { cx: side / 2, cy: circleY, radius: CIRCLE_RADIUS }} />}
+        {beside && <RoadmapCircle rest={list ? { cx: side >= 360 ? 50 : 42, cy: side >= 360 ? 54 : 44, radius: CIRCLE_RADIUS } : { cx: side / 2, cy: circleY, radius: CIRCLE_RADIUS }} />}
         {beside && <div className="chat-desk__switch"><HoopViewSwitch view={view} onChange={setView} /></div>}
       </div>
     </ChatCorePlaceProvider>
