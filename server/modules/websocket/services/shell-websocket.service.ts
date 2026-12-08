@@ -8,6 +8,7 @@ import { WebSocket, type RawData } from 'ws';
 
 import { parseIncomingJsonObject } from '@/shared/utils.js';
 import { userFacingEnv } from '@/shared/child-env.js';
+import { armDetachedPtyKill } from './pty-detach-timer.js';
 
 type ShellIncomingMessage = {
   type?: string;
@@ -34,7 +35,6 @@ type PtySessionEntry = {
 };
 
 const ptySessionsMap = new Map<string, PtySessionEntry>();
-const PTY_SESSION_TIMEOUT = 30 * 60 * 1000;
 const SHELL_URL_PARSE_BUFFER_LIMIT = 32768;
 const ANSI_ESCAPE_SEQUENCE_REGEX = /\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1B\\))/g;
 const TRAILING_URL_PUNCTUATION_REGEX = /[)\]}>.,;:!?]+$/;
@@ -454,6 +454,11 @@ export function handleShellConnection(
             session.buffer.push(chunk);
           }
 
+          // Output while detached is a CLI still at work: it restarts the countdown, so only silence ends the PTY.
+          if (session.ws === null) {
+            armDetachedPtyKill(ptySessionsMap, ptySessionKey, session);
+          }
+
           if (session.ws && session.ws.readyState === WebSocket.OPEN) {
             let outputData = chunk;
             const cleanChunk = stripAnsiSequences(chunk);
@@ -609,19 +614,7 @@ export function handleShellConnection(
     }
 
     session.ws = null;
-    if (session.timeoutId) {
-      clearTimeout(session.timeoutId);
-    }
-    session.timeoutId = setTimeout(() => {
-      // A reconnect may win just as this timer becomes runnable. Re-check the
-      // active socket so a queued cleanup can never kill a reattached PTY.
-      if (ptySessionsMap.get(ptySessionKey as string) !== session || session.ws !== null) {
-        return;
-      }
-
-      session.pty.kill();
-      ptySessionsMap.delete(ptySessionKey as string);
-    }, PTY_SESSION_TIMEOUT);
+    armDetachedPtyKill(ptySessionsMap, ptySessionKey, session);
   });
 
   ws.on('error', (error) => {

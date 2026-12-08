@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { useFollowups } from '@/modules/followups';
@@ -10,11 +10,12 @@ import type { SessionPanelVersionHead } from '@/shared/types';
 const NO_VERSIONS: readonly SessionPanelVersionHead[] = [];
 
 /**
- * THE PANEL OF THE CHAT ON SCREEN, read once and handed to the places that draw a part of it: the panel in the talk's place
+ * THE PANEL OF THE CHAT ON SCREEN, read once and handed to the places that draw a part of it: the panel beside the talk
  * (`SessionPanelLayout`), its switch in the chat's head (`SessionPanelSwitch`), the marks in the talk (`SessionPanelMark`), the
  * follow-ups' own switch beside the panel's (`SessionFollowupsSwitch`) and the follow-ups in the chat's side column
  * (`SessionFollowups`). It reads the chat's versions and its follow-ups, and holds what the reader is doing with them: which
- * version they walked back to, whether the talk or the panel is in front, and whether the follow-ups are on show.
+ * version they walked back to, whether the panel is open, and whether the follow-ups are on show. A version that lands while the
+ * chat is on screen opens the panel by itself where it stands beside the talk.
  *
  * `sessionId` is the chat's app session id, or null where no panel is drawn (no chat begun, the chat floating, another view on
  * screen): nothing is read and every part draws nothing.
@@ -34,7 +35,7 @@ export function SessionPanelProvider({ sessionId, followupsApart = false, childr
   // The version the reader walked back to, with the chat it belongs to; null while they follow the newest. Tagged so a
   // version picked in one chat is forgotten on the way to another.
   const [picked, setPicked] = useState<{ sessionId: string; id: number } | null>(null);
-  // The chat whose panel is in front; any other chat shows its talk. Tagged for the same reason.
+  // The chat whose panel is open; any other chat's is put away. Tagged for the same reason.
   const [panelFront, setPanelFront] = useState<string | null>(null);
 
   const newest = versions.length === 0 ? null : versions[versions.length - 1];
@@ -49,6 +50,26 @@ export function SessionPanelProvider({ sessionId, followupsApart = false, childr
     setPicked(id === null || sessionId === null ? null : { sessionId, id });
     if (id !== null) setPanelFront(sessionId);
   }, [sessionId]);
+
+  // How an open panel stands, as the layout measured it. `over` until it has.
+  const [fit, setFit] = useState<SessionPanelValue['fit']>('over');
+
+  // A NEW VERSION OPENS THE PANEL BY ITSELF, where it stands beside the talk and so takes nothing from the reader: the newest
+  // version's id as last seen for this chat. The first reading of a chat is never news (what was there on arrival stays put away
+  // until asked for), and where the panel would stand in the talk's place it never opens unasked.
+  const seen = useRef<{ sessionId: string; newest: number | null } | null>(null);
+  const newestId = newest?.id ?? null;
+  const readDone = read !== null;
+  useEffect(() => {
+    if (sessionId === null || !readDone) return;
+    const before = seen.current;
+    seen.current = { sessionId, newest: newestId };
+    if (before === null || before.sessionId !== sessionId) return;
+    if (newestId !== null && newestId !== before.newest && fit === 'beside') {
+      setPicked(null);
+      setPanelFront(sessionId);
+    }
+  }, [sessionId, readDone, newestId, fit]);
 
   const form: SessionPanelValue['form'] = sessionId === null || read === null || newest === null ? 'none' : 'shown';
 
@@ -75,7 +96,9 @@ export function SessionPanelProvider({ sessionId, followupsApart = false, childr
     setFollowupsOpen,
     view: form !== 'none' && panelFront !== null && panelFront === sessionId ? 'panel' : 'talk',
     setView,
-  }), [versions, viewing, newest, lookAt, followups, form, followupsApart, followupsOpen, setFollowupsOpen, panelFront, sessionId, setView]);
+    fit,
+    setFit,
+  }), [versions, viewing, newest, lookAt, followups, form, followupsApart, followupsOpen, setFollowupsOpen, panelFront, sessionId, setView, fit]);
 
   return <SessionPanelContext.Provider value={value}>{children}</SessionPanelContext.Provider>;
 }

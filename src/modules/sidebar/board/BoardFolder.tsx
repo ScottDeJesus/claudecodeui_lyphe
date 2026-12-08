@@ -54,7 +54,7 @@ const DROP_MARK = 'pointer-events-none absolute z-40 bg-primary';
 export function BoardFolder({
   folder, isFresh, onFreshShown, onRename, onDelete, children, dragProps, isDragging = false, dropInto = false, dropSide = null, layout = 'board', count = 0, t,
 }: BoardFolderProps) {
-  const listed = layout === 'list';
+  const listed = layout !== 'board';
   const name = folder?.name ?? t('simpleList.noFolder');
   // Whether the name is open for typing: a fresh folder opens it on its own, the menu's Rename by hand.
   const [isEditing, setIsEditing] = useState(false);

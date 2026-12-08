@@ -32,6 +32,7 @@ import {
 } from '@/shared/chatDrafts';
 import { escapeRegExp } from '@/modules/chat/utils/chatFormatting';
 import { useFileMentions } from '@/modules/chat/hooks/useFileMentions';
+import { isRouteSessionUnresolved } from '@/modules/chat/utils/routeSessionGuard';
 import { useInputHistory } from '@/modules/chat/hooks/useInputHistory';
 import { useSlashCommands } from '@/modules/chat/hooks/useSlashCommands';
 import { useRestartOnInstalledCli } from '@/modules/chat/hooks/useRestartOnInstalledCli';
@@ -44,6 +45,8 @@ type UseChatComposerStateArgs = {
   selectedProject: Project | null;
   selectedSession: ProjectSession | null;
   currentSessionId: string | null;
+  /** The session the address names (`/session/:sessionId`), or null when it names none. Sends wait until the bound session is this one. */
+  routeSessionId: string | null;
   provider: LLMProvider;
   permissionMode: PermissionMode | string;
   cyclePermissionMode: () => void;
@@ -168,6 +171,7 @@ export function useChatComposerState({
   selectedProject,
   selectedSession,
   currentSessionId,
+  routeSessionId,
   provider,
   permissionMode,
   cyclePermissionMode,
@@ -221,7 +225,7 @@ export function useChatComposerState({
     if (typeof window === 'undefined') {
       return { scope: null, value: '' };
     }
-    const initialScope = selectedSession?.id || currentSessionId
+    const initialScope = routeSessionId || selectedSession?.id || currentSessionId
       || (selectedProject ? `project:${selectedProject.projectId}` : null);
     return {
       scope: initialScope,
@@ -261,7 +265,9 @@ export function useChatComposerState({
   // The chat scope a draft belongs to: the open session, or the project for a
   // chat that has not been sent yet and so has no session id. Drafts used to be
   // keyed by project alone, so every session in a project shared one draft.
-  const draftScope = sessionKey ?? (selectedProjectId ? `project:${selectedProjectId}` : null);
+  // The address's session comes first: text typed while the route is still resolving stays with the
+  // chat the address names, not with the one the composer was last bound to.
+  const draftScope = routeSessionId ?? sessionKey ?? (selectedProjectId ? `project:${selectedProjectId}` : null);
   const draftScopeRef = useRef(draftScope);
   draftScopeRef.current = draftScope;
   // Attachments belong to the same scope as the text, so a photo stays with the chat it was added to.
@@ -274,6 +280,17 @@ export function useChatComposerState({
   }, []);
   const sessionKeyRef = useRef(sessionKey);
   sessionKeyRef.current = sessionKey;
+  const routeSessionIdRef = useRef(routeSessionId);
+  routeSessionIdRef.current = routeSessionId;
+  // Every way a message leaves the composer asks this first: true means it was refused (and said so),
+  // because the session the composer is bound to is not yet the one the address names.
+  const refuseWhileRouteUnresolved = useCallback((): boolean => {
+    if (!isRouteSessionUnresolved(routeSessionIdRef.current, sessionKeyRef.current)) {
+      return false;
+    }
+    addMessage({ type: 'error', content: t('input.routeSessionUnresolved'), timestamp: new Date() });
+    return true;
+  }, [addMessage, t]);
 
   // Recall writes go through the same pair of stores a send reads: the state
   // (for the render) and inputValueRef (so an immediate Enter submits the
@@ -1157,6 +1174,10 @@ export function useChatComposerState({
       queuedSubmission?: QueuedDraft,
       submitOptions?: SubmitOptions,
     ) => {
+      if (refuseWhileRouteUnresolved()) {
+        event.preventDefault();
+        return;
+      }
       const scope = draftScopeRef.current ?? '';
       if (submittingScopesRef.current.has(scope)) {
         // Still cancel the event: an ignored form submit must not reload the page.
@@ -1170,7 +1191,7 @@ export function useChatComposerState({
         submittingScopesRef.current.delete(scope);
       }
     },
-    [submitMessage],
+    [refuseWhileRouteUnresolved, submitMessage],
   );
 
   useEffect(() => {
@@ -1616,6 +1637,7 @@ export function useChatComposerState({
   }, [setInput]);
 
   return {
+    refuseWhileRouteUnresolved,
     input,
     setInput,
     editingAnchorId,

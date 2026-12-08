@@ -786,8 +786,10 @@ own, entirely separate, `type`-keyed protocol: `init`, `input` and `resize`. No 
 The parts worth knowing:
 
 - **PTYs outlive their socket too.** `ptySessionsMap` holds them, and a disconnect in the
-  socket's `close` handler starts a 30 minute `PTY_SESSION_TIMEOUT` before the process is
-  killed. A reconnect within that window reattaches.
+  socket's `close` handler arms `armDetachedPtyKill` (`pty-detach-timer.ts`), a 30 minute
+  `DETACHED_PTY_TIMEOUT_MS` countdown. Every chunk the PTY prints while `session.ws === null`
+  re-arms it, so only a PTY silent for the whole span is killed (log: project path and session id).
+  A reconnect within that window reattaches.
 - **A plain-shell command owns its own slot.** The key is
   `<projectPath>_<sessionId|default>` plus, for a plain-shell `initialCommand`,
   `_cmd_<first 16 hex chars of SHA-256(initialCommand)>`. The digest covers the whole string, so
@@ -3575,15 +3577,7 @@ section: 05-scrolling/020 Gotchas and why the code looks like this
   few dozen mounted rows instead of ~1 GB with seven thousand. Every geometry guarantee in
   `LazyMessageRow` — measure-before-unmount, permanent wrapper, zero-rect filter — exists to
   make that trade invisible.
-- **The export neutralises off-screen skipping nothing in `src/` sets.**
-  `src/modules/chat/export/buildTranscriptHtml.tsx` still emits
-  `.chat-message { content-visibility: visible !important; contain-intrinsic-size: auto !important; }`,
-  with the comment "off-screen skipping is a scrolling optimisation; in a printed document it
-  leaves blank pages." Nothing in the app sets either property today — `LazyMessageRow`'s
-  unmounting is the whole mechanism, and it is untouched by the override — so the rule is a
-  guard on a printed document rather than a mirror of a live declaration. That is also why it is
-  kept: the export is a file a person opens, and its correctness should not depend on the app
-  never growing a skipping declaration again.
+
 - **Where `IntersectionObserver` does not exist (jsdom), every row stays mounted.**
   `useLazyRowObserver` returns `null` and `LazyMessageRow` treats that as "always mounted".
   Tests that need the lazy path install a stub observer and drive it by hand.

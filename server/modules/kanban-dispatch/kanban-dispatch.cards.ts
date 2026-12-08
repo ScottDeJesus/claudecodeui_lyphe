@@ -15,6 +15,7 @@ import type {
 } from '@/shared/kanban-types.js';
 import { AppError } from '@/shared/utils.js';
 
+import { fitBoardAnswer } from './kanban-dispatch.board-budget.js';
 import type { NoteDecision, NoteStepState } from './kanban-dispatch.notes.js';
 
 /** The status the card and board services answer for a row that is not there. */
@@ -254,14 +255,15 @@ function makeChangeCard(boardId: string, half: ChangeHalf): string {
 
 /**
  * Every card of the board but one, split into what is still in play and what is Done. The note
- * leaves out its own card so a card is never told about itself. The roster's order is kept.
+ * leaves out its own card so a card is never told about itself. The roster's order is kept. The
+ * answer is a note's stamp, so it is made to fit what the dispatcher reads (fitBoardAnswer).
  */
 export function boardAnswer(boardId: string, exceptCardId: string): BoardAnswer {
   const cards = kanbanRosterService.boardCards(boardId).filter((card) => card.id !== exceptCardId);
-  return {
+  return fitBoardAnswer({
     open: cards.filter((card) => !card.archived && card.status !== 'done').map(toOpenCard),
     done: cards.filter((card) => card.status === 'done').map(toDoneCard),
-  };
+  });
 }
 
 /** The first DESCRIPTION_CHARS_MAX code points. Slicing by code point never splits a surrogate pair. */

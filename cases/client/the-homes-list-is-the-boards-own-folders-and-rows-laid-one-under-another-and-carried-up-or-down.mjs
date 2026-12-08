@@ -63,7 +63,7 @@ runCase(async () => {
   const folderTarget = /export function boardFolderTargetAt[\s\S]*?\n}/.exec(target);
   if (!folderTarget) wrong.push(TARGET + " has no boardFolderTargetAt");
   else {
-    if (!/getAttribute\(\s*['"]data-board-view['"]\s*\)\s*===\s*['"]list['"]/.test(folderTarget[0])) wrong.push("boardFolderTargetAt does not read the board's view");
+    if (!/getAttribute\(\s*['"]data-board-view['"]\s*\)\s*(===\s*['"]list['"]|!==\s*['"]board['"])/.test(folderTarget[0])) wrong.push("boardFolderTargetAt does not read the board's view");
     if (!/\by\s*<\s*found\.box\.top\s*\+\s*found\.box\.height\s*\/\s*2/.test(folderTarget[0])) wrong.push("boardFolderTargetAt does not read before or after by the pointer's y");
   }
 

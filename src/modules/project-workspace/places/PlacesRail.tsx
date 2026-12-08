@@ -6,6 +6,7 @@ import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CompanionCore, useCompanion } from '@/modules/companion';
+import { useUiPreferences } from '@/shared/context/UiPreferencesContext';
 import { PlacesDial } from '@/modules/project-workspace/places/PlacesDial';
 import type { AutopilotPulse, Place } from '@/shared/types';
 import { Tooltip } from '@/shared/ui';
@@ -99,6 +100,8 @@ export function PlacesRail({ places, waiting, corePlaced, acts, pulse, onFold, d
   const bare = folded && held;
   const { t } = useTranslation();
   const { picture, open: companionOpen, setOpen: setCompanionOpen } = useCompanion();
+  // Kaylee Station put away (Settings, Appearance): no button for the panel and no core at the rail's foot, nor a place kept for one.
+  const { hideKayleeStation } = useUiPreferences();
   const companionName = picture?.settings.name ?? t('companion.defaultName');
 
   // A layout effect, so the pages have moved over in the commit that draws the rail and it is never painted over one.
@@ -228,6 +231,7 @@ export function PlacesRail({ places, waiting, corePlaced, acts, pulse, onFold, d
         {acts.length > 0 && <span className="places-rail-gap" aria-hidden="true" />}
         {/* HER DOOR, the way to her panel on every page, and her core opens the station. Named for her, lit by
             aria-expanded; `data-companion-door` is what her panel hands focus back to as it closes. */}
+        {!hideKayleeStation && (
         <Tooltip position="right" showOnFocus content={doorWords}>
           <button
             type="button"
@@ -249,6 +253,7 @@ export function PlacesRail({ places, waiting, corePlaced, acts, pulse, onFold, d
             {worded && <span className="places-rail-word">{doorWords}</span>}
           </button>
         </Tooltip>
+        )}
         {foot.map(mark)}
         {onNames !== undefined && (
           <Tooltip position="right" showOnFocus content={namesWords}>
@@ -261,7 +266,7 @@ export function PlacesRail({ places, waiting, corePlaced, acts, pulse, onFold, d
           </Tooltip>
         )}
         {/* The drawer keeps no empty place for a core that is not drawn: a phone's height is for the places. */}
-        {(!drawer || (corePlaced && station !== undefined)) && (
+        {!hideKayleeStation && (!drawer || (corePlaced && station !== undefined)) && (
         <div className="places-rail-core" style={{ width: RAIL_CORE_SIZE, height: RAIL_CORE_SIZE }}>
           {corePlaced && station !== undefined && (
             <CompanionCore

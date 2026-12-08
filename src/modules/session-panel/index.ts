@@ -1,14 +1,16 @@
-// The session panel's public surface: the one place a chat has to itself, in front of the talk when switched to, filled by the chat's own `panel`
+// The session panel's public surface: the one place a chat has to itself, a pane beside the talk when opened, filled by the chat's own `panel`
 // command (server/modules/session-panel) and read here.
 //
 // SessionPanelProvider: mounted by project-workspace's `WorkspaceMain` over the chat's head and its pane; it reads the panel of
 // the chat on screen once, for the parts below.
 export { SessionPanelProvider } from '@/modules/session-panel/SessionPanelProvider';
-// SessionPanelLayout: used by `WorkspaceMain` round the chat's pane; it draws the panel in the chat's place while the reader
-// has switched to it.
+// SessionPanelLayout: used by `WorkspaceMain` round the chat's pane; it draws the open panel as a pane beside the chat, with an
+// edge to drag, or in the chat's place where the pane has no room for both.
 export { SessionPanelLayout } from '@/modules/session-panel/SessionPanelLayout';
-// SessionPanelSwitch: used by project-workspace's `ChatHead`, as the way between the talk and the panel.
+// SessionPanelSwitch: used by project-workspace's `ChatHead`, as the toggle that opens the panel and puts it away.
+// useSessionPanelBack: used by `ChatHead`, whose back arrow puts an open panel away before it leaves the chat.
 export { SessionPanelSwitch } from '@/modules/session-panel/SessionPanelSwitch';
+export { useSessionPanelBack } from '@/modules/session-panel/context/sessionPanelContext';
 // SessionFollowups: the chat's follow-ups beside the talk. Its consumer is project-workspace's `ChatDesk`, which stands them in
 // the chat's side column at a desk.
 export { SessionFollowups } from '@/modules/session-panel/SessionFollowups';

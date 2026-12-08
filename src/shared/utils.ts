@@ -331,6 +331,26 @@ export function formatRelativeTime(iso: string | null | undefined): string {
 }
 
 /**
+ * An ISO timestamp as the shortest age that still reads: `now`, `4m`, `3h`, `5d`, and a plain locale date once it is older than a
+ * month; `—` for a missing or unparseable one, as `formatRelativeTime` says it. For a narrow column, where the phrase would take the
+ * title's room.
+ *
+ * Used by the sidebar module's `BoardChatRow`, in the column beside an open chat.
+ */
+export function formatShortAge(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const then = new Date(iso);
+  if (Number.isNaN(then.getTime())) return '—';
+  const minutes = Math.floor(Math.max(0, Date.now() - then.getTime()) / 60000);
+  if (minutes < 1) return 'now';
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  return days < RELATIVE_TIME_DAY_LIMIT ? `${days}d` : then.toLocaleDateString();
+}
+
+/**
  * An ISO stamp (the roadmap's UTC one, or a local one with its offset) as the reader's own short
  * date — `Oct 3`, with the year once it is not this year's — or `null` for no stamp, or one that is
  * not a time. The roadmap's one spelling of a day, so a step phrase (`useStepPhrase`), the milestone

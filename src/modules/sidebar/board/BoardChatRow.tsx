@@ -7,7 +7,7 @@ import { chatMarks } from '@/modules/sidebar/utils/simpleChatMarks';
 import { MOST_HELPER_DOTS, SUBAGENT_DOT_FILL } from '@/shared/constants';
 import type { RecentConversationListItem, SessionsBoardView, SimpleListDragProps, SubagentDot } from '@/shared/types';
 import { ActionMenu } from '@/shared/ui';
-import { cn, formatRelativeTime } from '@/shared/utils';
+import { cn, formatRelativeTime, formatShortAge } from '@/shared/utils';
 
 type BoardChatRowProps = {
   row: RecentConversationListItem;
@@ -38,10 +38,16 @@ type BoardChatRowProps = {
   isDragging?: boolean;
   /** A carried chat would land on this edge of this row. */
   dropEdge?: 'before' | 'after' | null;
-  /** A tile and its title on the board, or one compact line across the page in the list: no tile, the state always in words, the project and the age beside it. */
+  /**
+   * A tile and its title on the board; one compact line across the page in the list (no tile, the state always in words, the project
+   * and the age beside it); or, in the column beside an open chat, a small mark of its state, its title whole, a short age, and under
+   * the title its state in words only while it works or waits, a dot for each helper at work, and its project while there is more than one. Every form has the row's pin and its menu.
+   */
   layout?: SessionsBoardView;
   /** The list's project column: drawn only while the home's chats are in more than one project, where it tells them apart. */
   showProject?: boolean;
+  /** This chat is the one open beside the board (the column's): its row is marked and its title strong. */
+  isCurrent?: boolean;
   t: TFunction;
 };
 
@@ -70,9 +76,11 @@ type BoardChatRowProps = {
  */
 export function BoardChatRow({
   row, isRunning, isAwaitingInput, isSubagentRunning, subagents, isAsleep, isRemoveFailed, projectNameHint,
-  onSelect, onClose, onTogglePin, onDelete, onRename, onMoveToFolder, dragProps, isDragging = false, dropEdge = null, layout = 'board', showProject = true, t,
+  onSelect, onClose, onTogglePin, onDelete, onRename, onMoveToFolder, dragProps, isDragging = false, dropEdge = null, layout = 'board', showProject = true, isCurrent = false, t,
 }: BoardChatRowProps) {
-  const listed = layout === 'list';
+  const listed = layout !== 'board';
+  // The column beside an open chat: the row is a mark, its title whole and a short age, with the pin and the menu every row has.
+  const column = layout === 'column';
   // Whether the title is open for typing: the menu's Rename opens it, Enter or a blur saves, Escape leaves it as it was.
   const [isEditing, setIsEditing] = useState(false);
   // The rename input's live value, seeded from the row's title when editing starts.
@@ -97,6 +105,9 @@ export function BoardChatRow({
     marks.unread ? t('simpleList.unread') : null,
     marks.subagents ? t('simpleList.subagentsRunning') : null,
   ].filter(Boolean).join(' · ');
+  // What the chat is doing, one word: the column's small mark draws it, and its words are written only for the first three.
+  const state = isRemoveFailed ? 'failed' : marks.awaitingInput ? 'waiting' : marks.running ? 'working' : marks.unread ? 'unread' : awake ? 'idle' : 'asleep';
+  const columnWords = isRemoveFailed ? t('simpleList.removeFailed') : marks.awaitingInput ? t('simpleList.awaitingInput') : marks.running ? t('simpleList.running') : null;
   const project = projectNameHint ? `${row.projectDisplayName} · ${projectNameHint}` : row.projectDisplayName;
   const wordsTone = isRemoveFailed ? 'text-destructive' : marks.awaitingInput ? 'text-accent-ink' : 'text-muted-foreground';
   const titleTone = marks.awaitingInput ? 'text-accent-ink' : marks.unread ? 'text-foreground' : awake ? 'text-secondary-foreground' : 'text-muted-foreground';
@@ -106,6 +117,9 @@ export function BoardChatRow({
       {...(isEditing ? undefined : dragProps)}
       data-board-row={row.sessionId}
       data-asleep={awake ? undefined : 'true'}
+      data-board-state={state}
+      data-board-current={isCurrent ? '' : undefined}
+      aria-current={isCurrent ? 'page' : undefined}
       data-pinned={row.pinned ? 'true' : undefined}
       data-dragging={isDragging ? 'true' : undefined}
       data-drop-edge={dropEdge ?? undefined}
@@ -115,6 +129,7 @@ export function BoardChatRow({
         // One step above the carried row (`z-40` over the kit's 30), which is drawn under the pointer, over this very row.
         <span aria-hidden="true" className={cn('pointer-events-none absolute inset-x-0 z-40 h-0.5 bg-primary', dropEdge === 'before' ? '-top-px' : '-bottom-px')} />
       )}
+      {isCurrent && <span aria-hidden="true" className="pointer-events-none absolute inset-y-2 left-0 w-0.5 bg-accent-ink" />}
       <button
         type="button"
         data-board-pin
@@ -155,6 +170,58 @@ export function BoardChatRow({
             className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-1 text-sm focus:outline-hidden focus:ring-1 focus:ring-primary"
           />
         </div>
+      ) : column ? (
+        <a
+          href={`/session/${row.sessionId}`}
+          draggable={false}
+          title={project}
+          className="grid min-h-9 min-w-0 flex-1 grid-cols-[10px_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-0.5 py-2 pr-1.5 finger:min-h-11 focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ring"
+          onClick={(event) => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            onSelect();
+          }}
+        >
+          {/* The state, small: a frame asleep, filled awake, a bar over it for a reply unread, the accent while a word is owed, an
+              accent ring turning while it works, red where a removal failed. */}
+          <span
+            aria-hidden="true"
+            data-board-mark={state}
+            className={cn(
+              'mt-1 size-2.5 rounded-[2px] border border-[color:var(--ink-muted)]',
+              state === 'idle' && 'border-transparent bg-[var(--ink-muted)]',
+              state === 'unread' && 'border-0 border-t-[3px] border-solid border-foreground bg-[var(--ink-muted)]',
+              state === 'waiting' && 'border-transparent bg-accent-ink motion-safe:animate-pulse',
+              state === 'working' && 'rounded-full border-2 border-dashed border-accent-ink motion-safe:animate-[spin_2.4s_linear_infinite]',
+              state === 'failed' && 'border-transparent bg-destructive',
+            )}
+          />
+          {/* The title whole: it wraps, never cut. */}
+          <span className={cn('min-w-0 text-sm leading-[18px] [overflow-wrap:anywhere]', titleTone, isCurrent && 'font-semibold')}>{row.sessionTitle}</span>
+          <time data-board-age dateTime={row.lastActivity ?? undefined} className="mt-0.5 font-mono text-[10px] uppercase leading-[14px] tracking-[0.04em] text-muted-foreground tabular-nums">
+            {formatShortAge(row.lastActivity)}
+          </time>
+          {(columnWords !== null || subagents.length > 0 || showProject) && (
+            <span className="col-start-2 flex min-w-0 items-center gap-2">
+              {columnWords !== null && (
+                <span data-board-words className={cn('truncate font-mono text-[10px] uppercase leading-[14px] tracking-[0.04em]', wordsTone)}>{columnWords}</span>
+              )}
+              {subagents.length > 0 && (
+                // One dot for each helper at work, in its model's colour, as the tile draws them.
+                <span role="img" aria-label={t('simpleList.subagentsRunning')} data-board-helpers={subagents.length} className="flex flex-none items-center gap-[3px]">
+                  {subagents.slice(0, MOST_HELPER_DOTS).map((dot, index) => (
+                    // The dots are a row of like things with no identity of their own: the place in the row is the key.
+                    <span key={index} className="size-1.5 rounded-full" style={{ background: dot ? SUBAGENT_DOT_FILL[dot] : 'var(--ink-muted)' }} />
+                  ))}
+                </span>
+              )}
+              {/* Its project, while the chats are in more than one: last on the line, and the first to give way. */}
+              {showProject && (
+                <span data-board-project className="min-w-0 flex-1 truncate font-mono text-[10px] uppercase leading-[14px] tracking-[0.04em] text-muted-foreground">{project}</span>
+              )}
+            </span>
+          )}
+        </a>
       ) : listed ? (
         <a
           href={`/session/${row.sessionId}`}

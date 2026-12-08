@@ -23,9 +23,11 @@ function standing(token) {
   try { return JSON.parse(r.stdout).row; } catch { return "docstore get " + token + " printed no JSON"; }
 }
 
-/** The tokens docstore search finds for some words, or a string saying why it did not answer. */
+/** The tokens docstore search finds for some words, or a string saying why it did not answer. At the store's widest
+ * limit (50): the default limit of 3 scans so few nearest chunks that a bare word like styleChain stopped reaching the
+ * chain's row as the store grew (2026-12-07: limit 3 answered nothing, limit 10 answered INV-12011 at logit 4.558). */
 function searched(words) {
-  const r = docstore(["search", words]);
+  const r = docstore(["search", words, "--limit", "50"]);
   if (r.status !== 0) return "docstore search " + words + " exited " + r.status + ": " + String(r.stderr).trim().slice(0, 120);
   try { return (JSON.parse(r.stdout).rows ?? []).map((row) => row.token).filter(Boolean); } catch { return "docstore search " + words + " printed no JSON"; }
 }

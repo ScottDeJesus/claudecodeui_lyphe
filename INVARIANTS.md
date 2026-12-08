@@ -9416,33 +9416,6 @@ probe-key: 5a170e582c0172a5691c5671e5138f9f02d3446a
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/pacer-door.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/usage.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-chat-readings.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-limit-memory.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-runtime.provider.js, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-runtime-signals.ts, /home/lyphe/.claude/hooks/plan_runner/pacer/door.py
 
-## INV-9290 — probe — `healed means deleted` was not applied to the names of what this phase removed (LOW)
-
-`healed means deleted` was not applied to the names of what this phase removed (LOW)
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'SH'
-#!/usr/bin/env bash
-set -u
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-hits=$(grep -nE "slot summary under .door.|store answers only|account store's slots|the account store reads and documents|for the drift notice|The account store could not be read" \
-  server/modules/accounts/account-door-relay.ts server/modules/accounts/accounts.module.ts \
-  server/modules/accounts/usage.service.ts src/shared/ui/Banner.tsx src/modules/accounts/ClaudeAccountRows.tsx)
-printf '%s\n' "$hits"
-[ -n "$hits" ] && echo "stale: removed store / door / drift words on this ground" || echo "clean: no removed mechanism named"
-echo "— pointers to the deleted verify file:"
-grep -n "phase-12" .verify/phase-14.mjs .verify/phase-19.mjs || echo "none"
-SH
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe.??????) rm -rf "$D";; esac
-```
-
-measured 2026-10-21 by chain chain-usage-limits--account-switch--old-switcher-20261021-211135-37f2, finding L1, LOW
-probe-key: b0a33f825002044cc2f16dd32c6ac182a3f72f80
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/account-digest.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/account-door-relay.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/account-identity.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/accounts.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/accounts.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/usage.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-auth.provider.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/AccountPopover.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/ClaudeAccountRows.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/claude-accounts-fake.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/hooks/useClaudeAccounts.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/UsageMeters.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/accounts/utils/accountInUseUsage.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/Settings.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Banner.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/panel-fill.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/phase-14.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/phase-19.mjs
-
 ## INV-9303 — probe — LOW — `MAN-8865` is not served on a touch of `api.ts`, and the row that is served does not name `carrierBulletins`
 
 LOW — `MAN-8865` is not served on a touch of `api.ts`, and the row that is served does not name `carrierBulletins`
@@ -9484,123 +9457,6 @@ measured 2026-10-21 by chain chain-bulletins-read-by-claude--wire-20261021-22082
 probe-key: 1e460b63754d8400f356738036c2683d46266512
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.oxlintrc.json, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/carrier-bulletins-types.ts
-
-## INV-9307 — probe — MEDIUM: the door's text face prints each account's digest, though this phase's brief says digests stay in JSON and files
-
-MEDIUM: the door's text face prints each account's digest, though this phase's brief says digests stay in JSON and files
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.M1.XXXXXX) || exit 1
-export D
-cat > "$D/p.sh" <<'EOF'
-#!/bin/bash
-set -u
-mkdir -p "$D/state/dispatcher" "$D/store" || exit 1
-printf '{"oauthAccount":{"accountUuid":"11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa","emailAddress":"alpha@example.invalid"}}' > "$D/claude.json"
-export DISPATCHER_HOME="$D/state/dispatcher" PLAN_RUNNER_CLAUDE_ACCOUNT_HOME="$D/store" \
-       PLAN_RUNNER_CLAUDE_ACCOUNT_TOKENS="$D/store/tokens.json" \
-       PLAN_RUNNER_CLAUDE_IDENTITY_PATH="$D/claude.json" PYTHONPATH=/home/lyphe/.claude/hooks
-python3 -B -c "from plan_runner.claude_account import store; store.add('92f3b37e','alpha')" || exit 1
-TEXT=$(/home/lyphe/.claude/scripts/claude-account status)
-JSON=$(/home/lyphe/.claude/scripts/claude-account status --json)
-echo "text-face-digests=$(printf '%s' "$TEXT" | grep -oE '\b[0-9a-f]{8}\b' | wc -l)"
-echo "json-digests=$(printf '%s' "$JSON" | grep -oE '\b[0-9a-f]{8}\b' | wc -l)"
-echo "text-head=$(printf '%s' "$TEXT" | head -1)"
-EOF
-bash "$D/p.sh"
-cd /tmp; case "$D" in /tmp/athena-probe.M1.??????) rm -rf "$D" ;; *) echo "not its pattern: $D" ;; esac
-```
-
-measured 2026-10-21 by chain chain-usage-limits--account-switch--whole-20261021-221412-9c19, finding M1, MEDIUM
-probe-key: ebe5ba3d4e22c02a2780ac991700e5c82bbe4e44
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/console.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/whole-account-switch-panel.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/whole-account-switch-passes.py, /home/lyphe/.claude/claudecodeui_lyphe/.verify/whole-account-switch.sh, /home/lyphe/.claude/hooks/enforce_claude_api_secret.py, /home/lyphe/.claude/hooks/plan_runner/claude_account/route.py
-
-## INV-9308 — probe — LOW: the status reader's docstring says a string is no status, but a numeric string files a refused wall
-
-LOW: the status reader's docstring says a string is no status, but a numeric string files a refused wall
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.L1.XXXXXX) || exit 1
-export D
-cat > "$D/p.sh" <<'EOF'
-#!/bin/bash
-set -u
-mkdir -p "$D/state/dispatcher" "$D/store" || exit 1
-printf '{"oauthAccount":{"accountUuid":"11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}}' > "$D/claude.json"
-export DISPATCHER_HOME="$D/state/dispatcher" PLAN_RUNNER_CLAUDE_ACCOUNT_HOME="$D/store" \
-       PLAN_RUNNER_CLAUDE_ACCOUNT_TOKENS="$D/store/tokens.json" \
-       PLAN_RUNNER_CLAUDE_IDENTITY_PATH="$D/claude.json" PYTHONPATH=/home/lyphe/.claude/hooks
-python3 -B - <<'PY'
-from plan_runner.claude_account import route, store, tokens
-digest = '92f3b37e'
-store.add(digest, 'alpha')
-token = 'sk-ant-oat01-' + 'P' * 24
-store.set_token(digest, tokens.save(digest, token), checked=True)
-class Outcome:
-    def __init__(self, status, api_error_status=None):
-        self.status, self.api_error_status = status, api_error_status
-print('docstring-claims-a-string-is-no-status', 'a string' in (route._status.__doc__ or ''))
-for value in (401, '401', True):
-    got = route.refused(Outcome('api_error', value), digest, now=1000.0)
-    print(f'status {value!r} ->', 'none' if got is None else got.kind)
-PY
-EOF
-bash "$D/p.sh"
-cd /tmp; case "$D" in /tmp/athena-probe.L1.??????) rm -rf "$D" ;; *) echo "not its pattern: $D" ;; esac
-```
-
-measured 2026-10-21 by chain chain-usage-limits--account-switch--whole-20261021-221412-9c19, finding L1, LOW
-probe-key: cb8206a55904974704a30f22f392a2545bb1a216
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/console.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/whole-account-switch-panel.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/whole-account-switch-passes.py, /home/lyphe/.claude/claudecodeui_lyphe/.verify/whole-account-switch.sh, /home/lyphe/.claude/hooks/enforce_claude_api_secret.py, /home/lyphe/.claude/hooks/plan_runner/claude_account/route.py
-
-## INV-9309 — probe — LOW: the unreadable-token raise leaves the role out and a double space in, for an ordinary launch
-
-LOW: the unreadable-token raise leaves the role out and a double space in, for an ordinary launch
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.L2.XXXXXX) || exit 1
-export D
-cat > "$D/p.sh" <<'EOF'
-#!/bin/bash
-set -u
-mkdir -p "$D/state/dispatcher" "$D/store" "$D/liveconfig" || exit 1
-printf '{"oauthAccount":{"accountUuid":"11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa"}}' > "$D/claude.json"
-printf '{"probe":true}\n' > "$D/liveconfig/settings.json"
-export DISPATCHER_HOME="$D/state/dispatcher" PLAN_RUNNER_CLAUDE_ACCOUNT_HOME="$D/store" \
-       PLAN_RUNNER_CLAUDE_ACCOUNT_TOKENS="$D/store/tokens.json" \
-       PLAN_RUNNER_CLAUDE_IDENTITY_PATH="$D/claude.json" CLAUDE_CONFIG_DIR="$D/liveconfig" \
-       PYTHONPATH=/home/lyphe/.claude/hooks
-python3 -B - <<'PY'
-from plan_runner.claude_account import route, store, tokens
-digest = '92f3b37e'
-store.add(digest, 'alpha')
-token = 'sk-ant-oat01-' + 'P' * 24
-store.set_token(digest, tokens.save(digest, token), checked=True)
-tokens.remove(digest)
-class Spec:
-    provider = ''
-    payer = 0
-    account = digest
-    role = ''
-try:
-    route.route(Spec())
-    print('raise-text: NO RAISE')
-except Exception as exc:
-    text = str(exc)
-    print('raise-text:', text.replace(' ', '·'))
-    print('double-space:', '  ' in text, 'token-in-words:', token in text)
-PY
-EOF
-bash "$D/p.sh"
-cd /tmp; case "$D" in /tmp/athena-probe.L2.??????) rm -rf "$D" ;; *) echo "not its pattern: $D" ;; esac
-```
-
-measured 2026-10-21 by chain chain-usage-limits--account-switch--whole-20261021-221412-9c19, finding L2, LOW
-probe-key: cea89c710a67633226d57a865016753d0f04adef
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/console.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/whole-account-switch-panel.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/whole-account-switch-passes.py, /home/lyphe/.claude/claudecodeui_lyphe/.verify/whole-account-switch.sh, /home/lyphe/.claude/hooks/enforce_claude_api_secret.py, /home/lyphe/.claude/hooks/plan_runner/claude_account/route.py
 
 ## INV-9443 — probe — MEDIUM — the card's Delete is never drawn for a plan whose design is waiting, so "the card's Delete relays this verb, so it withdraws too, with no app change" is false
 
@@ -24348,3 +24204,21 @@ measured 2026-12-03 by chain chain-problem-screenshots-20261203-155735-e2a0, fin
 probe-key: 0bfc24ca67b92ea9d7e5fe1880d95b6e20504fb7
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-intake/kanban-intake.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban/routes/attachment.routes.ts, /opt/eis-app/src/data-source/domains/problemReport/backendSource.problemReport.js, /opt/eis-app/src/data-source/domains/problemReport/mockSource.problemReport.js, /opt/eis-app/src/restorly/shell/panels/ProblemPanel.jsx, /opt/eis-app/src/restorly/shell/problemShots.js, /opt/eis-app/src/restorly/shell/useHeaderSlice.js, /opt/shadow-connector/eis_backend/routes/problem_reports.py
+
+## INV-12083 — Sends wait until the routed session is resolved
+
+`isRouteSessionUnresolved(route, bound)` (`src/modules/chat/utils/routeSessionGuard.ts`) is the one rule: a send is refused when the address names a session and the bound id is a different one or is missing.
+
+| part | rule |
+|---|---|
+| route id | `ChatInterface` reads it with `matchPath('/session/:sessionId', useLocation().pathname)` and passes it to `useChatComposerState` as `routeSessionId` (same pattern as `PlacesContext`) |
+| bound id | `selectedSession?.id || currentSessionId` |
+| refuse | route names a session and bound is another id or null |
+| allow | route names none (station, home), or route equals bound |
+| surface | `refuseWhileRouteUnresolved()` adds an error message with the en string `input.routeSessionUnresolved` and returns `true`; the typed text stays in the box |
+| callers | `handleSubmit` (Enter, send button, Queue/Steer, queued and resume submits); `ChatInterface.handleScheduleMessage` |
+| draft scope | the initial draft scope and `draftScope` prefer `routeSessionId`, so text typed while a route resolves stays with the chat the address names |
+
+A new send path (side question, clear-context) calls `refuseWhileRouteUnresolved()` first. why: a send before the routed session binds lands in the previous chat.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/ChatInterface.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useChatComposerState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/utils/routeSessionGuard.ts

@@ -1,8 +1,54 @@
-/* The chat and its panel, one in front (`SessionPanelLayout`). The chat is always the second child and is never unmounted: the
- * panel is a place the reader switches to, from the chat's head or from a mark in the talk, and it then stands in the chat's
- * place at every width. */
-.session-panel-layout { display: flex; height: 100%; min-width: 0; min-height: 0; }
+/* The chat and its panel (`SessionPanelLayout`). The chat is always the first child and is never unmounted. Put away, the panel is
+ * not drawn. Open, it is a pane at the chat's end where the layout has room for both (`data-panel-fit='beside'`), with the edge
+ * between them to drag; in a layout too narrow for both (`over`) it stands in the chat's place. */
+.session-panel-layout { position: relative; display: flex; height: 100%; min-width: 0; min-height: 0; }
 .session-panel-chat { flex: 1; min-width: 0; min-height: 0; height: 100%; }
 .session-panel { display: none; }
-.session-panel-layout[data-view='panel'] > .session-panel { display: flex; flex: 1; }
-.session-panel-layout[data-view='panel'] > .session-panel-chat { display: none; }
+
+.session-panel-layout[data-view='panel'][data-panel-fit='over'] > .session-panel { display: flex; flex: 1; }
+.session-panel-layout[data-view='panel'][data-panel-fit='over'] > .session-panel-chat { display: none; }
+
+.session-panel-layout[data-view='panel'][data-panel-fit='beside'] > .session-panel {
+  display: flex;
+  flex: none;
+  width: var(--session-panel-width);
+  border-left: 1px solid var(--border);
+}
+/* Beside its panel the chat's own column has what the pane leaves it, not its usual cap or its side strip's air. */
+.session-panel-layout[data-view='panel'][data-panel-fit='beside'] > .session-panel-chat { --chat-column: none; }
+
+/* The edge: 12 px to take hold of, over the hairline between the two; a 2 px line in the ink under a pointer, in focus and in the hand. */
+.session-panel-edge {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: 12px;
+  margin-inline: -6px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.session-panel-edge::after {
+  position: absolute;
+  inset-block: 0;
+  left: 5px;
+  width: 2px;
+  background: transparent;
+  content: '';
+  transition: background-color 120ms ease;
+}
+.session-panel-edge:hover::after,
+.session-panel-edge:focus-visible::after,
+.session-panel-layout[data-panel-dragging] > .session-panel-edge::after { background: var(--ink-muted, currentColor); }
+/* In the hand: nothing is selected, and the panel's own frames take no pointer (a frame would swallow the drag). */
+.session-panel-layout[data-panel-dragging] { cursor: col-resize; user-select: none; }
+.session-panel-layout[data-panel-dragging] iframe { pointer-events: none; }
+
+/* The panel arrives from the end it stands at. */
+@media (prefers-reduced-motion: no-preference) {
+  .session-panel-layout[data-view='panel'][data-panel-fit='beside'] > .session-panel { animation: session-panel-in 200ms ease-out; }
+}
+@keyframes session-panel-in {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
+}

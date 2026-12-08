@@ -77,6 +77,10 @@ export function runDispatcherCommand(
     });
     // `tell --brief -` reads its whole brief from stdin; every other verb reads none, and an ended
     // stdin is what tells a reader there is nothing more to come.
+    // A verb may exit before it reads its stdin (`card applied` refuses a stamp over 1,000,000 characters unread):
+    // the write then fails with EPIPE, which with no listener is an uncaught 'error' that ends this server. The
+    // verb's own exit and output already carry the outcome to the callback above, so the stream's error is dropped.
+    child.stdin?.on('error', () => {});
     child.stdin?.end(stdin ?? '');
   });
 }

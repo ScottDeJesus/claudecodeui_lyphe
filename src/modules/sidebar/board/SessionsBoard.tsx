@@ -23,6 +23,13 @@ import { projectNameHints } from '@/shared/projectNameHints';
 import type { Project, RecentConversationListItem, SessionsBoardView } from '@/shared/types';
 import { Button, ConfirmDialog, EmptyState, Spinner } from '@/shared/ui';
 
+/**
+ * A press of the board's starts row (New chat, New folder, Closed): its mark and its word at a desk and its mark alone under a finger
+ * (`worded`), or its mark alone at every width (`mark`), as in the narrow column beside an open chat. The word stays its name and title.
+ */
+const START_PRESS = { worded: 'finger:h-11 finger:w-11 finger:px-0', mark: 'w-9 px-0 finger:h-11 finger:w-11' } as const;
+const START_WORD = { worded: 'finger:hidden', mark: 'hidden' } as const;
+
 type SessionsBoardProps = {
   /** The workspace's projects: what names a chat's project apart from another of its name, and where a new chat starts. */
   projects: Project[];
@@ -36,6 +43,8 @@ type SessionsBoardProps = {
   onSessionRemoved: (sessionId: string) => void;
   /** The folders side by side (the board), or one under another with a row per chat (the list); the board where none is said. */
   view?: SessionsBoardView;
+  /** The chat open beside the board, by id: its row is marked. Said by the column beside an open chat; left off on the home. */
+  current?: string | null;
 };
 
 /**
@@ -65,7 +74,7 @@ type SessionsBoardProps = {
  *
  * Exported through the sidebar barrel for project-workspace's sessions home (`WorkspaceHome`), which hands it the workspace's projects and its three presses.
  */
-export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSessionRemoved, view = 'board' }: SessionsBoardProps) {
+export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSessionRemoved, view = 'board', current = null }: SessionsBoardProps) {
   const { t } = useTranslation(['sidebar', 'common']);
   const busySessionIds = useBusySessionIdSet();
   const awaitingInputSessionIds = useAwaitingInputSessionIdSet();
@@ -75,7 +84,7 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
 
   const [closedOpen, setClosedOpen] = useState(false);
   // Drawn again each minute while a list, so the ages its rows write stay true.
-  useMinuteTick(view === 'list');
+  useMinuteTick(view !== 'board');
 
   // No chat is open on the board, so the feed is asked to keep none in view.
   const { items, hasMore, isLoading, hasError, reload, loadMore, patchLocal, patchFolderLocal, removeLocal, moveLocal } = useSimpleChatList(null, enabled);
@@ -129,6 +138,10 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
   // The list writes each chat's project only while they are not all in one: a column saying the same word on every row says nothing.
   const manyProjects = new Set([...folders.flatMap((folder) => folder.chats), ...loose].map((chat) => chat.projectId ?? chat.projectDisplayName)).size > 1;
 
+  // The list view reads newest first; the board keeps the dragged order.
+  const when = (chat: RecentConversationListItem) => Date.parse(chat.lastActivity ?? '') || 0;
+  const inOrder = (chats: RecentConversationListItem[]) => (view !== 'board' ? [...chats].sort((a, b) => when(b) - when(a)) : chats);
+
   const chatRow = (chat: RecentConversationListItem) => (
     <BoardChatRow
       key={chat.sessionId}
@@ -152,6 +165,7 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
       isDragging={dragging !== null && dragging.kind === 'chat' && dragging.id === chat.sessionId}
       dropEdge={rowTarget !== null && rowTarget.item.kind === 'chat' && rowTarget.item.id === chat.sessionId ? rowTarget.edge : null}
       layout={view}
+      isCurrent={current !== null && current === chat.sessionId}
       showProject={manyProjects}
       t={t}
     />
@@ -165,38 +179,38 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
         data-board-new-chat
         variant="outline"
         size="sm"
-        className="finger:h-11 finger:w-11 finger:px-0"
+        className={START_PRESS[view === 'column' ? 'mark' : 'worded']}
         disabled={!newChatProject}
         aria-label={t('simpleList.newChat')}
         title={t('simpleList.newChat')}
         onClick={() => newChatProject && onNewChat(newChatProject)}
       >
         <Plus aria-hidden="true" />
-        <span className="finger:hidden">{t('simpleList.newChat')}</span>
+        <span className={START_WORD[view === 'column' ? 'mark' : 'worded']}>{t('simpleList.newChat')}</span>
       </Button>
       <Button
         data-board-new-folder
         variant="outline"
         size="sm"
-        className="finger:h-11 finger:w-11 finger:px-0"
+        className={START_PRESS[view === 'column' ? 'mark' : 'worded']}
         aria-label={t('simpleList.newFolder')}
         title={t('simpleList.newFolder')}
         onClick={() => void createFolder()}
       >
         <FolderPlus aria-hidden="true" />
-        <span className="finger:hidden">{t('simpleList.newFolder')}</span>
+        <span className={START_WORD[view === 'column' ? 'mark' : 'worded']}>{t('simpleList.newFolder')}</span>
       </Button>
       <Button
         data-board-closed
         variant="outline"
         size="sm"
-        className="finger:h-11 finger:w-11 finger:px-0"
+        className={START_PRESS[view === 'column' ? 'mark' : 'worded']}
         aria-label={t('search.modeClosed')}
         title={t('search.modeClosed')}
         onClick={() => setClosedOpen(true)}
       >
         <Archive aria-hidden="true" />
-        <span className="finger:hidden">{t('search.modeClosed')}</span>
+        <span className={START_WORD[view === 'column' ? 'mark' : 'worded']}>{t('search.modeClosed')}</span>
       </Button>
     </div>
   );
@@ -218,7 +232,7 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
         </div>
       ) : (
         <>
-          <div className={view === 'list' ? 'flex flex-col gap-6' : 'grid items-start gap-x-8 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr))]'}>
+          <div className={view !== 'board' ? (view === 'column' ? 'flex flex-col gap-3' : 'flex flex-col gap-6') : 'grid items-start gap-x-8 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr))]'}>
             {folders.map((folder) => (
               <BoardFolder
                 key={folder.folderId}
@@ -235,7 +249,7 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
                 count={folder.chats.length}
                 t={t}
               >
-                {folder.chats.map(chatRow)}
+                {inOrder(folder.chats).map(chatRow)}
               </BoardFolder>
             ))}
             {/* The chats in no folder; and, with none, the same column drawn empty while a chat is in the hand, so it can be carried out of its folder. */}
@@ -251,7 +265,7 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
                 count={loose.length}
                 t={t}
               >
-                {loose.map(chatRow)}
+                {inOrder(loose).map(chatRow)}
               </BoardFolder>
             )}
           </div>

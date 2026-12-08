@@ -196,6 +196,7 @@
     "deepseekFlashReading": "Reading the switch…",
     "deepseekFlashUnreadable": "The switch could not be read — press to try again.",
     "clearInput": "Clear input",
+    "routeSessionUnresolved": "This chat is still opening. Your message is kept; send it again in a moment.",
     "scrollToBottom": "Scroll to bottom",
     "queue": {
       "sendNext": "Queue next message",

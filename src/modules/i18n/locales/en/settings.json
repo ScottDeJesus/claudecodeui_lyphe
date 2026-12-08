@@ -43,6 +43,10 @@
       "label": "Navigation rail",
       "description": "Shows the places as a rail down the left edge of every page, in place of the wheel menu. On a phone the menu button brings it out as a drawer."
     },
+    "hideKayleeStation": {
+      "label": "Hide Kaylee Station",
+      "description": "Removes Kaylee's core from the home and the side rail, the rail's Kaylee button, and Kaylee Station from the places."
+    },
     "workspaceTabs": {
       "title": "Tabs in the workspace",
       "hideFiles": {

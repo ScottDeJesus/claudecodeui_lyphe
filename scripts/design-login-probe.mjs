@@ -24,8 +24,8 @@
 // terminal is there to draw them into.
 //
 // What those frames CANNOT say is whether the press being proved started anything. The server keeps a
-// plain shell's pty alive for 30 minutes after its socket closes and replays its buffer to the next
-// client that asks for it (`ptySessionsMap`, PTY_SESSION_TIMEOUT), so a reading over the whole frame log
+// plain shell's pty alive for 30 minutes of silence after its socket closes and replays its buffer to the next
+// client that asks for it (`ptySessionsMap`, DETACHED_PTY_TIMEOUT_MS), so a reading over the whole frame log
 // passes on a parked session's replay while the command the button names never runs. Every reading below
 // is therefore taken from the frames that arrive after the press (`window.__shellMark`), and two further
 // things are read that a replay cannot fake: the server's own `[Reconnected to existing session]` banner
