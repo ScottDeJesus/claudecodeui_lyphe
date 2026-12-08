@@ -5,9 +5,9 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import { RoadmapCircle } from '@/modules/roadmap';
 import { SessionFollowups } from '@/modules/session-panel';
-import { SessionsBoard, SessionsHalo } from '@/modules/sidebar';
+import { ChatDeskList } from '@/modules/project-workspace/ChatDeskList';
+import { SessionsHalo } from '@/modules/sidebar';
 import { useHoopView } from '@/shared/hooks/useHoopView';
-import type { Project } from '@/shared/types';
 import { ChatCorePlaceProvider } from '@/shared/context/ChatCorePlaceContext';
 import { useStationDoors } from '@/shared/context/StationLayerContext';
 import { HoopViewSwitch, hoopHeightFor, hoopMiddle } from '@/shared/ui';
@@ -30,13 +30,6 @@ const HOOP_LEAN = 0.72;
 
 /** The hoop's reading line, drawn under its circle inside its box (the kit `Hoop`'s `data-hoop-reading`, 28 px tall): it lifts the circle, and the core in it, by half as much. */
 const HOOP_READING = 28;
-
-/**
- * The column's list starts no chat and removes none (those are the home's presses, not drawn in its `column` view), so it is handed
- * no projects to start one in and nothing to do for either.
- */
-const NO_PROJECTS: Project[] = [];
-const nothing = () => undefined;
 
 type ChatDeskProps = {
   /** The side column's width in px, or 0 for none: a narrow screen, the chat floating, no project chosen (`useChatDeskSide`). */
@@ -66,8 +59,8 @@ type ChatDeskProps = {
  * own rings are open round it the hoop steps out of their way (the stylesheet's rule).
  *
  * OR AS A LIST: a switch at the column's top end (`HoopViewSwitch`, kept on the device as `hoop-view:chat`) lays the same chats out as
- * a list under the core, by folder (`SessionsBoard` in its `column` view): each a small mark of its state, its title whole, a short
- * age, and its helpers' dots; the open chat marked. The core then stands at the column's top, the roadmap's circle at its top start.
+ * a list under the core, by folder (`ChatDeskList`, the home's board in its `column` view): each a small mark of its state, its title
+ * whole, a short age, and its helpers' dots, with the home's own pin, menus and starts; the open chat marked. The core then stands at the column's top, the roadmap's circle at its top start.
  *
  * What the chat put on its panel is opened from the head (`SessionPanelSwitch`) and stands beside the talk inside the surface, the
  * block then as wide as the window; in a pane too narrow for both it stands in the chat's place (`SessionPanelLayout`).
@@ -110,7 +103,7 @@ export function ChatDesk({ side, sessionId, head, children }: ChatDeskProps) {
                   <div ref={setCorePlace} data-chat-core-place="" className="chat-desk__place" style={{ width: side }} />
                 </div>
                 <div data-chat-side-list="" className="chat-desk__list scrollbar-thin">
-                  <SessionsBoard projects={NO_PROJECTS} enabled onOpenChat={(chat) => doors.openChatInWorkspace(chat.sessionId)} onNewChat={nothing} onSessionRemoved={nothing} view="column" current={sessionId} />
+                  <ChatDeskList sessionId={sessionId} />
                 </div>
               </>
             ) : (

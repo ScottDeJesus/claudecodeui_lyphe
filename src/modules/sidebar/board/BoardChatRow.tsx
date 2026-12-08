@@ -41,7 +41,7 @@ type BoardChatRowProps = {
   /**
    * A tile and its title on the board; one compact line across the page in the list (no tile, the state always in words, the project
    * and the age beside it); or, in the column beside an open chat, a small mark of its state, its title whole, a short age, and under
-   * the title its state in words only while it works or waits, with a dot for each helper at work.
+   * the title its state in words only while it works or waits, a dot for each helper at work, and its project while there is more than one. Every form has the row's pin and its menu.
    */
   layout?: SessionsBoardView;
   /** The list's project column: drawn only while the home's chats are in more than one project, where it tells them apart. */
@@ -79,7 +79,7 @@ export function BoardChatRow({
   onSelect, onClose, onTogglePin, onDelete, onRename, onMoveToFolder, dragProps, isDragging = false, dropEdge = null, layout = 'board', showProject = true, isCurrent = false, t,
 }: BoardChatRowProps) {
   const listed = layout !== 'board';
-  // The column beside an open chat: the row is a mark, its title whole and a short age; no pin and no menu, which are the home's.
+  // The column beside an open chat: the row is a mark, its title whole and a short age, with the pin and the menu every row has.
   const column = layout === 'column';
   // Whether the title is open for typing: the menu's Rename opens it, Enter or a blur saves, Escape leaves it as it was.
   const [isEditing, setIsEditing] = useState(false);
@@ -130,7 +130,7 @@ export function BoardChatRow({
         <span aria-hidden="true" className={cn('pointer-events-none absolute inset-x-0 z-40 h-0.5 bg-primary', dropEdge === 'before' ? '-top-px' : '-bottom-px')} />
       )}
       {isCurrent && <span aria-hidden="true" className="pointer-events-none absolute inset-y-2 left-0 w-0.5 bg-accent-ink" />}
-      {!column && <button
+      <button
         type="button"
         data-board-pin
         aria-pressed={row.pinned}
@@ -150,7 +150,7 @@ export function BoardChatRow({
             row.pinned ? 'bg-muted-foreground group-hover/pin:bg-foreground' : 'bg-background',
           )}
         />
-      </button>}
+      </button>
 
       {isEditing ? (
         <div className={cn('flex min-w-0 flex-1 items-center gap-3 py-1 pr-1.5', listed ? 'min-h-9 finger:min-h-11' : 'min-h-[52px]')}>
@@ -201,7 +201,7 @@ export function BoardChatRow({
           <time data-board-age dateTime={row.lastActivity ?? undefined} className="mt-0.5 font-mono text-[10px] uppercase leading-[14px] tracking-[0.04em] text-muted-foreground tabular-nums">
             {formatShortAge(row.lastActivity)}
           </time>
-          {(columnWords !== null || subagents.length > 0) && (
+          {(columnWords !== null || subagents.length > 0 || showProject) && (
             <span className="col-start-2 flex min-w-0 items-center gap-2">
               {columnWords !== null && (
                 <span data-board-words className={cn('truncate font-mono text-[10px] uppercase leading-[14px] tracking-[0.04em]', wordsTone)}>{columnWords}</span>
@@ -214,6 +214,10 @@ export function BoardChatRow({
                     <span key={index} className="size-1.5 rounded-full" style={{ background: dot ? SUBAGENT_DOT_FILL[dot] : 'var(--ink-muted)' }} />
                   ))}
                 </span>
+              )}
+              {/* Its project, while the chats are in more than one: last on the line, and the first to give way. */}
+              {showProject && (
+                <span data-board-project className="min-w-0 flex-1 truncate font-mono text-[10px] uppercase leading-[14px] tracking-[0.04em] text-muted-foreground">{project}</span>
               )}
             </span>
           )}
@@ -303,7 +307,7 @@ export function BoardChatRow({
         </a>
       )}
 
-      {!isEditing && !column && (
+      {!isEditing && (
         <div className="flex-none transition-opacity focus-within:opacity-100 group-hover/row:opacity-100 [&:has([aria-expanded=true])]:opacity-100 [@media(hover:hover)]:opacity-0">
           <ActionMenu
             label="Chat options"

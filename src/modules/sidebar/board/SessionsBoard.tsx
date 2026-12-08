@@ -23,6 +23,13 @@ import { projectNameHints } from '@/shared/projectNameHints';
 import type { Project, RecentConversationListItem, SessionsBoardView } from '@/shared/types';
 import { Button, ConfirmDialog, EmptyState, Spinner } from '@/shared/ui';
 
+/**
+ * A press of the board's starts row (New chat, New folder, Closed): its mark and its word at a desk and its mark alone under a finger
+ * (`worded`), or its mark alone at every width (`mark`), as in the narrow column beside an open chat. The word stays its name and title.
+ */
+const START_PRESS = { worded: 'finger:h-11 finger:w-11 finger:px-0', mark: 'w-9 px-0 finger:h-11 finger:w-11' } as const;
+const START_WORD = { worded: 'finger:hidden', mark: 'hidden' } as const;
+
 type SessionsBoardProps = {
   /** The workspace's projects: what names a chat's project apart from another of its name, and where a new chat starts. */
   projects: Project[];
@@ -172,38 +179,38 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
         data-board-new-chat
         variant="outline"
         size="sm"
-        className="finger:h-11 finger:w-11 finger:px-0"
+        className={START_PRESS[view === 'column' ? 'mark' : 'worded']}
         disabled={!newChatProject}
         aria-label={t('simpleList.newChat')}
         title={t('simpleList.newChat')}
         onClick={() => newChatProject && onNewChat(newChatProject)}
       >
         <Plus aria-hidden="true" />
-        <span className="finger:hidden">{t('simpleList.newChat')}</span>
+        <span className={START_WORD[view === 'column' ? 'mark' : 'worded']}>{t('simpleList.newChat')}</span>
       </Button>
       <Button
         data-board-new-folder
         variant="outline"
         size="sm"
-        className="finger:h-11 finger:w-11 finger:px-0"
+        className={START_PRESS[view === 'column' ? 'mark' : 'worded']}
         aria-label={t('simpleList.newFolder')}
         title={t('simpleList.newFolder')}
         onClick={() => void createFolder()}
       >
         <FolderPlus aria-hidden="true" />
-        <span className="finger:hidden">{t('simpleList.newFolder')}</span>
+        <span className={START_WORD[view === 'column' ? 'mark' : 'worded']}>{t('simpleList.newFolder')}</span>
       </Button>
       <Button
         data-board-closed
         variant="outline"
         size="sm"
-        className="finger:h-11 finger:w-11 finger:px-0"
+        className={START_PRESS[view === 'column' ? 'mark' : 'worded']}
         aria-label={t('search.modeClosed')}
         title={t('search.modeClosed')}
         onClick={() => setClosedOpen(true)}
       >
         <Archive aria-hidden="true" />
-        <span className="finger:hidden">{t('search.modeClosed')}</span>
+        <span className={START_WORD[view === 'column' ? 'mark' : 'worded']}>{t('search.modeClosed')}</span>
       </Button>
     </div>
   );
@@ -211,7 +218,7 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
   return (
     <div ref={boardRef} data-sessions-board data-board-view={view} data-board-carrying={dragging?.kind} className="mx-auto flex w-full min-w-0 max-w-[1180px] flex-col gap-7">
       {/* First, whatever the feed's state: a new chat or folder, or a closed chat, never waits on the board's rows. */}
-      {view !== 'column' && starts}
+      {starts}
       {hasError && items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground">
           {t('recent.loadFailed', 'Could not load recent conversations')}
