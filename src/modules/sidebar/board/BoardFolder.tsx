@@ -54,7 +54,9 @@ const DROP_MARK = 'pointer-events-none absolute z-40 bg-primary';
 export function BoardFolder({
   folder, isFresh, onFreshShown, onRename, onDelete, children, dragProps, isDragging = false, dropInto = false, dropSide = null, layout = 'board', count = 0, t,
 }: BoardFolderProps) {
-  const listed = layout === 'list';
+  const listed = layout !== 'board';
+  // In the column beside an open chat a folder is its name on its hairline: no count, and its menu left to the home.
+  const column = layout === 'column';
   const name = folder?.name ?? t('simpleList.noFolder');
   // Whether the name is open for typing: a fresh folder opens it on its own, the menu's Rename by hand.
   const [isEditing, setIsEditing] = useState(false);
@@ -143,10 +145,10 @@ export function BoardFolder({
         {listed && !isEditing && (
           <>
             <span className="ast-hrule-line" aria-hidden="true" />
-            <span className="ast-hrule-end" data-board-folder-count={count}>{count}</span>
+            {!column && <span className="ast-hrule-end" data-board-folder-count={count}>{count}</span>}
           </>
         )}
-        {folder !== null && !isEditing && (
+        {folder !== null && !isEditing && !column && (
           <div className="flex-none transition-opacity focus-within:opacity-100 group-hover/folder:opacity-100 [&:has([aria-expanded=true])]:opacity-100 [@media(hover:hover)]:opacity-0">
             <ActionMenu
               label={t('simpleList.folderOptions', { name })}

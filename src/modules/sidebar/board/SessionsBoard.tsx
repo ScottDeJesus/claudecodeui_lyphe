@@ -36,6 +36,8 @@ type SessionsBoardProps = {
   onSessionRemoved: (sessionId: string) => void;
   /** The folders side by side (the board), or one under another with a row per chat (the list); the board where none is said. */
   view?: SessionsBoardView;
+  /** The chat open beside the board, by id: its row is marked. Said by the column beside an open chat; left off on the home. */
+  current?: string | null;
 };
 
 /**
@@ -65,7 +67,7 @@ type SessionsBoardProps = {
  *
  * Exported through the sidebar barrel for project-workspace's sessions home (`WorkspaceHome`), which hands it the workspace's projects and its three presses.
  */
-export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSessionRemoved, view = 'board' }: SessionsBoardProps) {
+export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSessionRemoved, view = 'board', current = null }: SessionsBoardProps) {
   const { t } = useTranslation(['sidebar', 'common']);
   const busySessionIds = useBusySessionIdSet();
   const awaitingInputSessionIds = useAwaitingInputSessionIdSet();
@@ -75,7 +77,7 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
 
   const [closedOpen, setClosedOpen] = useState(false);
   // Drawn again each minute while a list, so the ages its rows write stay true.
-  useMinuteTick(view === 'list');
+  useMinuteTick(view !== 'board');
 
   // No chat is open on the board, so the feed is asked to keep none in view.
   const { items, hasMore, isLoading, hasError, reload, loadMore, patchLocal, patchFolderLocal, removeLocal, moveLocal } = useSimpleChatList(null, enabled);
@@ -131,7 +133,7 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
 
   // The list view reads newest first; the board keeps the dragged order.
   const when = (chat: RecentConversationListItem) => Date.parse(chat.lastActivity ?? '') || 0;
-  const inOrder = (chats: RecentConversationListItem[]) => (view === 'list' ? [...chats].sort((a, b) => when(b) - when(a)) : chats);
+  const inOrder = (chats: RecentConversationListItem[]) => (view !== 'board' ? [...chats].sort((a, b) => when(b) - when(a)) : chats);
 
   const chatRow = (chat: RecentConversationListItem) => (
     <BoardChatRow
@@ -156,6 +158,7 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
       isDragging={dragging !== null && dragging.kind === 'chat' && dragging.id === chat.sessionId}
       dropEdge={rowTarget !== null && rowTarget.item.kind === 'chat' && rowTarget.item.id === chat.sessionId ? rowTarget.edge : null}
       layout={view}
+      isCurrent={current !== null && current === chat.sessionId}
       showProject={manyProjects}
       t={t}
     />
@@ -208,7 +211,7 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
   return (
     <div ref={boardRef} data-sessions-board data-board-view={view} data-board-carrying={dragging?.kind} className="mx-auto flex w-full min-w-0 max-w-[1180px] flex-col gap-7">
       {/* First, whatever the feed's state: a new chat or folder, or a closed chat, never waits on the board's rows. */}
-      {starts}
+      {view !== 'column' && starts}
       {hasError && items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-10 text-sm text-muted-foreground">
           {t('recent.loadFailed', 'Could not load recent conversations')}
@@ -222,7 +225,7 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
         </div>
       ) : (
         <>
-          <div className={view === 'list' ? 'flex flex-col gap-6' : 'grid items-start gap-x-8 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr))]'}>
+          <div className={view !== 'board' ? (view === 'column' ? 'flex flex-col gap-3' : 'flex flex-col gap-6') : 'grid items-start gap-x-8 gap-y-7 [grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr))]'}>
             {folders.map((folder) => (
               <BoardFolder
                 key={folder.folderId}

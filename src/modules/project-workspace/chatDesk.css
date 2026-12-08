@@ -59,3 +59,12 @@
 .chat-desk__core:has([data-chat-core-dock='open']) [data-sessions-halo] > div > canvas,
 .chat-desk__core:has([data-chat-core-dock='open']) [data-hoop-reading] { opacity: 0; pointer-events: none; }
 .chat-desk__followups { grid-row: 3; min-height: 0; overflow-y: auto; padding: 8px 24px 16px; scrollbar-width: thin; }
+
+/* THE OTHER CHATS AS A LIST (`data-chat-side-view='list'`, the switch at the column's top end): the core at the column's top in a box
+ * of 200 px, the list of chats under it taking the room and scrolling by itself (`SessionsBoard` in its `column` view), and the
+ * follow-ups under that, a third of the window at most, behind a hairline. The roadmap's circle rests at the column's top start. */
+.chat-desk__switch { position: absolute; top: 16px; left: calc(var(--chat-side) - 60px); z-index: 3; }
+.chat-desk__side[data-chat-side-view='list'] { grid-template-rows: 200px minmax(0, 1fr) minmax(0, auto); padding-top: 16px; }
+.chat-desk__core--list { grid-row: 1; height: 200px; }
+.chat-desk__list { grid-row: 2; min-height: 0; overflow-y: auto; padding: 0 12px 12px 16px; }
+.chat-desk__side[data-chat-side-view='list'] .chat-desk__followups { max-height: 33vh; border-top: 1px solid var(--border); }

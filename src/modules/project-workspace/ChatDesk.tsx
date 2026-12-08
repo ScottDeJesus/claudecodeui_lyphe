@@ -5,10 +5,12 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import { RoadmapCircle } from '@/modules/roadmap';
 import { SessionFollowups } from '@/modules/session-panel';
-import { SessionsHalo } from '@/modules/sidebar';
+import { SessionsBoard, SessionsHalo } from '@/modules/sidebar';
+import { useHoopView } from '@/shared/hooks/useHoopView';
+import type { Project } from '@/shared/types';
 import { ChatCorePlaceProvider } from '@/shared/context/ChatCorePlaceContext';
 import { useStationDoors } from '@/shared/context/StationLayerContext';
-import { hoopHeightFor, hoopMiddle } from '@/shared/ui';
+import { HoopViewSwitch, hoopHeightFor, hoopMiddle } from '@/shared/ui';
 
 /** Where the roadmap's circle rests over the side column: its middle at least this far down, and its radius. The station's own two numbers. */
 const CIRCLE_TOP = 66;
@@ -28,6 +30,13 @@ const HOOP_LEAN = 0.72;
 
 /** The hoop's reading line, drawn under its circle inside its box (the kit `Hoop`'s `data-hoop-reading`, 28 px tall): it lifts the circle, and the core in it, by half as much. */
 const HOOP_READING = 28;
+
+/**
+ * The column's list starts no chat and removes none (those are the home's presses, not drawn in its `column` view), so it is handed
+ * no projects to start one in and nothing to do for either.
+ */
+const NO_PROJECTS: Project[] = [];
+const nothing = () => undefined;
 
 type ChatDeskProps = {
   /** The side column's width in px, or 0 for none: a narrow screen, the chat floating, no project chosen (`useChatDeskSide`). */
@@ -56,12 +65,19 @@ type ChatDeskProps = {
  * Turn it and the chat at the front is read out under it; press that chat and it opens here, in this chat's place. While the core's
  * own rings are open round it the hoop steps out of their way (the stylesheet's rule).
  *
+ * OR AS A LIST: a switch at the column's top end (`HoopViewSwitch`, kept on the device as `hoop-view:chat`) lays the same chats out as
+ * a list under the core, by folder (`SessionsBoard` in its `column` view): each a small mark of its state, its title whole, a short
+ * age, and its helpers' dots; the open chat marked. The core then stands at the column's top, the roadmap's circle at its top start.
+ *
  * What the chat put on its panel is opened from the head (`SessionPanelSwitch`) and stands beside the talk inside the surface, the
  * block then as wide as the window; in a pane too narrow for both it stands in the chat's place (`SessionPanelLayout`).
  *
  * Used by `WorkspaceMain`, as the Chat view's pane.
  */
 export function ChatDesk({ side, sessionId, head, children }: ChatDeskProps) {
+  // The other chats as the hoop round the core, or as a list under it: this device's choice (the switch at the column's top end).
+  const [view, setView] = useHoopView('chat');
+  const list = view === 'list';
   const doors = useStationDoors();
   // The box the core is drawn into. State, not a ref: the core's portal is made when the box arrives and unmade when it leaves.
   const [corePlace, setCorePlace] = useState<HTMLDivElement | null>(null);
@@ -87,23 +103,34 @@ export function ChatDesk({ side, sessionId, head, children }: ChatDeskProps) {
     <ChatCorePlaceProvider value={beside ? corePlace : null}>
       <div ref={setDesk} data-chat-desk={beside ? 'side' : 'plain'} className="chat-desk" style={{ '--chat-side': `${side}px` } as CSSProperties}>
         {beside && (
-          <aside data-chat-side="" className="chat-desk__side" style={{ '--core-lift': `${coreLift}px` } as CSSProperties}>
+          <aside data-chat-side="" data-chat-side-view={view} className="chat-desk__side" style={{ '--core-lift': `${coreLift}px` } as CSSProperties}>
+            {list ? (
+              <>
+                <div className="chat-desk__core chat-desk__core--list">
+                  <div ref={setCorePlace} data-chat-core-place="" className="chat-desk__place" style={{ width: side }} />
+                </div>
+                <div data-chat-side-list="" className="chat-desk__list scrollbar-thin">
+                  <SessionsBoard projects={NO_PROJECTS} enabled onOpenChat={(chat) => doors.openChatInWorkspace(chat.sessionId)} onNewChat={nothing} onSessionRemoved={nothing} view="column" current={sessionId} />
+                </div>
+              </>
+            ) : (
             <div className="chat-desk__core">
-              <SessionsHalo
-                enabled
-                width={hoopWidth}
-                lean={HOOP_LEAN}
-                names={false}
-                reading
-                link={null}
-                coreRadius={CORE_RADIUS}
-                current={sessionId}
-                onOpenChat={(id) => doors.openChatInWorkspace(id)}
-              >
-                {/* The core's box: as wide as the column, since the core measures the room for its open disc from it. */}
-                <div ref={setCorePlace} data-chat-core-place="" className="chat-desk__place" style={{ width: side }} />
-              </SessionsHalo>
-            </div>
+                <SessionsHalo
+                  enabled
+                  width={hoopWidth}
+                  lean={HOOP_LEAN}
+                  names={false}
+                  reading
+                  link={null}
+                  coreRadius={CORE_RADIUS}
+                  current={sessionId}
+                  onOpenChat={(id) => doors.openChatInWorkspace(id)}
+                >
+                  {/* The core's box: as wide as the column, since the core measures the room for its open disc from it. */}
+                  <div ref={setCorePlace} data-chat-core-place="" className="chat-desk__place" style={{ width: side }} />
+                </SessionsHalo>
+              </div>
+            )}
             <SessionFollowups className="chat-desk__followups" />
           </aside>
         )}
@@ -111,7 +138,8 @@ export function ChatDesk({ side, sessionId, head, children }: ChatDeskProps) {
           {head}
           <div className="chat-desk__body">{children}</div>
         </div>
-        {beside && <RoadmapCircle rest={{ cx: side / 2, cy: circleY, radius: CIRCLE_RADIUS }} />}
+        {beside && <RoadmapCircle rest={list ? { cx: 56, cy: 62, radius: CIRCLE_RADIUS } : { cx: side / 2, cy: circleY, radius: CIRCLE_RADIUS }} />}
+        {beside && <div className="chat-desk__switch"><HoopViewSwitch view={view} onChange={setView} /></div>}
       </div>
     </ChatCorePlaceProvider>
   );
