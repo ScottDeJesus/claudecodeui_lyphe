@@ -16415,6 +16415,8 @@ section: server/modules/kanban-dispatch — the board tells the dispatcher what 
 3. `dispatcher card applied <id> [--result -]` stamps each.
 - One pass at a time; a poke during a pass costs exactly one more pass. A failed stamp is kept in `owedStamps` and retried as a stamp only, never re-applied by this process.
 - A failure (not a 4xx) leaves the note pending and holds that card's later notes; other cards go on.
+- `fitBoardAnswer`: a board that fits is answered whole; otherwise, in order until it fits: (1) Done cards' description and closing remark cut to 500 chars, (2) oldest Done cards (by `done_at`) dropped, (3) open cards' descriptions cut to 500, (4) open cards at the roster's end dropped. A card too big for the room left is skipped, later cards still tried. Kept cards stay in roster order; the answer carries no omitted-count field.
+- `stampNote` measures the stamp first: over `DISPATCHER_STDIN_CHARS_MAX` (1,000,000, a copy of `STDIN_MAX` in `hooks/dispatcher/cmd/card.py`) it logs "not sent" and returns false, never sending what `card applied` refuses.
 - A 4xx `AppError` is the note's fault: stamped `{"refused": "<message>"}`, logged once. A card not on the note's board stamps `{"gone": true}`.
 - Re-applying after a stop between apply and stamp is safe for every kind but `tokens` (`addCardTokens` adds twice).
 
@@ -16430,7 +16432,7 @@ section: server/modules/kanban-dispatch — the board tells the dispatcher what 
 | `shot` | `attachShotOnce` via `addAttachmentFromPath(..., filename)`; skips a name already attached |
 | `tokens` | `addCardTokens` |
 | `card` | `changeCardFor`: opens the change half in To Do; stamps `{ card: <id> }` |
-| `board` | stamps `{ open: [...], done: [...] }` from `kanbanRosterService.boardCards` (every card but the asking one); `done_at` is the card's `done_at` column (its arrival in Done), its `updated_at` only when that is missing |
+| `board` | stamps `{ open: [...], done: [...] }` from `kanbanRosterService.boardCards` (every card but the asking one), fitted by `fitBoardAnswer` (`kanban-dispatch.board-budget.ts`) to at most 900,000 code points (`BOARD_ANSWER_CHARS_MAX`); `done_at` is the card's `done_at` column (its arrival in Done), its `updated_at` only when that is missing |
 | `link` | tags the target; records the decision |
 | `close` | `closingRemarks`, then moves to `done` |
 

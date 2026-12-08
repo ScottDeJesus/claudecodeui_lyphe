@@ -24204,3 +24204,21 @@ measured 2026-12-03 by chain chain-problem-screenshots-20261203-155735-e2a0, fin
 probe-key: 0bfc24ca67b92ea9d7e5fe1880d95b6e20504fb7
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-intake/kanban-intake.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban/routes/attachment.routes.ts, /opt/eis-app/src/data-source/domains/problemReport/backendSource.problemReport.js, /opt/eis-app/src/data-source/domains/problemReport/mockSource.problemReport.js, /opt/eis-app/src/restorly/shell/panels/ProblemPanel.jsx, /opt/eis-app/src/restorly/shell/problemShots.js, /opt/eis-app/src/restorly/shell/useHeaderSlice.js, /opt/shadow-connector/eis_backend/routes/problem_reports.py
+
+## INV-12083 — Sends wait until the routed session is resolved
+
+`isRouteSessionUnresolved(route, bound)` (`src/modules/chat/utils/routeSessionGuard.ts`) is the one rule: a send is refused when the address names a session and the bound id is a different one or is missing.
+
+| part | rule |
+|---|---|
+| route id | `ChatInterface` reads it with `matchPath('/session/:sessionId', useLocation().pathname)` and passes it to `useChatComposerState` as `routeSessionId` (same pattern as `PlacesContext`) |
+| bound id | `selectedSession?.id || currentSessionId` |
+| refuse | route names a session and bound is another id or null |
+| allow | route names none (station, home), or route equals bound |
+| surface | `refuseWhileRouteUnresolved()` adds an error message with the en string `input.routeSessionUnresolved` and returns `true`; the typed text stays in the box |
+| callers | `handleSubmit` (Enter, send button, Queue/Steer, queued and resume submits); `ChatInterface.handleScheduleMessage` |
+| draft scope | the initial draft scope and `draftScope` prefer `routeSessionId`, so text typed while a route resolves stays with the chat the address names |
+
+A new send path (side question, clear-context) calls `refuseWhileRouteUnresolved()` first. why: a send before the routed session binds lands in the previous chat.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/ChatInterface.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useChatComposerState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/utils/routeSessionGuard.ts

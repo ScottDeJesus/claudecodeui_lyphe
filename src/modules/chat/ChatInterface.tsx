@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowDownIcon } from 'lucide-react';
+import { matchPath, useLocation } from 'react-router-dom';
 
 import { useTasksSettings } from '@/modules/task-master';
 import { coreDoingOf } from '@/modules/chat/utils/coreDoing';
@@ -116,6 +117,9 @@ function ChatInterface({
   useSessionPresence({ sessionId: isActive ? selectedSession?.id ?? null : null, sendMessage, isConnected });
   const isLooking = useIsLookingAtSession(isActive);
   const { t } = useTranslation('chat');
+  // The chat the address names; the composer refuses to send until the session it is bound to is this one.
+  const { pathname } = useLocation();
+  const routeSessionId = matchPath('/session/:sessionId', pathname)?.params.sessionId ?? null;
   // Whether the page keeps the chat's core a place of its own (a desk's side column): the talk and the line then take back the strip.
   const coreApart = useChatCorePlace() !== null;
   const processingSessions = useProcessingSessions();
@@ -300,7 +304,9 @@ function ChatInterface({
     restartPending,
     restartingSessionId,
     restartedSessionId,
+    refuseWhileRouteUnresolved,
   } = useChatComposerState({
+    routeSessionId,
     selectedProject,
     selectedSession,
     currentSessionId,
@@ -413,6 +419,7 @@ function ChatInterface({
   const handleScheduleMessage = useCallback(async (scheduledFor: Date) => {
     const content = input.trim();
     if (!content) return;
+    if (refuseWhileRouteUnresolved()) return;
 
     const scheduled = await scheduleMessage({
       content,
@@ -422,7 +429,7 @@ function ChatInterface({
     if (scheduled) {
       setInput('');
     }
-  }, [currentProviderEffort, currentProviderModel, input, permissionMode, scheduleMessage, setInput]);
+  }, [currentProviderEffort, currentProviderModel, input, permissionMode, refuseWhileRouteUnresolved, scheduleMessage, setInput]);
 
   const permissionContextValue = useMemo(() => ({
     sessionId: currentSessionId ?? null,

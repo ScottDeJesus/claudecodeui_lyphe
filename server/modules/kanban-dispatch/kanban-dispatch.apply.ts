@@ -2,6 +2,7 @@ import { firstLine, runDispatcherCommand, type CommandDependencies } from '@/mod
 import { kanbanCardsService } from '@/modules/kanban/index.js';
 import { AppError } from '@/shared/utils.js';
 
+import { codePointLength, DISPATCHER_STDIN_CHARS_MAX } from './kanban-dispatch.board-budget.js';
 import { AS_DISPATCHER, askOnce, attachShotOnce, boardAnswer, cardOnBoard, changeCardFor, markStep, noteDecisionOnce, setSteps } from './kanban-dispatch.cards.js';
 import { readNotes, type DispatcherNote } from './kanban-dispatch.notes.js';
 import { createTicketPlacer } from './kanban-dispatch.tickets.js';
@@ -178,9 +179,15 @@ export function createNoteApplier(dependencies: NoteApplierDependencies): NoteAp
   /** Stamps a note applied with the dispatcher; false when the stamp did not take, so its card waits. */
   async function stampNote(id: number, stamp: Stamp): Promise<boolean> {
     const args = ['card', 'applied', String(id)];
-    const result = stamp === null
+    const text = stamp === null ? null : JSON.stringify(stamp);
+    const chars = text === null ? 0 : codePointLength(text);
+    if (chars > DISPATCHER_STDIN_CHARS_MAX) {
+      say(`${LOG_PREFIX} dispatcher card applied ${id} not sent: its stamp is ${chars} characters, over the dispatcher's ${DISPATCHER_STDIN_CHARS_MAX}`);
+      return false;
+    }
+    const result = text === null
       ? await runDispatcherCommand(commands, args)
-      : await runDispatcherCommand(commands, [...args, '--result', '-'], JSON.stringify(stamp));
+      : await runDispatcherCommand(commands, [...args, '--result', '-'], text);
     if (result.exit === 0) return true;
     say(`${LOG_PREFIX} dispatcher card applied ${id} ${exitWords(result.exit)}: ${failureLine(result)}`);
     return false;
