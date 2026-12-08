@@ -5988,11 +5988,88 @@
       "window": "How far back",
       "days": "{{days}} days"
     },
+    "scorecard": {
+      "unknown": "—",
+      "empty": "No chain counted in the last {{days}} days",
+      "counted": "{{counted}} of {{seen}} chains started in the last {{days}} days are counted. Left out: {{running}} still running, {{noReview}} with no review (a port tier, or stopped before review), {{noModel}} whose builder model is not on disk, {{unreadable}} unreadable.",
+      "about": "First pass: the first review found no blocking and no high finding. No fix pass: the chain closed with no fix round. Cost is shown only where a stage recorded a price.",
+      "bySoul": "By soul",
+      "bySoulLabel": "Each builder soul, last {{days}} days",
+      "byModel": "By soul and model",
+      "byModelLabel": "Each builder soul on each model, last {{days}} days",
+      "share": "{{share}} · {{part}}/{{chains}}",
+      "fixes": "{{mean}} · max {{max}}",
+      "minutes": "{{minutes}} min",
+      "columns": {
+        "soul": "Soul",
+        "model": "Model",
+        "chains": "Chains",
+        "firstPass": "First pass",
+        "zeroFix": "No fix pass",
+        "fixes": "Fix passes",
+        "cost": "Mean cost",
+        "duration": "Mean time"
+      }
+    },
+    "usage": {
+      "typedSince": "Typed /name loads are counted since {{date}}, across this whole window.",
+      "typedNotYet": "Typed /name loads are counted only since {{date}}, not across this whole window, so no skill is called stale yet.",
+      "typedNone": "Typed /name loads are not yet counted: none has been recorded yet, so no skill is called stale yet.",
+      "columns": {
+        "kind": "Kind"
+      },
+      "kinds": {
+        "skill": "Skill",
+        "command": "Command",
+        "other": "Other",
+        "rail": "Session rail",
+        "nudge": "Script nudge"
+      },
+      "skills": {
+        "title": "Skills loaded",
+        "quiet": "No skill was loaded in the last {{days}} days.",
+        "tableLabel": "Skills loaded in the last {{days}} days",
+        "columns": {
+          "name": "Skill",
+          "loads": "Loads",
+          "tool": "Skill tool",
+          "typed": "Typed",
+          "last": "Last loaded"
+        }
+      },
+      "guards": {
+        "title": "Guards fired",
+        "quiet": "No guard fired in the last {{days}} days.",
+        "tableLabel": "Guards fired in the last {{days}} days",
+        "columns": {
+          "guard": "Guard",
+          "firings": "Firings",
+          "words": "By verdict",
+          "last": "Last fired"
+        }
+      },
+      "stale": {
+        "title": "Unused in the last {{days}} days",
+        "about": "Installed skills and registered guards with no use in the window. Shown only; nothing acts on this list.",
+        "skillsWait": "Registered guards with no firing in the window. Skills join this list once typed loads are counted across the whole window.",
+        "guardsWait": "Installed skills with no load in the window. Guards join this list once the guard logs cover the whole window.",
+        "bothWait": "Nothing is called unused yet: typed loads and the guard logs do not yet cover this whole window.",
+        "quiet": "Everything installed or registered was used.",
+        "never": "not in the logs",
+        "tableLabel": "Unused in the last {{days}} days",
+        "columns": {
+          "name": "Name",
+          "last": "Last used"
+        }
+      }
+    },
     "sections": {
       "codeMode": "Code Mode",
       "outcomes": "Cost per outcome",
       "repeats": "Repeats",
       "rnd": "R&D",
+      "scorecard": "Soul scorecard",
+      "usage": "Skill and guard usage",
       "webWalk": "Web walks"
     },
     "outcomes": {

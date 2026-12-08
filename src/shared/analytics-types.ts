@@ -256,3 +256,54 @@ export type RndFeatureReading = {
 
 /** What GET /api/analytics/rnd carries as data: every adopted feature, newest adoption first. generated_at is ISO. */
 export type RndReadingsAnalytics = { generated_at: string; features: RndFeatureReading[] };
+
+/** One row of the Soul scorecard: a builder soul on one model (`model` null on the soul's roll-up). Shares are 0 to 1; a mean is null when no chain recorded it. */
+export type ScorecardRow = {
+  soul: string;
+  model: string | null;
+  chains: number;
+  first_pass: number;
+  first_pass_share: number;
+  zero_fix: number;
+  zero_fix_share: number;
+  fix_mean: number;
+  fix_max: number;
+  cost_mean_usd: number | null;
+  cost_chains: number;
+  duration_mean_s: number | null;
+  duration_chains: number;
+};
+
+/** The whole answer of `soul-scorecard --days N` (moments are epoch seconds). `counted` plus every `left_out` count is `chains_seen`. */
+export type ScorecardAnalytics = {
+  days: number;
+  generated_at: number;
+  since: number;
+  chains_seen: number;
+  counted: number;
+  left_out: { running: number; no_review: number; no_model: number; unreadable: number };
+  rows: ScorecardRow[];
+  souls: ScorecardRow[];
+};
+
+export type UsageKind = 'skill' | 'command' | 'other';
+/** One skill loaded in the window: through the `Skill` tool and typed as `/name`; dates are YYYY-MM-DD, box-local. */
+export type UsageSkill = { name: string; kind: UsageKind; tool_loads: number; typed_loads: number; loads: number; last_loaded: string };
+/** One guard that fired in the window, a session rail or a script-nudge row, its firings split by the word each line logged. */
+export type UsageGuard = { guard: string; source: 'rail' | 'nudge'; firings: number; words: { word: string; count: number }[]; last_fired: string };
+/** One installed skill or registered guard with no use in the window; `last_used` is null when the logs never saw it. */
+export type UsageStale = { name: string; kind: UsageKind | 'rail' | 'nudge'; last_used: string | null };
+/** The whole answer of `skill-usage --days N`. `stale.skills` is a list only when `skills_whole` (both kinds of load recorded over the whole window), `stale.guards` only when `guards_whole` (both guard logs began before it). */
+export type UsageAnalytics = {
+  days: number;
+  generated_at: number;
+  since: number;
+  loads_since: string | null;
+  typed_since: string | null;
+  skills_whole: boolean;
+  guards_since: string | null;
+  guards_whole: boolean;
+  skills: UsageSkill[];
+  guards: UsageGuard[];
+  stale: { skills: UsageStale[] | null; guards: UsageStale[] | null };
+};

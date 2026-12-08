@@ -233,3 +233,15 @@ says = "Analytics, the outcomes section: what a feature, a bug and a heal cost e
 from = "analytics"
 steps = [{ click = { role = "radio", name = "Cost per outcome" } }]
 landmark = { role = "heading", name = "Features", exact = false }
+
+[screen.analytics-soul-scorecard]
+says = "Analytics, the Soul scorecard section: per builder soul and model, how often work passed its first review and how many fix passes it took."
+from = "analytics"
+steps = [{ click = { role = "radio", name = "Soul scorecard" } }]
+landmark = { role = "heading", name = "By soul and model", exact = true }
+
+[screen.analytics-skill-usage]
+says = "Analytics, the Skill and guard usage section: skill loads, guard firings, and what is installed or registered but unused."
+from = "analytics"
+steps = [{ click = { role = "radio", name = "Skill and guard usage" } }]
+landmark = { role = "heading", name = "Guards fired", exact = true }

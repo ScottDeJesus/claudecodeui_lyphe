@@ -59,4 +59,18 @@ export const ANALYTICS_SECTIONS: AnalyticsSection[] = [
     defaultDays: 30,
     Body: lazy(() => import('@/modules/analytics/sections/outcomes/OutcomesSection').then((m) => ({ default: m.OutcomesSection }))),
   },
+  {
+    id: 'soul-scorecard',
+    titleKey: 'analytics.sections.scorecard',
+    windows: [7, 30, 90],
+    defaultDays: 30,
+    Body: lazy(() => import('@/modules/analytics/sections/scorecard/ScorecardSection').then((m) => ({ default: m.ScorecardSection }))),
+  },
+  {
+    id: 'skill-usage',
+    titleKey: 'analytics.sections.usage',
+    windows: [7, 30, 90],
+    defaultDays: 30,
+    Body: lazy(() => import('@/modules/analytics/sections/usage/UsageSection').then((m) => ({ default: m.UsageSection }))),
+  },
 ];

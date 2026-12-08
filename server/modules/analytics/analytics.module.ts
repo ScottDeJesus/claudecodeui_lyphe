@@ -22,6 +22,12 @@ const DEFAULT_WEB_WALK_BIN = path.join(os.homedir(), '.claude', 'scripts', 'web-
 /** The house's heal-repeats command (its `reading` verb), read here for the same reason, through `HEAL_REPEATS_BIN`. */
 const DEFAULT_HEAL_REPEATS_BIN = path.join(os.homedir(), '.claude', 'scripts', 'heal-repeats');
 
+/** The house's soul-scorecard verb (the Soul scorecard section), through `SOUL_SCORECARD_BIN`. */
+const DEFAULT_SOUL_SCORECARD_BIN = path.join(os.homedir(), '.claude', 'scripts', 'soul-scorecard');
+
+/** The house's skill-usage verb (the Skill and guard usage section), through `SKILL_USAGE_BIN`. */
+const DEFAULT_SKILL_USAGE_BIN = path.join(os.homedir(), '.claude', 'scripts', 'skill-usage');
+
 /** `~` expanded here, because `execFile` does not know the tilde and a path it cannot resolve never answers. */
 function expandHome(value: string): string {
   if (value === '~') return os.homedir();
@@ -38,7 +44,9 @@ export function createAnalyticsModule(): AnalyticsModule {
   const codeModeBin = expandHome(process.env.CODE_MODE_BIN || DEFAULT_CODE_MODE_BIN);
   const webWalkBin = expandHome(process.env.WEB_WALK_BIN || DEFAULT_WEB_WALK_BIN);
   const healRepeatsBin = expandHome(process.env.HEAL_REPEATS_BIN || DEFAULT_HEAL_REPEATS_BIN);
+  const scorecardBin = expandHome(process.env.SOUL_SCORECARD_BIN || DEFAULT_SOUL_SCORECARD_BIN);
+  const usageBin = expandHome(process.env.SKILL_USAGE_BIN || DEFAULT_SKILL_USAGE_BIN);
   // The dispatcher's entry point comes through its own door, the one place that knows it (`DISPATCHER_BIN` moves it).
-  const service = createAnalyticsService(createAnalyticsReaders({ codeModeBin, webWalkBin, healRepeatsBin, dispatcherBin: dispatcherBin() }));
+  const service = createAnalyticsService(createAnalyticsReaders({ codeModeBin, webWalkBin, healRepeatsBin, dispatcherBin: dispatcherBin(), scorecardBin, usageBin }));
   return { router: createAnalyticsRouter(service) };
 }
