@@ -3,6 +3,7 @@ import type { ScorecardAnalytics } from '@/shared/analytics-types';
 const LEFT_OUT_KEYS = ['running', 'no_review', 'no_model', 'unreadable'] as const;
 const PERCENT = 100;
 const SECONDS_PER_MINUTE = 60;
+const COMPACT_TOKENS = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
 
 /** A JSON object: not null, not an array. */
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -31,8 +32,14 @@ export function percentWords(share: number): string {
   return `${Math.round(share * PERCENT)}%`;
 }
 
+/** The what-if figure: the build's launches priced at API rates. Never money spent; the house runs on a subscription. */
 export function usdWords(usd: number): string {
   return `$${usd.toFixed(2)}`;
+}
+
+/** A token count in the reader's locale, compact (1.4M). */
+export function tokenWords(tokens: number): string {
+  return COMPACT_TOKENS.format(tokens);
 }
 
 export function minutesOf(seconds: number): number {

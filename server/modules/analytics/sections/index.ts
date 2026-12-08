@@ -1,4 +1,5 @@
 import { createCodeModeReader } from './code-mode.js';
+import { createPromptCacheReader } from './prompt-cache.js';
 import { createRepeatsReader } from './repeats.js';
 import { createRndReader } from './rnd.js';
 import { createScorecardReader } from './scorecard.js';
@@ -17,6 +18,7 @@ export type AnalyticsSources = {
   dispatcherBin: string;
   scorecardBin: string;
   usageBin: string;
+  promptCacheBin: string;
 };
 
 /**
@@ -24,7 +26,7 @@ export type AnalyticsSources = {
  * adds a file beside `code-mode.ts` whose reader calls its owning module's door, and its row here;
  * the service and the routes need no change.
  */
-export function createAnalyticsReaders({ codeModeBin, webWalkBin, healRepeatsBin, dispatcherBin, scorecardBin, usageBin }: AnalyticsSources): AnalyticsReaders {
+export function createAnalyticsReaders({ codeModeBin, webWalkBin, healRepeatsBin, dispatcherBin, scorecardBin, usageBin, promptCacheBin }: AnalyticsSources): AnalyticsReaders {
   return {
     'code-mode': createCodeModeReader(codeModeBin),
     'web-walk': createWebWalkReader(webWalkBin),
@@ -32,5 +34,6 @@ export function createAnalyticsReaders({ codeModeBin, webWalkBin, healRepeatsBin
     rnd: createRndReader(dispatcherBin),
     'soul-scorecard': createScorecardReader(scorecardBin),
     'skill-usage': createUsageReader(usageBin),
+    'prompt-cache': createPromptCacheReader(promptCacheBin),
   };
 }

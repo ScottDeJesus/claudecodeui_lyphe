@@ -245,3 +245,9 @@ says = "Analytics, the Skill and guard usage section: skill loads, guard firings
 from = "analytics"
 steps = [{ click = { role = "radio", name = "Skill and guard usage" } }]
 landmark = { role = "heading", name = "Guards fired", exact = true }
+
+[screen.analytics-prompt-cache]
+says = "Analytics, the Prompt cache section: per soul, role and model, how much of each launch's input was read from the prompt cache, the most missed first."
+from = "analytics"
+steps = [{ click = { role = "radio", name = "Prompt cache" } }]
+landmark = { role = "heading", name = "Cache by soul, role and model", exact = true }

@@ -257,7 +257,11 @@ export type RndFeatureReading = {
 /** What GET /api/analytics/rnd carries as data: every adopted feature, newest adoption first. generated_at is ISO. */
 export type RndReadingsAnalytics = { generated_at: string; features: RndFeatureReading[] };
 
-/** One row of the Soul scorecard: a builder soul on one model (`model` null on the soul's roll-up). Shares are 0 to 1; a mean is null when no chain recorded it. */
+/**
+ * One row of the Soul scorecard: a builder soul on one model (`model` null on the soul's roll-up). Shares are 0 to 1; a
+ * mean is null when no chain recorded it. Tokens are per build, summed over its launches; `whatif_api_usd_mean` is those
+ * launches priced at API rates, a what-if (the house runs on a subscription); `duration_mean_s` is working time.
+ */
 export type ScorecardRow = {
   soul: string;
   model: string | null;
@@ -268,8 +272,11 @@ export type ScorecardRow = {
   zero_fix_share: number;
   fix_mean: number;
   fix_max: number;
-  cost_mean_usd: number | null;
-  cost_chains: number;
+  tokens_mean: number | null;
+  tokens_in_mean: number | null;
+  tokens_out_mean: number | null;
+  whatif_api_usd_mean: number | null;
+  tokens_chains: number;
   duration_mean_s: number | null;
   duration_chains: number;
 };

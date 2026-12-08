@@ -5992,7 +5992,7 @@
       "unknown": "—",
       "empty": "No chain counted in the last {{days}} days",
       "counted": "{{counted}} of {{seen}} chains started in the last {{days}} days are counted. Left out: {{running}} still running, {{noReview}} with no review (a port tier, or stopped before review), {{noModel}} whose builder model is not on disk, {{unreadable}} unreadable.",
-      "about": "First pass: the first review found no blocking and no high finding. No fix pass: the chain closed with no fix round. Cost is shown only where a stage recorded a price.",
+      "about": "First pass: the first review found no blocking and no high finding. No fix pass: the chain closed with no fix round. Tokens per build: every launch its stages ran, input (the cache included) and output. Working time: while at least one of its launches ran; time parked on a ruling or a wait is not counted.",
       "bySoul": "By soul",
       "bySoulLabel": "Each builder soul, last {{days}} days",
       "byModel": "By soul and model",
@@ -6000,6 +6000,7 @@
       "share": "{{share}} · {{part}}/{{chains}}",
       "fixes": "{{mean}} · max {{max}}",
       "minutes": "{{minutes}} min",
+      "tokens": "{{total}} · {{tokensIn}} in / {{tokensOut}} out",
       "columns": {
         "soul": "Soul",
         "model": "Model",
@@ -6007,8 +6008,37 @@
         "firstPass": "First pass",
         "zeroFix": "No fix pass",
         "fixes": "Fix passes",
-        "cost": "Mean cost",
-        "duration": "Mean time"
+        "tokens": "Tokens per build",
+        "whatIf": "At API prices (what-if)",
+        "duration": "Working time"
+      }
+    },
+    "promptCache": {
+      "unknown": "—",
+      "empty": "No launch counted in the last {{days}} days",
+      "counted": "{{counted}} of {{seen}} launches that ended in the last {{days}} days are counted. Left out: {{notEnded}} with no end recorded, {{noTokens}} with no token figures or no input, {{inconsistent}} whose figures disagree, {{unreadable}} unreadable.",
+      "overall": "Across {{launches}} launches and {{tokens}} input tokens: {{read}} read from the cache, {{written}} written to it, {{uncached}} tokens neither.",
+      "byStart": "Fresh launches read {{freshRead}} from the cache ({{fresh}} launches); resumed launches read {{resumedRead}} ({{resumed}} launches).",
+      "about": "Shares are of input tokens, the cache included. Missed is input the cache did not serve: written to it, or neither. The most missed comes first.",
+      "bySoul": "Cache by soul",
+      "bySoulLabel": "Prompt cache for each soul, last {{days}} days",
+      "byLaunch": "Cache by soul, role and model",
+      "byLaunchLabel": "Prompt cache for each soul in each role on each model, fresh and resumed apart, last {{days}} days",
+      "fresh": "Fresh",
+      "resumed": "Resumed",
+      "columns": {
+        "soul": "Soul",
+        "role": "Role",
+        "model": "Model",
+        "start": "Start",
+        "launches": "Launches",
+        "input": "Input",
+        "read": "Read",
+        "written": "Written",
+        "uncached": "Neither",
+        "missed": "Missed",
+        "output": "Output",
+        "turns": "Mean turns"
       }
     },
     "usage": {
@@ -6066,6 +6096,7 @@
     "sections": {
       "codeMode": "Code Mode",
       "outcomes": "Cost per outcome",
+      "promptCache": "Prompt cache",
       "repeats": "Repeats",
       "rnd": "R&D",
       "scorecard": "Soul scorecard",

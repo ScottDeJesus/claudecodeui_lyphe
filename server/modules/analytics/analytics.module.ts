@@ -28,6 +28,9 @@ const DEFAULT_SOUL_SCORECARD_BIN = path.join(os.homedir(), '.claude', 'scripts',
 /** The house's skill-usage verb (the Skill and guard usage section), through `SKILL_USAGE_BIN`. */
 const DEFAULT_SKILL_USAGE_BIN = path.join(os.homedir(), '.claude', 'scripts', 'skill-usage');
 
+/** The house's prompt-cache verb (the Prompt cache section), through `PROMPT_CACHE_BIN`. */
+const DEFAULT_PROMPT_CACHE_BIN = path.join(os.homedir(), '.claude', 'scripts', 'prompt-cache');
+
 /** `~` expanded here, because `execFile` does not know the tilde and a path it cannot resolve never answers. */
 function expandHome(value: string): string {
   if (value === '~') return os.homedir();
@@ -46,7 +49,8 @@ export function createAnalyticsModule(): AnalyticsModule {
   const healRepeatsBin = expandHome(process.env.HEAL_REPEATS_BIN || DEFAULT_HEAL_REPEATS_BIN);
   const scorecardBin = expandHome(process.env.SOUL_SCORECARD_BIN || DEFAULT_SOUL_SCORECARD_BIN);
   const usageBin = expandHome(process.env.SKILL_USAGE_BIN || DEFAULT_SKILL_USAGE_BIN);
+  const promptCacheBin = expandHome(process.env.PROMPT_CACHE_BIN || DEFAULT_PROMPT_CACHE_BIN);
   // The dispatcher's entry point comes through its own door, the one place that knows it (`DISPATCHER_BIN` moves it).
-  const service = createAnalyticsService(createAnalyticsReaders({ codeModeBin, webWalkBin, healRepeatsBin, dispatcherBin: dispatcherBin(), scorecardBin, usageBin }));
+  const service = createAnalyticsService(createAnalyticsReaders({ codeModeBin, webWalkBin, healRepeatsBin, dispatcherBin: dispatcherBin(), scorecardBin, usageBin, promptCacheBin }));
   return { router: createAnalyticsRouter(service) };
 }
