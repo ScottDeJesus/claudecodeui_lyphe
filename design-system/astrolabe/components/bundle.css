@@ -71,7 +71,7 @@ body { margin: 0; background: var(--ground); color: var(--ink); font-family: var
 .ast-v { color: var(--ink); }
 .ast-v-accent { color: var(--accent); text-transform: uppercase; }
 
-.ast-kv { display: grid; grid-template-columns: var(--size-label) minmax(0, 1fr); column-gap: var(--space-12); row-gap: var(--space-3); margin: 0; text-align: left; color: var(--ink-muted); font-family: var(--font-mono); }
+.ast-kv { display: grid; align-items: baseline; grid-template-columns: var(--ast-kv-label, var(--size-label, 78px)) minmax(0, 1fr); column-gap: var(--space-12); row-gap: var(--space-3); margin: 0; text-align: left; color: var(--ink-muted); font-family: var(--font-mono); }
 .ast-kv > dt { margin: 0; text-transform: uppercase; }
 .ast-kv > dd { margin: 0; min-width: 0; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 

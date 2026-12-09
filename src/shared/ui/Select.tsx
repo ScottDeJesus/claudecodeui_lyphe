@@ -64,6 +64,11 @@ function placePanel(trigger: HTMLElement, panel: HTMLElement, view: Window): boo
   return at.bottom > 0 && at.top < view.innerHeight && at.right > 0 && at.left < view.innerWidth;
 }
 
+/** An option's whole text as one line (label, a space, then its hint): the title a cut trigger or row shows on hover. */
+function optionFullText(option: SelectOption): string {
+  return option.hint ? `${option.label} ${option.hint}` : option.label;
+}
+
 /** An option's label, then its muted hint when it has one; the trigger and every row draw it the same way. */
 function OptionText({ option }: { option: SelectOption }) {
   return (
@@ -237,8 +242,11 @@ export function Select({ options, value, onChange, placeholder = 'Choose…', ar
               setOpen(false);
             }}
           >
-            {/* A hinted option truncates like the trigger does: a hint of three long folder names would wrap and clip mid-word. */}
-            <span className={cn('min-w-0', option.hint && 'truncate')}>
+            {/* A hinted option truncates under a mouse, which reads the rest in the title; on touch it wraps instead (controls.css, vv-select__option-text--hinted), since a phone shows no title. */}
+            <span
+              className={cn('min-w-0', option.hint && 'truncate vv-select__option-text--hinted')}
+              title={option.hint ? optionFullText(option) : undefined}
+            >
               <OptionText option={option} />
             </span>
           </li>
@@ -273,7 +281,12 @@ export function Select({ options, value, onChange, placeholder = 'Choose…', ar
         disabled={disabled}
         onClick={() => setOpen((wasOpen) => !wasOpen)}
       >
-        <span className={cn('truncate', !selected && 'vv-select__placeholder')}>
+        {/* The cut is intended: pressing the trigger opens the list with every name whole; the title reads it whole on hover. */}
+        <span
+          className={cn('truncate', !selected && 'vv-select__placeholder')}
+          title={selected ? optionFullText(selected) : undefined}
+          data-cut="intended"
+        >
           {selected ? <OptionText option={selected} /> : placeholder}
         </span>
         <span className="vv-select__chevron inline-block shrink-0" aria-hidden="true">

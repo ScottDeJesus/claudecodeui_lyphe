@@ -72,7 +72,16 @@ export const SHA256_RULE: LaneRule = patternRule(/^[0-9a-f]{64}$/, '64 lowercase
  * what would be cached for a year. `noun` ('a JPEG', 'a PNG', 'an SVG') is how the 502 sentence names what was expected.
  * Consumers: a lane's `image` (its default) and a `bytes` row's own `image`, which wins over it.
  */
-export type LaneImage = { contentType: string; noun: string; signature: Buffer };
+export type LaneImage = {
+  contentType: string;
+  noun: string;
+  signature: Buffer;
+  /**
+   * The Cache-Control a 2xx answer of this type carries. Absent, the year's immutable cache stands: right for an
+   * answer whose path is keyed by its bytes' sha256. The proving lane's bulletin PDF, keyed by a row id, names `no-store`.
+   */
+  cacheControl?: string;
+};
 
 /** What every row of a lane's allowlist declares, whatever it answers. */
 type LaneRowBase = {
@@ -115,7 +124,8 @@ export type LaneRoute = LaneForwardedRoute | LaneStreamRoute;
 
 /**
  * What a lane's routes file hands `createLaneRouter`. Consumers: `affected-areas.routes.ts`,
- * `carrier-bulletins.routes.ts`, `gemini-usage.routes.ts`, `scheduling-report.routes.ts` and `upload-runs.routes.ts`.
+ * `carrier-bulletins.routes.ts`, `gemini-usage.routes.ts`, `scheduling-report.routes.ts`, `upload-runs.routes.ts` and the three
+ * `proving-views` routes files.
  */
 export type LaneRouterDefinition = {
   /** The lane's name in its own 404 sentence: `not a route of the <lane> lane`. */
@@ -263,7 +273,7 @@ function emit(response: express.Response, answer: LaneAnswer, image: LaneImage |
   }
   response
     .status(answer.status)
-    .set({ 'Content-Type': image.contentType, 'Cache-Control': IMAGE_CACHE_CONTROL })
+    .set({ 'Content-Type': image.contentType, 'Cache-Control': image.cacheControl ?? IMAGE_CACHE_CONTROL })
     .send(answer.body);
 }
 

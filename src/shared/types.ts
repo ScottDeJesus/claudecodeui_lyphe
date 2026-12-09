@@ -3310,10 +3310,10 @@ export type CerberusEnrollRefusal =
 // What the Cerberus tab's root (`src/modules/cerberus/CerberusPanel.tsx`) holds between presses.
 
 /**
- * The Cerberus tab's views, in the order its strip offers them: Fleet, Catalog, Fixes, History, Tours, Bulletins, Uploads, then
- * Scheduling. The root's view table gives each its name and its hint.
+ * The Cerberus tab's views, in the order its strip offers them: Fleet, Catalog, Fixes, History, Tours, Bulletins, Uploads,
+ * Scheduling, then Proving. The root's view table gives each its name and its hint.
  */
-export type CerberusView = 'fleet' | 'catalog' | 'fixes' | 'history' | 'tours' | 'bulletins' | 'uploads' | 'scheduling';
+export type CerberusView = 'fleet' | 'catalog' | 'fixes' | 'history' | 'tours' | 'bulletins' | 'uploads' | 'scheduling' | 'proving';
 
 // ---------------------------
 

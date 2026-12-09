@@ -2345,7 +2345,8 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Timeline.tsx
 ## Option `hint`
 - `SelectOption` = `{ value, label, hint? }`. `hint` is secondary text after the label in `.vv-select__hint` (muted ink, 0.86em), for a choice whose label alone does not name it (two projects called `app`; MAN-8135). It is never part of `label`.
 - The trigger and every option draw it through `OptionText`, with a real space (`{' '}`) before the span. why: a CSS margin is not text, so the accessible name and a copied label ran the words together.
-- An option that has a hint truncates (`min-w-0 truncate`) like the trigger; options without one are unchanged.
+- An option that has a hint truncates (`min-w-0 truncate`) under a mouse, with its whole text in a `title`; on a coarse pointer or a viewport under 768px it wraps instead (`vv-select__option-text--hinted` in controls.css), because a touch screen shows no title. Options without a hint are unchanged.
+- The trigger's chosen label truncates with its whole text (label, space, hint) in a `title` and `data-cut="intended"`: pressing it opens the list.
 - On the chosen row's wash the hint steps up one ink (`--ink-mid`). why: `--ink-muted` read 4.44:1 there, under AA.
 
 ## Rules
@@ -4163,6 +4164,7 @@ Consumers (each declares a table and its id shapes; neither writes a handler):
 |---|---|---|---|
 | `server/modules/affected-areas/` (MAN-8559) | `/api/affected-areas` | `affected-areas` | `image/jpeg` |
 | `server/modules/carrier-bulletins/` | `/api/carrier-bulletins` | `carrier-bulletins` | `image/png` |
+| `server/modules/proving-views/` (MAN-10636) | `/api/proving-views` | `proving-bulletin-compare`, `proving-codex-review`, `proving-shadow-scoreboard` | none; the PDF row names its own |
 | `server/modules/upload-runs/` (MAN-9897) | `/api/upload-runs` | `upload-runs` | none (no bytes row) |
 | `server/modules/gemini-usage/` (MAN-10235) | `/api/gemini-usage` | `gemini-usage` | none (no bytes row) |
 
@@ -4170,7 +4172,7 @@ Consumers (each declares a table and its id shapes; neither writes a handler):
 |---|---|
 | `createLaneRouter({ lane, upstreamPrefix, pathRules, allowlist, forward, stream?, image?, passHeaders? })` | one handler per allowlist row (check, fill the path, forward or open the stream, answer), then the lane's own 404, then the malformed-escape 422. `stream` is the forwarder's `stream` (MAN-9896): a table with a `stream` row and no `stream` throws when the router is built. `image` is `{ contentType, noun, signature }` (`LaneImage`): the image type the lane's bytes routes answer unless a row names its own, how the 502 names it, and the magic number its bytes begin with (PNG `89504e470d0a1a0a`, JPEG `ffd8ff`); a lane with no bytes row names none, and a bytes row with neither its own nor the lane's throws when the router is built. `passHeaders` names the upstream response headers a JSON answer carries back (none when absent) |
 | `LaneRoute` | one row, a union on `expect`: `{ method, route, timeoutMs, expect: json\|bytes, query?, body: object\|none, image? }`, or a stream row `{ method: get, route, timeoutMs, expect: stream, body: none, query? }`; `route` is in Express's form, `:name` is filled from the checked id; `image` is a `bytes` row's OWN image type, which wins over the lane's. A stream row's `timeoutMs` bounds the connect only |
-| `LaneImage` | `{ contentType, noun, signature }`: the type of `createLaneRouter`'s `image` and of a row's `image` |
+| `LaneImage` | `{ contentType, noun, signature, cacheControl? }`: the type of `createLaneRouter`'s `image` and of a row's `image` |
 | `LaneRule` / `patternRule(regex, expects)` | a check on one id or query value; `expects` is the half of the 422 sentence after the field's name |
 | `LOWERCASE_UUID_SOURCE`, `LOWERCASE_UUID_RULE`, `SHA256_RULE` | the id shapes the lanes share: a lowercase hyphenated uuid (a Tours or bulletins id, the upload-runs `account`), 64 lowercase hex (a Tours or bulletins file) |
 
@@ -4179,7 +4181,7 @@ Rules (they bind the file; a lane that needs different behaviour changes the def
 2. Every path id and every allowlisted query value is held to its rule BEFORE a byte leaves; a `:name` with no rule in `pathRules` is refused, never forwarded. A failure is the lane's 422 `{ error: '<name> must be <expects>' }`. A query value that is an array or a dictionary (`?q=a&q=b`) is not a value. A query key not in the row is dropped, not forwarded. A `body: 'object'` row needs a JSON object (array, null and scalar are a 422).
 3. A malformed percent-escape in the path (`%ZZ`) throws in Express before any handler runs; the router's last middleware turns it into a 422 and forwards nothing.
 4. An upstream answer keeps its status and its JSON untouched, and carries back the response headers the lane named in `passHeaders` and no others. Only the lane's own faults carry a body of the lane's making, `{ error }`, and their statuses are fixed: `unreachable` 503, `unreadable` 502, `no_secret` 503. A fault the forwarder cannot name (an error thrown, not returned) is passed to `next(error)` and answered by the app's error handler, not by a body of the lane's own. why: turning a fault into a 200 with an empty body would replace the one useful thing in the answer, that nothing was read, with silence a screen shows as data; and a header the engine sets that a lane did not name (`Set-Cookie`, a `Location`) must not reach a browser by accident.
-5. A `bytes` route is relayed only on a 2xx, under its row's `image` when it names one (the Tours lane's plan drawing: an SVG) and the lane's `image` otherwise, and `Cache-Control: private, max-age=31536000, immutable` (the id is the sha256 of the bytes, so it never changes). A 2xx whose Content-Type is not that type, or whose first bytes are not `image.signature`, is `unreadable` (502 `shadow-connector did not answer with <image.noun>`). why: the Content-Type is the engine's word, and the bytes are what a browser would keep for a year. A non-2xx image answer is the engine's JSON, passed through (the forwarder reads bytes only on success).
+5. A `bytes` route is relayed only on a 2xx, under its row's `image` when it names one (the Tours lane's plan drawing: an SVG) and the lane's `image` otherwise, and `image.cacheControl` when it names one (the proving-views PDF row: `no-store`, its path names a row, not the bytes' hash), otherwise `Cache-Control: private, max-age=31536000, immutable` (the id is the sha256 of the bytes, so it never changes). A 2xx whose Content-Type is not that type, or whose first bytes are not `image.signature`, is `unreadable` (502 `shadow-connector did not answer with <image.noun>`). why: the Content-Type is the engine's word, and the bytes are what a browser would keep for a year. A non-2xx image answer is the engine's JSON, passed through (the forwarder reads bytes only on success).
 6. The acting user is read from `request.user.username` (the mount's `authenticateToken` set it) and sent as `X-Acting-User`, display only.
 7. The Gemini budget is `relayBudgetOf` over the request's own socket, front stamp and `X-Gemini-Budget-Plan` header, set as `LaneRequest.budget` (and `LaneStreamRequest.budget`) here and nowhere else, so every lane carries it and a caller that reaches the API's tailnet listener from off the box is judged by the same rule as the Vite proxy's, and so is one that came through a reverse proxy's front (MAN-8863, "The budget carried").
 8. Routes here validate and translate and do nothing else: no secret read, no upstream socket, no cache, no model call.
@@ -4277,7 +4279,7 @@ Two pieces the Tours view (`src/modules/affected-areas`, MAN-8575), the Bulletin
 | piece | where | who uses it | what it is |
 |---|---|---|---|
 | `ViewBoundary` | `src/shared/ui/ViewBoundary.tsx`, exported by the `@/shared/ui` barrel | the Cerberus tab's `KeptView` (`src/modules/cerberus/KeptView.tsx`), around `AffectedAreasView`, `BulletinsView` and `UploadsView`; the companion module's `CompanionPanelBoundary` (`src/modules/companion/CompanionPanelBoundary.tsx`), around her panel, which is not lazy | a lazy view's own surround: a waiting ring while its chunk loads and, when the chunk cannot load or the view crashes while drawing, one warn banner in place of that view alone, so the failure never climbs to the app's tab-level boundary and replaces the whole Cerberus tab (around her panel: the app's whole-screen error card) |
-| `useLaneRead` | `src/shared/hooks/useLaneRead.ts` | the Tours hooks (`useTours`, `useTour`, `useCodebook`, `usePano`, `useQueue`, `useProving`) the Bulletins hooks (`useOverview`, `useBulletinPages`, `usePageReading`) and the Uploads hooks (`useOverviewRead`, `useRunSheet`) | one JSON read of a shadow-connector lane kept for its key: `{ value, trouble, retry }` plus `reload` (quiet, keeps the value) and `replace(value, forKey)` (writes an answer that came by another road under the key it is GIVEN, and drops every read begun before it); it reads when the key is set or `retry`/`reload` is called, never on a timer |
+| `useLaneRead` | `src/shared/hooks/useLaneRead.ts` | the Tours hooks (`useTours`, `useTour`, `useCodebook`, `usePano`, `useQueue`, `useProving`) the Bulletins hooks (`useOverview`, `useBulletinPages`, `usePageReading`) the Uploads hooks (`useOverviewRead`, `useRunSheet`) and the scheduling-report hooks (`useSchedulingOverview`, `useEntrySheet`) and the proving-views hooks (`useCodexQueue`, `useShadowScoreboard`, `useScoreboardJob`) | one JSON read of a shadow-connector lane kept for its key: `{ value, trouble, retry }` plus `reload` (quiet, keeps the value) and `replace(value, forKey)` (writes an answer that came by another road under the key it is GIVEN, and drops every read begun before it); it reads when the key is set or `retry`/`reload` is called, never on a timer; one open asks the lane once: the read out is held in a ref with its key, round, `fetchFor` and `replace` count, and the effect's second run under StrictMode (mount, cleanup, mount) shares it instead of sending another, unless a `replace` has landed since |
 
 `useLaneRead` turns a fault into an `AffectedAreasTrouble` through `troubleOfResponse` and `troubleOfFailure` in `src/shared/utils.ts` (group "A LANE READ THAT BROUGHT NO ANSWER"); the Tours presses' `answerOfWrite` (`src/modules/affected-areas/utils/laneTrouble.ts`) reads a fault through the same two.
 
@@ -17589,3 +17591,199 @@ A JOINED REVIEW is another soul reviewing round N beside the round's own reviewe
 - `run-document.service.ts` reads every `.md` file under pipeline-reviews, so a joined review's findings file needs no name rule there.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/run-state.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/runWords.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/card-drawer/DrawerChecklist.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/utils/walkModel.ts
+
+## MAN-10636 — The proving-views lanes — /api/proving-views: bulletin compare, codex review, shadow scoreboard forwarded to shadow-connector
+
+`server/modules/proving-views/` carries the three lanes of the Cerberus tab's Proving face (bulletin compare, codex review, shadow scoreboard) to shadow-connector, built on the lane pattern (MAN-8559, MAN-8909) and answered by the shared allowlist router (MAN-8908). Mounted in `server/index.ts` at `/api/proving-views` behind `authenticateToken`. Client wire: `api.provingViews` in `src/shared/api.ts`, shapes in `src/shared/bulletin-compare-types.ts`, `codex-review-types.ts`, `shadow-scoreboard-types.ts`.
+
+**The one env reader.** `proving-views.module.ts` reads `SHADOW_CONNECTOR_URL` (default http://127.0.0.1:8001) and `SHADOW_CONNECTOR_ENV_FILE` (default /opt/shadow-connector/.env) and nothing below it does (INV-8633 rule 3). It builds three `createShadowConnectorLane`, each with its own label (`proving-bulletin-compare`, `proving-codex-review`, `proving-shadow-scoreboard`), and carries their routers on one Router at `/bulletin-compare`, `/codex-review`, `/shadow-scoreboard`. `index.ts` exports `createProvingViewsModule` only.
+
+**The seven rows** (anything else under the three is that lane's own 404; a bad id its 422):
+- `bulletin-compare.routes.ts` → `/api/bulletin-compare`, path rule `bulletin` lowercase uuid, passes `cache-control`:
+  GET /carriers (json, 30 s); GET /rules?bulletin_id=<lowercase uuid> (json, 30 s); GET /pdf/:bulletin (bytes, 30 s).
+  The engine's /ai-activated is no row: the view does not read it.
+- `codex-review.routes.ts` → `/api/codex-curate`, no path rule, passes `cache-control`:
+  GET /queue (json, 30 s); POST /curate (json, body object `{ rule_id, action }`, 30 s). /curate is a MONEY PATH: every committed flip announces `codex.rule_curated` and bills re-price on it. Only the operator presses it on a real rule; a proof uses a fresh uuid that is no rule (the engine's 404 `codex_curate_not_found`) or a bad action (its 422), which commit nothing.
+- `shadow-scoreboard.routes.ts` → `/api/estimator/v2/shadow`, path rule `job` lowercase uuid, passes no header:
+  GET /scoreboard (json, 90 s: the read takes 20 to 30 s; the client waits 90 s too); GET /job/:job (json, 30 s; 404 when no shadow is frozen).
+
+**The no-store PDF.** The PDF row's `image` is `{ contentType: 'application/pdf', noun: 'a PDF', signature: %PDF-, cacheControl: 'no-store' }`. `LaneImage.cacheControl` (in the shared router) is what a 2xx bytes answer carries; absent, the year's immutable cache stands, so every page-image row keeps it. The PDF's path names a bulletin ROW, not its bytes' sha256, so it must not be cached under its URL; the view keeps the blob in memory while its bulletin is picked.
+
+**Removing a view** takes its routes file, its `router.use` and label in `proving-views.module.ts`, its `api.provingViews` block, its types file (and its line in `.oxlintrc.json`'s shared-element list), and its line here and in INV-8633; the last view removed takes the module, its mount and this row.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/bulletin-compare.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/codex-review.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/proving-views.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/shadow-scoreboard.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/bulletin-compare-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/codex-review-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/shadow-scoreboard-types.ts
+
+## MAN-10639 — The Codex review view — src/modules/proving-views/codex-review: files, reads, presses and states
+
+The Codex review view of the Cerberus Proving face, live: the review queue read, filtered and pressed, in `src/modules/proving-views/`. Wire and lane: MAN-10636 (shapes in `src/shared/codex-review-types.ts`: `CodexRule`, `CodexAction`, `CodexQueue`, `CurateAnswer`). Words: `cerberus.provingViews.codexReview` and `cerberus.provingViews.trouble` (MAN-9893).
+
+## Files
+
+| file | holds |
+|---|---|
+| `codex-review/CodexReviewView.tsx` | root, named export, no props; state only: the filters, how many cards are drawn, what each press did; a Refresh's new answer drops that record |
+| `hooks/useCodexQueue.ts` | `useCodexQueue()`: the queue through `useLaneRead` (`api.provingViews.codexReview.queue()`); reads on first show and `refresh`; a Refresh keeps the list on screen; a read with no answer is `trouble`, never an empty list |
+| `hooks/useCodexCurate.ts` | `useCodexCurate()` → `{ held, curate }`; `held` is a map of rule id to the press out; `curate(id, action, onAnswered)` is ignored for a card with a press out, sent on its own for any other; raises the toasts |
+| `utils/codexReviewModel.ts` | plain functions: `filterRules`, `lossFamiliesOf` (sorted), `rulesAfterPresses`, `recordPress`, `NO_PRESS_OUTCOMES` (the cards a press took out, the flags a reset brought), `curateRule` (the lane call; a refusal reads the engine's `detail` string or the first `msg` of a list, else the lane's `error`) |
+| `codex-review/CodexReviewScreen.tsx` | the screen: headline, Refresh, filters, cards, states; props `shown inReview drawn trouble refreshing filters lossFamilies held onWords onRuleType onLossFamily onClearFilters onShowMore onRefresh onCurate`; `held` is the map of presses by rule id, each card reads its own |
+| `codex-review/CodexFilterBar.tsx` | words Input, rule type Select, loss family Select |
+| `codex-review/CodexRuleCard.tsx` | one rule as a kit Card and its three presses |
+| `codex-review/codexReviewShapes.ts` | `CODEX_CARDS_PER_STEP` (50), `CODEX_RULE_TYPES` (the engine's eleven `RULE_TYPES`), `CodexFilterValues` |
+| `ProvingViews.tsx` | `PROVING_VIEWS` row `codex-review` (second, after `bulletin-compare`) |
+| `ProvingTrouble.tsx` | the face's trouble banner `{ trouble, subject, onRetry }`; this view passes `subject="codexQueue"`; Bulletin compare (MAN-10641) passes `carriers`, `rules`, `pdf`; the Shadow scoreboard scaffold passes `scoreboard`, `job` |
+| `RefreshButton.tsx` | the face's shared Refresh `{ onRefresh, busy? }`; word `cerberus.provingViews.refresh`; this view passes `busy` while its queue is read |
+
+## Screen
+
+- Headline "N shown · M in review" (N after the filters, M the engine's `count` less the cards a press took out); one line under it says an approval activates the rule at once and bills re-price; Refresh at the right, held while a read is out.
+- Filters: words (trigger, implied fields, `trigger_category`, reason, source, the operator's sentence, "satisfied by"; case-blind), rule type (All, then `CODEX_RULE_TYPES`), loss family. An empty string is "all". Kept across a Refresh.
+- Cards: `CODEX_CARDS_PER_STEP` at a time; back to 50 after a filter change or Refresh; "Show N more" says the real number when fewer remain; "N of M on screen" beside it.
+- Card order: trigger → implied line (unit as heading); source · type · family in the engine's own words (`job_level`, `mined_stat`); Chips for support, confidence, lift, quantity, scope; the operator's sentence as a blockquote (tokens `border-border`, `text-foreground`; the kit has no quote component) with its date; "Satisfied by"; the reason; three example ids cut to 8 characters and "+N".
+- Presses in `PRESSES` (`CodexRuleCard.tsx`): Approve & activate (filled), Reject (outline), Reset (ghost). No confirmation before Approve: Reset is the way back. Under the rule on a phone, in a column at the card's right at a desk. Held: the pressed one reads "Activating…" and all three of that card refuse; other cards stay live.
+- Press outcome: on 200 a positive toast (Activated, Rejected, Reset); approve and reject take the card out, reset re-flags it from the answer. On a refusal a danger toast with the engine's sentence, the card stays.
+- States: loading (kit Spinner, filters in place, disabled); nothing in review; no match (says how many are in review, Clear filters); trouble (`ProvingTrouble` above a standing list, alone when none stands). A failed read is never an empty list.
+
+## Rules
+
+- `/curate` is a MONEY PATH (MAN-10636): every committed flip is announced by the engine and bills re-price. Only the operator presses on a real rule; a check drives the lane's 404/422 refusals, never a commit.
+- `CodexReviewView` reads on first show and on Refresh only, never on a timer or while hidden, and not again after a press: the view folds the answer in.
+- The toast is raised in `hooks/useCodexCurate.ts`: the kit case refuses a context import inside `codex-review/`.
+- Open: an approved card leaves the list, so its Reset leaves with it; taking an accidental Approve back is an operator decision (the kit `Toast` carries no action; a settled card that stays contradicts "On 200, approve and reject take the card out").
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/codex-review/CodexFilterBar.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/codex-review/CodexReviewScreen.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/codex-review/codexReviewShapes.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/codex-review/CodexReviewView.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/codex-review/CodexRuleCard.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/hooks/useCodexCurate.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/hooks/useCodexQueue.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/ProvingTrouble.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/ProvingViews.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/RefreshButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/utils/codexReviewModel.ts
+
+## MAN-10641 — The Bulletin compare view — src/modules/proving-views/bulletin-compare: the scaffold, its files, layout and states, and the face root
+
+The Bulletin compare view of the Cerberus Proving face: filled and live in `src/modules/proving-views/bulletin-compare/`. Wire and lane: MAN-10636 (`/api/bulletin-compare`, shapes in `src/shared/bulletin-compare-types.ts`: `CompareCarrier`, `CompareRule`, `CompareVerdict`). Words: `cerberus.provingViews.bulletinCompare` and `cerberus.provingViews.trouble` (MAN-9893). READ-ONLY: nothing here writes a rule. Sibling view: MAN-10639.
+
+## Files
+
+| file | holds |
+|---|---|
+| `BulletinCompareView.tsx` | root, named export, no props; the data hub: the carriers read (`useLaneRead`, key `bulletin-compare-carriers`), the rules read keyed by the picked bulletin (a newer pick drops the older read), `bulletinId` and `openRuleId` state (a pick sets the rule back to the first), `reading` (a first read, a pick, or a Refresh out over the answers that stood when it was pressed), Refresh (Try again of the carriers and of the picked bulletin's rules) |
+| `../hooks/useBulletinPdf.ts` | the picked bulletin's PDF read once as a blob, its object URL kept until another bulletin is picked (then revoked); `retry` is the PDF banner's Try again; `inPage` is `navigator.pdfViewerEnabled` |
+| `CompareScreen.tsx` | the screen; `CompareHeld` (`carriers carriersTrouble bulletinId rules rulesTrouble openRuleId pdf reading`) plus five handlers (`onPick onOpenRule onRefresh onRetryRules onRetryPdf`) |
+| `RuleRail.tsx` | the rail of rules: verdict and confidence per row |
+| `VerdictCard.tsx` | the opened rule's page-check verdict |
+| `SourceSide.tsx` | the rule's words and the passage (`source_context.window`) |
+| `BulletinPdf.tsx` | the page's PDF; `ComparePdf` is its state |
+| `EntrySide.tsx` | the extracted entry as a kit `KeyValueList` (`FIELD_ROWS`) |
+
+| `../utils/bulletinCompareModel.ts` | pure helpers: `confidenceBand`, `verdictLook`, `standingOf`, `carrierOptionLabel`, `ruleTotal`, `needsReviewCount`, `sourcePageOf`, `FIELD_ROWS`, `fieldValue` |
+| `../ProvingBadge.tsx` | the face's state badge `{ tone, icon?, words }`: kit `Badge` with `data-tone`; shared by the face's views |
+| `../ProvingTrouble.tsx`, `../RefreshButton.tsx` | shared with Codex review (MAN-10639); `subject` here is `carriers`, `rules` or `pdf`; the Shadow scoreboard (MAN-10645) passes `scoreboard` or `job` |
+
+Page CSS: none; every part is from `src/shared/ui`.
+
+## Layout
+
+- Panel container width drives it: rail above the rule below 900 px; from 900 px the rail (300 px column) beside the rule; from 1100 px the source (flexible) beside the entry (320 px). The entry stays in view beside the PDF.
+- Phone: the rail is capped at 264 px with its own scroll; then source, then entry.
+- Head: name, "N carrier bulletins · M extracted rules", needs-review count of the picked bulletin, carrier picker, Refresh (right).
+
+## States
+
+- Carriers loading; carriers' read failed (`ProvingTrouble` alone); no carrier with a bulletin; no carrier picked (EmptyState "Pick a carrier to begin").
+- Rules loading (waiting ring where the rail will stand); rules' read failed (own banner above the compare); a bulletin with no rule; the compare.
+- A Refresh that fails both reads shows the carriers' banner only: the rules banner is drawn while `carriersTrouble` is null. Its Try again reads both.
+- PDF: not page-checked yet (`navigator.pdfViewerEnabled` false), loading, not on file, failed (Try again).
+- A failed read is never an empty list.
+
+## Rules
+
+- Colour: confidence high is quiet text, mid a neutral badge, low the warn tone. Verdicts: confirmed positive, corrected info, duplicate neutral, not_on_page and unsettled warn, an unknown word raw and neutral. No red: nothing here is act-now.
+- The passage is a plain flowing paragraph (the kit `Excerpt` numbers lines from 1 and never wraps); the PDF text's hard breaks are dropped.
+- The view reads on first show and on a press only: carriers on first show and Refresh, rules on a pick, the PDF once per picked bulletin; never on a timer or while hidden.
+- The PDF is not read again on Refresh nor per opened rule: the frame (keyed by the rule) jumps by `#page=N` over the same blob URL.
+- Removing the view: its row of `PROVING_VIEWS`, this folder, `hooks/useBulletinPdf.ts`, `utils/bulletinCompareModel.ts`, its words, its api block and types file, its routes file.
+- Open: the kit `KeyValueList` 78 px label column wraps eight of its fifteen labels to two lines (kit follow-up).
+
+## The face
+
+The face root, its shared pieces (`ProvingBadge`, `ProvingTrouble`, `RefreshButton`) and what removing a view takes: MAN-10646.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/bulletin-compare/bulletinCompareFake.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/bulletin-compare/BulletinCompareView.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/bulletin-compare/BulletinPdf.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/bulletin-compare/CompareScreen.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/bulletin-compare/EntrySide.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/bulletin-compare/RuleRail.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/bulletin-compare/SourceSide.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/bulletin-compare/VerdictCard.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/utils/bulletinCompareModel.ts
+
+## MAN-10645 — The Shadow scoreboard view — src/modules/proving-views/shadow-scoreboard: its files, states and rules
+
+The Shadow scoreboard view of the Cerberus Proving face, live in `src/modules/proving-views/shadow-scoreboard/`: the third row of `PROVING_VIEWS` (`cerberus.provingViews.shadowScoreboard.label`, "Shadow scoreboard"; face: MAN-10641). It reads `api.provingViews.shadowScoreboard.scoreboard` (client ceiling 90 s, the lane's own bound: the engine answers in 20 to 30 s, past the app's 30 s default) and `.job(id)` through `hooks/useShadowScoreboard.ts`; every figure is worded by `utils/scoreboardModel.ts`. Sibling views: MAN-10641 (Bulletin compare), MAN-10639 (Codex review). Words: `cerberus.provingViews.shadowScoreboard` (en only) and `cerberus.provingViews.trouble` subjects `scoreboard`, `job`.
+
+## Files
+
+| file | holds |
+|---|---|
+| `ShadowScoreboardView.tsx` | root, named export `ShadowScoreboardView`, no props: the data hub (the two reads, the switches, the folds, the job field and its presses); hands `scoreboardShapeOf` / `jobShapeOf` to the screen |
+| `ScoreboardScreen.tsx` | the composition; `ScoreboardScreenProps` = `board trouble refreshing readAt timeWindow whose showAllWorkTypes meaningsOpen calibrationOpen jobIdText jobIdRefused openJobId job` + handlers `onRefresh onTimeWindow onWhose onShowAllWorkTypes onMeaningsOpen onCalibrationOpen onJobIdText onShowJob onOpenJob onRetryJob`; props only, no state |
+| `ScoreboardHeadline.tsx` | `ScoreboardHeadline` (large figure + goal bar), `ScoreboardMeasured` (how measured), `ScoreboardBehind` |
+| `ScoreboardSideViews.tsx` | `ScoreboardMeasurements`, `ScoreboardFinalBill` |
+| `ScoreboardCohorts.tsx` | `ScoreboardDemoSheet`, `ScoreboardChecklist`, `ScoreboardEither` |
+| `ScoreboardLayers.tsx` | `ScoreboardLayers`: where the machine's lines come from |
+| `ScoreboardWorkTypes.tsx` | `ScoreboardWorkTypes` (Show all work types fold + column meanings fold), `ScoreboardCalibration` (folded) |
+| `ScoreboardCorpus.tsx` | `ScoreboardCorpus`, `ScoreboardFootnotes` |
+| `ScoreboardJob.tsx` | `ScoreboardJobPicker` (recent jobs, typed job ID), `ScoreboardJobLines` (one job line by line) |
+| `ScoreboardParts.tsx` | shared: `SideView` (kit Card + caption "not the score"), `CompareTable`, `CohortReadouts`, `ScoreboardFold` |
+| `scoreboardShapes.ts` | view-model types the screens take: `ScoreboardShape`, `JobShape`, `HeadlineShape`, `LayersShape`, `WorkTypesShape`, `CorpusShape`, `ScoreboardWindow` (`all|180d|30d`), `ScoreboardWhose` (`overall|authored|corp`) |
+| `../hooks/useShadowScoreboard.ts` | `useShadowScoreboard()` → `{ payload, trouble, refreshing, readAt, refresh }` (a press while a read is out starts nothing); `useScoreboardJob(jobId)` → `{ value, trouble, retry }` (404 → `gone` → "not frozen") |
+| `../utils/scoreboardModel.ts` | every sum the browser makes, and nowhere else: the goal (0.9 when absent) and headline tone, percent precision, ratio words, delta pill, the work-type filter, sort and signal test, the cohort baseline, the unpriced gap, the measured-quantity sum, the job line sort, the uuid test |
+
+Built from `src/shared/ui` and the face's `RefreshButton`, `ProvingTrouble`, `ProvingBadge` only.
+
+## Rules
+
+- View-model shapes: every figure arrives WORDED and every tone picked. A screen never sums, rounds or picks a tone; `scoreboardModel` does, over the engine payload.
+- A section the engine sent no block for is left out.
+- Colour: headline amber while far under the goal; outcomes green, blue, amber, amber, each with its own glyph; faults are amber banners; no red (nothing here is act-now).
+- Layout follows the pane: container queries (`@min-[…]`) on the root and each card; root max width 1280 px (siblings 1180).
+- Folded columns: "How it's served" under the work type's name, the line code under the job line's work type, "Lines written" inside "Share of lines"; all three tables then fit a desk with no sideways scroll.
+- At 390 px the three tables scroll sideways under one hint, `cerberus.provingViews.shadowScoreboard.sideways`, shared by all three.
+- Refresh is not disabled while a read is out: the face's `RefreshButton` has no such prop.
+- Reads: first show and Refresh only; the two switches redraw from the payload held; never a timer or while hidden.
+
+## States
+
+- First read out (says it takes about half a minute; nothing else drawn under the title); trouble with nothing held (`ProvingTrouble subject="scoreboard"` alone); trouble over held figures; reading again (figures stay under a line); nothing scored; cohort faults.
+- Job: refused job ID (a sentence, nothing sent); job reading; no shadow estimate frozen; no comparison; trouble (`ProvingTrouble subject="job"`).
+
+## Removing the view
+
+Its code is this folder, `hooks/useShadowScoreboard.ts`, `utils/scoreboardModel.ts`, `server/modules/proving-views/shadow-scoreboard.routes.ts` with its lane in `proving-views.module.ts`, the `shadowScoreboard` block of `src/shared/api.ts`, `src/shared/shadow-scoreboard-types.ts`, the `cerberus.provingViews.shadowScoreboard` words and its `PROVING_VIEWS` row.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/hooks/useShadowScoreboard.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/shadow-scoreboard/ScoreboardCohorts.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/shadow-scoreboard/ScoreboardCorpus.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/shadow-scoreboard/ScoreboardHeadline.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/shadow-scoreboard/ScoreboardJob.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/shadow-scoreboard/ScoreboardLayers.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/shadow-scoreboard/ScoreboardParts.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/shadow-scoreboard/ScoreboardScreen.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/shadow-scoreboard/scoreboardShapes.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/shadow-scoreboard/ScoreboardSideViews.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/shadow-scoreboard/ScoreboardWorkTypes.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/shadow-scoreboard/ShadowScoreboardView.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/utils/scoreboardModel.ts
+
+## MAN-10646 — The Proving face — src/modules/proving-views: PROVING_VIEWS, its three views, and what removing one takes
+
+The Cerberus tab's ninth face, Proving (words `cerberus.provingViews.tab` "Proving" and `tabHint`, mark `FlaskConical`): temporary checks on the bulletins, the codex and the machine's estimates. Each view replaced a standalone shadow-connector dashboard page, which was retired once the view was proven live. Lanes: MAN-10636 (`/api/proving-views`, rules INV-8633). Kept-view mechanics: MAN-8918. The views are temporary and built to be cheap to remove (below).
+
+## The face
+| file | holds |
+|---|---|
+| `index.ts` | the lazy `ProvingViews` and nothing else; `CerberusPanel` imports it through here |
+| `ProvingViews.tsx` | `PROVING_VIEWS` (`{ id, labelKey, View }`, `View` a lazy root taking no props) in the order Bulletin compare, Codex review, Shadow scoreboard. State: `chosen` (the first row's id at first) and `shownOnce`. A kit `SegmentedControl` (`cerberus.provingViews.switch`) stands over the rows when two or more stand; each view shown once stays mounted, `hidden` unless chosen, inside its own `ViewBoundary`. No row: the face draws nothing. A view enters the screen by its row and by nothing else |
+| `ProvingTrouble.tsx` | the warn banner with Try again for any read that brought no answer (`cerberus.provingViews.trouble`, `subject` as the i18n context); a failed read is never drawn as an empty list |
+| `RefreshButton.tsx` | each view's Refresh, at the right of its head |
+| `ProvingBadge.tsx` | the state badge shared by the Bulletin compare and Shadow scoreboard screens |
+
+## The views
+| view | folder | manual | lane (`/api/proving-views/…`) | engine routes |
+|---|---|---|---|---|
+| Bulletin compare | `bulletin-compare/` | MAN-10641 | `/bulletin-compare` | `/api/bulletin-compare` carriers, rules, pdf |
+| Codex review | `codex-review/` | MAN-10639 | `/codex-review` | `/api/codex-curate` queue, curate |
+| Shadow scoreboard | `shadow-scoreboard/` | MAN-10645 | `/shadow-scoreboard` | `/api/estimator/v2/shadow` scoreboard, job |
+
+## The strip's four places
+`CerberusView` in `src/shared/types.ts` ('proving'); `FACES` in `src/modules/cerberus/CerberusFoot.tsx` (the ninth row: on a 390 px phone it stands partly past the strip's edge and the strip's sideways scroll reaches it); `KEPT_VIEWS` in `src/modules/cerberus/hooks/useKeptViews.ts`; one `<KeptView id="proving">` in `CerberusPanel.tsx`, after Scheduling's.
+
+## Reads
+Each view reads on its first show and on its Refresh (Bulletin compare also on a pick: the rules, and the PDF once per bulletin), never on a timer and never while hidden. Going between views reads nothing. Measured 2026-12-09 on the live app at 390 px and at a desk: one carriers, rules, PDF, queue, scoreboard and job read across Bulletin compare, Codex review, Shadow scoreboard, Codex review, Shadow scoreboard, Bulletin compare. The one-read-per-open holds under the dev client's StrictMode because `useLaneRead` shares the read its effect's first run began.
+
+## Removing one view
+1. Its folder, and the hooks and utils named for it: Bulletin compare `bulletin-compare/`, `hooks/useBulletinPdf.ts`, `utils/bulletinCompareModel.ts`; Codex review `codex-review/`, `hooks/useCodexQueue.ts`, `hooks/useCodexCurate.ts`, `utils/codexReviewModel.ts`; Shadow scoreboard `shadow-scoreboard/`, `hooks/useShadowScoreboard.ts`, `utils/scoreboardModel.ts`.
+2. Its lane's routes file in `server/modules/proving-views/` (`bulletin-compare.routes.ts`, `codex-review.routes.ts`, `shadow-scoreboard.routes.ts`) and its lane's line in `proving-views.module.ts`.
+3. Its `api.provingViews` block in `src/shared/api.ts`.
+4. Its types file: `src/shared/bulletin-compare-types.ts`, `codex-review-types.ts` or `shadow-scoreboard-types.ts`.
+5. Its words block (`cerberus.provingViews.bulletinCompare`, `.codexReview`, `.shadowScoreboard`) in every locale carrying it (`src/modules/i18n/locales/en/common.json`).
+6. Its row of `PROVING_VIEWS`; its manual row is retired.
+
+The last view takes the face with it: `src/modules/proving-views` and `server/modules/proving-views` (and its mount in `server/index.ts`), the strip's four places, the rest of `cerberus.provingViews`, this row and MAN-10636, and the Proving lines of INV-8633, MAN-8918 and MAN-7867.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/ProvingBadge.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/ProvingTrouble.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/ProvingViews.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/RefreshButton.tsx

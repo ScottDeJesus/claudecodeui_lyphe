@@ -27,6 +27,7 @@ import { markLook, nodeMark } from '@/modules/cerberus/utils/cerberusStatus';
 import { fleetHeadline } from '@/modules/cerberus/utils/fleetWords';
 import { fleetHoop, groupLabel, groupOfMore, machineWord, moreSlotId } from '@/modules/cerberus/utils/fleetHoop';
 import type { FleetGroupId } from '@/modules/cerberus/utils/fleetHoop';
+import { ProvingViews } from '@/modules/proving-views';
 import { SchedulingView } from '@/modules/scheduling-report';
 import { UploadsView } from '@/modules/upload-runs';
 import type { CerberusCheckView, CerberusDiagnosisView } from '@/shared/cerberus-types';
@@ -305,6 +306,9 @@ export function CerberusPanel({ projectChoices }: CerberusPanelProps) {
                     </KeptView>
                     <KeptView id="scheduling" view={view} shownOnce={shownOnce} label={t('cerberus.scheduling.tab')}>
                       <SchedulingView shown={view === 'scheduling'} />
+                    </KeptView>
+                    <KeptView id="proving" view={view} shownOnce={shownOnce} label={t('cerberus.provingViews.tab')}>
+                      <ProvingViews />
                     </KeptView>
                   </div>
                 </ScrollArea>

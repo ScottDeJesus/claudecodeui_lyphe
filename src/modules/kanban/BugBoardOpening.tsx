@@ -108,6 +108,7 @@ export function BugBoardOpening({ board, onAutonomy, open, onDialog, onClearDone
       )}
 
       <KeyValueList
+        labelWidth="fit"
         items={REGISTERS.map((register) => {
           const count = vitals === null ? null : vitals[register.key];
           const value = count === null ? '—' : register.estate ? t('kanban.ring.vitals.everyBoard', { count, defaultValue: '{{count}} · every board' }) : String(count);

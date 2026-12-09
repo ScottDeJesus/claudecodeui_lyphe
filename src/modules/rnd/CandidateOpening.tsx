@@ -73,10 +73,10 @@ function readsOf(candidate: RndCandidate, t: TFunction): Array<readonly [string,
 }
 
 /**
- * The candidate's facts, in the order he needs them: what it is, why, the question, where it is from, then what has happened to
- * it. The pane at a desk sets the first three as prose of their own (`readsOf`) and asks for the rest alone (`afterReads`).
+ * The candidate's facts, in the order he needs them: where it is from, then what has happened to it. The three reads stand
+ * over them as prose of their own (`readsOf`), a heading over the words, on the plate as in the pane at a desk.
  */
-function factsOf(candidate: RndCandidate, t: TFunction, onOpenLauncher: () => void, afterReads = false): Array<readonly [string, ReactNode]> {
+function factsOf(candidate: RndCandidate, t: TFunction, onOpenLauncher: () => void): Array<readonly [string, ReactNode]> {
   const source = (
     <a
       className="underline underline-offset-2 finger:inline-block finger:py-3.5"
@@ -89,7 +89,6 @@ function factsOf(candidate: RndCandidate, t: TFunction, onOpenLauncher: () => vo
     </a>
   );
   const facts: Array<readonly [string, ReactNode]> = [
-    ...(afterReads ? [] : readsOf(candidate, t).map(([label, words]) => [label, said(words)] as const)),
     [t('rnd.opening.source'), source],
   ];
   // A spike that never answers stays spiking until he presses again: how long it has been out is the one sign of that.
@@ -230,7 +229,7 @@ export function CandidateOpening({ candidate, anchor, avoid, side, busy, refusal
             </section>
           ))}
         </div>
-        <KeyValueList items={factsOf(candidate, t, onOpenLauncher, true)} />
+        <KeyValueList items={factsOf(candidate, t, onOpenLauncher)} labelWidth="fit" />
         {evidence.trim() !== '' && (
           <section aria-labelledby={evidenceId} className="flex flex-col gap-2">
             <Rule id={evidenceId} level={4}>{t('rnd.opening.evidence')}</Rule>
@@ -262,7 +261,13 @@ export function CandidateOpening({ candidate, anchor, avoid, side, busy, refusal
           <div className="flex flex-wrap items-center gap-2.5" data-rnd-acts={candidate.word}>
             {acts()}
           </div>
-          <KeyValueList items={factsOf(candidate, t, onOpenLauncher)} />
+          {readsOf(candidate, t).map(([label, words]) => (
+            <section key={label} className="flex flex-col gap-2">
+              <Rule level={4}>{label}</Rule>
+              <p className="whitespace-pre-line break-words text-sm leading-6 text-foreground">{words}</p>
+            </section>
+          ))}
+          <KeyValueList items={factsOf(candidate, t, onOpenLauncher)} labelWidth="fit" />
           {evidence.trim() !== '' && (
             <section aria-labelledby={evidenceId} className="flex flex-col gap-2">
               <Rule id={evidenceId} level={4}>{t('rnd.opening.evidence')}</Rule>

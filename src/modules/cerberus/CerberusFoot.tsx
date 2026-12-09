@@ -1,4 +1,4 @@
-import { BookOpen, CalendarClock, CloudUpload, History, Map as MapIcon, Newspaper, Plus, Radar, Wrench } from 'lucide-react';
+import { BookOpen, CalendarClock, CloudUpload, FlaskConical, History, Map as MapIcon, Newspaper, Plus, Radar, Wrench } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -17,6 +17,7 @@ const FACES = [
   { id: 'bulletins', labelKey: 'cerberus.bulletins.tab', hintKey: 'cerberus.bulletins.tabHint', icon: Newspaper },
   { id: 'uploads', labelKey: 'cerberus.uploads.tab', hintKey: 'cerberus.uploads.tabHint', icon: CloudUpload },
   { id: 'scheduling', labelKey: 'cerberus.scheduling.tab', hintKey: 'cerberus.scheduling.tabHint', icon: CalendarClock },
+  { id: 'proving', labelKey: 'cerberus.provingViews.tab', hintKey: 'cerberus.provingViews.tabHint', icon: FlaskConical },
 ] as const satisfies ReadonlyArray<{ id: CerberusView; labelKey: string; hintKey: string; icon: unknown }>;
 
 type CerberusFootProps = {
@@ -32,12 +33,13 @@ type CerberusFootProps = {
 
 /**
  * THE FOOT OF CERBERUS: the docked instrument at the start while another face is the work above (still live: a machine that comes to
- * need you still turns the accent there, and a press on it brings the fleet back), and in the middle the eight faces (the old strip's
- * names, in its order) with, on the fleet, the plus that enrolls a node (its mark alone: the word is its title and its name).
- * Under 420 px the plus steps aside: eight 44 px faces and it do not fit one line, and enrolling stays one press away in the fleet's
+ * need you still turns the accent there, and a press on it brings the fleet back), and in the middle the nine faces (the old strip's
+ * names, in its order, then Proving) with, on the fleet, the plus that enrolls a node (its mark alone: the word is its title and its name).
+ * Under 420 px the plus steps aside: nine 44 px faces and it do not fit one line, and enrolling stays one press away in the fleet's
  * own Opening, where it stands with its word.
  *
- * Each face is its mark and its word at a desk and its mark alone below the large breakpoint, where eight words do not fit; the word
+ * Each face is its mark and its word at a desk and its mark alone below the large breakpoint, where nine words do not fit; on a 390 px phone the ninth stands partly past the strip's
+ * edge and the strip's sideways scroll reaches it; the word
  * stays its name, so a face is still found by it, and its hover title says what it holds. The Fleet face counts the checks that need a person, in the warn tone, while
  * another face is shown. The docked instrument steps aside on a phone, where the Fleet face is the way back. Drawn by the panel
  * (`CerberusPanel`).
@@ -72,9 +74,9 @@ export function CerberusFoot({ face, onFace, needs, onEnroll, docked }: Cerberus
         )}
       </div>
       <div className="flex min-w-0 items-center gap-2">
-        {/* Under a finger each face is a 44 px press, its mark alone, and the faces stand flush, so all eight fit a 390 px phone: on
-            the Fleet face with the plus stepped aside, on the others beside the Fleet face's count. Narrower than that, the strip
-            scrolls rather than run off the screen. */}
+        {/* Under a finger each face is a 44 px press, its mark alone, and the faces stand flush, so eight fit a 390 px phone: on
+            the Fleet face with the plus stepped aside, on the others beside the Fleet face's count. The ninth, Proving, stands
+            partly past the strip's edge there, and the strip scrolls sideways to it rather than run off the screen. */}
         <div className="min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden finger:[&_[role=tab]]:min-h-11 finger:[&_[role=tab]]:min-w-11 finger:[&_[role=tab]]:px-1 max-lg:[&_[role=tab]]:px-3 finger:[&_[role=tablist]]:gap-0 finger:[&_[role=tablist]]:p-0.5">
           <Tabs
             variant="segmented"

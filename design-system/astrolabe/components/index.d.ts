@@ -92,7 +92,7 @@ export declare function Dock(props: DockProps): React.ReactElement;
 export interface IconProps { name: IconName; size?: number; title?: string; className?: string; style?: React.CSSProperties }
 export declare function Icon(props: IconProps): React.ReactElement;
 
-export interface KeyValueListProps { items: Array<[React.ReactNode, React.ReactNode] | { label: React.ReactNode; value: React.ReactNode }>; className?: string; style?: React.CSSProperties }
+export interface KeyValueListProps { items: Array<[React.ReactNode, React.ReactNode] | { label: React.ReactNode; value: React.ReactNode }>; labelWidth?: number | 'fit'; className?: string; style?: React.CSSProperties }
 export declare function KeyValueList(props: KeyValueListProps): React.ReactElement;
 
 export interface StatusProps extends React.HTMLAttributes<HTMLSpanElement> {

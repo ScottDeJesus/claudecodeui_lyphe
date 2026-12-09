@@ -65,6 +65,7 @@ export function ScheduleDetail({ job }: { job: CronJob }) {
       <section className="flex flex-col gap-2">
         <Rule level={4}>Where and who</Rule>
         <KeyValueList
+          labelWidth="fit"
           items={[
             ['Output', <span key="where" className="break-all font-mono text-xs">{where}</span>],
             ['Runs as', job.owner],

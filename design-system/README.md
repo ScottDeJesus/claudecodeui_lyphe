@@ -77,7 +77,7 @@ The app does not load the bundle. It carries Astrolabe's values under its own na
 - [Badge](astrolabe/components/Badge/README.md): One or two words of status in one of five tones, always with its glyph so it survives greyscale.
 - [BufferGauge](astrolabe/components/BufferGauge/README.md): How much is queued ahead of the voice, as a row of 24 cells.
 - [Excerpt](astrolabe/components/Excerpt/README.md): The lines the companion is reading, with its read head moving down the gutter: what is behind it is read, what is ahead is faint.
-- [KeyValueList](astrolabe/components/KeyValueList/README.md): Label/value rows on the telemetry grid: a `size-label` (78px) label column, values in the rest.
+- [KeyValueList](astrolabe/components/KeyValueList/README.md): Label/value rows on the telemetry grid: a label column (`size-label`, 78px, unless `labelWidth` sets it), values in the rest.
 - [Meter](astrolabe/components/Meter/README.md): One measure, small: a ring with its figure inside.
 - [Readout](astrolabe/components/Readout/README.md): The one large live number in a panel — f0 in hertz — whose weight follows voicing.
 - [ReadoutRow](astrolabe/components/ReadoutRow/README.md): Inline label/value pairs for the secondary numbers under a panel.
