@@ -1,6 +1,7 @@
 import { sessionCompactionsDb, sessionsDb } from '@/modules/database/index.js';
 import { createNotificationEvent, notifyUserIfEnabled } from '@/modules/notifications/index.js';
-import { readCallLinesSwitch, summarizerStatus } from '@/modules/settings/index.js';
+import { isQwenColabChat } from '@/modules/self-hosted/index.js';
+import { readCallLinesSwitch } from '@/modules/settings/index.js';
 import type {
   AnyRecord,
   ChatProcessActivity,
@@ -15,7 +16,7 @@ import type { VerbSuccess } from './compaction-facts.js';
 import { compactionRowFrame, completeFrame, errorFrame, markerOf, statusFrame, summaryFrame } from './compaction-frames.js';
 import { waitUntilQuiet } from './compaction-guard.js';
 import { logDecision } from './compaction-log.js';
-import { noteSummarizerStatus, noteVerbNotReady } from './compaction-mode.js';
+import { noteVerbNotReady } from './compaction-mode.js';
 import {
   beginFlight,
   endFlight,
@@ -26,6 +27,7 @@ import {
 } from './compaction-registry.js';
 import type { CompactionFlight } from './compaction-registry.js';
 import { createSeedWriter } from './compaction-seed.js';
+import { chooseSummarizer } from './compaction-summarizer.js';
 import { IDLE_CHECK_MAX_TRIES } from './idle-restore.js';
 
 /** The share of the chat's context window the seed's calls block may fill (`--calls-tokens`). */
@@ -40,6 +42,9 @@ const CALLS_WINDOW_FRACTION = 0.1;
  *   6 the live rows     7 the seed append   8 success or take-back   9 the push for an automatic failure
  *
  * The old transcript is never written; the chat's row moves only inside `swapToCompactedSession`.
+ *
+ * A chat on the Qwen row compacts on Qwen and nothing of it leaves the box: step 3 picks its own endpoint as the
+ * summarizer (`compaction-summarizer.ts`), step 5 hands the verb that endpoint, and step 4 is skipped.
  */
 
 /** The slice of the provider runtime service the procedure uses; `compaction-runtime.ts` supplies it. */
@@ -148,14 +153,14 @@ async function runSteps(run: Run): Promise<Ending> {
 
   // 3. THE STATUS LINE, from a fresh status: the words may have changed since the cache was filled.
   flight.phase = 'summarizing';
-  const status = await summarizerStatus();
-  noteSummarizerStatus(status);
+  const summarizer = await chooseSummarizer(run.options);
   if (flight.stopped) return ENDED;
-  if (status && !status.ready) return refusedByReadiness(run, status.why);
-  run.emit(statusFrame(sessionId, status ? `Compacting with ${status.model} · ${status.effort}…` : 'Compacting…'));
+  if (!summarizer.ready) return refusedByReadiness(run, summarizer.why);
+  run.emit(statusFrame(sessionId, summarizer.statusLine));
 
   // 4. THE HEAL ENDING: the trigger the CLI's own PreCompact row would have fired, with the OLD transcript.
-  await fireCompactHealTrigger({ oldProviderSessionId, oldTranscriptPath });
+  // A Qwen chat skips it: the heal worker may launch a soul on Claude or DeepSeek that reads this transcript.
+  if (!isQwenColabChat(run.options)) await fireCompactHealTrigger({ oldProviderSessionId, oldTranscriptPath });
   if (flight.stopped) return ENDED;
 
   // 5. THE VERB. The call-lines switch is read here, at this compaction, so a flip reaches the next one with nothing restarted.
@@ -172,6 +177,7 @@ async function runSteps(run: Run): Promise<Ending> {
     providerSessionId: oldProviderSessionId,
     instructions: run.instructions,
     callLines,
+    env: summarizer.verbEnv,
     ...(callsTokens === null ? {} : { callsTokens }),
     onChild: (stop) => {
       stopVerb = stop;
@@ -210,7 +216,8 @@ function callsTokensFor(contextWindow: number | null): number | null {
 
 /** The summarizer cannot be served: record it, and either hand the chat to the CLI (manual) or end (automatic). */
 function refusedByReadiness(run: Run, sentence: string): Ending {
-  noteVerbNotReady(sentence);
+  // A Qwen chat's refusal is its own endpoint's: the house summarizer every other chat uses is no less ready for it.
+  if (!isQwenColabChat(run.options)) noteVerbNotReady(sentence);
   refuseAutomatic(run.sessionId);
   const manual = run.trigger === 'manual';
   logDecision(

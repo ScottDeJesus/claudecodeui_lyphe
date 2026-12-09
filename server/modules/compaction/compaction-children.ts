@@ -122,7 +122,7 @@ export function summarizeVerbArgs(input: SummarizeVerbArguments): string[] {
  * it; the 60-minute ceiling is applied here.
  */
 export function runSummarizeVerb(input: SummarizeVerbArguments & {
-  /** Variables set for this one call beside the house's user-facing environment (the verb's own seams, `SUMMARIZE_TAIL_TOKENS`). */
+  /** Variables set for this one call beside the house's user-facing environment (the verb's own seams, `SUMMARIZE_TAIL_TOKENS`, and a Qwen chat's endpoint, `qwenColabSummarizeEnv`). */
   env?: Record<string, string>;
   onChild: (stop: () => void) => void;
 }): Promise<VerbAnswer> {

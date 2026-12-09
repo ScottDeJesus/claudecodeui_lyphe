@@ -1,6 +1,7 @@
-// The self-hosted models a Claude chat can run on. Consumer: the providers module's Claude runtime and model options.
+// The self-hosted models a Claude chat can run on. Consumers: the providers module's Claude runtime and model options, and compaction (a Qwen chat compacts on Qwen).
 export {
   assertQwenColabAnswers,
+  isQwenColabChat,
   isQwenColabLaunch,
   QWEN_COLAB_LABEL,
   QWEN_COLAB_MODEL_VALUE,
@@ -8,4 +9,5 @@ export {
   qwenColabBaseUrl,
   qwenColabLaunchEnv,
   qwenColabModel,
+  qwenColabSummarizeEnv,
 } from './qwen-colab-endpoint.js';

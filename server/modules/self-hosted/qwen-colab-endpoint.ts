@@ -2,12 +2,13 @@
  * Qwen4 served from a Google Colab GPU: the endpoint and model name a Claude chat runs on when its model is the
  * picker's `Qwen4 (Colab)` row (`CLAUDE_MODEL_VALUE_BY_ALIAS.qwen`, MAN-9201).
  *
- * The Colab machine runs llama.cpp's `llama-server`, which answers Claude's Messages API at `/v1/messages`, and is
- * reached from this box through an SSH tunnel. Both values may be moved in `.env` (`QWEN_COLAB_BASE_URL`,
- * `QWEN_COLAB_MODEL`); they are read at each launch. The Colab machine is started by hand, outside this app.
+ * The endpoint is llama.cpp's `llama-server`, which answers Claude's Messages API at `/v1/messages`: this box's own
+ * llama-chat.service (`http://127.0.0.1:8090`) as `.env` sets it today, or a Colab GPU reached through an SSH tunnel. All three values may be moved in `.env` (`QWEN_COLAB_BASE_URL`,
+ * `QWEN_COLAB_MODEL` and `QWEN_COLAB_CONTEXT_WINDOW`); they are read at each launch. The Colab machine is started by hand, outside this app.
  *
  * Consumers: `providers/list/claude/claude-runtime.provider.js` (the launch env and the pre-flight) and
- * `providers/list/claude/claude-model-options.ts` (the picker row and the caption of a turn Qwen answered).
+ * `providers/list/claude/claude-model-options.ts` (the picker row and the caption of a turn Qwen answered), and
+ * `compaction/compaction-summarizer.ts`: a Qwen chat compacts on Qwen, privately (`qwenColabSummarizeEnv`).
  */
 
 /** The value a chat on this row stores and sends: the house's word for it, never the served model's name. */
@@ -16,6 +17,8 @@ export const QWEN_COLAB_LABEL = 'Qwen4 (Colab)';
 
 const DEFAULT_BASE_URL = 'http://127.0.0.1:8091';
 const DEFAULT_MODEL = 'qwen4-35b-a3b';
+/** The served model's context window in tokens (llama-server's `--ctx-size`), told to the CLI so its reading and the house's compaction measure against it. */
+const DEFAULT_CONTEXT_WINDOW = 131072;
 /** llama-server checks no key, but the CLI will not start against an endpoint with no token. Also how a Qwen launch is told apart. */
 const PLACEHOLDER_AUTH_TOKEN = 'qwen-colab-needs-no-key';
 const HEALTH_TIMEOUT_MS = 3_000;
@@ -43,6 +46,12 @@ export function qwenColabModel(): string {
   return process.env.QWEN_COLAB_MODEL?.trim() || DEFAULT_MODEL;
 }
 
+/** The served model's context window: `QWEN_COLAB_CONTEXT_WINDOW` when it is a positive whole number, else the default. */
+export function qwenColabContextWindow(): number {
+  const fromEnv = Number(process.env.QWEN_COLAB_CONTEXT_WINDOW?.trim());
+  return Number.isInteger(fromEnv) && fromEnv > 0 ? fromEnv : DEFAULT_CONTEXT_WINDOW;
+}
+
 /** The env of one Qwen launch, from the env a Claude launch would have had. */
 export function qwenColabLaunchEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const launchEnv: NodeJS.ProcessEnv = { ...env };
@@ -51,7 +60,31 @@ export function qwenColabLaunchEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   for (const name of MODEL_ROLE_ENV_NAMES) launchEnv[name] = model;
   launchEnv.ANTHROPIC_BASE_URL = qwenColabBaseUrl();
   launchEnv.ANTHROPIC_AUTH_TOKEN = PLACEHOLDER_AUTH_TOKEN;
+  launchEnv.CLAUDE_CODE_AUTO_COMPACT_WINDOW = String(qwenColabContextWindow());
+  // A Qwen chat stays on this box: no usage statistics, error reports or update checks go to Anthropic.
+  launchEnv.CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = '1';
   return launchEnv;
+}
+
+/** The share of the served window one summarizer call may fill: the rest is the previous part's summary, the system prompt, the reply, and slack for the verb's estimate reading a code-heavy transcript short of Qwen's own tokenizer. */
+const SUMMARIZE_WINDOW_FRACTION = 0.5;
+
+/** Whether a chat's send options pick the Qwen row: the same test the Claude runtime switches a launch onto `qwenColabLaunchEnv` with. */
+export function isQwenColabChat(options: { model?: unknown } | undefined): boolean {
+  return options?.model === QWEN_COLAB_MODEL_VALUE;
+}
+
+/**
+ * The env of the one `summarize` call that compacts a Qwen chat: the verb summarizes on this same endpoint and model
+ * (its `summarize/endpoint.py`), so nothing of the chat reaches Anthropic, and cuts its parts to fit the served window.
+ */
+export function qwenColabSummarizeEnv(): Record<string, string> {
+  return {
+    SUMMARIZE_ENDPOINT: qwenColabBaseUrl(),
+    SUMMARIZE_MODEL: qwenColabModel(),
+    SUMMARIZE_AUTH_TOKEN: PLACEHOLDER_AUTH_TOKEN,
+    SUMMARIZE_CALL_TOKENS: String(Math.floor(qwenColabContextWindow() * SUMMARIZE_WINDOW_FRACTION)),
+  };
 }
 
 /** Whether a launch env is a Qwen one (`qwenColabLaunchEnv`): it rides no Claude account. */

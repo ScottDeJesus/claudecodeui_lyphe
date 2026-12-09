@@ -6,6 +6,7 @@ import { errorReason } from '@/shared/utils.js';
 
 import { readFirstAndLatestExchange, readFirstExchange } from './exchanges.js';
 import { askHaikuForName, askHaikuToKeepOrRename } from './haiku-name.js';
+import { isNamingCandidate } from './naming-candidate.js';
 
 /**
  * The moment every-turn relabelling landed. A chat created at or after it is relabelled at every turn; one created before keeps the
@@ -38,10 +39,13 @@ function isPlaceholderLabel(label: string | null, firstAsk: string): boolean {
  * on a timer or at boot — the house names its events, it does not poll — so a chat that already holds a name nobody can say is named
  * at its next turn, not before.
  *
- * THE QUESTIONS EVERY CHAT ANSWERS, cheapest first, asked of a run that was not aborted. Haiku is asked only when all three pass:
+ * THE QUESTIONS EVERY CHAT ANSWERS, cheapest first, asked of a run that was not aborted. Haiku is asked only when all four pass:
  *   1. Is it an app chat that is not archived?                     (`nameFactsOf`: `appCreated`, `isArchived`)
  *   2. Is `name_given` still 0?                                     (a name a person gave is never replaced)
- *   3. Is no pass in flight for it?                                 (claimed synchronously, so two completions never start two passes;
+ *   3. Is it not a Qwen4 chat?                                       (`model` is not `qwen-colab`: such a chat runs on this box's own
+ *                                                                    llama.cpp and sends nothing to Anthropic, so it keeps its label;
+ *                                                                    `naming-candidate.ts` holds questions 1 to 3)
+ *   4. Is no pass in flight for it?                                 (claimed synchronously, so two completions never start two passes;
  *                                                                    a turn that ends during a pass is skipped)
  * A project's visibility is no question: a probe chat in the scratch project is named like any other.
  *
@@ -166,8 +170,7 @@ export function createChatNamer(): { start(): void; stop(): Promise<void> } {
   function considerChat(sessionId: string, signal: AbortSignal): void {
     if (signal.aborted) return;
     const facts = sessionsDb.nameFactsOf(sessionId);
-    if (facts === null || !facts.appCreated || facts.isArchived) return;
-    if (facts.nameGiven) return;
+    if (facts === null || !isNamingCandidate(facts)) return;
     if (inFlight.has(sessionId)) return;
 
     let pass: Promise<void>;

@@ -657,6 +657,9 @@ export const sessionsDb = {
    *
    * `createdAt` is `created_at` as a canonical ISO string (stored rows hold both SQLite's space-separated
    * UTC form and ISO), `null` when the row holds none; the namer compares it with its cutoff.
+   *
+   * `model` is the model the chat runs with, as the picker stores it (`qwen-colab` for the self-hosted Qwen4 row), `null`
+   * when none is recorded; the namer sends no Qwen4 chat to Haiku.
    */
   nameFactsOf(sessionId: string): {
     customName: string | null;
@@ -664,6 +667,7 @@ export const sessionsDb = {
     appCreated: boolean;
     isArchived: boolean;
     createdAt: string | null;
+    model: string | null;
   } | null {
     const db = getConnection();
     const row = db
@@ -672,12 +676,13 @@ export const sessionsDb = {
                 name_given,
                 (provider_session_id IS NULL OR session_id <> provider_session_id) AS app_created,
                 isArchived,
-                created_at
+                created_at,
+                model
          FROM sessions
          WHERE session_id = ?`
       )
       .get(sessionId) as
-      | { custom_name: string | null; name_given: number; app_created: number; isArchived: number; created_at: string | null }
+      | { custom_name: string | null; name_given: number; app_created: number; isArchived: number; created_at: string | null; model: string | null }
       | undefined;
 
     if (!row) return null;
@@ -688,6 +693,7 @@ export const sessionsDb = {
       appCreated: row.app_created === 1,
       isArchived: Boolean(row.isArchived),
       createdAt: normalizeTimestamp(row.created_at ?? undefined),
+      model: row.model,
     };
   },
 
