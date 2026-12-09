@@ -50,7 +50,10 @@ export function userUnit(t, label, { breakFile = null } = {}) {
 export function python(code, args, { cwd, env = {} }) {
   const found = spawnSync("python3", ["-c", code, ...args], {
     cwd, encoding: "utf8", timeout: 110000,
-    env: { ...process.env, PYTHONPATH: HOOKS, ...env },
+    // The restart door (chain_live_door) waits out COALESCE_SECONDS after a unit's last start; a case's scratch unit
+    // started a moment ago would sleep past this driver's timeout. The override and a scratch lock folder keep the
+    // case judging restart/fresh/failed, not the house's debounce (card c-2040).
+    env: { ...process.env, PYTHONPATH: HOOKS, LIVE_RESTART_COALESCE_SECONDS: "0", LIVE_RESTART_LOCK_DIR: path.join(cwd, "restart-locks"), ...env },
   });
   return { status: found.status, stdout: String(found.stdout || ""), stderr: String(found.stderr || "") };
 }
