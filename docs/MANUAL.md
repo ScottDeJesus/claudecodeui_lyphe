@@ -11316,7 +11316,7 @@ The workspace's half of a tap on a plan's prompt. The server's half (`landingPat
 | `ProjectEffects` | `src/modules/project-workspace/controllers/ProjectEffects.tsx` | on the service worker's `notification:navigate`: `setActiveTab('chat')`, then `navigate(message.urlPath)` when `urlPath` is a string starting with `/`, verbatim |
 | `useRunnerLanding` | `src/modules/project-workspace/hooks/useRunnerLanding.ts` | reads `?runner=`, `?roadmap=` (MAN-7748) and `?ticket=`, holds each (`revealPlan`, `openRoadmap`, `openTicket`), brings the Roadmap tab (the `runner` id) forward for the first two and the `kanban` tab for a ticket, strips all three params in one call, retires each held value when its tab leaves the screen |
 | `WorkspaceMain` | `src/modules/project-workspace/WorkspaceMain.tsx` | calls `useRunnerLanding({ activeTab, setActiveTab })`; renders `<RoadmapTab revealPlan={revealPlan} onRevealed={clearReveal} openRoadmap={openRoadmap} onRoadmapOpened={clearOpenRoadmap} />` |
-| `RoadmapTab` | `src/modules/roadmap/RoadmapTab.tsx` | a non-null `revealPlan` turns it to the In flight face during render, before `RoadmapTreeFace` can mount; hands the plan to `RunnerPanel` (MAN-7640) |
+| `RoadmapTab` | `src/modules/roadmap/RoadmapTab.tsx` | shows the face the place's strip names (the hook turns it: `turnRoadmap('inFlight')` for `?runner=`, `turnRoadmap('path')` for `?roadmap=` alone, in the effect that strips the params); hands the plan to `RunnerPanel` (MAN-7640) |
 | `RunnerPanel` | `src/modules/runner-tab/RunnerPanel.tsx` | scrolls the named card into view (an arc's plan: its deck, then the deck's strip paged to the card), then calls `onRevealed` |
 
 - A `urlPath` not starting with `/` (a message from a worker older than the field) falls through to `/session/<sessionId>`, else `/`. No `?runner=` then; no landing.
@@ -12399,16 +12399,16 @@ Pieces
 - `RoadmapPicker` is drawn at `sm` by `RoadmapTreeFace` in both fits; `md` has no consumer. The barrel does not export it.
 
 ## RoadmapTab
-- Local state `face` = `path` or `inFlight`, never remembered: every visit opens on the `startFace` prop, default `inFlight`; `RoadmapWidgetFullscreenBody` passes `path`. `data-roadmap-tab=<face>`.
+- `face` is the place strip's `roadmapFace` inside the workspace (`usePlaceStrip`; a press sets it through `turnRoadmap`); outside it, local state opening on the `startFace` prop, default `inFlight`; `RoadmapWidgetFullscreenBody` passes `path`. `data-roadmap-tab=<face>`.
 - `Tabs` (`roadmap.faces.label`): `roadmap.faces.path`, and `roadmap.faces.inFlight` with the strip's own readings from `useDispatcherPlans`: `count` (cards drawn; draws nothing at 0) and `attention` (`runner.waiting` with `waiting`, amber, only while `waiting > 0`).
 - The Roadmap face is `<RoadmapTreeFace fit="viewport" openCard={openCard} />` in `div.min-h-0.flex-1`.
 - `RunnerPanel` (`@/modules/runner-tab`, MAN-642) takes `revealPlan={revealPlan ?? requestedPlan}` and `onRevealed={handleRevealed}`, inside its own `Suspense` (`Spinner` fallback): the switch stays visible while it loads. A landing's plan wins over a card press's.
 - Both ways onto a card land on In flight:
-  - `?runner=` landing: a non-null `revealPlan` sets `inFlight` during render, before commit, so `RoadmapTreeFace` never mounts under a landing. The turn holds until the request is retired.
+  - `?runner=` landing: `useRunnerLanding` turns the strip to In flight (MAN-7531) where the landing arrives; the tab keeps no memory of landings. A press on the tree or Stack made before the lazy tab mounted counts as a turn away (`lastStood` starts empty) and retires a held `revealPlan`.
   - `openCard(plan)` (stable `useCallback`, handed to the face as its `openCard` prop): sets `requestedPlan` and `inFlight`. `requestedPlan` is the same request made from inside the tab.
 - `handleRevealed` (stable: `RunnerPanel`'s reveal effect lists it) clears `requestedPlan` and calls `onRevealed`.
 - `showFace` (the switch's `onChange`): `inFlight` just turns. `path` first clears `requestedPlan` and calls `onRevealed()` when `revealPlan !== null`, then turns. why: a held landing would re-apply the render-time turn, and a pending card press would fire its reveal later on a plain visit.
-- `?roadmap=<name>` landing (MAN-7748): the face turns to `path` once, at the render the request arrives in, unless `revealPlan` is non-null; an effect then selects the roadmap through `useRoadmap().select` and calls `onRoadmapOpened`.
+- `?roadmap=<name>` landing (MAN-7748): `useRunnerLanding` turns the strip to `path` where the landing arrives; the tab's effect selects the roadmap through `useRoadmap().select` and calls `onRoadmapOpened`.
 - The tab retires nothing on unmount; `useRunnerLanding` drops both held names (`revealPlan`, `openRoadmap`) when `activeTab` leaves `runner` (MAN-7531). why: dev StrictMode's mount/unmount/mount would retire every landing from inside the tab.
 - An arc's plan is revealed in three moves, its deck, the deck's strip paged to the card (`pageStripToCard`, MAN-642), then the card scrolled whole into view; both entries use it.
 
@@ -12832,13 +12832,13 @@ The Roadmap tab is the workspace view whose id is `runner`: label `Roadmap`, gly
 ## Two faces
 - The chat gutter's Roadmap widget draws this same tab at full screen, handed no landing (`RoadmapWidgetFullscreenBody`, MAN-7668): both faces behind the same switch; a card press there turns to In flight through the tab's own `openCard`.
 - `RoadmapTab({ revealPlan, onRevealed, openRoadmap, onRoadmapOpened })` mounts as the `runner` pane: `{activeTab === 'runner' && <RoadmapTab … />}` in `WorkspaceMain`, imported from the roadmap barrel (lazy).
-- `face` is local state, `path` or `inFlight`, never remembered: every visit opens on the `startFace` prop, default `inFlight`; the widget at full screen passes `path` (MAN-7668). `data-roadmap-tab=<face>`.
+- `face` is the place strip's `roadmapFace` inside the workspace (`usePlaceStrip`); outside it, local state opening on the `startFace` prop, default `inFlight`; the widget at full screen passes `path` (MAN-7668). `data-roadmap-tab=<face>`.
 - A restored `runner` tab lands on the pane (`VALID_TABS`); choosing a conversation returns to chat from it, as from every view (`handleSessionSelect`).
 - Words: `roadmap.faces.path` = `Roadmap`, `roadmap.faces.inFlight` = `In flight`; `runner.title` = `In flight` heads `RunnerPanel`.
 
 ## Landing
-- `?runner=<plan>`: `useRunnerLanding` brings the tab forward and holds `revealPlan`; `RoadmapTab` sets `inFlight` while rendering, before `RunnerPanel` is handed the plan; the card is scrolled into view and the param is stripped.
-- `?roadmap=<name>`: `useRunnerLanding` brings the tab forward and holds `openRoadmap`; `RoadmapTab` turns to the Roadmap face on arrival, selects that roadmap once the picture is read (an absent name selects nothing) and the param is stripped (MAN-7748). With `?runner=` too, In flight wins the face.
+- `?runner=<plan>`: `useRunnerLanding` brings the tab forward and holds `revealPlan`; in the effect that strips the param it turns the place's strip to In flight (`turnRoadmap('inFlight')`); `RoadmapTab` shows the face the strip names and hands `RunnerPanel` the plan; the card is scrolled into view.
+- `?roadmap=<name>`: `useRunnerLanding` brings the tab forward and holds `openRoadmap`; it turns the strip to the Roadmap face in the same effect (`turnRoadmap('path')`), once, where the landing arrives; `RoadmapTab` selects that roadmap once the picture is read (an absent name selects nothing) and the param is stripped (MAN-7748). With `?runner=` too, In flight wins the face.
 - A feature dialog's Open its card or Answer on its card lands the same way, inside the tab (the face's `openCard` prop) or by `?runner=` where no tab is above (`useRevealCard`, MAN-7650); the Inbox's Roadmap section's Answer is the same press (MAN-9013).
 - With no project selected both landings still land: `/?runner=<plan>` and `/?roadmap=<name>` hold the name and strip the param in the commit that reads them, and bring the view forward at once, because the pane draws without a project (`WorkspaceMain` draws the choose-a-project body in place of the Chat, Shell, Tasks and plugin panes alone: MAN-9002). `useRunnerLanding` waits for no pick (MAN-7531 rules 1, 3, 4).
 
@@ -13070,22 +13070,24 @@ The workspace's second landing, beside `?runner=<plan>` (MAN-7531). The hook's s
 | Part | File | Does |
 | --- | --- | --- |
 | `ROADMAP_LANDING_PARAM` | `src/shared/constants.ts` | `'roadmap'`; the hook imports it as `ROADMAP_PARAM` |
-| `useRunnerLanding` | `src/modules/project-workspace/hooks/useRunnerLanding.ts` | holds the name as `openRoadmap`, brings the `runner` tab forward, strips the param; `clearOpenRoadmap` is stable |
+| `useRunnerLanding` | `src/modules/project-workspace/hooks/useRunnerLanding.ts` | holds the name as `openRoadmap`, brings the `runner` tab forward, turns the place's strip to the Roadmap face (`turnRoadmap('path')`; `turnRoadmap('inFlight')` when `?runner=` came too), strips the param; `clearOpenRoadmap` is stable |
 | `WorkspaceMain` | `src/modules/project-workspace/WorkspaceMain.tsx` | passes `openRoadmap` and `onRoadmapOpened={clearOpenRoadmap}` to `RoadmapTab` |
-| `RoadmapTab` | `src/modules/roadmap/RoadmapTab.tsx` | turns the face to Roadmap on arrival; selects the roadmap once the picture is read; calls `onRoadmapOpened` |
+| `RoadmapTab` | `src/modules/roadmap/RoadmapTab.tsx` | selects the roadmap once the picture is read; calls `onRoadmapOpened`. Turns no face |
 
 - Writer: the chat widget's foot link `roadmap.widget.open` (`RoadmapWidgetBody.openRoadmap`, MAN-7668) writes `?roadmap=<selected.name>` through `ROADMAP_LANDING_PARAM` (`replace`), as `useRevealCard` writes `RUNNER_LANDING_PARAM`; a hand-typed `?roadmap=<name>` takes the same road in.
 - `RoadmapTab` props: `openRoadmap: string | null`, `onRoadmapOpened: () => void`.
 
-## RoadmapTab — the landing's two steps
+## The landing's two steps
 | step | when | does |
 | --- | --- | --- |
-| turn the face | during render, once, at the render `openRoadmap` arrives in | `setFace('path')` unless `revealPlan` is non-null; `faceTurnedFor` records the request the face was turned for |
-| select and retire | effect, once `picture !== null` | name in `roadmaps`: wait for `selected !== null`, then `select(name)`; name absent: select nothing. Either way `onRoadmapOpened()` |
+| turn the strip | `useRunnerLanding`'s effect, once, on the navigation that carries the name | `turnRoadmap('path')`, or `turnRoadmap('inFlight')` when `?runner=` came with it; the same pass strips the param, so no later render turns the strip again |
+| select and retire | `RoadmapTab` effect, once `picture !== null` | name in `roadmaps`: wait for `selected !== null`, then `select(name)`; name absent: select nothing. Either way `onRoadmapOpened()` |
 
-- `faceTurnedFor` resets to `null` when the request is retired, so the same name landing later turns the face again. A tab already on In flight when a landing arrives still turns.
-- Once, never again: a press on In flight made while the picture loads is not undone when the picture lands.
-- `revealPlan` is read at the arrival render: a `?runner=` reveal that arrived with it wins the face (the card is the more specific ask); the roadmap is selected all the same.
+- The same name landing later is a new navigation and turns the strip again.
+- Once, never again: a press on the strip made before or while the lazy tab mounts is not undone. why: the tab keeps no memory of a landing (its state is empty at every mount); the turn lives where the landing arrives.
+- `?runner=` with `?roadmap=`: In flight wins the strip (the card is the more specific ask); the roadmap is selected all the same.
+- A `?roadmap=` landing that arrives while an earlier `?runner=` plan is still held turns the strip to Roadmap; `RoadmapTab` retires the held plan as a turn away from In flight.
+- Outside the workspace (no strip) the tab turns nothing and opens on `startFace`.
 - Wait for `selected !== null` before `select`. why: `selected` is `null` until preferences hydrate (MAN-7655), and a write on a cold mirror is overwritten by the hydrate.
 - A name the picture lacks needs no wait: the tab opens on the Roadmap face on the roadmap already on screen, and the request is retired at once.
 - `?runner=<plan>&roadmap=<name>` together: both params leave the URL in one pass, In flight shows with the card in view, the roadmap is selected.
@@ -13103,7 +13105,7 @@ The workspace's second landing, beside `?runner=<plan>` (MAN-7531). The hook's s
 | `?runner=<plan>&roadmap=lyphecli` | both gone from the URL, In flight with the card in view, lyphecli selected |
 | `/?roadmap=lyphecli`, no project | Roadmap tab selected, Roadmap face showing lyphecli, param stripped (no pick needed) |
 
-- 2026-10-04: `node .verify/probe-roadmap-landing.mjs` ends `PASS`, the `[root]` leave-drop leg and the face turn on arrival among its checks.
+- 2026-10-04: `node .verify/probe-roadmap-landing.mjs` ends `PASS`, the `[root]` leave-drop leg and the strip turn on arrival among its checks.
 - Counts console errors only from each page's own life: a chat fetch aborted by `goto` leaving the previous page is not a finding.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useRunnerLanding.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/RoadmapTab.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/constants.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-roadmap-landing.mjs

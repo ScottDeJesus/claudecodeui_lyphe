@@ -39,15 +39,16 @@ type RoadmapTabProps = {
  * drawn, and the sentence for the prompts waiting on the operator — so the switch says where the
  * urgent thing is before he turns to it.
  *
- * Both ways onto a card land on In flight: a `?runner=<plan>` landing, which turns the face before
- * `RunnerPanel` is handed the plan, and a feature's "Open its card" or "Answer" on the Roadmap face,
+ * Both ways onto a card land on In flight: a `?runner=<plan>` landing, whose arrival turns the strip (`useRunnerLanding`, in the
+ * commit that hands the plan down), and a feature's "Open its card" or "Answer" on the Roadmap face,
  * which turns it and hands the plan down the same way. `RunnerPanel` does the reveal in both cases and
  * calls back once it has tried; this tab retires whichever request it was handed.
  *
- * A `?roadmap=<name>` landing is the other way in, onto the Roadmap face. It turns the face the moment it
- * arrives — once, so nothing the operator presses while the picture loads is undone, and a `?runner=`
- * landing that arrived with it keeps In flight — and once the picture has been read it selects that
- * roadmap and retires the request. A name the picture lacks selects nothing and is retired all the same:
+ * A `?roadmap=<name>` landing is the other way in, onto the Roadmap face. THE LANDINGS TURN THE STRIP WHERE THEY ARRIVE
+ * (`useRunnerLanding`, once per landing), NEVER HERE: the strip is drawn and pressable before this lazily loaded tab mounts, and a
+ * view's memory starts empty at every mount, so a turn made here would undo a press made in that window (card: Tapping In flight on
+ * the roadmap page can be undone while the page is still loading, 2026-12-09). This tab shows the face the strip says, and once the
+ * picture has been read it selects that roadmap and retires the request. A name the picture lacks selects nothing and is retired all the same:
  * the tab opens on the roadmap that was already on screen.
  *
  * Used by `WorkspaceMain` (project-workspace) as the `runner` tab's pane, through the module's barrel (lazily,
@@ -60,7 +61,7 @@ export function RoadmapTab({ revealPlan, onRevealed, openRoadmap, onRoadmapOpene
   // The face he stands on: the workspace's to say (the place's strip), this tab's own outside it, where every visit opens on `startFace`.
   const strip = usePlaceStrip();
   const [ownFace, setOwnFace] = useState<Face>(startFace);
-  const stood: Face = strip === null ? ownFace : strip.roadmapFace;
+  const face: Face = strip === null ? ownFace : strip.roadmapFace;
   const turnRoadmap = strip?.turnRoadmap ?? null;
   const setFace = useCallback((next: Face) => {
     if (turnRoadmap === null) setOwnFace(next);
@@ -71,43 +72,19 @@ export function RoadmapTab({ revealPlan, onRevealed, openRoadmap, onRoadmapOpene
   // inside the tab, which only this tab can hold. Never both at once in practice, and a landing wins.
   const [requestedPlan, setRequestedPlan] = useState<string | null>(null);
 
-  // The `?roadmap=` request the face was last turned for. A landing turns the face ONCE, at the render it
-  // arrives in, with `revealPlan` read at that same moment: a reveal that arrived with it wins by
-  // construction (the card it names is the more specific ask), and a press the operator makes while the
-  // picture is still loading is not undone when the picture lands. Remembering the request, not just
-  // reading it, is what makes it once; it resets to `null` when the request is retired, so the same name
-  // landing again later turns the face again. `turn` is that one turn, held until the face he stands on has taken it.
-  const [faceTurnedFor, setFaceTurnedFor] = useState<string | null>(null);
-  const [turn, setTurn] = useState<Face | null>(null);
-  if (openRoadmap !== faceTurnedFor) {
-    setFaceTurnedFor(openRoadmap);
-    if (openRoadmap !== null && revealPlan === null) setTurn('path');
-  }
-
-  // THE FACE ON SCREEN is read while this renders, not set in an effect after it: under a `?runner=` landing it is In flight, and
-  // under a `?roadmap=` landing's turn the tree, so neither roadmap face ever mounts under a card's landing and `RunnerPanel` is the
-  // first thing drawn with the plan in hand. It holds In flight until the request is retired: by the pane once the bus has spoken,
-  // or by the operator's own press on another face (below), so nothing he does is undone and nothing waits on a quiet lane.
-  const face: Face = revealPlan !== null ? 'inFlight' : turn ?? stood;
-
-  // The face he stands on is brought to the one on screen before anything is painted, so the strip never names another. His own
-  // press on the tree or the Stack (the face he stands on changed, and not to In flight) answers any request still pending — a
-  // landing the workspace holds, or a card press waiting on `RunnerPanel`'s lazy chunk — so both are retired: nothing above then
-  // re-applies, and no reveal can fire later on a plain visit to In flight or after a trip to another tab.
-  const lastStood = useRef(stood);
+  // His own press on the tree or the Stack answers any request still pending — a landing's plan the workspace holds, or a card
+  // press waiting on `RunnerPanel`'s lazy chunk — so both are retired, and no reveal can fire later on a plain visit to In flight or
+  // after a trip to another tab. The first commit counts as arriving on a face (`lastStood` starts empty): a press made on the strip
+  // before this lazy tab mounted declines a landing's plan just as a press made after it does.
+  const lastStood = useRef<Face | null>(null);
   useLayoutEffect(() => {
-    const turned = lastStood.current !== stood;
-    lastStood.current = stood;
-    if (turned && stood !== 'inFlight') {
-      if (requestedPlan !== null) setRequestedPlan(null);
-      if (revealPlan !== null) {
-        onRevealed();
-        return;
-      }
-    }
-    if (face !== stood) setFace(face);
-    if (turn !== null) setTurn(null);
-  });
+    const turnedAway = lastStood.current !== face && face !== 'inFlight';
+    lastStood.current = face;
+    if (!turnedAway) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- retires a request his press on the strip (an external store) answered
+    if (requestedPlan !== null) setRequestedPlan(null);
+    if (revealPlan !== null) onRevealed();
+  }, [face, requestedPlan, revealPlan, onRevealed]);
 
   // Stable on purpose: `RunnerPanel`'s reveal effect lists it as a dependency, and a fresh identity per
   // render would re-run a reveal the request had already retired. Retires both kinds of request.
@@ -119,8 +96,8 @@ export function RoadmapTab({ revealPlan, onRevealed, openRoadmap, onRoadmapOpene
   // The press on this tab's own switch (outside the workspace); the effect above retires what a turn away from In flight answers.
   const showFace = (id: string) => setFace(id === 'inFlight' ? 'inFlight' : id === 'stack' ? 'stack' : 'path');
 
-  // The `?roadmap=` landing's selection, answered once there is something to answer it with (the face
-  // was turned above, on arrival). It waits for the picture: until the lane's first reading lands there is
+  // The `?roadmap=` landing's selection, answered once there is something to answer it with (the strip
+  // was turned where the landing arrived). It waits for the picture: until the lane's first reading lands there is
   // no telling a roadmap that is absent from one not yet read. And it waits for `selected` when the
   // roadmap exists: `selected` is `null` until the preferences have settled (`useRoadmap`), and a pick
   // written on a cold mirror is overwritten by the hydrate that follows. A name the picture lacks needs

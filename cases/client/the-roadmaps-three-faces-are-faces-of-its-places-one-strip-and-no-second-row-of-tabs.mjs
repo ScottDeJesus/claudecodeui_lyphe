@@ -23,7 +23,7 @@ runCase(async () => {
   if (order !== "roadmap:runner:path stack:runner:stack inFlight:runner:inFlight asks:inbox:roadmap universe:universe:null") wrong.push("the Roadmap place's faces are " + order);
 
   const tab = read("src/modules/roadmap/RoadmapTab.tsx");
-  if (!/const stood: Face = strip === null \? ownFace : strip\.roadmapFace;/.test(tab)) wrong.push("RoadmapTab does not take its face from the place's strip");
+  if (!/const (?:stood|face): Face = strip === null \? ownFace : strip\.roadmapFace;/.test(tab)) wrong.push("RoadmapTab does not take its face from the place's strip");
   if (!/\{strip === null && \(/.test(tab)) wrong.push("RoadmapTab draws its own switch inside the workspace");
 
   const places = read("src/modules/project-workspace/context/PlacesContext.tsx");
