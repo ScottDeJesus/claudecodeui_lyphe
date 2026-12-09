@@ -12503,6 +12503,8 @@ Proof: `node .verify/probe-roadmap-tab.mjs` (dev client; signs in through `lib/c
 - Writes: none to roadmaps or lane; `roadmapSelected` and `theme` read first, restored last, a throw in a walk recorded as `[FAIL]`.
 - The `?roadmap=` landing: `probe-roadmap-landing.mjs` (MAN-7748). Phone landing, tap and root case: `probe-runner-landing.mjs`.
 - A probe that opens the tab by `aria-label="Runner"` finds nothing, and one that reads the tree at once meets the In flight face first: MAN-679.
+- Probes press the faces through `IN_FLIGHT_FACE` / `ROADMAP_FACE` of `.verify/lib/roadmap-page.mjs`: `:is([data-place-strip="roadmap"], [data-roadmap-tab]) [role="tab"]` plus the face's words (the Roadmap place's strip in the workspace, the view's own switch where no strip stands over it). A `.verify` script never types the view-switch selector alone.
+- `openInFlight` (`.verify/lib/workspace-entry.mjs`) waits for `[data-roadmap-tab]` before it presses: the strip draws before the lazy `RoadmapTab` mounts, and a press made earlier is undone by the `?roadmap=` landing (ticket 1513).
 
 Traps
 - 2026-10-03: the `:5183` dev server did not generate Tailwind classes for new files; the goal drew at 15.5px until `src/index.css` was touched (timestamp only). A probe of new files reads the served stylesheet first. 2026-10-06: it already carried every class of `RoadmapTreeFace.tsx` and `UnplacedBanner.tsx`, `max-h-[32vh]` and `grid-cols-[auto_minmax(0,1fr)_auto]` included.
@@ -12850,6 +12852,7 @@ The `?roadmap=` landing: `node .verify/probe-roadmap-landing.mjs` (MAN-7748).
 
 ## Traps
 - A probe that opens the tab by `aria-label="Runner"` finds nothing and one that reads the tree at once meets the In flight face first: MAN-679.
+- The faces are pressed through `IN_FLIGHT_FACE` / `ROADMAP_FACE` (`.verify/lib/roadmap-page.mjs`), and `openInFlight` waits for `[data-roadmap-tab]`: MAN-7830.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/command-palette/CommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useRunnerLanding.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useWorkspaceViews.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectCommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceMain.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/roadmap/RoadmapTab.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-roadmap-tab.mjs
 

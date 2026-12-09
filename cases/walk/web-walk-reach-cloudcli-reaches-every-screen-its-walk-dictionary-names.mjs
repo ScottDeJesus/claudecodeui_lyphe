@@ -13,7 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { api } from "../lib/app.mjs";
-import { broken, held, runCase } from "../lib/case.mjs";
+import { broken, cannotRun, held, runCase } from "../lib/case.mjs";
 
 const WEB_WALK = "/home/lyphe/.claude/scripts/web-walk";
 // reach walks every screen in turn: measured 100 s on 2026-11-29 with the box at load 33 on 12 cores, past the 110 s this
@@ -43,12 +43,39 @@ function screenOf(line, names) {
   return best?.name ?? null;
 }
 
+// THE DEV SERVER'S DEPENDENCY CACHE is read before the code is judged (2026-12-09): another Vite process that writes
+// node_modules/.vite under the running :5183 server leaves it handing out stale ?v= hashes, and every pre-bundled dep a
+// lazily loaded screen imports then answers 504 Outdated Optimize Dep. That is the server's state, not the code: the
+// case cannot run until the dev server restarts.
+async function staleDeps(origin) {
+  const seen = new Set();
+  const stale = [];
+  const queue = ["/src/main.tsx"];
+  while (queue.length && seen.size < 3000) {
+    const batch = queue.splice(0, 16).filter((u) => !seen.has(u));
+    batch.forEach((u) => seen.add(u));
+    const found = await Promise.all(batch.map(async (u) => {
+      try {
+        const r = await fetch(origin + u, { signal: AbortSignal.timeout(20000) });
+        if (r.status === 504) { stale.push(u.split("?")[0].replace(/^.*\/deps\//, "")); return []; }
+        if (!r.ok || u.includes("/.vite/deps/")) return [];
+        return [...(await r.text()).matchAll(/(?:\bimport|\bfrom)\s*\(?\s*["'](\/[^"']+)["']/g)].map((m) => m[1]);
+      } catch { return []; }
+    }));
+    for (const list of found) for (const u of list) if (!seen.has(u)) queue.push(u);
+  }
+  return stale;
+}
+const staleSaid = (stale) => "the dev server on :5183 serves a stale dependency cache: " + stale.length + " pre-bundled deps answer 504 Outdated Optimize Dep (" + stale.slice(0, 4).join(", ") + ") — another Vite process rewrote node_modules/.vite under it; restart the dev server — never a finding";
+
 runCase(async () => {
   if (!fs.existsSync(WEB_WALK)) return broken(`${WEB_WALK} is not on disk`);
   if (!fs.existsSync(DICTIONARY)) return broken("walk/screens.toml is not on disk");
   const names = [...fs.readFileSync(DICTIONARY, "utf8").matchAll(SCREEN)].map((m) => m[1] ?? m[2]);
   if (names.length === 0) return broken("walk/screens.toml holds no [screen.<name>] table");
   await api("/api/user/preferences"); // the server answers, or the case CANNOT RUN
+  const stale = await staleDeps("http://127.0.0.1:5183");
+  if (stale.length) return cannotRun(staleSaid(stale));
   const ran = walkWith(["reach", "cloudcli"]);
   if (ran.error) return broken(`web-walk reach cloudcli did not end: ${ran.error.message}`);
   const lines = ran.stdout.split("\n").map((l) => l.trim()).filter(Boolean);

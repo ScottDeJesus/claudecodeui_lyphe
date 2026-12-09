@@ -11337,25 +11337,6 @@ probe-key: 8085f03c308c0e80160525568ba0e1cf6f1cef0f
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/context/CompanionContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/companionReducer.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-lands.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-lands-page.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-reducer.mjs
 
-## INV-9810 — probe — LOW — with a draft held, "Send turn" is live, accepts the press and does nothing
-
-LOW — with a draft held, "Send turn" is live, accepts the press and does nothing
-
-```probe
-D=$(mktemp -d /tmp/athena-p8.XXXXXX)
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe
-grep -n "onSendDraft" src/modules/companion/CompanionPanel.tsx | sed -n 1,6p
-EOF
-bash "$D/p.sh"
-# expect: the passed prop reads onSendDraft={async () => {}} today (resolves and sends nothing); a rejection with a sentence, or the buttons absent, once the stand-in says what it does
-```
-
-measured 2026-10-27 by chain chain-kaylee--companion--panel-fill-20261027-035941-15be, finding L6, LOW
-probe-key: 583945116295861399d584d723da1ac13104b3f9
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/context/CompanionContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/companionReducer.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-lands.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-lands-page.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-reducer.mjs
-
 ## INV-9817 — chat-names — edits that break it: the pass runs at a turn, claims a chat in one step, writes only over the name it read, and trusts nothing Haiku says
 
 Behaviour: MAN-9067. The mark: INV-9787.
@@ -11490,20 +11471,6 @@ cd / && case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
 
 measured 2026-10-27 by chain chain-kaylee--companion--acts-20261027-050822-c4f5, finding L3, LOW
 probe-key: e9d31d2d1d1660c78a878e3ae7d43d9b5413a256
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/act-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/ask-decision.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-tool-permission-entry.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-act-direct.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-act-tools.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-act-tools-scratch.sh
-
-## INV-9825 — probe — The rename leg of the driver fails whenever Haiku capitalises the name
-
-The rename leg of the driver fails whenever Haiku capitalises the name
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe && grep -n "=== 'probe acts" .verify/companion-act-tools.mjs || echo none
-# expect: two lines (322 and 325) compare with exact case; cured, they compare case-insensitively (a run on 2026-10-27 printed both FAIL with `Probe acts|1` in the row)
-```
-
-measured 2026-10-27 by chain chain-kaylee--companion--acts-20261027-050822-c4f5, finding L5, LOW
-probe-key: 319636f0d9bde1b2e4bc26965599f23c9184489d
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/act-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/ask-decision.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-tool-permission-entry.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-act-direct.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-act-tools.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-act-tools-scratch.sh
 

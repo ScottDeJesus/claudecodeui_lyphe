@@ -1,6 +1,6 @@
 // The dev client on :5183 lands on /home, draws the lane's cards in the Roadmap view's In flight face, and has drawn no chat-gutter widget column since b3ea6b9a6 (2026-11-17) -> .verify/probe-dispatch-card-phases.mjs runs against it from a scratch copy (--url http://127.0.0.1:5183) and .verify/probe-runner-widget-list.mjs is read -> both card-phases passes (1440px, 390px) reach the In flight pane and read at least one [data-dispatcher-card], the run prints no failure about a gutter or Runner widget, and neither probe still selects [data-testid=gutter-widget].
 //
-// protects: .verify/probe-dispatch-card-phases.mjs, .verify/probe-runner-widget-list.mjs, .verify/lib/workspace-entry.mjs, .verify/lib/console.mjs
+// protects: .verify/probe-dispatch-card-phases.mjs, .verify/probe-runner-widget-list.mjs, .verify/lib/workspace-entry.mjs, .verify/lib/roadmap-page.mjs, .verify/lib/console.mjs, src/modules/roadmap/RoadmapTab.tsx
 // writes: none
 import { broken, cannotRun, held, runCase } from "../lib/case.mjs";
 import { spawn } from "node:child_process";
