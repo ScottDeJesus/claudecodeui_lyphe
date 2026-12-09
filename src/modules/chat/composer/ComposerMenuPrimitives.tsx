@@ -38,6 +38,7 @@ export function ComposerMenuSurface({
       style={{
         right: anchor.right,
         bottom: anchor.bottom,
+        top: anchor.top,
         maxHeight: anchor.maxHeight,
         maxWidth: anchor.maxWidth,
         borderRadius: 'var(--radius-card)',
