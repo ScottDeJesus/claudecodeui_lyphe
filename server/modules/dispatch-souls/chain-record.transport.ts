@@ -22,12 +22,12 @@ type ChainRecord = {
   /** Every stage's launch id, in the order the record lists them. */
   launchIds: string[];
   /**
-   * Whether the record says `until_pass: true` — the mode the dispatcher walks a phase's chain in
-   * (`plan-runner chain --until-pass`, INV-169), and `cases cure` walks its fixes in too.
-   * `dispatcher-work.service.ts` reads it to recognise a dispatcher chain that predates the mark,
-   * knowing the reading also takes a cure walk for one.
+   * Whether the record carries the dispatcher's mark — `dispatcher: {plan, phase}`, written by
+   * `plan-runner chain` when the dispatcher starts a phase's chain (`hooks/plan_runner/solo/chain.py:prepare`,
+   * from `dispatch_mark.from_environ`). `dispatcher-work.service.ts` reads it. `until_pass` is never read for
+   * this: it is the walk's mode, and a hand-started or a `cases cure` walk carries it too.
    */
-  untilPass: boolean;
+  dispatcherMarked: boolean;
   /** Whether the walker process that owes the next stage is still there. */
   walkerAlive: boolean;
 };
@@ -97,7 +97,7 @@ function isWalkerAlive(dir: string, chainId: string): boolean {
 export function readChainRecord(root: string, chainId: string): ChainRecord | null {
   if (!isSafeRecordId(chainId)) return null;
   const dir = path.join(root, chainId);
-  const record = readJson(path.join(dir, CHAIN_RECORD_FILE)) as { status?: unknown; stages?: unknown; until_pass?: unknown } | null;
+  const record = readJson(path.join(dir, CHAIN_RECORD_FILE)) as { status?: unknown; stages?: unknown; dispatcher?: unknown } | null;
   if (record === null || typeof record.status !== 'string') return null;
 
   const launchIds: string[] = [];
@@ -111,7 +111,14 @@ export function readChainRecord(root: string, chainId: string): ChainRecord | nu
     chainId,
     status: record.status,
     launchIds,
-    untilPass: record.until_pass === true,
+    dispatcherMarked: namesPlan(record.dispatcher),
     walkerAlive: isWalkerAlive(dir, chainId),
   };
+}
+
+/** Whether a record's `dispatcher` key names a plan — the same reading `dispatch_mark.mark` writes (a non-empty plan). */
+function namesPlan(mark: unknown): boolean {
+  if (mark === null || typeof mark !== 'object') return false;
+  const plan = (mark as { plan?: unknown }).plan;
+  return typeof plan === 'string' && plan.trim() !== '';
 }
