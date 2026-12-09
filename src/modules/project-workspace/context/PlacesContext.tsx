@@ -369,6 +369,11 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     const kept = rememberedGroupFace('autopilot');
     return kept === 'atwork' || kept === 'arete' || kept === 'housekeeping' || kept === 'heal' ? kept : 'rnd';
   });
+  // The Roadmap view opens on In flight unless he last stood on its tree or its Stack.
+  const [roadmapFace, setRoadmapFace] = useState<'path' | 'stack' | 'inFlight'>(() => {
+    const kept = rememberedGroupFace('roadmap');
+    return kept === 'stack' ? 'stack' : kept === 'roadmap' ? 'path' : 'inFlight';
+  });
   const [inboxSection, setInboxSection] = useState<'memory' | 'roadmap'>('memory');
   const [insightsFace, setInsightsFace] = useState<'today' | 'analytics'>(() => (rememberedGroupFace('insights') === 'analytics' ? 'analytics' : 'today'));
 
@@ -468,17 +473,18 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     if (stationShowing || homeShowing) return null;
     for (const group of GROUP_IDS) {
       const face = PLACE_GROUPS[group].faces.find((each) => each.tab === activeTab
-        && (each.sub === null || each.sub === (each.tab === 'rnd' ? rndFace : each.tab === 'inbox' ? inboxSection : insightsFace)));
+        && (each.sub === null || each.sub === (each.tab === 'rnd' ? rndFace : each.tab === 'runner' ? roadmapFace : each.tab === 'inbox' ? inboxSection : insightsFace)));
       if (face !== undefined) return { group, face: face.id };
     }
     return null;
-  }, [stationShowing, homeShowing, activeTab, rndFace, inboxSection, insightsFace]);
+  }, [stationShowing, homeShowing, activeTab, rndFace, roadmapFace, inboxSection, insightsFace]);
   const standingGroup = standingFace?.group ?? null;
   const standingFaceId = standingFace?.face ?? null;
   // Turns to a face of a group: its own face first (the R&D view's, the Inbox view's), then its view, and the face is kept for the mark.
   const turnTo = useCallback((group: PlaceGroupId, faceId: string) => {
     const face = PLACE_GROUPS[group].faces.find((each) => each.id === faceId) ?? PLACE_GROUPS[group].faces[0];
     if (face.tab === 'rnd') setRndFace(face.sub);
+    if (face.tab === 'runner') setRoadmapFace(face.sub);
     if (face.tab === 'inbox') setInboxSection(face.sub);
     if (face.tab === 'analytics') setInsightsFace(face.sub);
     try {
@@ -488,6 +494,15 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
     }
     goScreen(face.tab);
   }, [goScreen]);
+  // The Roadmap view turning itself (a landing, a card press inside it): the face and its memory, and no going anywhere.
+  const turnRoadmap = useCallback((face: 'path' | 'stack' | 'inFlight') => {
+    setRoadmapFace(face);
+    try {
+      window.localStorage.setItem(PLACE_GROUP_KEY + 'roadmap', face === 'path' ? 'roadmap' : face);
+    } catch {
+      // Not kept: the mark opens on the group's first face next time.
+    }
+  }, []);
   const strip = useMemo(() => ({
     group: standingGroup,
     face: standingFaceId,
@@ -495,9 +510,11 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
       if (standingGroup !== null) turnTo(standingGroup, faceId);
     },
     rndFace,
+    roadmapFace,
+    turnRoadmap,
     inboxSection,
     insightsFace,
-  }), [standingGroup, standingFaceId, turnTo, rndFace, inboxSection, insightsFace]);
+  }), [standingGroup, standingFaceId, turnTo, rndFace, roadmapFace, turnRoadmap, inboxSection, insightsFace]);
 
   // ON THE RAIL each group is one mark, where the first of its screens stood: lit on any of its faces, wearing the first mark any of
   // them wears, and opening the face he last stood on. The palette still lists every screen by its own name.

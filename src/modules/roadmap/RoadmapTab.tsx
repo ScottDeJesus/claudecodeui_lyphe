@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useDispatcherPlans } from '@/modules/dispatcher';
@@ -7,6 +7,7 @@ import { RoadmapStackFace } from '@/modules/roadmap/RoadmapStackFace';
 import { RoadmapTreeFace } from '@/modules/roadmap/RoadmapTreeFace';
 import { RunnerPanel } from '@/modules/runner-tab';
 import { SCREEN_FRAME } from '@/shared/constants';
+import { usePlaceStrip } from '@/shared/context/PlaceStripContext';
 import { Spinner, Tabs } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 
@@ -27,7 +28,10 @@ type RoadmapTabProps = {
 };
 
 /**
- * The Roadmap tab: a segmented switch over its three faces. Roadmap is the tree from the goal
+ * The Roadmap tab: its three faces. IN THE WORKSPACE THEY ARE FACES OF THE ROADMAP PLACE'S ONE STRIP (`PlaceStrip`, beside Asks and
+ * Universe), which says the face and turns it, and this tab draws no switch of its own (the operator, 2026-12-08: fix the double
+ * tabs; a second row of tabs stood under the place's, with Roadmap in both). Outside the workspace (a fixture, a case) it keeps
+ * its own segmented switch and its own face. Roadmap is the tree from the goal
  * (`RoadmapTreeFace`, in viewport fit); Stack is one ring of the roadmap's features, the ones finished and not yet dismissed,
  * being built, or ready to be started (`RoadmapStackFace`); In flight is the live cards (`RunnerPanel`, mounted whole beneath the switch with only a
  * reveal handed down). A visit opens on In flight (`startFace`); the Roadmap widget at full screen opens on Roadmap,
@@ -53,32 +57,57 @@ export function RoadmapTab({ revealPlan, onRevealed, openRoadmap, onRoadmapOpene
   const { t } = useTranslation();
   const { count, waiting } = useDispatcherPlans();
   const { picture, roadmaps, selected, select } = useRoadmap();
-  // The face on screen. Local and never remembered: every visit opens on `startFace`, and a landing, a card
-  // press or the switch turns it from there.
-  const [face, setFace] = useState<Face>(startFace);
+  // The face he stands on: the workspace's to say (the place's strip), this tab's own outside it, where every visit opens on `startFace`.
+  const strip = usePlaceStrip();
+  const [ownFace, setOwnFace] = useState<Face>(startFace);
+  const stood: Face = strip === null ? ownFace : strip.roadmapFace;
+  const turnRoadmap = strip?.turnRoadmap ?? null;
+  const setFace = useCallback((next: Face) => {
+    if (turnRoadmap === null) setOwnFace(next);
+    else turnRoadmap(next);
+  }, [turnRoadmap]);
   // The plan a card press asked to see, held until `RunnerPanel` has tried to bring its card into view. A
   // landing's plan arrives as a prop and is the workspace's to retire; this is the same request made from
   // inside the tab, which only this tab can hold. Never both at once in practice, and a landing wins.
   const [requestedPlan, setRequestedPlan] = useState<string | null>(null);
-
-  // A landing turns the face while this renders, not in an effect after it: set during render, React
-  // discards the pass and renders again before anything is committed, so neither roadmap face ever mounts under
-  // a landing and `RunnerPanel` is the first thing drawn with the plan in hand. It holds the face on In
-  // flight until the request is retired: by the pane once the bus has spoken, or by the operator's own
-  // press on Roadmap (`showFace`), so nothing he does is undone and nothing waits on a quiet lane.
-  if (revealPlan !== null && face !== 'inFlight') setFace('inFlight');
 
   // The `?roadmap=` request the face was last turned for. A landing turns the face ONCE, at the render it
   // arrives in, with `revealPlan` read at that same moment: a reveal that arrived with it wins by
   // construction (the card it names is the more specific ask), and a press the operator makes while the
   // picture is still loading is not undone when the picture lands. Remembering the request, not just
   // reading it, is what makes it once; it resets to `null` when the request is retired, so the same name
-  // landing again later turns the face again.
+  // landing again later turns the face again. `turn` is that one turn, held until the face he stands on has taken it.
   const [faceTurnedFor, setFaceTurnedFor] = useState<string | null>(null);
+  const [turn, setTurn] = useState<Face | null>(null);
   if (openRoadmap !== faceTurnedFor) {
     setFaceTurnedFor(openRoadmap);
-    if (openRoadmap !== null && revealPlan === null) setFace('path');
+    if (openRoadmap !== null && revealPlan === null) setTurn('path');
   }
+
+  // THE FACE ON SCREEN is read while this renders, not set in an effect after it: under a `?runner=` landing it is In flight, and
+  // under a `?roadmap=` landing's turn the tree, so neither roadmap face ever mounts under a card's landing and `RunnerPanel` is the
+  // first thing drawn with the plan in hand. It holds In flight until the request is retired: by the pane once the bus has spoken,
+  // or by the operator's own press on another face (below), so nothing he does is undone and nothing waits on a quiet lane.
+  const face: Face = revealPlan !== null ? 'inFlight' : turn ?? stood;
+
+  // The face he stands on is brought to the one on screen before anything is painted, so the strip never names another. His own
+  // press on the tree or the Stack (the face he stands on changed, and not to In flight) answers any request still pending — a
+  // landing the workspace holds, or a card press waiting on `RunnerPanel`'s lazy chunk — so both are retired: nothing above then
+  // re-applies, and no reveal can fire later on a plain visit to In flight or after a trip to another tab.
+  const lastStood = useRef(stood);
+  useLayoutEffect(() => {
+    const turned = lastStood.current !== stood;
+    lastStood.current = stood;
+    if (turned && stood !== 'inFlight') {
+      if (requestedPlan !== null) setRequestedPlan(null);
+      if (revealPlan !== null) {
+        onRevealed();
+        return;
+      }
+    }
+    if (face !== stood) setFace(face);
+    if (turn !== null) setTurn(null);
+  });
 
   // Stable on purpose: `RunnerPanel`'s reveal effect lists it as a dependency, and a fresh identity per
   // render would re-run a reveal the request had already retired. Retires both kinds of request.
@@ -87,19 +116,8 @@ export function RoadmapTab({ revealPlan, onRevealed, openRoadmap, onRoadmapOpene
     onRevealed();
   }, [onRevealed]);
 
-  // The operator's own press on the switch. Turning to Roadmap or to Stack answers any request still pending — a
-  // landing the workspace holds, or a card press waiting on `RunnerPanel`'s lazy chunk — so both are
-  // retired here: the render-time turn above then has nothing to re-apply, and no reveal can fire later
-  // on a plain visit to In flight or after a trip to another tab.
-  const showFace = (id: string) => {
-    if (id === 'inFlight') {
-      setFace('inFlight');
-      return;
-    }
-    setRequestedPlan(null);
-    if (revealPlan !== null) onRevealed();
-    setFace(id === 'stack' ? 'stack' : 'path');
-  };
+  // The press on this tab's own switch (outside the workspace); the effect above retires what a turn away from In flight answers.
+  const showFace = (id: string) => setFace(id === 'inFlight' ? 'inFlight' : id === 'stack' ? 'stack' : 'path');
 
   // The `?roadmap=` landing's selection, answered once there is something to answer it with (the face
   // was turned above, on arrival). It waits for the picture: until the lane's first reading lands there is
@@ -120,12 +138,13 @@ export function RoadmapTab({ revealPlan, onRevealed, openRoadmap, onRoadmapOpene
   const openCard = useCallback((plan: string) => {
     setRequestedPlan(plan);
     setFace('inFlight');
-  }, []);
+  }, [setFace]);
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-roadmap-tab={face}>
       {/* The switch's rule runs the window's width; the switch keeps to the page's frame (`SCREEN_FRAME`), under the head that
           does. The tree and the ring under it stand in the middle of the window, as the frame does. */}
+      {strip === null && (
       <div className="shrink-0 border-b border-border">
         <div className={cn(SCREEN_FRAME, 'flex items-center py-2.5')}>
           {/* Under a finger each face is a 44 px press, as on the other screens' strips. */}
@@ -149,6 +168,7 @@ export function RoadmapTab({ revealPlan, onRevealed, openRoadmap, onRoadmapOpene
           </div>
         </div>
       </div>
+      )}
 
       <div className="min-h-0 flex-1">
         {face === 'path' ? (

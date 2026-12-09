@@ -36,6 +36,7 @@ import { useHiddenNavFallback } from '@/modules/project-workspace/hooks/useHidde
 import { useRunnerLanding } from '@/modules/project-workspace/hooks/useRunnerLanding';
 import { useWorkspaceViews } from '@/modules/project-workspace/hooks/useWorkspaceViews';
 import { CompanionAvatar } from '@/modules/companion';
+import { useDispatcherPlans } from '@/modules/dispatcher';
 import { PLACE_GROUPS } from '@/shared/constants';
 import { PlaceStrip, usePlaceStrip } from '@/shared/context/PlaceStripContext';
 import { CoreDrawingProvider } from '@/shared/context/CoreDrawingContext';
@@ -184,6 +185,7 @@ function WorkspaceMain({
 
   // The grouped places (`PLACE_GROUPS`): which face is on screen, for the head's name, the strip under it and the two views with faces of their own.
   const strip = usePlaceStrip();
+  const inFlight = useDispatcherPlans();
   const { waiting } = usePlaces();
   // Whether the Analytics view is turned to the day's summary (inside the workspace's navigation only; a fixture draws the analytics).
   const today = strip?.insightsFace === 'today';
@@ -409,7 +411,13 @@ function WorkspaceMain({
         <ScreenHead name={viewLabel ?? activeTab.replace('plugin:', '')} framed={FRAMED_VIEWS.has(activeTab)} />
       )}
       {/* A grouped place's strip, under the head. The Bugs view and the R&D view draw it themselves (under their own head; with Arete's count). */}
-      {activeTab !== 'chat' && activeTab !== 'kanban' && activeTab !== 'rnd' && <PlaceStrip />}
+      {activeTab !== 'chat' && activeTab !== 'kanban' && activeTab !== 'rnd' && (
+        // The Roadmap's In flight wears its count on every face of the place, and the amber (with its sentence) only while a prompt waits on him.
+        <PlaceStrip
+          counts={{ inFlight: inFlight.count > 0 ? inFlight.count : undefined }}
+          attention={{ inFlight: inFlight.waiting > 0 ? t('runner.waiting', { count: inFlight.waiting }) : undefined }}
+        />
+      )}
 
       <div className="flex min-h-0 min-w-[200px] flex-1 flex-col overflow-hidden">
         <div className={`h-full flex-col ${activeTab === 'chat' ? 'flex' : 'hidden'}`}>

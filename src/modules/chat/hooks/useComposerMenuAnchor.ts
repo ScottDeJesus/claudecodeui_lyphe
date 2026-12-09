@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useHostWindow } from '@/shared/context/HostWindowContext';
+import { useStayInWindow } from '@/shared/hooks/useStayInWindow';
 import type { ComposerMenuAnchor } from '@/shared/types';
 
 const VIEWPORT_MARGIN = 8;
 const MENU_GAP = 8;
 /** `min-w-48` on the composer panels — the narrowest they are ever drawn. */
 const MIN_MENU_WIDTH = 192;
+/** The least room over its trigger a menu takes before it stands under it instead, in px. */
+const MIN_ROOM_OVER = 240;
 
 /**
  * Positions a composer popover above its trigger and right-aligned to it.
@@ -50,10 +53,15 @@ export function useComposerMenuAnchor(
       Math.max(VIEWPORT_MARGIN, hostWindow.innerWidth - rect.right),
       Math.max(VIEWPORT_MARGIN, hostWindow.innerWidth - MIN_MENU_WIDTH - VIEWPORT_MARGIN),
     );
+    // Over the trigger, as a menu over the chat's line stands; under it where the trigger is near the window's top (the core in
+    // the column beside the chat) and there is more room below. Never taller than the room it is given, so never out of view.
+    const roomOver = rect.top - MENU_GAP - VIEWPORT_MARGIN;
+    const roomUnder = hostWindow.innerHeight - rect.bottom - MENU_GAP - VIEWPORT_MARGIN;
+    const under = roomOver < MIN_ROOM_OVER && roomUnder > roomOver;
     setAnchor({
       right,
-      bottom: hostWindow.innerHeight - rect.top + MENU_GAP,
-      maxHeight: Math.max(160, rect.top - MENU_GAP - VIEWPORT_MARGIN),
+      ...(under ? { top: rect.bottom + MENU_GAP } : { bottom: hostWindow.innerHeight - rect.top + MENU_GAP }),
+      maxHeight: Math.max(96, under ? roomUnder : roomOver),
       maxWidth: Math.max(200, Math.min(preferredWidth, hostWindow.innerWidth - right - VIEWPORT_MARGIN)),
     });
   }, [preferredWidth, getExternalTrigger, hostWindow]);
@@ -95,6 +103,9 @@ export function useComposerMenuAnchor(
       hostWindow.removeEventListener('keydown', handleKeyDown, { capture: true });
     };
   }, [isOpen, onClose, updateAnchor, getExternalTrigger, hostWindow]);
+
+  // The net under the placing above: whatever it is given, a menu is never left past the window's edges.
+  useStayInWindow(menuRef, isOpen && anchor !== null, hostWindow);
 
   return { triggerRef, menuRef, anchor, updateAnchor };
 }

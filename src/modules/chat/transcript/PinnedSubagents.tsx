@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { ChatMessage, SubagentTranscriptTarget } from '@/shared/types';
 import { useHostWindow } from '@/shared/context/HostWindowContext';
+import { useStayInWindow } from '@/shared/hooks/useStayInWindow';
 import { Button, Dialog, DialogContent, DialogTitle } from '@/shared/ui';
 import { OWNS_ESCAPE } from '@/shared/ui/overlayEscape';
 import { CoreHelperDots } from '@/modules/chat/composer/CoreHelperDots';
@@ -19,17 +20,18 @@ import PinnedAgentRow from '@/modules/chat/transcript/PinnedAgentRow';
 import SoulLaunchPinRow from '@/modules/chat/transcript/SoulLaunchPinRow';
 
 /**
- * THE AGENTS OF THIS CONVERSATION, AS DOTS ROUND THE CHAT'S CORE: the ones running now, and the ones that finished until the
- * reader dismisses them. No window stands over the chat box for them (the operator, 2026-11-18: get rid of the subagent windows;
- * show the core spawning them as smaller colour-coded dots).
+ * THE AGENTS OF THIS CONVERSATION, AS DOTS ROUND THE CHAT'S CORE: the ones running now, the ones that failed or were stopped until
+ * the reader dismisses them, and one that finished for a few seconds after it ends. No window stands over the chat box for them
+ * (the operator, 2026-11-18: get rid of the subagent windows; show the core spawning them as smaller colour-coded dots).
  *
  * A subagent's own row scrolls away the moment it starts working, and the agent then streams nothing into the main thread for
  * minutes. Its dot keeps it in view (`composer/CoreHelperDots`): in its model's colour, breathing while it works, a ring once it
- * has ended. It STAYS when it finishes, so the reader learns it ended without having been there to see it; only the reader's own
- * dismissal removes it (the operator's ruling of 2026-09-10: "dismiss it when it unpins, not when it's done"), and a dismissal is
+ * has ended. ONE THAT FINISHED LEAVES BY ITSELF (the operator, 2026-12-08: make the bubbles disappear when completed; before, it
+ * stayed until dismissed): it stands as its still ring for a few seconds, so its ending is seen, then goes, and one already
+ * finished when the chat is opened is not drawn. One that failed or was stopped stays until the reader dismisses it, which is
  * remembered in this browser.
  *
- * A PRESS ON A DOT OPENS ITS CARD, beside the dot: the row the strip used to draw (`PinnedAgentRow`, `SoulLaunchPinRow`), so
+ * A PRESS ON A DOT OPENS ITS CARD, beside the dot (over it, or under it where the dot is near the window's top; never out of view): the row the strip used to draw (`PinnedAgentRow`, `SoulLaunchPinRow`), so
  * nothing it said is lost: its own core in the form of what it is doing, its name and model, the newest thing it did or said,
  * what it has spent so far, its status, and Dismiss once it has ended. Under it, Open reads its transcript (a press on the row
  * does too), and with more than one helper two arrows page through them, since a dot is a small thing to hit. Escape, or a press
@@ -86,13 +88,34 @@ const CARD_WIDTH = 420;
 /** The air the card keeps from the window's edges and from its dot, in px. */
 const CARD_EDGE = 8;
 
-/** Where the card stands, in the window's own px: over its dot, starting a little before it, never past the window's edges. */
-type CardPlace = { left: number; bottom: number; width: number; maxHeight: number };
+/** The least room over its dot the card takes before it stands under the dot instead, in px. */
+const CARD_ROOM_OVER = 240;
+/** How long a helper that finished stays on the orbit as its still ring before it leaves, in ms. */
+const FINISHED_LINGER_MS = 6000;
+
+/**
+ * Where the card stands, in the window's own px: over its dot (`bottom`), or under it (`top`) where the dot is near the window's top,
+ * as beside the chat at a desk; starting a little before the dot, never past the window's edges and never taller than its room.
+ */
+type CardPlace = { left: number; width: number; maxHeight: number; bottom?: number; top?: number };
 
 function PinnedSubagents({ messages, soulLaunchIds, sessionId, cliSessionId, resolveModelLabel, ringRadius }: PinnedSubagentsProps) {
   const { t } = useTranslation();
   const hostWindow = useHostWindow();
-  const { rows, dismiss } = usePinnedSubagentRows(messages, soulLaunchIds, cliSessionId, resolveModelLabel);
+  const { rows: allRows, dismiss } = usePinnedSubagentRows(messages, soulLaunchIds, cliSessionId, resolveModelLabel);
+  // A HELPER THAT FINISHED LEAVES BY ITSELF. One seen at work here stays a few seconds as its still ring, so its ending is seen,
+  // then goes; one already finished when the chat was opened is never drawn. One that failed or was stopped stays until dismissed.
+  const [atWork, setAtWork] = useState<ReadonlySet<string>>(() => new Set());
+  const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
+  const working = allRows.filter((row) => stateOf(row) !== 'finished' && !atWork.has(rowId(row))).map(rowId);
+  if (working.length > 0) setAtWork(new Set([...atWork, ...working]));
+  const lingering = allRows.filter((row) => stateOf(row) === 'finished' && atWork.has(rowId(row)) && !gone.has(rowId(row))).map(rowId).join('\u0000');
+  useEffect(() => {
+    if (lingering === '') return undefined;
+    const timer = setTimeout(() => setGone((now) => new Set([...now, ...lingering.split('\u0000')])), FINISHED_LINGER_MS);
+    return () => clearTimeout(timer);
+  }, [lingering]);
+  const rows = allRows.filter((row) => stateOf(row) !== 'finished' || (atWork.has(rowId(row)) && !gone.has(rowId(row))));
   const [opened, setOpened] = useState<OpenedTranscript | null>(null);
   // The helper whose card is open, by its row's id, or null. A row that leaves (dismissed, aged out) takes its card with it.
   const [picked, setPicked] = useState<string | null>(null);
@@ -101,7 +124,7 @@ function PinnedSubagents({ messages, soulLaunchIds, sessionId, cliSessionId, res
   const target = opened !== null && opened.sessionId === sessionId ? opened.target : null;
   // The open row can be gone (dismissed or aged out) while its dialog is up; then nothing is known
   // to still be running, and the transcript reads as a record.
-  const openRow = target === null ? null : rows.find((row) => rowId(row) === target.id) ?? null;
+  const openRow = target === null ? null : allRows.find((row) => rowId(row) === target.id) ?? null;
 
   const pickedAt = picked === null ? -1 : rows.findIndex((row) => rowId(row) === picked);
   const pickedRow = pickedAt < 0 ? null : rows[pickedAt];
@@ -118,7 +141,12 @@ function PinnedSubagents({ messages, soulLaunchIds, sessionId, cliSessionId, res
     if (!dot) return null;
     const width = Math.min(CARD_WIDTH, hostWindow.innerWidth - 2 * CARD_EDGE);
     const left = Math.round(Math.min(Math.max(CARD_EDGE, dot.left - 2 * CARD_EDGE), hostWindow.innerWidth - width - CARD_EDGE));
-    return { left, bottom: Math.round(hostWindow.innerHeight - dot.top + CARD_EDGE), width, maxHeight: Math.max(160, Math.round(dot.top - 2 * CARD_EDGE)) };
+    const roomOver = dot.top - 2 * CARD_EDGE;
+    const roomUnder = hostWindow.innerHeight - dot.bottom - 2 * CARD_EDGE;
+    if (roomOver < CARD_ROOM_OVER && roomUnder > roomOver) {
+      return { left, top: Math.round(dot.bottom + CARD_EDGE), width, maxHeight: Math.max(96, Math.round(roomUnder)) };
+    }
+    return { left, bottom: Math.round(hostWindow.innerHeight - dot.top + CARD_EDGE), width, maxHeight: Math.max(96, Math.round(roomOver)) };
   }, [dotOf, hostWindow]);
   // The card's place is taken at the press that opens it (or pages it), and again when the window changes size.
   const [place, setPlace] = useState<CardPlace | null>(null);
@@ -130,6 +158,8 @@ function PinnedSubagents({ messages, soulLaunchIds, sessionId, cliSessionId, res
   // Escape and a press anywhere else put the card away (the composer popovers' own rule). Its place is the card's own: that
   // rule anchors a panel to the END of its trigger, which is right for a button at the line's end and wrong for a dot at its start.
   const { menuRef } = useComposerMenuAnchor(pickedRow !== null, closeCard, CARD_WIDTH, getDot);
+  // The net under the card's own place: it is never left past the window's edges, whatever its dot's place or its own height.
+  useStayInWindow(menuRef, pickedRow !== null && place !== null, hostWindow);
   useEffect(() => {
     if (picked === null) return undefined;
     const settle = () => setPlace(placeOf(picked));
@@ -184,6 +214,7 @@ function PinnedSubagents({ messages, soulLaunchIds, sessionId, cliSessionId, res
           style={{
             left: place.left,
             bottom: place.bottom,
+            top: place.top,
             maxHeight: place.maxHeight,
             width: place.width,
             borderRadius: 'var(--radius-card)',

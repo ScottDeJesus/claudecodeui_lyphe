@@ -966,10 +966,11 @@ export const CANVAS_REST_FRAME_MS = 100;
 /**
  * THE PLACES THAT ARE ONE PLACE WITH SEVERAL FACES: each is one mark on the navigation and one strip under the head (`PlaceStrip`),
  * turning between screens that each stay what they were. A face is a view (`tab`), and where that view has faces of its own, one of
- * them (`sub`: the R&D view's At work, scout, Arete, Housekeeping or Heal; the Inbox view's Memory or Roadmap asks; the Analytics view's Today or its own sections). `label` is the face's word when the
+ * them (`sub`: the R&D view's At work, scout, Arete, Housekeeping or Heal; the Roadmap view's tree, Stack or In flight; the Inbox view's Memory or Roadmap asks; the Analytics view's Today or its own sections). `label` is the face's word when the
  * locale has none under `places.faces.<id>`.
  * - autopilot: every agent at work now (its first face, At work), the work that runs itself, and the memories its sessions propose.
- * - roadmap: the roadmap, what it is waiting on him for, and the sky of the house.
+ * - roadmap: the roadmap's three faces (its tree, its Stack, what is In flight) in the one strip and not in a second row of tabs under it
+ *   (the operator, 2026-12-08: fix the double tabs), what it is waiting on him for, and the sky of the house.
  * - cerberus: the fleet's health and the jobs that run on it.
  * - insights: what the house did today, what the services cost and how the work went.
  * Read by project-workspace's `PlacesProvider` (the marks, the face on screen) and the shared `PlaceStrip` and `rememberedGroupFace`.
@@ -991,7 +992,9 @@ export const PLACE_GROUPS = {
   roadmap: {
     label: 'Roadmap',
     faces: [
-      { id: 'roadmap', tab: 'runner', sub: null, label: 'Roadmap' },
+      { id: 'roadmap', tab: 'runner', sub: 'path', label: 'Roadmap' },
+      { id: 'stack', tab: 'runner', sub: 'stack', label: 'Stack' },
+      { id: 'inFlight', tab: 'runner', sub: 'inFlight', label: 'In flight' },
       { id: 'asks', tab: 'inbox', sub: 'roadmap', label: 'Asks' },
       { id: 'universe', tab: 'universe', sub: null, label: 'Universe' },
     ],
