@@ -17156,7 +17156,7 @@ Children of the CloudCLI server's frequent or per-request spawn sites are forked
 
 ## Sites
 
-`dispatcher-command.ts` (MAN-7633), `session-conversations-search.service.ts`, `deepseek-usage.service.ts`, `cli-version.service.ts`, `transcript-engine/engine-process.ts` (MAN-10331), `agent.routes.ts` with `agent.module.ts`, `accounts/pacer-door.ts`. No direct `child_process` or `cross-spawn` import remains in them. A new frequent spawn goes through the helper.
+`dispatcher-command.ts` (MAN-7633), `dispatcher/dispatcher-ask.transport.ts` (the lane's own `runDispatcherCommand`: ask, accept, tell, the relay, and the board applier's `card notes` and `bug pending`), `dispatcher/dispatcher-offpeak.service.ts`, `session-conversations-search.service.ts`, `deepseek-usage.service.ts`, `cli-version.service.ts`, `transcript-engine/engine-process.ts` (MAN-10331), `agent.routes.ts` with `agent.module.ts`, `accounts/pacer-door.ts`. No direct `child_process` or `cross-spawn` import remains in them. A new frequent spawn goes through the helper.
 
 ## Cases
 
@@ -17166,7 +17166,7 @@ Children of the CloudCLI server's frequent or per-request spawn sites are forked
 
 About 37 other server files still import `child_process` and fork directly; `transcript-engine serve` (resident) is not yet started through the helper. A census is open.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/pacer-door.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/agent/agent.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/agent/agent.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cli-version/cli-version.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/deepseek/deepseek-usage.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/session-conversations-search.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/transcript-engine/engine-process.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/dispatcher-command.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/spawn-helper/
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/accounts/pacer-door.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/agent/agent.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/agent/agent.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cli-version/cli-version.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/deepseek/deepseek-usage.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/dispatcher-ask.transport.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/dispatcher-offpeak.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/session-conversations-search.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/transcript-engine/engine-process.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/dispatcher-command.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/spawn-helper/
 
 ## MAN-10531 — Astrolabe catalogue — Slider, the one range control (design-system/astrolabe/components/Slider/)
 

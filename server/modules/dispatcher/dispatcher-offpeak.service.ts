@@ -1,8 +1,7 @@
-import { execFile } from 'node:child_process';
 import os from 'node:os';
-import { promisify } from 'node:util';
 
 import { userFacingEnv } from '@/shared/child-env.js';
+import { execFileViaHelper } from '@/shared/spawn-helper/index.js';
 
 /**
  * The dispatcher's next DeepSeek off-peak moment, for the card's `Resume at …` button.
@@ -13,8 +12,6 @@ import { userFacingEnv } from '@/shared/child-env.js';
  * answer is CACHED until the moment it names has passed, because it moves once a day and the tab asks
  * on every mount; a failed ask caches nothing, so the next one tries again.
  */
-
-const execFileAsync = promisify(execFile);
 
 /** `OFFPEAK at=<epoch seconds> utc=<iso>` — the dispatcher's one line (`hooks/dispatcher/cmd/schedule.py`). */
 const OFFPEAK_LINE = /^OFFPEAK at=(\d+)\b/m;
@@ -37,7 +34,7 @@ export function createOffpeakClock(dependencies: OffpeakClockDependencies): () =
   return async () => {
     if (cached !== null && cached * 1000 > Date.now()) return cached;
     try {
-      const { stdout } = await execFileAsync(dependencies.bin, ['offpeak'], {
+      const { stdout } = await execFileViaHelper(dependencies.bin, ['offpeak'], {
         timeout: dependencies.timeoutMs,
         env: userFacingEnv(),
         cwd: os.homedir(),
