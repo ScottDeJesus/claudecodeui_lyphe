@@ -21,9 +21,9 @@ export type RunState = { words: string; kind: RunKind };
 /** How long after its last write a record that says `running` with no walker alive is still trusted: the walker writes its pid a moment after it starts. */
 const WALKER_GRACE_S = 90;
 
-/** The current stage's name, in the words of the work it does. `scenarios` and `builder` build; `athena-N` and `review` review; `fix-pass(-rN)` fixes; `prometheus` writes the docs. */
+/** The current stage's name, in the words of the work it does. `scenarios` and `builder` build; `athena-N`, `review` and a joined review's `also-<soul>-N` review; `fix-pass(-rN)` fixes; `prometheus` writes the docs. */
 const STAGE_WORDS: ReadonlyArray<readonly [RegExp, string]> = [
-  [/^(athena|iris|review)/, 'in review'],
+  [/^(athena|iris|review|also-)/, 'in review'],
   [/^fix/, 'fixing'],
   [/^prometheus/, 'writing the docs'],
 ];

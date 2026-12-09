@@ -23,7 +23,7 @@ import { createRndRouter } from './rnd.routes.js';
  * there is nothing a clock would catch that those events do not.
  */
 
-/** Wall-clock ceiling for one command. `rnd scout --now` opens a launch before it answers: seconds, not milliseconds. */
+/** Wall-clock ceiling for one command. `rnd scout --now` only opens the run and answers (the daemon checks the sources and launches): seconds, not milliseconds. */
 const COMMAND_TIMEOUT_MS = 30_000;
 
 /** How long a read waits for this boot's first `rnd show --json` before it is told "not read yet". */

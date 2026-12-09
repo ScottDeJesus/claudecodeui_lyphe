@@ -47,7 +47,7 @@ type ChatDeskProps = {
  * chat's core beside its line.
  *
  * AT A DESK IT IS THE STATION'S ARRANGEMENT: a column at the start, and the chat beside it as a surface of its own, wider (its words
- * run the surface's width, which takes all of the window the column leaves), with the chat's head at the top of that surface, over the chat and its panel alike, the way back and the chat's name
+ * run to 1100 px), with the chat's head at the top of that surface, over the chat and its panel alike, the way back and the chat's name
  * at its start and the chat's own switches at its end. The column runs from the window's top, beside the surface, with nothing over
  * either. In the column, from the top: the roadmap as its small circle (`RoadmapCircle`: a press stands the whole stack up
  * over the chat's screen, the back arrow or Escape lays it down), the chat's core, and the chat's follow-ups with their ticks

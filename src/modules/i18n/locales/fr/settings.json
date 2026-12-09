@@ -348,6 +348,18 @@
       "all": "{{percent}} % (tous les cœurs)",
       "unreadable": "Le réglage n'a pas pu être lu depuis le serveur, sa valeur est donc inconnue. Une nouvelle tentative a lieu chaque fois que cette page reprend le focus."
     },
+    "pipelineCrew": {
+      "label": "Qui choisit l'équipe",
+      "description": "Qui construit et qui relit chaque phase d'un plan.",
+      "choices": {
+        "odysseus": "Odysseus choisit",
+        "script": "Le fichier de pipeline choisit"
+      },
+      "agreed_one": "Le fichier de pipeline était d'accord avec Odysseus sur {{same, number}}\u00a0phase sur\u00a0{{count, number}}.",
+      "agreed_other": "Le fichier de pipeline était d'accord avec Odysseus sur {{same, number}}\u00a0des\u00a0{{count, number}} phases.",
+      "noneRecorded": "Aucune phase n'a encore été enregistrée.",
+      "unreadable": "Le réglage n'a pas pu être lu depuis le dispatcher, sa valeur est donc inconnue. Une nouvelle lecture est tentée dès que cette page retrouve le focus."
+    },
     "bugBoard": {
       "unreadable": "Le réglage n'a pas pu être lu depuis le dispatcher, sa valeur est donc inconnue. Une nouvelle lecture est tentée dès que cette page retrouve le focus.",
       "threshold": {

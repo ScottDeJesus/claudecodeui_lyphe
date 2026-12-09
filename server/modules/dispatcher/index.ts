@@ -19,4 +19,8 @@ export { firstLine, runDispatcherCommand } from './dispatcher-ask.transport.js';
 export type { CommandDependencies, DispatcherCommandResult } from './dispatcher-ask.transport.js';
 // The status document read once, for a module that weighs a card's state where it shows it (Cerberus's fix pipeline, `server/modules/cerberus/fix/`).
 export { readDispatcherState } from './dispatcher-state.service.js';
+// runDispatcherVerb and its dependencies' type: used by the settings module (`server/modules/settings/pipeline-crew.ts`), which relays
+// `dispatcher pipeline switch|picks --json` for Settings → Agents' Who picks the crew row through the same relay the plan verbs ride.
+export { runDispatcherVerb } from './dispatcher-verb.service.js';
+export type { DispatcherVerbDependencies } from './dispatcher-verb.service.js';
 export type { DispatcherStateDependencies } from './dispatcher-state.service.js';

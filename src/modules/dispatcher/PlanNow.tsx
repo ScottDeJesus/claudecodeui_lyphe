@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import { reviewersWordOf, workWordOf } from '@/modules/dispatcher/crewWords';
 import { clockOf } from '@/modules/dispatcher/dispatcherState';
 import { phaseWord } from '@/modules/dispatcher/phaseWord';
 import { Badge } from '@/shared/ui';
@@ -56,12 +57,19 @@ export function PlanNow({ plan }: { plan: DispatcherPlan }) {
 function NowLine({ phase, lead }: { phase: DispatcherPhase; lead: string | null }) {
   const { t } = useTranslation();
   const word = phaseWord(phase);
+  // Who is out on it, with the crew the pipeline gave it: the type's key (and case), and its reviewers when more than one sits.
+  // A phase with a crew to say draws it on a line of its own that wraps, because a touch screen cannot hover a cut word.
+  const work = workWordOf(phase);
+  const reviewers = reviewersWordOf(phase);
+  const hasCrewLine = work !== null || reviewers !== null;
+  const crew = [phase.assignee, work, reviewers === null ? null : t('dispatcher.reviewedBy', { names: reviewers })].filter((part): part is string => part !== null).join(' · ');
   return (
     <li
-      className="flex min-w-0 items-center gap-2 text-xs"
+      className="flex min-w-0 flex-col gap-0.5 text-xs"
       data-now-phase={phase.key}
       data-now-next={lead !== null ? 'true' : undefined}
     >
+      <div className="flex min-w-0 items-center gap-2">
       {lead !== null && <span className="flex-none font-medium text-muted-foreground">{lead}</span>}
       <Badge
         as="span"
@@ -98,8 +106,16 @@ function NowLine({ phase, lead }: { phase: DispatcherPhase; lead: string | null 
           </span>
         </>
       ) : (
-        <span className="min-w-0 max-w-[25%] shrink truncate font-mono text-muted-foreground" title={phase.assignee}>
-          {phase.assignee}
+        !hasCrewLine && (
+          <span className="min-w-0 max-w-[25%] shrink truncate font-mono text-muted-foreground" title={phase.assignee}>
+            {phase.assignee}
+          </span>
+        )
+      )}
+      </div>
+      {hasCrewLine && (
+        <span className="min-w-0 break-words pl-8 font-mono text-muted-foreground" data-now-crew>
+          {crew}
         </span>
       )}
     </li>

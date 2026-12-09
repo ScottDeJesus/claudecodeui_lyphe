@@ -15,7 +15,7 @@ import { dispatchSoulsStateDir } from '@/shared/utils.js';
 /** The largest document (a result or a review file) `readRunDocument` reads: a builder's report is kilobytes; a file past this is not one. */
 const DOCUMENT_MAX_BYTES = 2 * 1024 * 1024;
 
-/** The pipeline-reviews root beside the launcher's state root: where a reviewer's findings file lives (`<slug>/<slug>-athena-1.md`). */
+/** The pipeline-reviews root beside the launcher's state root: where a reviewer's findings file lives (`<slug>/<slug>-athena-1.md`, a joined review's `<slug>/<slug>-also-argus-1.md`). */
 function reviewsRootBeside(soulsRoot: string): string {
   return path.join(path.dirname(soulsRoot), 'pipeline-reviews');
 }

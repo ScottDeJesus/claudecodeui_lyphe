@@ -1,7 +1,7 @@
 // protects: server/modules/analytics/sections/rnd.ts, server/modules/analytics/sections/verb.ts, server/modules/analytics/sections/index.ts, server/modules/analytics/analytics.module.ts, server/shared/dispatcher-command.ts, /home/lyphe/.claude/hooks/dispatcher/cmd/rnd.py, /home/lyphe/.claude/hooks/dispatcher/rnd_readings.py
 // writes: none
-// The joined whole across the R&D reader seam (rnd-adopted-measures, phase 5): GET /api/analytics lists rnd as its last
-// section, and what GET /api/analytics/rnd carries under its envelope's data is the document
+// The joined whole across the R&D reader seam (rnd-adopted-measures, phase 5): GET /api/analytics lists rnd among its
+// sections, and what GET /api/analytics/rnd carries under its envelope's data is the document
 // dispatcher rnd readings --json prints, feature for feature and key for key: the reader computes nothing and compares
 // nothing, so every key the verb prints is carried with its value and none is added. generated_at differs by the read and
 // is left out. A reading's value can move between two reads (a measure's command counts what stands now), so the pair is
@@ -49,7 +49,7 @@ runCase(async () => {
   const list = await api("/api/analytics");
   if (list.status !== 200) return broken("GET /api/analytics answered " + list.status + ": " + String(list.text || "").slice(0, 160));
   const ids = ((list.json && (list.json.sections || (list.json.data && list.json.data.sections))) || []).map((s) => s && s.id);
-  if (ids[ids.length - 1] !== "rnd") return broken("GET /api/analytics lists " + JSON.stringify(ids) + ": rnd is not its last section");
+  if (!ids.includes("rnd")) return broken("GET /api/analytics lists " + JSON.stringify(ids) + ": rnd is not among its sections");
   let last = "";
   for (let turn = 0; turn < 3; turn += 1) {
     const r = await api("/api/analytics/rnd");
@@ -64,7 +64,7 @@ runCase(async () => {
     const b = picture(v.data);
     if (JSON.stringify(a) === JSON.stringify(b)) {
       const states = data.features.map((f) => f.state);
-      return held("rnd listed last of " + ids.length + " sections; route and verb agree on " + data.features.length + " feature(s) key for key (states " + JSON.stringify(states) + ", top keys " + a.keys + ")");
+      return held("rnd listed among " + ids.length + " sections; route and verb agree on " + data.features.length + " feature(s) key for key (states " + JSON.stringify(states) + ", top keys " + a.keys + ")");
     }
     last = difference(a, b);
   }

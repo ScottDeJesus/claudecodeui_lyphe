@@ -29,6 +29,13 @@ const SOURCE_SCOUT_STATES = ['waiting', 'out', 'ended'] as const;
 const RANKER_STATES = ['waiting', 'out', 'ended', 'skipped'] as const;
 
 export type RndSource = { url: string; label: string | null; added_at: string | null };
+/** The words a source's index check reads (the dispatcher's rnd_check.WORDS): nothing_new ends that source's part of a run with no scout. */
+const CHECK_WORDS = ['nothing_new', 'changed', 'first', 'unsteady', 'unchecked'] as const;
+/** One source's index check in a run: its word, whether it launched a scout, why, and when (the dispatcher's rnd_report). */
+export type RndSourceCheck = {
+  run: number; source: string; word: (typeof CHECK_WORDS)[number]; launched: boolean; scout: number | null; why: string;
+  fingerprint: string | null; items: number; checked_at: string;
+};
 /** One source's scout in a run, and the run's ranker (the dispatcher's rnd_report). */
 export type RndSourceScout = {
   id: number;
@@ -51,6 +58,7 @@ export type RndRanker = {
 };
 export type RndScoutOut = {
   scouts: RndSourceScout[];
+  checks: RndSourceCheck[];
   ranker: RndRanker; id: number; launch: string | null; trigger: (typeof SCOUT_TRIGGERS)[number]; started_at: string };
 export type RndScoutLast = RndScoutOut & {
   ended_at: string | null;
@@ -93,7 +101,7 @@ type RndSchedule =
 export type RndPicture = {
   generated_at: string;
   settings: { web_search: boolean; schedule: RndSchedule; scouts_run: (typeof SCOUTS_RUN)[number]; sources: RndSource[] };
-  scout: { out: RndScoutOut | null; last: RndScoutLast | null };
+  scout: { out: RndScoutOut | null; last: RndScoutLast | null; sources: RndSourceCheck[] };
   standing: Record<RndWord, number>;
   candidates: RndCandidate[];
 };
@@ -121,6 +129,7 @@ function readPicture(value: unknown): RndPicture {
     scout: {
       out: orNull(scout['out'], 'scout.out', readScoutOut),
       last: orNull(scout['last'], 'scout.last', readScoutLast),
+      sources: list(scout['sources'], 'scout.sources').map((one, at) => readSourceCheck(one, `scout.sources[${at}]`)),
     },
     standing: {
       waiting: count(standing['waiting'], 'standing.waiting'),
@@ -161,6 +170,7 @@ function readScoutOut(value: unknown, path: string): RndScoutOut {
     trigger: oneOf(scout['trigger'], SCOUT_TRIGGERS, `${path}.trigger`),
     started_at: text(scout['started_at'], `${path}.started_at`),
     scouts: list(scout['scouts'], `${path}.scouts`).map((one, index) => readSourceScout(one, `${path}.scouts[${index}]`)),
+    checks: list(scout['checks'], `${path}.checks`).map((one, index) => readSourceCheck(one, `${path}.checks[${index}]`)),
     ranker: readRanker(scout['ranker'], `${path}.ranker`),
   };
 }
@@ -172,6 +182,21 @@ function readScoutLast(value: unknown, path: string): RndScoutLast {
     ended_at: textOrNull(scout['ended_at'], `${path}.ended_at`),
     outcome: orNull(scout['outcome'], `${path}.outcome`, (word, at) => oneOf(word, SCOUT_OUTCOMES, at)),
     filed: count(scout['filed'], `${path}.filed`),
+  };
+}
+
+function readSourceCheck(value: unknown, path: string): RndSourceCheck {
+  const check = record(value, path);
+  return {
+    run: count(check['run'], `${path}.run`),
+    source: text(check['source'], `${path}.source`),
+    word: oneOf(check['word'], CHECK_WORDS, `${path}.word`),
+    launched: flag(check['launched'], `${path}.launched`),
+    scout: orNull(check['scout'], `${path}.scout`, count),
+    why: text(check['why'], `${path}.why`),
+    fingerprint: textOrNull(check['fingerprint'], `${path}.fingerprint`),
+    items: count(check['items'], `${path}.items`),
+    checked_at: text(check['checked_at'], `${path}.checked_at`),
   };
 }
 

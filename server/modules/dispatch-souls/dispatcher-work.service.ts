@@ -73,7 +73,7 @@ export function readDispatcherChainLaunchIds(soulsRoot: string, notOlderThanMs: 
   const launchIds = new Set<string>();
   for (const chainId of listLaunchDirs(chainsRoot, notOlderThanMs)) {
     const chain = readChainRecord(chainsRoot, chainId);
-    if (chain === null || !chain.untilPass) continue;
+    if (chain === null || !chain.dispatcherMarked) continue;
     for (const launchId of chain.launchIds) launchIds.add(launchId);
   }
   return launchIds;

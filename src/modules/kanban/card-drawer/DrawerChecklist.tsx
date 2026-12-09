@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DrawerStepStages } from '@/modules/kanban/card-drawer/DrawerStepStages';
 import type { KanbanMutations } from '@/modules/kanban/hooks/useKanbanMutations';
-import { flowOf, type KanbanFlow, type KanbanWalk, type KanbanWalkStage } from '@/modules/kanban/utils/walkModel';
+import { flowOf, walkReviewOf, type KanbanFlow, type KanbanWalk, type KanbanWalkStage } from '@/modules/kanban/utils/walkModel';
 import type { KanbanCardDetail, KanbanChecklistItem } from '@/shared/kanban-types';
 import { Button, Meter, Rule, SignalLoop } from '@/shared/ui';
 import { cn } from '@/shared/utils';
@@ -76,7 +76,7 @@ function roleOf(stageName: string): string | null {
   if (['tweak', 'tweak-undo', 'scenarios', 'builder', 'prometheus'].includes(stageName)) return stageName;
   if (stageName === 'diagnose' || stageName.startsWith('diagnose-r')) return 'diagnose';
   if (stageName === 'fix-pass' || stageName.startsWith('fix-pass-r')) return 'fix-pass';
-  if (stageName.startsWith('athena-') || stageName.startsWith('review-')) return 'review';
+  if (walkReviewOf(stageName) !== null) return 'review';
   return null;
 }
 

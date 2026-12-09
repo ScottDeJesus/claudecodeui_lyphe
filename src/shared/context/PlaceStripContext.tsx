@@ -17,6 +17,10 @@ type PlaceStripValue = {
   pick: (face: string) => void;
   /** Which of the R&D view's faces is turned to: At work (every agent running now), the scout, Arete (Optimizations), Housekeeping or Heal. */
   rndFace: 'atwork' | 'rnd' | 'arete' | 'housekeeping' | 'heal';
+  /** Which of the Roadmap view's faces is turned to: the tree from its goal, the Stack, or what is In flight. */
+  roadmapFace: 'path' | 'stack' | 'inFlight';
+  /** Turns the Roadmap view to a face without going anywhere (a landing or a card press inside it, which is already on that view). */
+  turnRoadmap: (face: 'path' | 'stack' | 'inFlight') => void;
   /** Which of the Inbox view's sections is turned to: the memories proposed, or the roadmap's asks. */
   inboxSection: 'memory' | 'roadmap';
   /** Which of the Analytics view's faces is turned to: the day's summary, or the analytics' own sections. */
@@ -47,7 +51,7 @@ type PlaceStripProps = {
  * several (`PLACE_GROUPS`: Autopilot, Roadmap, Cerberus, Insights). Each face is the screen it always was; the strip only turns
  * between them. It draws nothing on a screen that is a place by itself, and nothing outside the workspace.
  *
- * Drawn by project-workspace's `WorkspaceMain` under the screen's head, by the kanban module's `KanbanPanel` under the Bugs head, and
+ * Drawn by project-workspace's `WorkspaceMain` under the screen's head (which hands it the Roadmap's In flight count), by the kanban module's `KanbanPanel` under the Bugs head, and
  * by the rnd module's `RndPlace` over its faces (which hands it Arete's count).
  */
 export function PlaceStrip({ counts, attention }: PlaceStripProps) {

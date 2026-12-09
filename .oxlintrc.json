@@ -127,6 +127,7 @@
           "server/shared/cases-stats.ts",
           "server/shared/api-compression.ts",
           "server/shared/project-display-name.ts",
+          "server/shared/prompt-cache-types.ts",
           "server/shared/spawn-helper/*.{js,ts}"
         ],
         "mode": "file"
@@ -187,7 +188,8 @@
           "src/shared/scheduling-report-types.ts",
           "src/shared/sessionRecency.ts",
           "src/shared/projectNameHints.ts",
-          "src/shared/cerberus-fix-types.ts"
+          "src/shared/cerberus-fix-types.ts",
+          "src/shared/prompt-cache-types.ts"
         ],
         "mode": "file"
       },

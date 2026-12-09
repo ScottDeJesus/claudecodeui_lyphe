@@ -18,7 +18,7 @@ import { chainState, soulState, type RunState } from './run-state.js';
  * THE FOUR SCOPES OF `read_run`, each answered from the run's own record (`readChainRun`, `readSoulRun`) and its own files:
  *   - `result`: the report without its cost line, then the newest builder stage's `result.md`, digested; a soul alone: its `result.md`;
  *   - `failure`: status, cause and failed stage, then that stage's result, digested when long;
- *   - `findings`: the report's gates line, then the newest review file with what the fix pass reported, digested;
+ *   - `findings`: the report's gates line, then every review file of the newest round, then what the fix pass after it reported, digested;
  *   - `log`: one line per stage, then the end of `walker.out`, digested when long; a soul alone: its transcript, rendered and digested.
  * A digest is one dactyl under a FIXED brief (a short text is given whole). With `panel: true` the whole text goes to his panel as a
  * note instead and no dactyl runs. Every text passes `run-scrub.ts` first: no cost, provider, runtime or usage window reaches her (ruling 1).
@@ -118,25 +118,61 @@ function chainFailure(chain: ChainRun, state: RunState, run: ResolvedRun): Part[
   return [...parts, { text: tail, label: 'run-failure', brief: FAILURE_BRIEF, intro: "That stage left no result file; the end of the walker's log:" }];
 }
 
-/** `findings` of a chain: the gates line, then the newest review file with what the fix pass reported, digested. */
+/** `findings` of a chain: the gates line, then every review file of the newest round with what the fix pass after it reported, digested. */
 function chainFindings(chain: ChainRun, state: RunState, run: ResolvedRun): Part[] {
   const gates = /^\s*gates:.*$/m.exec(scrubReport(chain.report ?? ''))?.[0]?.trim() ?? null;
   const head = `${chainHead(chain, state, run)}${gates === null ? '' : ` ${gates}`}`;
-  const reviewStage = [...chain.stages].reverse().find((stage) => stage.findings !== null);
+  const roundStages = newestRoundReviews(chain.stages);
   // The report names the review files too; a walk that stopped before its report still has them on its stages.
-  const reviewPath = reviewStage?.findings ?? [...chain.paths].reverse().find((entry) => entry.includes('/pipeline-reviews/')) ?? null;
-  if (reviewPath === null) return [`${head} No review file is on record: no review stage has answered.`];
-  const review = documentAt(reviewPath);
-  if (review === null) return [`${head} The review file is not readable.`];
-  // The review file cannot say what the fix pass closed: the report of the fix pass that CAME AFTER this review is appended so the digest
-  // can. A fix pass from an earlier round never saw this review's findings, so it is not offered as having closed them.
-  const after = reviewStage === undefined ? chain.stages : chain.stages.slice(chain.stages.indexOf(reviewStage) + 1);
+  const fallbackPath = [...chain.paths].reverse().find((entry) => entry.includes('/pipeline-reviews/')) ?? null;
+  const reviewFiles = roundStages.length > 0
+    ? roundStages.map((stage) => ({ name: stage.name, path: stage.findings }))
+    : fallbackPath === null ? [] : [{ name: 'review', path: fallbackPath }];
+  if (reviewFiles.length === 0) return [`${head} No review file is on record: no review stage has answered.`];
+  const documents = reviewFiles.map((file) => ({ name: file.name, text: documentAt(file.path) }));
+  const readable = documents.filter((file): file is { name: string; text: string } => file.text !== null);
+  if (readable.length === 0) return [`${head} The review file${reviewFiles.length === 1 ? ' is' : 's are'} not readable.`];
+  const unreadable = documents.filter((file) => file.text === null).map((file) => file.name);
+  const review = readable.length === 1
+    ? readable[0].text
+    : readable.map((file) => `# Review ${file.name}\n\n${file.text.trimEnd()}`).join('\n\n---\n\n');
+  const names = readable.map((file) => file.name).join(', ');
+  const what = readable.length === 1 ? `The newest review (${names})` : `The newest round's reviews (${names}, in stage order)`;
+  const missing = unreadable.length === 0 ? '' : ` The review file of ${unreadable.join(', ')} is not readable.`;
+  // The review files cannot say what the fix pass closed: the report of the fix pass that CAME AFTER this round is appended so the digest
+  // can. A fix pass from an earlier round never saw these findings, so it is not offered as having closed them.
+  const lastReview = roundStages.at(-1);
+  const after = lastReview === undefined ? chain.stages : chain.stages.slice(chain.stages.indexOf(lastReview) + 1);
   const fix = [...after].reverse().find((stage) => stage.name.startsWith('fix') && stage.text !== null) ?? null;
   const fixText = documentAt(fix?.text ?? null);
-  const name = reviewStage?.name ?? 'review';
-  if (fixText === null) return [head, { text: review, label: 'run-findings', brief: FINDINGS_BRIEF, intro: `The newest review (${name}); no fix pass has reported on it:` }];
-  const text = `${review.trimEnd()}\n\n---\n\n# What the fix pass reported (stage ${fix?.name}, after this review)\n\n${fixText}`;
-  return [head, { text, label: 'run-findings', brief: FINDINGS_BRIEF, intro: `The newest review (${name}), with what the fix pass reported:` }];
+  if (fixText === null) return [head, { text: review, label: 'run-findings', brief: FINDINGS_BRIEF, intro: `${what}; no fix pass has reported on it:${missing}` }];
+  const text = `${review.trimEnd()}\n\n---\n\n# What the fix pass reported (stage ${fix?.name}, after this round)\n\n${fixText}`;
+  return [head, { text, label: 'run-findings', brief: FINDINGS_BRIEF, intro: `${what}, with what the fix pass reported:${missing}` }];
+}
+
+/** A review stage's round: `athena-<n>`, `review-<n>` and the joined `also-<soul>-<n>` all end in their round, as walkReviewOf reads them. */
+const REVIEW_STAGE = /^(?:athena|review|also)-/;
+const ROUND_SUFFIX = /-(\d+)$/;
+
+function reviewRoundOf(name: string): number | null {
+  if (!REVIEW_STAGE.test(name)) return null;
+  const round = ROUND_SUFFIX.exec(name);
+  return round === null ? null : Number(round[1]);
+}
+
+/**
+ * The findings stages of the newest round, in stage order: the round of the last stage with a findings file, then every findings
+ * stage of that same round (the first review, then each joined also-<soul>-<n>). A findings stage with no round stands alone.
+ * A retried stage leaves one row per attempt under the same name: only its last row is read, so a round names each review once.
+ */
+function newestRoundReviews(stages: ChainRunStage[]): (ChainRunStage & { findings: string })[] {
+  const allWithFindings = stages.filter((stage): stage is ChainRunStage & { findings: string } => stage.findings !== null);
+  const withFindings = allWithFindings.filter((stage, index) => !allWithFindings.slice(index + 1).some((later) => later.name === stage.name));
+  const last = withFindings.at(-1);
+  if (last === undefined) return [];
+  const round = reviewRoundOf(last.name);
+  if (round === null) return [last];
+  return withFindings.filter((stage) => reviewRoundOf(stage.name) === round);
 }
 
 /** The status words of a stage in a log line: `waiting` means the stage's soul is out. */

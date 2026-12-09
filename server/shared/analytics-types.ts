@@ -256,3 +256,105 @@ export type RndFeatureReading = {
 
 /** What GET /api/analytics/rnd carries as data: every adopted feature, newest adoption first. generated_at is ISO. */
 export type RndReadingsAnalytics = { generated_at: string; features: RndFeatureReading[] };
+
+/**
+ * One row of the Soul scorecard: a builder soul on one model (`model` null on the soul's roll-up). Shares are 0 to 1; a
+ * mean is null when no chain recorded it. Tokens are per build, summed over its launches; `whatif_api_usd_mean` is those
+ * launches priced at API rates, a what-if (the house runs on a subscription); `duration_mean_s` is working time.
+ */
+export type ScorecardRow = {
+  soul: string;
+  model: string | null;
+  chains: number;
+  first_pass: number;
+  first_pass_share: number;
+  zero_fix: number;
+  zero_fix_share: number;
+  fix_mean: number;
+  fix_max: number;
+  tokens_mean: number | null;
+  tokens_in_mean: number | null;
+  tokens_out_mean: number | null;
+  whatif_api_usd_mean: number | null;
+  tokens_chains: number;
+  duration_mean_s: number | null;
+  duration_chains: number;
+};
+
+/** The whole answer of `soul-scorecard --days N` (moments are epoch seconds). `counted` plus every `left_out` count is `chains_seen`. */
+/**
+ * One group's builds over one span: a week, or one side of a landing. A share is 0 to 1; shares and the mean are null when
+ * no build fell in the span or, beside a landing, when either side is too thin to compare. thin is fewer builds than the
+ * answer's min_builds.
+ */
+export type ScorecardMeasures = {
+  chains: number;
+  first_pass: number;
+  first_pass_share: number | null;
+  zero_fix: number;
+  zero_fix_share: number | null;
+  fix_mean: number | null;
+  thin: boolean;
+};
+
+/** One week of the window, from its Monday 00:00 UTC (epoch seconds): the heals that landed in it (status done, by ended_at) and the rules lifted from corrections. */
+export type ScorecardWeek = { start: number; heals_landed: number; rules_lifted: number };
+
+/** One group's weeks, in the order of the answer's weeks; soul null is every builder together. */
+export type ScorecardTrend = { soul: string | null; weeks: ScorecardMeasures[] };
+
+/** Before and after one landing for one group: too_few when either side holds fewer than min_builds, and then neither side carries a share. */
+export type ScorecardComparison = { too_few: boolean; before: ScorecardMeasures; after: ScorecardMeasures };
+
+/** One heal that landed in the window (newest first), with the builds of span_days before and after it, every builder and each soul. */
+export type ScorecardLanding = ScorecardComparison & {
+  heal: string | null;
+  kind: string | null;
+  at: number;
+  span_days: number;
+  /** Other heals that landed inside the same span: the comparison cannot tell them apart. */
+  others_landed: number;
+  souls: (ScorecardComparison & { soul: string })[];
+};
+
+export type ScorecardAnalytics = {
+  days: number;
+  generated_at: number;
+  since: number;
+  chains_seen: number;
+  counted: number;
+  left_out: { running: number; no_review: number; no_model: number; unreadable: number };
+  rows: ScorecardRow[];
+  souls: ScorecardRow[];
+  /** Fewer builds than this in a week or on a side, and its share is not to be read. */
+  min_builds: number;
+  /** The verb's own sentence on what a before and after cannot show. */
+  limit: string;
+  /** Whether the heal ledger was on disk and readable: false, and no heal or rule could be counted. */
+  heals_known: boolean;
+  weeks: ScorecardWeek[];
+  trend: ScorecardTrend[];
+  landings: ScorecardLanding[];
+};
+
+export type UsageKind = 'skill' | 'command' | 'other';
+/** One skill loaded in the window: through the `Skill` tool and typed as `/name`; dates are YYYY-MM-DD, box-local. */
+export type UsageSkill = { name: string; kind: UsageKind; tool_loads: number; typed_loads: number; loads: number; last_loaded: string };
+/** One guard that fired in the window, a session rail or a script-nudge row, its firings split by the word each line logged. */
+export type UsageGuard = { guard: string; source: 'rail' | 'nudge'; firings: number; words: { word: string; count: number }[]; last_fired: string };
+/** One installed skill or registered guard with no use in the window; `last_used` is null when the logs never saw it. */
+export type UsageStale = { name: string; kind: UsageKind | 'rail' | 'nudge'; last_used: string | null };
+/** The whole answer of `skill-usage --days N`. `stale.skills` is a list only when `skills_whole` (both kinds of load recorded over the whole window), `stale.guards` only when `guards_whole` (both guard logs began before it). */
+export type UsageAnalytics = {
+  days: number;
+  generated_at: number;
+  since: number;
+  loads_since: string | null;
+  typed_since: string | null;
+  skills_whole: boolean;
+  guards_since: string | null;
+  guards_whole: boolean;
+  skills: UsageSkill[];
+  guards: UsageGuard[];
+  stale: { skills: UsageStale[] | null; guards: UsageStale[] | null };
+};

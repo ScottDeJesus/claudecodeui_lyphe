@@ -59,4 +59,25 @@ export const ANALYTICS_SECTIONS: AnalyticsSection[] = [
     defaultDays: 30,
     Body: lazy(() => import('@/modules/analytics/sections/outcomes/OutcomesSection').then((m) => ({ default: m.OutcomesSection }))),
   },
+  {
+    id: 'soul-scorecard',
+    titleKey: 'analytics.sections.scorecard',
+    windows: [7, 30, 90],
+    defaultDays: 30,
+    Body: lazy(() => import('@/modules/analytics/sections/scorecard/ScorecardSection').then((m) => ({ default: m.ScorecardSection }))),
+  },
+  {
+    id: 'prompt-cache',
+    titleKey: 'analytics.sections.promptCache',
+    windows: [7, 30, 90],
+    defaultDays: 30,
+    Body: lazy(() => import('@/modules/analytics/sections/prompt-cache/PromptCacheSection').then((m) => ({ default: m.PromptCacheSection }))),
+  },
+  {
+    id: 'skill-usage',
+    titleKey: 'analytics.sections.usage',
+    windows: [7, 30, 90],
+    defaultDays: 30,
+    Body: lazy(() => import('@/modules/analytics/sections/usage/UsageSection').then((m) => ({ default: m.UsageSection }))),
+  },
 ];

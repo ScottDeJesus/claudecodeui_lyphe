@@ -15,6 +15,7 @@ import RunnerCodeModeRow from '@/modules/settings/tabs/agents-settings/sections/
 import RunnerMainSessionDactylsRow from '@/modules/settings/tabs/agents-settings/sections/content/RunnerMainSessionDactylsRow';
 import RunnerParkAtPeakRow from '@/modules/settings/tabs/agents-settings/sections/content/RunnerParkAtPeakRow';
 import RunnerCpuLimitRow from '@/modules/settings/tabs/agents-settings/sections/content/RunnerCpuLimitRow';
+import RunnerCrewRow from '@/modules/settings/tabs/agents-settings/sections/content/RunnerCrewRow';
 import RunnerWeeklyStopRow from '@/modules/settings/tabs/agents-settings/sections/content/RunnerWeeklyStopRow';
 
 /**
@@ -30,8 +31,8 @@ import RunnerWeeklyStopRow from '@/modules/settings/tabs/agents-settings/section
  * The read, the write and the re-read live in `useDeepSeekFlashSwitch` and `useHealMasterSwitch` —
  * one hook per switch rather than one generalised switch, because switches sharing a module move
  * together the first time one of them is edited, and these must never. The weekly stop, the
- * CPU limit, the board-card numbers, the bug hunters' settings, the park-at-peak switch, the Gemini budget cap, the Custom compaction switch, Dactyls for the main session and Code Mode each have a row of
- * their own file (`RunnerWeeklyStopRow`, `RunnerCpuLimitRow`, `RunnerBugBoardRow`, `RunnerBugHuntersRow`, `RunnerParkAtPeakRow`, `RunnerGeminiBudgetRow`, `RunnerCompactionRow` — drawn
+ * CPU limit, who picks the crew, the board-card numbers, the bug hunters' settings, the park-at-peak switch, the Gemini budget cap, the Custom compaction switch, Dactyls for the main session and Code Mode each have a row of
+ * their own file (`RunnerWeeklyStopRow`, `RunnerCpuLimitRow`, `RunnerCrewRow`, `RunnerBugBoardRow`, `RunnerBugHuntersRow`, `RunnerParkAtPeakRow`, `RunnerGeminiBudgetRow`, `RunnerCompactionRow` — drawn
  * directly under the DeepSeek row, because it asks that row's question of a chat's compaction: which small model does
  * a big model's chore — `RunnerMainSessionDactylsRow`, drawn directly under that one, because it asks the same of
  * a main session's edits — and `RunnerCodeModeRow`, drawn directly under that one, because it asks whose hands do
@@ -129,8 +130,12 @@ export default function RunnerModelContent() {
           last minute, a new agent waits and checks again every half minute. Beside the weekly stop, which asks the same of the week. */}
       <RunnerCpuLimitRow />
 
+      {/* WHO PICKS THE CREW OF A PHASE — Odysseus, or the pipeline file: one dropdown, and under it how often the file has agreed with him.
+          Directly under the CPU limit: that row says when an agent may start, this one says who chose the agents. */}
+      <RunnerCrewRow />
+
       {/* HOW MANY BOARD CARDS AT ONCE, AND HOW SURE THE SORT MUST BE — the dispatcher's two numbers for self-running boards, two rows from
-          one file and one hook. Under the CPU limit, because the first asks its question again: how much work to start. */}
+          one file and one hook. Under the CPU limit and the crew row, because the first asks the CPU limit's question again: how much work to start. */}
       <RunnerBugBoardRow />
 
       {/* WHO FILLS THE BUG BOARD AT NIGHT — the bug hunters' settings, seven rows from one file and one hook: the nightly switch, when,

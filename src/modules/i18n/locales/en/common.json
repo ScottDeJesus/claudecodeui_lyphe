@@ -2555,6 +2555,7 @@
         "epic": "How long agents have worked on this epic — its design, its cut, every feature and its judgment; features walking at the same time count once, pauses not at all"
       }
     },
+    "reviewedBy": "reviewed by {{names}}",
     "noStages": "No stage has launched for this task yet.",
     "arcPause": "Pause",
     "resumeTitle": "Resume this feature when DeepSeek’s daily peak lifts — a one-shot timer sends Resume at that hour",
@@ -5990,11 +5991,169 @@
       "window": "How far back",
       "days": "{{days}} days"
     },
+    "scorecard": {
+      "unknown": "—",
+      "empty": "No chain counted in the last {{days}} days",
+      "counted": "{{counted}} of {{seen}} chains started in the last {{days}} days are counted. Left out: {{running}} still running, {{noReview}} with no review (a port tier, or stopped before review), {{noModel}} whose builder model is not on disk, {{unreadable}} unreadable.",
+      "about": "First pass: the first review found no blocking and no high finding. No fix pass: the chain closed with no fix round. Tokens per build: every launch its stages ran, input (the cache included) and output. Working time: while at least one of its launches ran; time parked on a ruling or a wait is not counted.",
+      "bySoul": "By soul",
+      "bySoulLabel": "Each builder soul, last {{days}} days",
+      "byModel": "By soul and model",
+      "byModelLabel": "Each builder soul on each model, last {{days}} days",
+      "share": "{{share}} · {{part}}/{{chains}}",
+      "fixes": "{{mean}} · max {{max}}",
+      "minutes": "{{minutes}} min",
+      "tokens": "{{total}} · {{tokensIn}} in / {{tokensOut}} out",
+      "trend": {
+        "title": "Week by week",
+        "who": "Whose weeks",
+        "everyBuilder": "Every builder",
+        "firstPass": "First pass",
+        "zeroFix": "No fix pass",
+        "thisWeek": "This week",
+        "plot": "First-pass and no-fix-pass share each week, {{who}}",
+        "tableLabel": "Week by week, {{who}}",
+        "about": "Weeks start on Monday (UTC). A week with fewer than {{min}} builds is left off the line and greyed in the table: one build would swing its share. Heals landed counts heals that finished done that week; rules lifted counts rules taken from the operator's corrections.",
+        "thinShare": "{{share}} · only {{chains}}",
+        "builds_one": "{{count}} build",
+        "builds_other": "{{count}} builds",
+        "thin": "too few to read (under {{min}})",
+        "heals_one": "{{count}} heal landed",
+        "heals_other": "{{count}} heals landed",
+        "rules_one": "{{count}} rule lifted",
+        "rules_other": "{{count}} rules lifted",
+        "columns": {
+          "week": "Week of",
+          "builds": "Builds",
+          "firstPass": "First pass",
+          "zeroFix": "No fix pass",
+          "fixes": "Fix passes (mean)",
+          "heals": "Heals landed",
+          "rules": "Rules lifted"
+        }
+      },
+      "landing": {
+        "title": "Before and after a heal",
+        "pick": "Landed heal",
+        "name": "{{kind}} heal, landed {{when}}",
+        "unkinded": "Heal of no recorded kind, landed {{when}}",
+        "span_one": "Builds started in the {{count}} day before it against the {{count}} day after.",
+        "span_other": "Builds started in the {{count}} days before it against the {{count}} days after.",
+        "others_one": "{{count}} other heal landed inside that span.",
+        "others_other": "{{count}} other heals landed inside that span.",
+        "none": "No heal landed in the last {{days}} days.",
+        "noLedger": "The heal ledger is missing or could not be read, so no landing can be compared.",
+        "tooFew": "Too few to compare: under {{min}} builds on a side",
+        "moved": "{{before}} → {{after}}",
+        "tableLabel": "Before and after: {{name}}",
+        "columns": {
+          "who": "Builder",
+          "builds": "Builds before → after",
+          "firstPass": "First pass",
+          "zeroFix": "No fix pass",
+          "fixes": "Fix passes (mean)"
+        }
+      },
+      "columns": {
+        "soul": "Soul",
+        "model": "Model",
+        "chains": "Chains",
+        "firstPass": "First pass",
+        "zeroFix": "No fix pass",
+        "fixes": "Fix passes",
+        "tokens": "Tokens per build",
+        "whatIf": "At API prices (what-if)",
+        "duration": "Working time"
+      }
+    },
+    "promptCache": {
+      "unknown": "—",
+      "empty": "No launch counted in the last {{days}} days",
+      "counted": "{{counted}} of {{seen}} launches that ended in the last {{days}} days are counted. Left out: {{notEnded}} with no end recorded, {{noTokens}} with no token figures or no input, {{inconsistent}} whose figures disagree, {{unreadable}} unreadable.",
+      "overall": "Across {{launches}} launches and {{tokens}} input tokens: {{read}} read from the cache, {{written}} written to it, {{uncached}} tokens neither.",
+      "byStart": "Fresh launches read {{freshRead}} from the cache ({{fresh}} launches); resumed launches read {{resumedRead}} ({{resumed}} launches).",
+      "about": "Shares are of input tokens, the cache included. Missed is input the cache did not serve: written to it, or neither. The most missed comes first.",
+      "bySoul": "Cache by soul",
+      "bySoulLabel": "Prompt cache for each soul, last {{days}} days",
+      "byLaunch": "Cache by soul, role and model",
+      "byLaunchLabel": "Prompt cache for each soul in each role on each model, fresh and resumed apart, last {{days}} days",
+      "fresh": "Fresh",
+      "resumed": "Resumed",
+      "columns": {
+        "soul": "Soul",
+        "role": "Role",
+        "model": "Model",
+        "start": "Start",
+        "launches": "Launches",
+        "input": "Input",
+        "read": "Read",
+        "written": "Written",
+        "uncached": "Neither",
+        "missed": "Missed",
+        "output": "Output",
+        "turns": "Mean turns"
+      }
+    },
+    "usage": {
+      "typedSince": "Typed /name loads are counted since {{date}}, across this whole window.",
+      "typedNotYet": "Typed /name loads are counted only since {{date}}, not across this whole window, so no skill is called stale yet.",
+      "typedNone": "Typed /name loads are not yet counted: none has been recorded yet, so no skill is called stale yet.",
+      "columns": {
+        "kind": "Kind"
+      },
+      "kinds": {
+        "skill": "Skill",
+        "command": "Command",
+        "other": "Other",
+        "rail": "Session rail",
+        "nudge": "Script nudge"
+      },
+      "skills": {
+        "title": "Skills loaded",
+        "quiet": "No skill was loaded in the last {{days}} days.",
+        "tableLabel": "Skills loaded in the last {{days}} days",
+        "columns": {
+          "name": "Skill",
+          "loads": "Loads",
+          "tool": "Skill tool",
+          "typed": "Typed",
+          "last": "Last loaded"
+        }
+      },
+      "guards": {
+        "title": "Guards fired",
+        "quiet": "No guard fired in the last {{days}} days.",
+        "tableLabel": "Guards fired in the last {{days}} days",
+        "columns": {
+          "guard": "Guard",
+          "firings": "Firings",
+          "words": "By verdict",
+          "last": "Last fired"
+        }
+      },
+      "stale": {
+        "title": "Unused in the last {{days}} days",
+        "about": "Installed skills and registered guards with no use in the window. Shown only; nothing acts on this list.",
+        "skillsWait": "Registered guards with no firing in the window. Skills join this list once typed loads are counted across the whole window.",
+        "guardsWait": "Installed skills with no load in the window. Guards join this list once the guard logs cover the whole window.",
+        "bothWait": "Nothing is called unused yet: typed loads and the guard logs do not yet cover this whole window.",
+        "quiet": "Everything installed or registered was used.",
+        "never": "not in the logs",
+        "tableLabel": "Unused in the last {{days}} days",
+        "columns": {
+          "name": "Name",
+          "last": "Last used"
+        }
+      }
+    },
     "sections": {
       "codeMode": "Code Mode",
       "outcomes": "Cost per outcome",
+      "promptCache": "Prompt cache",
       "repeats": "Repeats",
       "rnd": "R&D",
+      "scorecard": "Soul scorecard",
+      "usage": "Skill and guard usage",
       "webWalk": "Web walks"
     },
     "outcomes": {

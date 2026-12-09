@@ -157,6 +157,10 @@ export function createSettingsRouter(
   // is read. One value on the PUT body — a whole percent of the box's cores, or `null` for off — because the file holds one word.
   router.get('/cpu-limit', respond(() => service.getCpuLimit()));
   router.put('/cpu-limit', respond((req) => service.setCpuLimit(req.body?.percent)));
+  // Who picks a phase's crew, host-wide like the switches above: the dispatcher's own switch, read and set through its verb, so no
+  // `userId` is read. One word on the PUT body, `odysseus` or `script`; both answer the word read back and the agreement count.
+  router.get('/pipeline-crew', respond(() => service.getPipelineCrew()));
+  router.put('/pipeline-crew', respond((req) => service.setPipelineCrew(req.body?.by)));
   // How busy the box's CPU is now (`busy`, 0 to 1 of all its cores) and its core count: a reading, nothing written.
   router.get('/cpu-load', respond(() => service.getCpuLoad()));
   // The heal reflex's four switches, host-wide and read the same way: they are flag files steering a
