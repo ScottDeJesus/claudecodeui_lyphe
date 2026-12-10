@@ -6674,11 +6674,35 @@
     },
     "rnd": {
       "title": "Adopted from R&D",
-      "count": "{{total}}",
-      "worse": "{{count}} of {{total}} worse",
       "empty": {
         "title": "Nothing adopted from R&D yet",
         "message": "Adopt a proved idea in R&D, and its feature shows here with what its design promised and its number now."
+      },
+      "glance": {
+        "better": "Better than the spike",
+        "betterNote": "of {{measured}} measured",
+        "betterNone": "no feature measured yet",
+        "worse": "{{count}} worse",
+        "adopted": "Adopted",
+        "adoptedWaiting": "{{waiting}} not measured yet",
+        "adoptedAll": "every one measured",
+        "measured": "Measured",
+        "measuredNote": "of {{adopted}} adopted · built and read",
+        "usedLately": "Used in {{days}} days",
+        "usedLatelyNote": "of {{reporting}} that report use",
+        "usedLatelyNone": "no feature reports use yet"
+      },
+      "compare": {
+        "title": "Spike against now",
+        "about": "Each feature’s number at its spike against its number now, on one scale. Press a name for what is measured and what was promised.",
+        "spike": "Spike",
+        "empty": {
+          "title": "No feature measured yet",
+          "message": "A feature shows here once it is built and its measure answers."
+        }
+      },
+      "waiting": {
+        "title": "Not measured yet"
       },
       "now": "Now",
       "noReading": "no reading",

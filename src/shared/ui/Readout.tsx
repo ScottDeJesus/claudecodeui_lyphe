@@ -23,7 +23,8 @@ type ReadoutProps = {
   change?: { words: string; tone?: Tone };
   /**
    * The figure's days, drawn small under the note: the first series in the full ink, a second in the pale ink, dashed. A
-   * day with no reading is null and breaks its line. It is paint: the figure and its note are what is said.
+   * day with no reading is null and breaks its line; a reading with none beside it is a point. It is paint: the figure and
+   * its note are what is said.
    */
   trend?: (number | null)[][];
   /** `lg` is the panel's one large number; `md`, the default, is every number that stands beside it. */
@@ -97,7 +98,7 @@ export function Readout({ label, value, unit, tone, note, change, trend, size = 
 /** The trend's height; its width is the readout's. */
 const TREND_PX = 30;
 
-/** A readout's days as lines, the first series full and the second pale: drawn by Readout above, and by nothing else. */
+/** A readout's days as lines, the first series full and the second pale, and a day with no day beside it as a point: drawn by Readout above, and by nothing else. */
 function ReadoutTrend({ series }: { series: (number | null)[][] }) {
   const values = series.flat().filter((value): value is number => value !== null);
   if (values.length === 0) return null;
@@ -119,14 +120,26 @@ function ReadoutTrend({ series }: { series: (number | null)[][] }) {
     });
     return path.trim();
   };
+  // A reading with no reading on either side has no line to stand on: it is a zero-length stroke, which round ends draw as a point.
+  const pointsOf = (one: (number | null)[]) =>
+    one
+      .flatMap((value, at) => (value !== null && (one[at - 1] ?? null) === null && (one[at + 1] ?? null) === null ? ['M' + at + ' ' + yOf(value).toFixed(2) + 'h0'] : []))
+      .join(' ');
   return (
     <svg className="vv-readout__trend" viewBox={`0 0 ${span} ${TREND_PX}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
       {series
         .map((one, index) => ({ one, index }))
         .reverse()
-        .map(({ one, index }) => (
-          <path key={index} className="vv-readout__trend-line" data-mark={index === 0 ? 'ink' : 'pale'} d={pathOf(one)} vectorEffect="non-scaling-stroke" />
-        ))}
+        .map(({ one, index }) => {
+          const mark = index === 0 ? 'ink' : 'pale';
+          const points = pointsOf(one);
+          return (
+            <g key={index}>
+              <path className="vv-readout__trend-line" data-mark={mark} d={pathOf(one)} vectorEffect="non-scaling-stroke" />
+              {points !== '' && <path className="vv-readout__trend-point" data-mark={mark} d={points} vectorEffect="non-scaling-stroke" />}
+            </g>
+          );
+        })}
     </svg>
   );
 }

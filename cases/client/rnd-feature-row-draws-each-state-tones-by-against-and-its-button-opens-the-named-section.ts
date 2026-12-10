@@ -1,13 +1,16 @@
-// protects: src/modules/analytics/sections/rnd/RndFeatureRow.tsx, src/modules/analytics/sections/rnd/RndFeatureUsage.tsx, src/modules/analytics/sections/rnd/rndReadingFigures.ts, src/modules/analytics/sections/registry.ts, src/modules/i18n/locales/en/common.json
+// protects: src/modules/analytics/sections/rnd/RndFeatureRow.tsx, src/modules/analytics/sections/rnd/RndFeatureUsage.tsx, src/modules/analytics/sections/rnd/RndSpikeBars.tsx, src/shared/ui/Readout.tsx, src/modules/analytics/sections/rnd/rndReadingFigures.ts, src/modules/analytics/sections/registry.ts, src/modules/i18n/locales/en/common.json
 // writes: none
 //
 // One feature adopted from R&D, as the Analytics R&D section draws it (rnd-adopted-measures, phase 4). RndFeatureRow is
 // drawn in node over the real en words for features shaped as the dispatcher's RndFeatureReading:
-//   - read: the title, the feature's word, says, what was promised, the value with its unit and the detail under it;
+//   - read: one comparison line led by the feature's short name and its word, the value with its unit, the spike's number
+//     against now as two bars, and under its fold the title whole, says, what was promised and the reading's detail;
 //     the same reading toned better, level and worse differs in its markup beyond the words (the tone is drawn);
-//   - read also draws its usage (the count in its unit, last used) and how many daily readings stand;
+//   - read also draws its usage (the count in its unit, last used), its stored readings as the kit's trend (one stored
+//     reading as a point) and, under the fold, how many daily readings stand;
 //   - not_built says "Not built yet", failed shows the fault as the dispatcher wrote it, none says "No measure named yet";
-//   - a Button only when measure.section is an id the registry holds (web-walk here; not an unknown id, not null), and
+//   - beside the fold's own press (one on every row that has a measure, none on a row with none), a Button only when
+//     measure.section is an id the registry holds (web-walk here; not an unknown id, not null), and
 //     pressing it hands that id to the row's open handler.
 // The press is found on the element tree the row returns (drawn inside a host component, so its hooks run) and called.
 
@@ -23,6 +26,7 @@ const ROW = path.join(REPO, "src/modules/analytics/sections/rnd/RndFeatureRow.ts
 const LOCALE = path.join(REPO, "src/modules/i18n/locales/en/common.json");
 const OPENABLE = "web-walk";
 const FAULT = "It exited 2: probe-count: no queue named probe-dead";
+const LONG_TITLE = "A case probe feature whose title runs well past what the head of one comparison line can hold";
 
 const firstLine = (error: unknown): string => String((error as Error)?.message ?? error).split("\n")[0];
 const textOf = (html: string): string =>
@@ -119,6 +123,8 @@ runCase(async () => {
       none: draw(feature({ state: "none", measure: null, reading: null })),
       openable: draw(feature({ measure: measure(OPENABLE) })),
       unknownSection: draw(feature({ measure: measure("no-such-section") })),
+      onePoint: draw(feature({ history: [{ day: "2026-11-25", taken_at: "2026-11-25T22:50:00Z", value: 38, used: 12 }] })),
+      longTitle: draw(feature({ title: LONG_TITLE })),
     };
   } catch (error) {
     return broken("the row threw while drawing: " + firstLine(error));
@@ -135,13 +141,23 @@ runCase(async () => {
   if (!rows.better.text.includes("2 readings since")) wrong.push("the read row does not count its 2 stored readings: " + rows.better.text.slice(0, 200));
   if (!rows.none.text.includes("No measure named yet")) wrong.push('the none row does not say "No measure named yet": ' + rows.none.text.slice(0, 160));
   if (!rows.none.text.includes("Case probe feature")) wrong.push("the none row does not show the feature's title");
-  for (const key of ["better", "notBuilt", "failed", "none", "unknownSection"]) if (/<button\b/.test(rows[key].html)) wrong.push("the " + key + " row draws a button though its measure names no section the registry holds");
-  if (!/<button\b/.test(rows.openable.html)) wrong.push("the row whose measure names " + OPENABLE + " draws no button");
+  for (const part of ["Spike", "41"]) if (!rows.better.text.includes(part)) wrong.push("the read row's bars do not say " + JSON.stringify(part));
+  if (!/vv-sharebar/.test(rows.better.html)) wrong.push("the read row draws no bar for the spike's number against now");
+  if (!/vv-readout__trend-line/.test(rows.better.html)) wrong.push("the read row with 2 stored readings draws no trend");
+  if (!/vv-readout__trend-point/.test(rows.onePoint.html)) wrong.push("the read row with 1 stored reading draws no point where its trend will be");
+  const head = textOf(/<button\b[^>]*>([\s\S]*?)<\/button>/.exec(rows.longTitle.html)?.[1] ?? "");
+  if (!head.endsWith("…") || head.length >= LONG_TITLE.length || !LONG_TITLE.startsWith(head.slice(0, -1))) wrong.push("a long title is not led by its short name: " + JSON.stringify(head));
+  if (!rows.longTitle.text.includes(LONG_TITLE)) wrong.push("a long title does not stand whole under the row's fold");
+  const presses = (key: string): number => (rows[key].html.match(/<button\b/g) ?? []).length;
+  if (presses("none") !== 0) wrong.push("the none row draws a button though it has no measure to open on");
+  for (const key of ["better", "notBuilt", "failed", "unknownSection"]) if (presses(key) !== 1) wrong.push("the " + key + " row draws " + presses(key) + " button(s), not its fold's one: its measure names no section the registry holds");
+  if (!/<button\b[^>]*aria-expanded="false"/.test(rows.better.html)) wrong.push("the read row's fold press does not say it is closed");
+  if (presses("openable") !== 2) wrong.push("the row whose measure names " + OPENABLE + " draws " + presses("openable") + " button(s), not its fold's and its own");
   else if (rows.openable.press === null) wrong.push("the " + OPENABLE + " row's button carries no press handler");
   else {
     rows.openable.press();
     if (JSON.stringify(pressed) !== JSON.stringify([OPENABLE])) wrong.push("pressing the " + OPENABLE + " row's button handed " + JSON.stringify(pressed) + ", not [" + JSON.stringify(OPENABLE) + "]");
   }
   if (wrong.length > 0) return broken(wrong.join("; "));
-  return held("read row shows its seven parts, better/level/worse toned apart, not_built/failed/none say their words, and only the " + OPENABLE + " row's button opens " + JSON.stringify(pressed));
+  return held("read row shows its seven parts before and under its fold, its bars, its trend and a lone reading as a point, a long title led by its short name, better/level/worse toned apart, not_built/failed/none say their words, and only the " + OPENABLE + " row's button opens " + JSON.stringify(pressed));
 });
