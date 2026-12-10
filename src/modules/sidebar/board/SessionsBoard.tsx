@@ -14,6 +14,7 @@ import { useSimpleChatRemove } from '@/modules/sidebar/hooks/useSimpleChatRemove
 import { subagentDots } from '@/modules/sidebar/utils/simpleChatMarks';
 import SidebarSimpleDeleteDialog from '@/modules/sidebar/SidebarSimpleDeleteDialog';
 import SidebarSimpleFolderPicker from '@/modules/sidebar/SidebarSimpleFolderPicker';
+import SidebarSimpleHighlightPicker from '@/modules/sidebar/SidebarSimpleHighlightPicker';
 import SidebarSimpleStopDialog from '@/modules/sidebar/SidebarSimpleStopDialog';
 import { api } from '@/shared/api';
 import { useSessionHostLiveSet } from '@/shared/context/SessionHostLivenessContext';
@@ -123,6 +124,22 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
     }
   }, [patchLocal]);
 
+  // The chat whose colour picker is open, null when none is. A pick shows at once; a refused write puts the old colour back.
+  const [highlightTarget, setHighlightTarget] = useState<RecentConversationListItem | null>(null);
+  const handlePickHighlight = useCallback(async (highlight: string | null) => {
+    const target = highlightTarget;
+    if (!target) return;
+    setHighlightTarget(null);
+    patchLocal(target.sessionId, { highlight });
+    try {
+      const response = await api.setSessionHighlight(target.sessionId, highlight);
+      if (!response.ok) throw new Error(`setSessionHighlight answered HTTP ${response.status}`);
+    } catch (error) {
+      console.error('[SessionsBoard] Failed to set the chat highlight:', error);
+      patchLocal(target.sessionId, { highlight: target.highlight ?? null });
+    }
+  }, [highlightTarget, patchLocal]);
+
   const {
     freshFolderId, onFreshShown, pickerChat, pickerFolderId, pendingDeleteFolder, createFolder, renameFolder, requestDelete,
     openFolderPicker, closeFolderPicker, moveToFolder, move, confirmDelete: confirmFolderDelete, cancelDelete: cancelFolderDelete,
@@ -157,6 +174,7 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
       onSelect={() => onOpenChat(chat)}
       onClose={() => remove(chat, 'close')}
       onTogglePin={() => void handleTogglePin(chat)}
+      onChooseHighlight={() => setHighlightTarget(chat)}
       onDelete={() => remove(chat, 'delete')}
       onRename={(title) => void handleRename(chat, title)}
       // A board with no folder offers no way into one.
@@ -303,6 +321,13 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
           { label: t('simpleList.folderDelete'), variant: 'destructive', onSelect: confirmFolderDelete },
         ]}
         onDismiss={cancelFolderDelete}
+      />
+      <SidebarSimpleHighlightPicker
+        open={highlightTarget !== null}
+        currentHighlight={highlightTarget?.highlight ?? null}
+        onPick={handlePickHighlight}
+        onCancel={() => setHighlightTarget(null)}
+        t={t}
       />
       {closedOpen && <ClosedChatsDialog onDismiss={() => setClosedOpen(false)} />}
     </div>
