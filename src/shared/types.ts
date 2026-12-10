@@ -2563,7 +2563,13 @@ export type ArchivedSessionListItem = {
 export type RecentConversationListItem = Pick<
   ArchivedSessionListItem,
   'sessionId' | 'provider' | 'projectId' | 'projectDisplayName' | 'sessionTitle' | 'lastActivity'
-> & { icon: string | null; unread: boolean; pinned: boolean };
+> & {
+  icon: string | null;
+  unread: boolean;
+  pinned: boolean;
+  /** The colour he marked the chat with from its menu, or null for no mark. Absent from a server older than the column. */
+  highlight?: string | null;
+};
 
 /** The four marks a simple-list chat can draw, by name. */
 export type SimpleChatMark = 'awaitingInput' | 'unread' | 'running' | 'subagents';

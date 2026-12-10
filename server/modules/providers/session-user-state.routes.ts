@@ -27,6 +27,26 @@ const parseSessionIconBody = (payload: unknown): string | null => {
   });
 };
 
+/** The colours a chat can be marked with: the names the simple list's picker offers, never free text. */
+const SESSION_HIGHLIGHTS = new Set(['red', 'orange', 'yellow', 'green', 'blue', 'purple']);
+
+const parseSessionHighlightBody = (payload: unknown): string | null => {
+  const highlight = readBody(payload).highlight;
+
+  if (highlight === null) {
+    return null;
+  }
+
+  if (typeof highlight === 'string' && SESSION_HIGHLIGHTS.has(highlight)) {
+    return highlight;
+  }
+
+  throw new AppError('highlight must be null or one of red, orange, yellow, green, blue, purple.', {
+    code: 'INVALID_SESSION_HIGHLIGHT',
+    statusCode: 400,
+  });
+};
+
 /** The pin's body: `{ pinned: true | false }`, and nothing else is a pin. */
 const parseSessionPinnedBody = (payload: unknown): boolean => {
   const pinned = readBody(payload).pinned;
@@ -56,6 +76,15 @@ sessionUserStateRoutes.put(
     const sessionId = parseSessionId(req.params.sessionId);
     const icon = parseSessionIconBody(req.body);
     res.json(createApiSuccessResponse(sessionUserStateService.setIconById(sessionId, icon)));
+  }),
+);
+
+sessionUserStateRoutes.put(
+  '/sessions/:sessionId/highlight',
+  asyncHandler(async (req: Request, res: Response) => {
+    const sessionId = parseSessionId(req.params.sessionId);
+    const highlight = parseSessionHighlightBody(req.body);
+    res.json(createApiSuccessResponse(sessionUserStateService.setHighlightById(sessionId, highlight)));
   }),
 );
 

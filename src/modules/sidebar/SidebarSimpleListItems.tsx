@@ -55,6 +55,8 @@ type SidebarSimpleListItemsProps = {
   onDeleteChat: (chat: RecentConversationListItem) => void;
   /** A chat row's "Change icon": open the icon picker on that chat. */
   onChooseIcon: (chat: RecentConversationListItem) => void;
+  /** A chat row's "Highlight": open the colour picker on that chat. */
+  onChooseHighlight: (chat: RecentConversationListItem) => void;
   /** A chat row's Rename: save a new title for that chat. */
   onRenameChat: (sessionId: string, title: string) => void;
   /** A chat row's "Move to folder…", or null while the list holds no folder to move into. */
@@ -168,6 +170,7 @@ export default function SidebarSimpleListItems({
   onTogglePinChat,
   onDeleteChat,
   onChooseIcon,
+  onChooseHighlight,
   onRenameChat,
   onMoveToFolder,
   onToggleFolder,
@@ -202,6 +205,8 @@ export default function SidebarSimpleListItems({
       onRename={(title) => onRenameChat(chat.sessionId, title)}
       // FILL: onChooseIcon
       onChooseIcon={() => onChooseIcon(chat)}
+      // FILL: onChooseHighlight
+      onChooseHighlight={() => onChooseHighlight(chat)}
       // FILL: onMoveToFolder
       onMoveToFolder={onMoveToFolder === null ? null : () => onMoveToFolder(chat)}
       // FILL: dragProps

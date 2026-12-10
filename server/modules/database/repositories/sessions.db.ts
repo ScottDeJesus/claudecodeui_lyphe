@@ -37,6 +37,8 @@ type SessionRow = {
   last_read_at: string | null;
   /** `1` while a person has pinned the chat: it sorts first in every list and the sleep-time auto-close leaves it open. */
   pinned: number;
+  /** The colour he marked this chat with in the simple list. NULL = no mark. */
+  highlight: string | null;
   /** Present only on rows read through `getRecentSessionsPage`, as `1`/`0`. */
   unread?: number;
   isArchived: number;
@@ -50,7 +52,7 @@ type RecentSessionsPage = {
 };
 
 const SESSION_ROW_COLUMNS =
-  'session_id, provider, provider_session_id, project_path, jsonl_path, custom_name, name_given, model, effort, permission_mode, forked_from_session_id, simple_list_at, simple_list_rank, icon, last_completed_at, last_read_at, pinned, isArchived, created_at, updated_at';
+  'session_id, provider, provider_session_id, project_path, jsonl_path, custom_name, name_given, model, effort, permission_mode, forked_from_session_id, simple_list_at, simple_list_rank, icon, last_completed_at, last_read_at, pinned, highlight, isArchived, created_at, updated_at';
 
 /**
  * The same list, addressed to the `sessions` table, for the queries that join `projects` — both

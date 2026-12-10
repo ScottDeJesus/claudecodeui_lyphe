@@ -17,6 +17,7 @@ import SidebarSimpleFolderPicker from '@/modules/sidebar/SidebarSimpleFolderPick
 import SidebarNewChatButton from '@/modules/sidebar/SidebarNewChatButton';
 import SidebarSimpleDeleteDialog from '@/modules/sidebar/SidebarSimpleDeleteDialog';
 import SidebarSimpleStopDialog from '@/modules/sidebar/SidebarSimpleStopDialog';
+import SidebarSimpleHighlightPicker from '@/modules/sidebar/SidebarSimpleHighlightPicker';
 import SidebarSimpleIconPicker from '@/modules/sidebar/SidebarSimpleIconPicker';
 
 // File-local: this shape is read only here (the frontend standard's single-file rule for a
@@ -160,6 +161,24 @@ export default function SidebarSimpleList({
     }
   }, [iconTarget, patchLocal]);
 
+  // The row whose highlight picker is open, null when none is: the same one-fact shape as iconTarget above.
+  const [highlightTarget, setHighlightTarget] = useState<RecentConversationListItem | null>(null);
+  const handlePickHighlight = useCallback(async (highlight: string | null) => {
+    const target = highlightTarget;
+    if (!target) return;
+    // Closed first: the row's own tint is this click's feedback, and it shows the choice at once.
+    setHighlightTarget(null);
+    patchLocal(target.sessionId, { highlight });
+    try {
+      const response = await api.setSessionHighlight(target.sessionId, highlight);
+      if (!response.ok) throw new Error(`setSessionHighlight answered HTTP ${response.status}`);
+    } catch (error) {
+      // The server never took the colour, so the row goes back to the one the picker opened on.
+      console.error('[SidebarSimpleList] Failed to set the chat highlight:', error);
+      patchLocal(target.sessionId, { highlight: target.highlight ?? null });
+    }
+  }, [highlightTarget, patchLocal]);
+
   // Pin or unpin from the row's menu. The mark shows at once; the server's own `session_upserted`
   // re-read confirms it a moment later and puts the chat where the list draws pinned chats. A write
   // the server refused puts the mark back where it was.
@@ -240,6 +259,7 @@ export default function SidebarSimpleList({
             onTogglePinChat={(chat) => void handleTogglePin(chat)}
             onDeleteChat={(chat) => remove(chat, 'delete')}
             onChooseIcon={(chat) => setIconTarget(chat)}
+            onChooseHighlight={(chat) => setHighlightTarget(chat)}
             onRenameChat={(sessionId, title) => void handleRename(sessionId, title)}
             // A list with no folder offers no way into one: the entry is drawn only once `folders`
             // holds one, and null is what tells every row so.
@@ -287,6 +307,14 @@ export default function SidebarSimpleList({
         currentIcon={iconTarget?.icon ?? null}
         onPick={handlePickIcon}
         onCancel={() => setIconTarget(null)}
+        t={t}
+      />
+
+      <SidebarSimpleHighlightPicker
+        open={highlightTarget !== null}
+        currentHighlight={highlightTarget?.highlight ?? null}
+        onPick={handlePickHighlight}
+        onCancel={() => setHighlightTarget(null)}
         t={t}
       />
 

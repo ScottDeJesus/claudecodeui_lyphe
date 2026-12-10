@@ -605,6 +605,16 @@ const addSessionPinnedColumn = (db: Database): void => {
 };
 
 /**
+ * Adds `sessions.highlight`: the colour he marked a chat with from the simple list's menu, one of the
+ * names the picker offers. NULL on every row held before the column, which is the truth: none was marked.
+ * Additive only; a re-run finds the column and does nothing.
+ */
+const addSessionHighlightColumn = (db: Database): void => {
+  const columnNames = getTableInfo(db, 'sessions').map((column) => column.name);
+  addColumnToTableIfNotExists(db, 'sessions', columnNames, 'highlight', 'TEXT');
+};
+
+/**
  * Adds the `model` column that records which model each session runs with.
  *
  * Left NULL for pre-existing rows on purpose: the model resolver falls back to
@@ -972,6 +982,7 @@ export const runMigrations = (db: Database) => {
     ensureProjectsForSessionPaths(db);
     // After the project rows exist: the rollout pin reads a chat's project to tell the feed's chats from the rest.
     addSessionPinnedColumn(db);
+    addSessionHighlightColumn(db);
     db.exec(SCHEDULED_MESSAGES_TABLE_SCHEMA_SQL);
     // The cron registry: what the box schedules, and one row per sync that read it. Neither
     // table references another, so they sit here rather than behind any rebuild above.

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DoorClosed, Edit2, FolderInput, MoreHorizontal, Pin, PinOff, Smile, Trash2 } from 'lucide-react';
+import { DoorClosed, Edit2, FolderInput, Highlighter, MoreHorizontal, Pin, PinOff, Smile, Trash2 } from 'lucide-react';
 import type { TFunction } from 'i18next';
 
 import { ActionMenu, SignalLoop, Tooltip } from '@/shared/ui';
@@ -9,6 +9,7 @@ import { cn } from '@/shared/utils';
 import type { RecentConversationListItem, SimpleListDragProps } from '@/shared/types';
 import { useCompactSidebar } from '@/modules/sidebar/hooks/useCompactSidebar';
 import { SimpleChatIconGlyph } from '@/modules/sidebar/SidebarSessionIcon';
+import { simpleChatHighlightColor } from '@/modules/sidebar/SidebarSimpleHighlightPicker';
 import { chatMarks } from '@/modules/sidebar/utils/simpleChatMarks';
 
 // File-local: read only by SidebarSimpleList, which renders one of these per row.
@@ -42,6 +43,8 @@ type SidebarSimpleListRowProps = {
   onDelete: () => void;
   onRename: (title: string) => void;
   onChooseIcon: () => void;
+  // Open the colour picker: the chat's own highlight, his mark for himself.
+  onChooseHighlight: () => void;
   // The "Move to folder…" entry, or null while the list holds no folder to move this chat into.
   onMoveToFolder: (() => void) | null;
   // The pointer handlers that pick this row up; null when the list offers no reorder.
@@ -70,6 +73,7 @@ export default function SidebarSimpleListRow({
   onDelete,
   onRename,
   onChooseIcon,
+  onChooseHighlight,
   onMoveToFolder,
   dragProps,
   isDragging,
@@ -83,6 +87,8 @@ export default function SidebarSimpleListRow({
   const [isEditing, setIsEditing] = useState(false);
   // The rename input's live value, seeded from the row's title when editing starts.
   const [draft, setDraft] = useState(row.sessionTitle);
+  // The colour he marked this chat with, or null for none.
+  const highlightColor = simpleChatHighlightColor(row.highlight);
   // Which of the four marks this chat draws, from the row's own facts — the same rule the session
   // picker's rows read, so the two rows cannot disagree. Editing hides all four below.
   const marks = chatMarks({
@@ -120,6 +126,14 @@ export default function SidebarSimpleListRow({
       data-drop-edge={dropEdge ?? undefined}
       // Present only on a row that sits inside a folder, so `[data-nested]` finds exactly those.
       data-nested={isNested ? 'true' : undefined}
+      // Present only on a chat he marked with a colour, so `[data-highlight]` finds exactly those.
+      data-highlight={highlightColor === null ? undefined : row.highlight}
+      // His mark: a wash of the colour across the row and a bar of it at the leading edge. The selected
+      // wash and the hover wash are classes below and would hide a class-set tint, so this one is a style.
+      style={highlightColor === null ? undefined : {
+        backgroundColor: `color-mix(in oklab, ${highlightColor} ${isSelected ? 26 : 16}%, transparent)`,
+        boxShadow: `inset 3px 0 0 0 ${highlightColor}`,
+      }}
       className={cn(
         'group relative flex min-w-0 items-center gap-2 rounded-lg px-2 text-left transition-colors',
         // ONE STEP IN, and the step is this row's own icon box plus its gap (`w-6` + `gap-2` = 32px),
@@ -289,6 +303,12 @@ export default function SidebarSimpleListRow({
                 label: t('simpleList.changeIcon'),
                 icon: Smile,
                 onSelect: onChooseIcon,
+              },
+              {
+                key: 'simple-chat-highlight',
+                label: t('simpleList.highlight', { defaultValue: 'Highlight' }),
+                icon: Highlighter,
+                onSelect: onChooseHighlight,
               },
               {
                 key: 'simple-chat-pin',

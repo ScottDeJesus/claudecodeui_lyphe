@@ -422,6 +422,9 @@ export const api = {
   // the default glyph.
   setSessionIcon: (sessionId: string, icon: string | null) =>
     put(`/api/providers/sessions/${encodeURIComponent(sessionId)}/icon`, { icon }),
+  // Marks a chat with a colour in the simple list, or clears the mark with `null`.
+  setSessionHighlight: (sessionId: string, highlight: string | null) =>
+    put(`/api/providers/sessions/${encodeURIComponent(sessionId)}/highlight`, { highlight }),
   // Pins or unpins a chat: a pinned chat sorts first in every list and is never closed when it
   // falls asleep. The server broadcasts the change, so every open sidebar re-reads its order.
   setSessionPinned: (sessionId: string, pinned: boolean) =>
