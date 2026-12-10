@@ -20,11 +20,11 @@ const SECTION = path.join(FOLDER, "RndReadingsSection.tsx");
 const FIGURES = path.join(FOLDER, "rndReadingFigures.ts");
 
 const measure = (section: string | null) => ({ says: "Outdated patterns standing", promised: "41 findings (spike)", baseline: 41, unit: "patterns", better: "lower", section, set_at: "2026-11-25T10:00:00Z", set_by: "athena" });
-const row = (over: Record<string, unknown>) => ({ candidate: "c", plan: "p", title: "T", epic: null, word: "idea", adopted_at: "2026-11-25T09:00:00Z", measure: null, state: "none", reading: null, fault: null, ...over });
+const row = (over: Record<string, unknown>) => ({ candidate: "c", plan: "p", title: "T", epic: null, word: "idea", adopted_at: "2026-11-25T09:00:00Z", measure: null, state: "none", reading: null, fault: null, used: null, used_unit: null, last_used_at: null, history: [], ...over });
 const GOOD = {
   generated_at: "2026-11-25T12:00:00Z",
   features: [
-    row({ candidate: "a", word: "shipped", measure: measure("web-walk"), state: "read", reading: { value: 12, detail: null, against: "worse" } }),
+    row({ candidate: "a", word: "shipped", measure: measure("web-walk"), state: "read", reading: { value: 12, detail: null, against: "worse" }, used: 57, used_unit: "pages asked", last_used_at: "2026-11-25T08:00:00Z", history: [{ day: "2026-11-24", taken_at: "2026-11-24T23:50:00Z", value: 11, used: 50 }, { day: "2026-11-25", taken_at: "2026-11-25T11:00:00Z", value: 12, used: 57 }] }),
     row({ candidate: "b" }),
     row({ candidate: "c", word: null, measure: measure(null), state: "failed", fault: "it ran past 20 seconds" }),
   ],
@@ -35,6 +35,7 @@ const BAD: [string, () => unknown][] = [
   ["a reading value that is a string", () => { const d = clone(); d.features[0].reading.value = "12"; return d; }],
   ["a measure better of another word", () => { const d = clone(); d.features[2].measure.better = "down"; return d; }],
   ["a generated_at that is a number", () => { const d = clone(); d.generated_at = 1; return d; }],
+  ["a history point whose value is a string", () => { const d = clone(); d.features[0].history[0].value = "11"; return d; }],
 ];
 
 function canon(value: unknown): string {

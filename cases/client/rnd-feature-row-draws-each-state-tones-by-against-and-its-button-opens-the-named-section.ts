@@ -1,10 +1,11 @@
-// protects: src/modules/analytics/sections/rnd/RndFeatureRow.tsx, src/modules/analytics/sections/rnd/rndReadingFigures.ts, src/modules/analytics/sections/registry.ts, src/modules/i18n/locales/en/common.json
+// protects: src/modules/analytics/sections/rnd/RndFeatureRow.tsx, src/modules/analytics/sections/rnd/RndFeatureUsage.tsx, src/modules/analytics/sections/rnd/rndReadingFigures.ts, src/modules/analytics/sections/registry.ts, src/modules/i18n/locales/en/common.json
 // writes: none
 //
 // One feature adopted from R&D, as the Analytics R&D section draws it (rnd-adopted-measures, phase 4). RndFeatureRow is
 // drawn in node over the real en words for features shaped as the dispatcher's RndFeatureReading:
 //   - read: the title, the feature's word, says, what was promised, the value with its unit and the detail under it;
 //     the same reading toned better, level and worse differs in its markup beyond the words (the tone is drawn);
+//   - read also draws its usage (the count in its unit, last used) and how many daily readings stand;
 //   - not_built says "Not built yet", failed shows the fault as the dispatcher wrote it, none says "No measure named yet";
 //   - a Button only when measure.section is an id the registry holds (web-walk here; not an unknown id, not null), and
 //     pressing it hands that id to the row's open handler.
@@ -49,6 +50,13 @@ const feature = (over: Record<string, unknown>) => ({
   state: "read",
   reading: { value: 38, detail: "probe-ui 12 standing", against: "better" },
   fault: null,
+  used: 12,
+  used_unit: "pages asked",
+  last_used_at: "2026-11-25T08:00:00Z",
+  history: [
+    { day: "2026-11-24", taken_at: "2026-11-24T22:50:00Z", value: 40, used: 10 },
+    { day: "2026-11-25", taken_at: "2026-11-25T22:50:00Z", value: 38, used: 12 },
+  ],
   ...over,
 });
 
@@ -123,6 +131,8 @@ runCase(async () => {
   if (looks[0] === looks[1] || looks[1] === looks[2] || looks[0] === looks[2]) wrong.push("better, level and worse draw the same markup but for their words: the reading is not toned by against");
   if (!rows.notBuilt.text.includes("Not built yet")) wrong.push('the not_built row does not say "Not built yet": ' + rows.notBuilt.text.slice(0, 160));
   if (!rows.failed.text.includes(FAULT)) wrong.push("the failed row does not show its fault as written: " + rows.failed.text.slice(0, 160));
+  if (!rows.better.text.includes("12 pages asked")) wrong.push("the read row does not draw its usage as 12 pages asked: " + rows.better.text.slice(0, 200));
+  if (!rows.better.text.includes("2 readings since")) wrong.push("the read row does not count its 2 stored readings: " + rows.better.text.slice(0, 200));
   if (!rows.none.text.includes("No measure named yet")) wrong.push('the none row does not say "No measure named yet": ' + rows.none.text.slice(0, 160));
   if (!rows.none.text.includes("Case probe feature")) wrong.push("the none row does not show the feature's title");
   for (const key of ["better", "notBuilt", "failed", "none", "unknownSection"]) if (/<button\b/.test(rows[key].html)) wrong.push("the " + key + " row draws a button though its measure names no section the registry holds");

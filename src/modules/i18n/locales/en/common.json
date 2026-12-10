@@ -6691,7 +6691,15 @@
       "none": "No measure named yet",
       "notBuilt": "Not built yet",
       "failed": "The reading failed",
-      "open": "Open {{section}}"
+      "open": "Open {{section}}",
+      "used": "Used",
+      "usageNotReported": "Usage not reported",
+      "lastUsed": "last used {{age}}",
+      "idle": "Not used in {{days}} days",
+      "readings_one": "{{count}} reading since {{since}}",
+      "readings_other": "{{count}} readings since {{since}}",
+      "lowerBetter": "lower is better",
+      "higherBetter": "higher is better"
     },
 "repeats": {
       "unknown": "not known",

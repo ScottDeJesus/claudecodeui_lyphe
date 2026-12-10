@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import type { RndFeatureReading } from '@/shared/analytics-types';
 import { Badge, Button, Readout } from '@/shared/ui';
-import { againstKeyOf, ownSectionOf, toneOf } from '@/modules/analytics/sections/rnd/rndReadingFigures';
+import { againstKeyOf, ownSectionOf, toneOf, trendOf } from '@/modules/analytics/sections/rnd/rndReadingFigures';
+import { RndFeatureUsage } from '@/modules/analytics/sections/rnd/RndFeatureUsage';
 
 type RndFeatureRowProps = {
   /** One adopted feature, as dispatcher rnd readings prints it. */
@@ -26,6 +27,9 @@ type RndFeatureRowProps = {
  *
  * ONE COLUMN ON A PHONE, TWO AT A DESK: there the figure stands in a column of its own at the row's right, so the
  * numbers of every feature are read down one line.
+ *
+ * A READ ROW SAYS HOW IT HAS MOVED AND HOW OFTEN IT IS USED: the figure carries the stored daily readings as the kit's
+ * trend line (from two points; one point is the figure itself), and RndFeatureUsage stands under it.
  *
  * The press, drawn only for a feature whose measure names a section the strip holds, opens that section.
  *
@@ -64,7 +68,7 @@ export function RndFeatureRow({ feature, onOpenSection }: RndFeatureRowProps) {
         <>
           {/* A fault is a command's last line as written and a detail may hold a table's or a module's name: a long
               unbroken word wraps here, as the title, says and the promise do. */}
-          <div className="min-w-0 [overflow-wrap:anywhere] lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <div className="flex min-w-0 flex-col gap-4 [overflow-wrap:anywhere] lg:col-start-2 lg:row-span-2 lg:row-start-1">
             {state === 'read' && reading !== null ? (
               <Readout
                 label={t('analytics.rnd.now')}
@@ -73,6 +77,7 @@ export function RndFeatureRow({ feature, onOpenSection }: RndFeatureRowProps) {
                 tone={toneOf(reading.against)}
                 change={{ words: t(againstKeyOf(reading.against), { baseline: measure.baseline.toLocaleString() }) }}
                 note={reading.detail ?? undefined}
+                trend={trendOf(feature)}
                 unknownLabel={noReading}
               />
             ) : state === 'failed' ? (
@@ -86,6 +91,7 @@ export function RndFeatureRow({ feature, onOpenSection }: RndFeatureRowProps) {
             ) : (
               <Readout label={t('analytics.rnd.now')} value={null} note={t('analytics.rnd.notBuilt')} unknownLabel={noReading} />
             )}
+            {state === 'read' && <RndFeatureUsage feature={feature} better={measure.better} />}
           </div>
 
           <div className="flex min-w-0 flex-col items-start gap-3 lg:col-start-1">

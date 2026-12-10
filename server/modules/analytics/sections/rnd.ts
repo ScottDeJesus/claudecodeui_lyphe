@@ -1,4 +1,4 @@
-import type { RndFeatureReading, RndMeasure, RndReading, RndReadingsAnalytics } from '../../../shared/analytics-types.js';
+import type { RndFeatureReading, RndMeasure, RndReading, RndReadingPoint, RndReadingsAnalytics } from '../../../shared/analytics-types.js';
 
 import { runVerbForJson } from './verb.js';
 import type { VerbWords } from './verb.js';
@@ -94,7 +94,32 @@ function featureOf(feature: unknown): RndFeatureReading {
     state: wordAt(feature, 'state', ['none', 'not_built', 'read', 'failed']),
     reading: readingOf(feature),
     fault: textOrNullAt(feature, 'fault'),
+    used: numberOrNullAt(feature, 'used'),
+    used_unit: textOrNullAt(feature, 'used_unit'),
+    last_used_at: textOrNullAt(feature, 'last_used_at'),
+    history: historyOf(feature),
   };
+}
+
+function numberOrNullAt(row: Answer, key: string): number | null {
+  const value = row[key];
+  if (value !== null && typeof value !== 'number') throw misshapen(key);
+  return value;
+}
+
+/** The stored points, oldest first, as printed. */
+function historyOf(feature: Answer): RndReadingPoint[] {
+  const history = feature.history;
+  if (!Array.isArray(history)) throw misshapen('history');
+  return history.map((point: unknown) => {
+    if (!isRecord(point)) throw misshapen('history');
+    return {
+      day: textAt(point, 'day'),
+      taken_at: textAt(point, 'taken_at'),
+      value: numberAt(point, 'value'),
+      used: numberOrNullAt(point, 'used'),
+    };
+  });
 }
 
 function narrowAnswer(answer: unknown): RndReadingsAnalytics {

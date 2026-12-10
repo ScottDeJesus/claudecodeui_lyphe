@@ -1,6 +1,6 @@
 import { ANALYTICS_SECTIONS } from '@/modules/analytics/sections/registry';
 import type { AnalyticsSection } from '@/modules/analytics/sections/registry';
-import type { RndFeatureReading, RndMeasure, RndReading, RndReadingsAnalytics } from '@/shared/analytics-types';
+import type { RndFeatureReading, RndMeasure, RndReading, RndReadingPoint, RndReadingsAnalytics } from '@/shared/analytics-types';
 import type { Tone } from '@/shared/types';
 
 // The R&D section's narrowing, and the words and tone a row needs. Nothing here compares a number: how a reading
@@ -33,7 +33,11 @@ function narrowFeature(row: unknown): RndFeatureReading | null {
   const measure = row.measure === null ? null : narrowMeasure(row.measure);
   const reading = row.reading === null ? null : narrowReading(row.reading);
   if ((row.measure !== null && measure === null) || (row.reading !== null && reading === null)) return null;
-  return { candidate, plan, title, epic, word, adopted_at, measure, state, reading, fault };
+  const { used, used_unit, last_used_at } = row;
+  if (!isNumberOrNull(used) || !isTextOrNull(used_unit) || !isTextOrNull(last_used_at)) return null;
+  const history = narrowHistory(row.history);
+  if (history === null) return null;
+  return { candidate, plan, title, epic, word, adopted_at, measure, state, reading, fault, used, used_unit, last_used_at, history };
 }
 
 function narrowMeasure(value: unknown): RndMeasure | null {
@@ -92,4 +96,55 @@ export function ownSectionOf(feature: RndFeatureReading): AnalyticsSection | nul
   const id = feature.measure?.section ?? null;
   if (id === null || id === 'rnd') return null;
   return ANALYTICS_SECTIONS.find((row) => row.id === id) ?? null;
+}
+
+function isNumberOrNull(value: unknown): value is number | null {
+  return value === null || (typeof value === 'number' && Number.isFinite(value));
+}
+
+function narrowHistory(value: unknown): RndReadingPoint[] | null {
+  if (!Array.isArray(value)) return null;
+  const points: RndReadingPoint[] = [];
+  for (const point of value) {
+    if (!isRecord(point)) return null;
+    const { day, taken_at, used } = point;
+    const figure = point.value;
+    if (typeof day !== 'string' || typeof taken_at !== 'string' || typeof figure !== 'number' || !isNumberOrNull(used)) return null;
+    points.push({ day, taken_at, value: figure, used });
+  }
+  return points;
+}
+
+/** Days with no use after which a row says so, quietly. */
+export const IDLE_DAYS = 14;
+const DAY_MS = 86_400_000;
+
+/** The stored readings as Readout's trend line; none while one point stands, since the figure is that point. */
+export function trendOf(feature: RndFeatureReading): number[][] | undefined {
+  return feature.history.length < 2 ? undefined : [feature.history.map((point) => point.value)];
+}
+
+/** Is the feature's last use older than IDLE_DAYS? An unknown last use is never called idle. */
+export function isIdle(lastUsedAt: string | null, nowMs: number): boolean {
+  if (lastUsedAt === null) return false;
+  const at = Date.parse(lastUsedAt);
+  return Number.isFinite(at) && nowMs - at > IDLE_DAYS * DAY_MS;
+}
+
+/** A last use as an age in the reader's locale ("3 days ago", "yesterday"); a stamp that does not parse is shown as written. */
+export function lastUsedAgeOf(lastUsedAt: string, nowMs: number): string {
+  const at = Date.parse(lastUsedAt);
+  if (!Number.isFinite(at)) return lastUsedAt;
+  const words = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+  const minutes = Math.max(0, Math.round((nowMs - at) / 60_000));
+  if (minutes < 60) return words.format(-minutes, 'minute');
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return words.format(-hours, 'hour');
+  return words.format(-Math.round(hours / 24), 'day');
+}
+
+/** A stored day (YYYY-MM-DD) as "Dec 9", built from its parts so the browser's zone never moves it. */
+export function dayWordsOf(day: string): string {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(year, month - 1, date).toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
