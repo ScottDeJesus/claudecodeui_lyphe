@@ -9,7 +9,9 @@ type ShareBarProps = {
 
 /**
  * Used by the analytics module's Code Mode section: how the scripts fared (each fault against the commonest, the edits
- * merged of those handed to the merger) and each family of failures against the commonest.
+ * merged of those handed to the merger) and each family of failures against the commonest. Used too by its R&D section (a
+ * feature's number at its spike against its number now, and each glance figure that is a share of a whole), and by its
+ * outcomes section and the API tab's overview (each cost against the largest).
  *
  * A SHARE AS A LENGTH and nothing else: a square-ended fill on the track, Astrolabe's meter without its words, because the
  * figure beside it is the reading and is what is said. It is paint (`aria-hidden`): a caller never lets it stand alone.

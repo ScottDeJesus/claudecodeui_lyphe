@@ -112,6 +112,14 @@ export function glanceOf(features: RndFeatureReading[], nowMs: number): { adopte
 }
 
 /**
+ * A count as a share of the count it is read against, from 0 to 1: a bar's length. A whole of zero is an empty share:
+ * nothing was counted, so nothing is filled and nothing is divided.
+ */
+export function shareOf(part: number, whole: number): number {
+  return whole > 0 ? part / whole : 0;
+}
+
+/**
  * The spike's number and the number now as lengths on one scale, the larger of the two filling its track. A drawing and
  * no verdict: which of the two is the better one stays the dispatcher's word (against).
  */

@@ -3,7 +3,7 @@
 //
 // The Analytics R&D section (rnd-adopted-measures, phase 4) composes Astrolabe's pieces and builds none of its own:
 // RndFeatureRow takes Badge, Button, Collapsible and Readout from @/shared/ui, RndSpikeBars ShareBar, RndFeatureUsage Readout,
-// RndGlance Readout and Rule, RndCompare EmptyState and Rule, RndWaiting Rule; RndReadingsSection takes EmptyState and draws
+// RndGlance Readout, Rule and ShareBar, RndCompare EmptyState and Rule, RndWaiting Rule; RndReadingsSection takes EmptyState and draws
 // its answer inside AnalyticsSectionFrame. No file of the folder draws a raw control, table, svg or img, sets a style or
 // a colour of its own (a tone is the kit's), or leans on another module; and none compares a reading's value with its
 // baseline, since how a reading stands (against) is the dispatcher's word and the screen only says it: a line's two bars
@@ -23,7 +23,7 @@ const NEEDS = {
   "RndFeatureRow.tsx": ["Badge", "Button", "Collapsible", "Readout"],
   "RndSpikeBars.tsx": ["ShareBar"],
   "RndFeatureUsage.tsx": ["Readout"],
-  "RndGlance.tsx": ["Readout", "Rule"],
+  "RndGlance.tsx": ["Readout", "Rule", "ShareBar"],
   "RndCompare.tsx": ["EmptyState", "Rule"],
   "RndWaiting.tsx": ["Rule"],
   "RndReadingsSection.tsx": ["EmptyState"],
