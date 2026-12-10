@@ -237,6 +237,9 @@ export type RndMeasure = {
 /** One reading of a measure: the number its command printed, and how it stands against the baseline, derived by the dispatcher. */
 export type RndReading = { value: number; detail: string | null; against: 'better' | 'level' | 'worse' };
 
+/** One stored point of a feature's trend: its day's last reading (day is YYYY-MM-DD on the box's clock). */
+export type RndReadingPoint = { day: string; taken_at: string; value: number; used: number | null };
+
 /**
  * One feature Adopt made from an R&D candidate. state: none, no measure named; not_built, a measure and the
  * plan not complete; read, the command answered (reading); failed, it did not (fault, one sentence).
@@ -252,6 +255,13 @@ export type RndFeatureReading = {
   state: 'none' | 'not_built' | 'read' | 'failed';
   reading: RndReading | null;
   fault: string | null;
+  /** How often the feature was used, as its measure's command counts it, in used_unit; null when it reports no usage. */
+  used: number | null;
+  used_unit: string | null;
+  /** The last use its log holds, ISO UTC; null when unknown. */
+  last_used_at: string | null;
+  /** The stored daily readings, oldest first: the trend. */
+  history: RndReadingPoint[];
 };
 
 /** What GET /api/analytics/rnd carries as data: every adopted feature, newest adoption first. generated_at is ISO. */

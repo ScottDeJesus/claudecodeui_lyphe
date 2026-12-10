@@ -21,11 +21,11 @@ const READER = path.join(REPO, "server/modules/analytics/sections/rnd.ts");
 const PREFIX = path.join(os.tmpdir(), "case-rnd-reader-");
 
 const measure = (section: string | null) => ({ says: "Outdated patterns standing", promised: "41 findings (spike)", baseline: 41, unit: "patterns", better: "lower", section, set_at: "2026-11-25T10:00:00Z", set_by: "athena" });
-const row = (over: Record<string, unknown>) => ({ candidate: "c", plan: "p", title: "T", epic: null, word: "idea", adopted_at: "2026-11-25T09:00:00Z", measure: null, state: "none", reading: null, fault: null, ...over });
+const row = (over: Record<string, unknown>) => ({ candidate: "c", plan: "p", title: "T", epic: null, word: "idea", adopted_at: "2026-11-25T09:00:00Z", measure: null, state: "none", reading: null, fault: null, used: null, used_unit: null, last_used_at: null, history: [], ...over });
 const GOOD = {
   generated_at: "2026-11-25T12:00:00Z",
   features: [
-    row({ candidate: "a", plan: "a", epic: "e", word: "shipped", measure: measure("web-walk"), state: "read", reading: { value: 12, detail: "cloudcli 3 standing", against: "better" } }),
+    row({ candidate: "a", plan: "a", epic: "e", word: "shipped", measure: measure("web-walk"), state: "read", reading: { value: 12, detail: "cloudcli 3 standing", against: "better" }, used: 58, used_unit: "hints", last_used_at: "2026-11-25T08:00:00Z", history: [{ day: "2026-11-25", taken_at: "2026-11-25T11:00:00Z", value: 12, used: 58 }] }),
     row({ candidate: "b", plan: "b" }),
     row({ candidate: "c", plan: "c", word: null, measure: measure(null), state: "failed", fault: "it exited 1: no such frontend" }),
   ],
@@ -36,6 +36,8 @@ const BAD: [string, string, () => unknown][] = [
   ["a state the dispatcher never prints", "state", () => { const d = clone(); d.features[1].state = "pending"; return d; }],
   ["a better that is neither lower nor higher", "better", () => { const d = clone(); d.features[0].measure.better = "down"; return d; }],
   ["no features list", "features", () => { const d = clone(); delete d.features; return d; }],
+  ["a used that is a string", "used", () => { const d = clone(); d.features[0].used = "58"; return d; }],
+  ["a history that is not a list", "history", () => { const d = clone(); d.features[0].history = {}; return d; }],
 ];
 
 function canon(value: unknown): string {

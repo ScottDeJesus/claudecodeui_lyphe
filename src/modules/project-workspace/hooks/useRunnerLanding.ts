@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 
 import { useBackToWorkspace, useCurrentApplication } from '@/modules/app-switcher';
+import { usePlaceStrip } from '@/shared/context/PlaceStripContext';
 import { useStationDoors } from '@/shared/context/StationLayerContext';
 import type { KanbanCardTarget } from '@/modules/kanban';
 import {
@@ -16,10 +17,10 @@ import type { AppTab } from '@/shared/types';
  * (the `kanban` id), each bringing its view forward:
  *
  * - `…?runner=<plan>` — a tap on a plan's prompt (`landingPathOf`, `notification-landing.service.ts`), or
- *   the chat widget's Answer press: the tab turns to its In flight face (`RoadmapTab`) and the cards' pane
+ *   the chat widget's Answer press: the strip turns to In flight here (`turnRoadmap`) and the cards' pane
  *   puts that plan's card in view. Held as `revealPlan`.
- * - `…?roadmap=<name>` — the chat widget's "Open the roadmap": the tab turns to its Roadmap face and
- *   selects that roadmap. Held as `openRoadmap`.
+ * - `…?roadmap=<name>` — the chat widget's "Open the roadmap": the strip turns to the Roadmap face here and
+ *   the tab selects that roadmap. Held as `openRoadmap`.
  * - `…?ticket=<boardId>/<cardId>` — any screen or link outside the board: the Bugs view opens that card's
  *   drawer on the card's own board (`KanbanPanel`). Held as `openTicket`. A value that does not name a board
  *   and a card is stripped and opens nothing.
@@ -73,6 +74,8 @@ export function useRunnerLanding({ activeTab, setActiveTab }: {
   const doors = useStationDoors();
   const applicationUp = useCurrentApplication() !== null;
   const backToWorkspace = useBackToWorkspace();
+  // The Roadmap place's strip, turned by a landing that lands on it (stable: PlacesContext's `useCallback`).
+  const turnRoadmap = usePlaceStrip()?.turnRoadmap ?? null;
   // An empty value is not a name (`landingPathOf` cannot write one, and the widget writes a roadmap's own
   // name), so it moves nothing at all — no tab, no strip, no stored selection — exactly as a missing
   // param does. Read here so the effect below keys on the two names it acts on.
@@ -104,6 +107,14 @@ export function useRunnerLanding({ activeTab, setActiveTab }: {
       // oxlint-disable-next-line react/set-state-in-effect -- the param is stripped in this same pass
       setOpenRoadmap(roadmap);
     }
+    // THE STRIP TURNS HERE, where the landing arrives, and once: the strip (PlacesContext) is drawn and pressable before the lazily
+    // loaded Roadmap tab mounts, so a turn left to the tab would undo a press made while it loads. A card's landing wins over a
+    // roadmap's that came with it (the card is the more specific ask). This effect acts only on a navigation that carries a name
+    // and strips it in this same pass, so no later render turns the strip again over his press.
+    if (turnRoadmap !== null) {
+      if (runner !== null) turnRoadmap('inFlight');
+      else if (roadmap !== null) turnRoadmap('path');
+    }
     if (ticket !== null) {
       const target = ticketTargetOf(ticket);
       if (target === null) {
@@ -126,7 +137,7 @@ export function useRunnerLanding({ activeTab, setActiveTab }: {
       if (ticket !== null) next.delete(TICKET_PARAM);
       return next;
     }, { replace: true });
-  }, [runner, roadmap, ticket, locationKey, setSearchParams]);
+  }, [runner, roadmap, ticket, locationKey, setSearchParams, turnRoadmap]);
 
   // The landing itself: the tab comes forward as soon as a name is held. It keys on the HELD names, never
   // on the params — by this commit the effect above has already stripped them, so a param read here would

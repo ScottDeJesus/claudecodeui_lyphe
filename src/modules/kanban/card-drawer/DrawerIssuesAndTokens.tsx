@@ -146,7 +146,7 @@ export function DrawerIssuesAndTokens({ detail, writes }: DrawerIssuesAndTokensP
           <Rule id={spendHeadingId} end={t('kanban.tokens.total', { total: detail.buildTokens.toLocaleString() })}>
             {t('kanban.tokens.title')}
           </Rule>
-          <KeyValueList items={spend.map((counter) => [t(counter.labelKey), counter.value.toLocaleString()] as const)} />
+          <KeyValueList items={spend.map((counter) => [t(counter.labelKey), counter.value.toLocaleString()] as const)} labelWidth="fit" />
         </section>
       )}
 

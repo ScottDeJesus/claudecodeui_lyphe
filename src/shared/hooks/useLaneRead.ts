@@ -10,7 +10,8 @@ type Settled<T> = { key: string; value: T | null; trouble: AffectedAreasTrouble 
  * changes and when `retry` or `reload` is called — never on a timer, so a view that is hidden reads nothing. A null
  * key reads nothing. `fetchFor` must be the same function on every render (a module-level one, or one that changes only
  * when the key does, as the upload-runs `useOverviewRead`'s): it is in the effect's dependencies, so a new one each render
- * would read again each render.
+ * would read again each render. One open asks the lane once: StrictMode mounts the effect, cleans it up and mounts it
+ * again under the dev client, and the second run shares the read the first began rather than send its own.
  *
  * `retry` is Try again: it clears the trouble, so the screen shows its waiting surface while the read is out and a
  * second failure mounts the banner afresh (an alert is heard when it mounts). `reload` reads again quietly, keeping
@@ -21,7 +22,8 @@ type Settled<T> = { key: string; value: T | null; trouble: AffectedAreasTrouble 
  *
  * Used by the affected-areas module's `useTours`, `useTour`, `useCodebook`, `usePano`, `useQueue` and `useProving`, and the
  * carrier-bulletins module's `useOverview`, `useBulletinPages` and `usePageReading`, and the upload-runs module's
- * `useOverviewRead` and `useRunSheet`, and the scheduling-report module's `useSchedulingOverview` and `useEntrySheet`.
+ * `useOverviewRead` and `useRunSheet`, and the scheduling-report module's `useSchedulingOverview` and `useEntrySheet`, and the
+ * proving-views module's `useCodexQueue`, `useShadowScoreboard` and `useScoreboardJob`.
  */
 export function useLaneRead<T>(key: string | null, fetchFor: (key: string) => Promise<Response>): AffectedAreasRead<T> & {
   reload: () => void;
@@ -34,6 +36,9 @@ export function useLaneRead<T>(key: string | null, fetchFor: (key: string) => Pr
   const [round, setRound] = useState(0);
   // How many answers `replace` has written. A ref: a read compares it with the count it began under, and nothing draws from it.
   const replacedRef = useRef(0);
+  // The read out now, with the key, round and fetch it answers. A ref: the effect's second run under StrictMode shares it,
+  // and nothing draws from it.
+  const readOutRef = useRef<ReadOut<T> | null>(null);
 
   useEffect(() => {
     if (key === null) return undefined;
@@ -46,20 +51,16 @@ export function useLaneRead<T>(key: string | null, fetchFor: (key: string) => Pr
       // A quiet reload that fails keeps the last good value, with the trouble beside it.
       if (!stale()) setSettled((previous) => ({ key, value: previous?.key === key ? previous.value : null, trouble }));
     };
-    void (async () => {
-      try {
-        const response = await fetchFor(key);
-        if (stale()) return;
-        if (!response.ok) {
-          fail(await troubleOfResponse(response));
-          return;
-        }
-        const value = (await response.json()) as T;
-        if (!stale()) setSettled({ key, value, trouble: null });
-      } catch (failure) {
-        fail(troubleOfFailure(failure));
-      }
-    })();
+    const held = readOutRef.current;
+    const out = held !== null && held.key === key && held.round === round && held.fetchFor === fetchFor && held.replaced === replacedAtStart
+      ? held
+      : { key, round, fetchFor, replaced: replacedAtStart, outcome: readOutcome<T>(key, fetchFor) };
+    readOutRef.current = out;
+    void out.outcome.then((outcome) => {
+      if (readOutRef.current === out) readOutRef.current = null;
+      if (outcome.trouble !== null) fail(outcome.trouble);
+      else if (!stale()) setSettled({ key, value: outcome.value, trouble: null });
+    });
     return () => {
       current = false;
     };
@@ -79,4 +80,28 @@ export function useLaneRead<T>(key: string | null, fetchFor: (key: string) => Pr
       setSettled({ key: forKey, value, trouble: null });
     },
   };
+}
+
+/** What one read brought: the answer, or why there was none. */
+type Outcome<T> = { value: T; trouble: null } | { value: null; trouble: AffectedAreasTrouble };
+
+/** A read that is out, with what it was asked for, so a second run of the same effect can tell it is the same read and no newer answer stands. */
+type ReadOut<T> = {
+  key: string;
+  round: number;
+  fetchFor: (key: string) => Promise<Response>;
+  /** The `replace` count the read began under: after a `replace` the read is older than the answer it wrote, and is never shared. */
+  replaced: number;
+  outcome: Promise<Outcome<T>>;
+};
+
+/** One read of the lane for a key, its failure read into the trouble words: never throws. */
+async function readOutcome<T>(key: string, fetchFor: (key: string) => Promise<Response>): Promise<Outcome<T>> {
+  try {
+    const response = await fetchFor(key);
+    if (!response.ok) return { value: null, trouble: await troubleOfResponse(response) };
+    return { value: (await response.json()) as T, trouble: null };
+  } catch (failure) {
+    return { value: null, trouble: troubleOfFailure(failure) };
+  }
 }

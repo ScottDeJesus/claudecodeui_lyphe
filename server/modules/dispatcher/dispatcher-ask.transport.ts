@@ -1,6 +1,6 @@
-import { execFile } from 'node:child_process';
 import os from 'node:os';
 
+import { execFileViaHelper, HelperExecError } from '@/shared/spawn-helper/index.js';
 import type { DispatcherAsk } from '@/shared/types.js';
 
 import { askingSince } from './dispatcher-ask.reader.js';
@@ -12,8 +12,8 @@ import { askingSince } from './dispatcher-ask.reader.js';
  *
  * THE WORDS AND THE RECORD ARE THE DISPATCHER'S. What an ask is, what it prints and when it is open is
  * `hooks/dispatcher/ask.py`'s; the census, the token and a stale Accept's refusal are `lock.py`'s and
- * `cmd/run.py`'s. This file composes nothing a person reads: it spawns, feeds stdin, and carries back
- * what the dispatcher said, as `runDispatcherCommand` (`@/shared/dispatcher-command.ts`) does for the card's buttons.
+ * `cmd/run.py`'s. This file composes nothing a person reads: it runs the dispatcher through the spawn helper
+ * (MAN-10530, so the server never forks itself), feeds stdin, and carries back what the dispatcher said, as `runDispatcherCommand` (`@/shared/dispatcher-command.ts`) does for the card's buttons.
  *
  * The argv array is the whole command and no shell parses it; `cwd` is the home directory, because the
  * dispatcher resolves its store from `DISPATCHER_HOME`/`$HOME` and a verb must never be read against
@@ -39,7 +39,7 @@ export type CommandDependencies = {
 /** What one command did: its exit code (`null` when it was killed or never started) and its two streams. */
 export type DispatcherCommandResult = { exit: number | null; stdout: string; stderr: string };
 
-/** A child stream as a string. `execFile` answers `string` here, but a Buffer would render as "[object Object]". */
+/** A child stream as a string. The helper answers `string` here, but a Buffer would render as "[object Object]". */
 function readOutput(value: unknown): string {
   return typeof value === 'string' ? value : Buffer.isBuffer(value) ? value.toString('utf8') : '';
 }
@@ -56,33 +56,34 @@ export function firstLine(value: string): string {
  * answered is `exit: null` with whatever it managed to print. Used by `dispatcher ask` below and by
  * `dispatcher-answer.service.ts` for `accept` and `tell`.
  */
-export function runDispatcherCommand(
+export async function runDispatcherCommand(
   dependencies: CommandDependencies,
   args: readonly string[],
   stdin?: string,
 ): Promise<DispatcherCommandResult> {
-  return new Promise((resolve) => {
-    const child = execFile(dependencies.bin, [...args], {
+  try {
+    const result = await execFileViaHelper(dependencies.bin, [...args], {
       timeout: dependencies.timeoutMs,
       maxBuffer: OUTPUT_MAX_BUFFER,
       env: dependencies.env,
       cwd: os.homedir(),
-    }, (error, stdout, stderr) => {
-      const code = (error as { code?: unknown } | null)?.code;
-      resolve({
-        exit: error === null ? 0 : typeof code === 'number' && Number.isFinite(code) ? code : null,
-        stdout: readOutput(stdout),
-        stderr: readOutput(stderr) || (error !== null && typeof code !== 'number' ? error.message : ''),
-      });
+      // `tell --brief -` reads its whole brief from stdin; every other verb reads none. The input is
+      // always given, '' included, because an ended stdin is what tells a reader there is nothing more
+      // to come: without it the helper leaves stdin open and a reading verb would wait out the timeout.
+      input: stdin ?? '',
     });
-    // `tell --brief -` reads its whole brief from stdin; every other verb reads none, and an ended
-    // stdin is what tells a reader there is nothing more to come.
-    // A verb may exit before it reads its stdin (`card applied` refuses a stamp over 1,000,000 characters unread):
-    // the write then fails with EPIPE, which with no listener is an uncaught 'error' that ends this server. The
-    // verb's own exit and output already carry the outcome to the callback above, so the stream's error is dropped.
-    child.stdin?.on('error', () => {});
-    child.stdin?.end(stdin ?? '');
-  });
+    return { exit: 0, stdout: readOutput(result.stdout), stderr: readOutput(result.stderr) };
+  } catch (error) {
+    if (!(error instanceof HelperExecError)) {
+      return { exit: null, stdout: '', stderr: error instanceof Error ? error.message : String(error) };
+    }
+    const exit = typeof error.code === 'number' && Number.isFinite(error.code) ? error.code : null;
+    return {
+      exit,
+      stdout: readOutput(error.stdout),
+      stderr: readOutput(error.stderr) || (exit === null ? error.message : ''),
+    };
+  }
 }
 
 /**

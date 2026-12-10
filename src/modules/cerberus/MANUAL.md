@@ -4,7 +4,11 @@
 
 The Cerberus tab: the fleet's health. One provider reads `GET /api/cerberus/overview` and holds it for every reader; the views draw from it, and a check's sheet reads one check. The tab is composed from `@/shared/ui`, with five pieces added to the library for it (Sheet, Timeline, Steps, Checkbox, DialogFrame: every module with a panel to raise or a feed to draw composes them); TextArea came for the roadmap and the Mute dialog takes it too. Server module: MAN-7815. Wire shapes: MAN-7807. Design: `design/cerberus/Cerberus Spec.dc.html`, whose Table 8 makes it reference for layout, copy and motion only: no prototype markup or script is in `src/`.
 
-## Where each subject lives
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/
+
+## MAN-10642 — Cerberus — the tab: `CerberusProvider`, the status table and the views, where — Where each subject lives
+section: Cerberus — the tab: `CerberusProvider`, the status table and the views, where each subject is documented, and the rules of the module/001 Where each subject lives
+
 | subject | row | code |
 |---|---|---|
 | the view on the rail: `AppTab`, `VALID_TABS`, pane, palette row | MAN-7866 | `hooks/useWorkspaceViews.ts`, `WorkspaceMain.tsx`, `useProjectsState.ts`, `ProjectCommandPalette.tsx` |
@@ -20,19 +24,32 @@ The Cerberus tab: the fleet's health. One provider reads `GET /api/cerberus/over
 | Tours, the strip's fourth view, after History: the code is the module `src/modules/affected-areas` (`cloudcli:src/modules/affected-areas`), which the root imports through its barrel; drawn once center's overview has answered, mounted on its first show and kept `hidden` after | MAN-8575 (row map and numbers MAN-8576, rules MAN-8577); the root's side MAN-7891 | `CerberusPanel.tsx` (`VIEWS`, `KeptView`), `src/modules/affected-areas/*` |
 | the Bulletins view, the strip's fifth view, after Tours: the code is the module `src/modules/carrier-bulletins` (`cloudcli:.`), which the root imports through its barrel; read-only; drawn once center's overview has answered, mounted on its first show and kept `hidden` after, as Tours is | MAN-8880 (its wire MAN-8865; the root's side MAN-7891; the surround both views share MAN-8917) | `CerberusPanel.tsx` (`VIEWS`, `KeptView`), `src/modules/carrier-bulletins/*` |
 | the Uploads view, the strip's sixth view, after Bulletins: the code is the module `src/modules/upload-runs` (`cloudcli:.`), which the root imports through its barrel; read-only; mounted on its first show inside a `KeptView` and kept `hidden` after, as Bulletins is; it reads on show and on a press and, while shown, when its feed tells that a run moved | MAN-9891 (its rules INV-11822; its wire MAN-9882, the heal pieces it draws MAN-9881; the root's side MAN-7891) | `CerberusPanel.tsx` (`VIEWS`, `KeptView`), `src/modules/upload-runs/*` |
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/
+
+## MAN-10643 — Cerberus — the tab: `CerberusProvider`, the status table and the views, where — the Scheduling view, the strip's seventh view, after Uploads: the code is the module
+section: Cerberus — the tab: `CerberusProvider`, the status table and the views, where each subject is documented, and the rules of the module/002 the Scheduling view, the strip's seventh view, after Uploads: the code is the module
+
+| subject | row | code |
+|---|---|---|
 | the Scheduling view, the strip's seventh view, after Uploads: the code is the module `src/modules/scheduling-report` (`cloudcli:.`), which the root imports through its barrel; read-only; mounted on its first show inside a `KeptView` and kept `hidden` after; it reads on show and on a press and, while shown, when its feed tells that a scheduling act or session was recorded | MAN-9992 (the kept views MAN-8918) | `CerberusPanel.tsx` (`VIEWS`, `KeptView`), `src/modules/scheduling-report/*` |
+| the Proving face, the strip's ninth view, after Scheduling: the code is the module `src/modules/proving-views` (`cloudcli:.`), which the root imports through its barrel (`ProvingViews`); its views are the rows of `PROVING_VIEWS` (Bulletin compare MAN-10641, Codex review MAN-10639); mounted on its first show inside a `KeptView` and kept `hidden` after | MAN-10639, MAN-10641 (the kept views MAN-8918) | `CerberusPanel.tsx` (`VIEWS`, `KeptView`), `src/modules/proving-views/*` |
 | the Mute and Enroll dialogs | MAN-7884 (Mute MAN-7892, Enroll MAN-7893, install step MAN-7894) | `modals/*.tsx`, `hooks/useEnrollmentStatus.ts`, `utils/enrollAsk.ts` |
 | the slots later plans fill, and the `FILL:` markers a scaffolded screen leaves for its fill | MAN-7867 | `SLOT:` and `FILL:` comments, `VIEWS` in `CerberusPanel.tsx` |
 | the fixes screen, live: Catalog view, a Needs-you card's fix, Fix output, the sheet's fixes, the run reads | MAN-7906 | `catalog/CatalogView.tsx`, `fleet/NeedFix.tsx`, `sheet/FixOutput.tsx`, `sheet/CheckFixes.tsx`, `hooks/useRunOutput.ts`, `hooks/useRunLastLine.ts`, `hooks/useCatalogRead.ts` |
 | the diagnosis screen, live: the read-only diagnosis panel and the Promote dialog; the Diagnose buttons, the diagnosis read and its four writes | MAN-7932; MAN-7945 | `sheet/DiagnosisPanel.tsx`, `modals/PromoteDialog.tsx`; `DiagnoseButton.tsx`, `hooks/useDiagnosis.ts`, `hooks/useDiagnosisVerbs.ts` |
 | the updates screen, live: the header's Update wardens button, the dialog, the Updating pill and paused restart on a node's card, the warden lines of What happened | MAN-7934 | `CerberusHeader.tsx`, `modals/UpdateWardensDialog.tsx`, `hooks/useWardensRead.ts`, `hooks/useUpdateBatch.ts`, `utils/wardenUpdates.ts`, `fleet/UpdatingPill.tsx` |
 | the six `animate-cerberus-*` motions and who draws each | MAN-7869 | `src/tailwind/motion.css` |
-| the Fixes view, the strip's second face after Catalog (live: `GET /api/cerberus/fix` through `hooks/useCerberusFix.ts`, presses in `fixes/useFixActions.ts`): the page, a problem's row, the Openings, the standing line on the Needs-you card and the check sheet, the eight-face foot | MAN-10338 | `fixes/*.tsx`, `fixes/*.ts`, `hooks/useCerberusFix.ts`, `CerberusFoot.tsx` |
+| the Fixes view, the strip's second face after Catalog (live: `GET /api/cerberus/fix` through `hooks/useCerberusFix.ts`, presses in `fixes/useFixActions.ts`): the page, a problem's row, the Openings, the standing line on the Needs-you card and the check sheet, the nine-face foot | MAN-10338 | `fixes/*.tsx`, `fixes/*.ts`, `hooks/useCerberusFix.ts`, `CerberusFoot.tsx` |
 | the words | MAN-7870 (alternatives MAN-7881, variables MAN-7882, open words MAN-7883) | `src/modules/i18n/locales/en/common.json` |
 | the library pieces, their paint, the tone names | MAN-740, MAN-739 (`cloudcli:src/shared/ui/verve`); `Timeline`'s layout MAN-7847 | `src/shared/ui/Sheet.tsx`, `src/shared/ui/Timeline.tsx`, `src/shared/ui/TextArea.tsx`, `src/shared/ui/Steps.tsx`, `src/shared/ui/Checkbox.tsx`, `src/shared/ui/DialogFrame.tsx`, `src/shared/ui/verve/panels.css`, `src/tailwind/names.css` |
 | the routes the client reads | MAN-7802 (`cloudcli:server/modules/cerberus`) | `server/modules/cerberus/cerberus.routes.ts` |
 
-## Rules of the module
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/
+
+## MAN-10644 — Cerberus — the tab: `CerberusProvider`, the status table and the views, where — Rules of the module
+section: Cerberus — the tab: `CerberusProvider`, the status table and the views, where each subject is documented, and the rules of the module/003 Rules of the module
+
 - Other modules reach it only through `src/modules/cerberus/index.ts`: `CerberusProvider`, `useCerberusNeeds`, `CerberusPanel` (`lazy`), and for the station's check stage `useCerberusNeedOf` (MAN-7871), `NeedCard` and `CheckSheet` (MAN-7879, MAN-7878). Files inside import siblings by path, never through the barrel. The three modules it reaches are `src/modules/affected-areas` (`AffectedAreasView`), `src/modules/carrier-bulletins` (`BulletinsView`) and `src/modules/upload-runs` (`UploadsView`), each through its `index.ts`; the surround the three views are mounted in is the shared `ViewBoundary` (`src/shared/ui/ViewBoundary.tsx`, MAN-8917), drawn by `KeptView` (MAN-8918).
 - Types are `type`, never `interface`. A type two files share lives in `src/shared/types.ts` (`TimelineEvent`, `CerberusView`, `CerberusSheetTarget`, `FleetLayout`, `FleetEntry`, …). `src/shared/cerberus-types.ts` is read, never redefined.
 - Every endpoint is a verb of `api.cerberus` in `src/shared/api.ts`.
@@ -77,7 +94,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/command-palette/Comm
 
 ## MAN-7867 — Cerberus — the slots later plans fill: every `SLOT:` and `FILL:` comment, the `VIEWS` table and `activityEvents`
 
-Where a plan plugs into the tab (the fixes plan's places are filled and live: MAN-7906, and so are the updates plan's: MAN-7934, the diagnosis plan's: MAN-7932, the auto-diagnosis plan's: MAN-9535, the tours plan's: MAN-8575, the bulletins plan's: MAN-8880, the uploads plan's: MAN-9891, the scheduling plan's: MAN-9992, and the fix pipeline's Fixes view: MAN-10338). No `FILL:` comment stands in the module. The rings-key row below is the one `SLOT:` left. A plan whose screen is scaffolded and not yet filled marks its places `FILL:` (`grep -rn "FILL:" src/modules/cerberus`): each names what its fill mounts there, and the fill replaces it. Row map: MAN-7868.
+Where a plan plugs into the tab (the fixes plan's places are filled and live: MAN-7906, and so are the updates plan's: MAN-7934, the diagnosis plan's: MAN-7932, the auto-diagnosis plan's: MAN-9535, the tours plan's: MAN-8575, the bulletins plan's: MAN-8880, the uploads plan's: MAN-9891, the scheduling plan's: MAN-9992, the fix pipeline's Fixes view: MAN-10338, and the cerberus-proving-views plan's Proving face: MAN-10646). No `FILL:` comment stands in the module. The rings-key row below is the one `SLOT:` left. A plan whose screen is scaffolded and not yet filled marks its places `FILL:` (`grep -rn "FILL:" src/modules/cerberus`): each names what its fill mounts there, and the fill replaces it. Row map: MAN-7868.
 
 ## Rules
 - A slot is a comment (or a table row) and draws nothing: no placeholder, no empty container, no flag.
@@ -150,6 +167,7 @@ section: The Cerberus screen's words — the cerberus block of en/common.json/00
 | `updates` | 23 | the updates plan's dialog and header button (MAN-7934): `button.update` / `.updating` / `.upToDate` (the header's three states), `title` + `titleAccent`, `note`, `kept_*`, `versions`, `node`, `current`, `queued`, `updated`, `rolledBack`, `cancel`, `start_*`, `running`, `close`, `done`, `missed_*`, `finish` |
 | `tours` | 1 | the strip's name for Tours, `tab`, which `CerberusPanel.tsx` reads; the view's own words are `affectedAreas.*` (MAN-8575) |
 | `bulletins` | 186 | the Bulletins view's words, read by `src/modules/carrier-bulletins`, bar `tab`, which `CerberusPanel.tsx` reads for the strip (MAN-8880) |
+| `provingViews` | 8 | the Proving face's words: `tab`, `tabHint`, `switch`, `refresh` ("Refresh", shared by every view), `trouble` (26: the lane faults by subject, `_scoreboard` `_job` `_codexQueue` `_carriers` `_rules` `_pdf`), and the views' own `bulletinCompare` (13), `shadowScoreboard` (23), `codexReview` (11: `title head lede reading filters empty noMatch card more drawn toast`): the Codex review view's row is its own manual |
 | `uploads` | 342 | the Uploads view's words, read by `src/modules/upload-runs`, bar `tab`, which `CerberusPanel.tsx` reads for the strip (the `VIEWS` row and the `KeptView` label): groups and counts in MAN-9891 |
 | `scheduling` | 355 | the Scheduling view's words, read by `src/modules/scheduling-report` (scaffold; its `tab` is read by the fill's `VIEWS` row): groups `head` 31, `pills` 13, `sections` 10, `kinds` 10, `often` 16, `openers` 11, `starts` 8, `sessions` 18, `result` 10, `surface` 5, `reasons` 60, `acts` 32, `sheet` 100, `trouble` 10, `empty` 4, the rest ≤3: the view's row is its own manual |
 | `time` | 13 | spans and relative times |
@@ -1067,7 +1085,7 @@ The Cerberus tab's root and header, live: the root reads the one overview throug
 | `src/modules/cerberus/CerberusHeader.tsx` | `CerberusHeader({ overview, stale, wardens, onEnroll, onUpdateWardens })` and `ClockPill`: eyebrow, headline, summary, clock pill, the update button, Enroll a node |
 | `src/modules/cerberus/hooks/useClock.ts` | `useClock(tickMs = 1000)`: the browser's clock as epoch ms, read again each tick on the host window |
 | `src/modules/cerberus/hooks/useCountTo.ts` | `useCountTo(target)`: the passing count as drawn |
-| `src/shared/types.ts` | `CerberusView = 'fleet' | 'catalog' | 'fixes' | 'history' | 'tours' | 'bulletins' | 'uploads' | 'scheduling'` |
+| `src/shared/types.ts` | `CerberusView = 'fleet' | 'catalog' | 'fixes' | 'history' | 'tours' | 'bulletins' | 'uploads' | 'scheduling' | 'proving'` |
 
 `index.ts` exports `CerberusPanel` as a `lazy` import (its own chunk, loaded on the tab's first open); `WorkspaceMain` renders it at once, with `projectChoices` or `null` while the workspace's projects read is still out.
 
@@ -1384,17 +1402,17 @@ The diagnosis screen's buttons and reads, live: `DiagnoseButton` (the Needs-you 
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/DiagnoseButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/hooks/useDiagnosis.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/hooks/useDiagnosisVerbs.ts
 
-## MAN-8918 — Cerberus — the kept views: KeptView and useKeptViews (Tours, Bulletins, Uploads and Scheduling stay mounted, hidden once left, with their scroll)
+## MAN-8918 — Cerberus — the kept views: KeptView and useKeptViews (Tours, Bulletins, Uploads, Scheduling and Proving stay mounted, hidden once left, with their scroll)
 
-The one small piece the Cerberus tab's four kept-mounted views share (Tours: MAN-8575; Bulletins: MAN-8880; Uploads: MAN-9891; Scheduling: MAN-9992), so `CerberusPanel.tsx` holds no second copy of any view's mount, hide or scroll lines. The panel's side: MAN-7891 (layout, state, and the rule for why the views share one scroller).
+The one small piece the Cerberus tab's five kept-mounted views share (Tours: MAN-8575; Bulletins: MAN-8880; Uploads: MAN-9891; Scheduling: MAN-9992; Proving: MAN-10639), so `CerberusPanel.tsx` holds no second copy of any view's mount, hide or scroll lines. The panel's side: MAN-7891 (layout, state, and the rule for why the views share one scroller).
 
 | file | what it is |
 |---|---|
-| `hooks/useKeptViews.ts` | `useKeptViews(view, scrollerRef)` → `{ shownOnce, leaving }`. `shownOnce` is state: the views shown at least once, with the current view added while rendering (React renders again at once, before anything is drawn, so a view's first frame is already mounted). `leaving(next)` is called by the strip's press before the view changes and writes the scroller's offset for the kept view being left; a layout effect on the view writes that offset back as the view returns (a first show starts at the top). `KEPT_VIEWS` (`tours`, `bulletins`, `uploads`, `scheduling`) is the list of views whose offset is kept |
+| `hooks/useKeptViews.ts` | `useKeptViews(view, scrollerRef)` → `{ shownOnce, leaving }`. `shownOnce` is state: the views shown at least once, with the current view added while rendering (React renders again at once, before anything is drawn, so a view's first frame is already mounted). `leaving(next)` is called by the strip's press before the view changes and writes the scroller's offset for the kept view being left; a layout effect on the view writes that offset back as the view returns (a first show starts at the top). `KEPT_VIEWS` (`tours`, `bulletins`, `uploads`, `scheduling`, `proving`) is the list of views whose offset is kept |
 | `KeptView.tsx` | `<KeptView id view shownOnce label>{lazy view}</KeptView>`: renders nothing until `id` is in `shownOnce`, then a `role="tabpanel"` named `label`, `hidden` unless `view === id`, around `<ViewBoundary view={label}>` (MAN-8917). Nothing on the wrapper sets a display, so `hidden` takes it out of layout |
 
 ## Rules
-- A new kept view is one entry in `KEPT_VIEWS`, one `VIEWS` row and one `<KeptView>` in the panel: never a second mount block in `CerberusPanel.tsx` (it stays under 300 lines).
+- A new kept view is one entry in `KEPT_VIEWS`, one `FACES` row (the strip's table, `CerberusFoot.tsx`) and one `<KeptView>` in the panel: never a second mount block in `CerberusPanel.tsx` (it stays under 300 lines).
 - The offset is written in the press (`leaving`), not in an effect or a render: the panel of the view being left is `hidden` by the commit that follows the press, and the browser then clamps the scroller to the shorter content, so an effect reads the clamped offset. Reading a ref during render is the other way to get it, and the house lint (`react(refs)`) flags it.
 - The strip scrolls with the content (the header, the strip and the view are one scroller), so a person leaves a view from an offset at which the strip is on screen: that is the offset that is kept, and a probe that scrolls past the strip must scroll back to it before it presses (a Playwright click scrolls the strip into view first and moves the offset it is meant to find).
 - A kept view reads on open and on a press and never on a timer or while hidden, so kept mounted it costs nothing; a view that must read of its own accord while hidden does not belong here.
@@ -1450,7 +1468,7 @@ The Fixes view of the Cerberus strip: the fix pipeline's screen, live. It reads 
 - `FixOpenings` reads the card drawer's autonomy off the card's own board (`useCardOpening`), Cerberus's board's standing in until the board list answers.
 - `FixesView` takes `onOpenSheet` from `CerberusPanel`, the tab's own sheet door.
 - The page's headings: h2 page, h3 section (the kit's `Rule`), h4 row.
-- `CerberusView` carries `'fixes'`; `CerberusFoot.tsx` draws eight faces (Fixes: `Wrench`, `cerberus.fixes.tab`, `cerberus.fixes.tabHint`) and `CerberusPanel.tsx` mounts `FixesView` as a `tabpanel`.
+- `CerberusView` carries `'fixes'`; `CerberusFoot.tsx` draws nine faces (the ninth is Proving, MAN-10639; Fixes: `Wrench`, `cerberus.fixes.tab`, `cerberus.fixes.tabHint`) and `CerberusPanel.tsx` mounts `FixesView` as a `tabpanel`.
 - Foot on a 390 px phone: side padding and tab padding under `sm` are 4 px, tabs stay 44 px, and the Enroll plus is hidden under 420 px (`max-[419px]:hidden`; Enroll stays in the fleet's Opening). A three-digit Fleet count or a screen under ~384 px scrolls the strip.
 
 - Words: the `cerberus.fixes.*` keys of `en/common.json` (MAN-7870).

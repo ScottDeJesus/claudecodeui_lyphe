@@ -3736,6 +3736,484 @@
       "tab": "Tours",
       "tabHint": "Affected areas on DocuSketch tours"
     },
+    "provingViews": {
+      "shadowScoreboard": {
+        "label": "Shadow scoreboard",
+        "sideways": "Scroll the table sideways for every column.",
+        "title": "Machine vs Estimator",
+        "lede": "Every job, the machine silently writes its own estimate, then we compare it to the one the estimator actually submitted. Nothing here is sent anywhere — it only measures how close the machine is getting.",
+        "readAt": "Read {{time}}",
+        "reading": "Loading scoreboard…",
+        "readingAbout": "This takes about half a minute. Nothing needs doing while it reads.",
+        "refreshing": "Reading again, which takes about half a minute. The figures below are from the last read.",
+        "unknown": "not known",
+        "switches": {
+          "window": "Time window",
+          "whose": "Whose estimates",
+          "windows": {
+            "all": "All time",
+            "180d": "Last 180 days",
+            "30d": "Last 30 days"
+          },
+          "whoseOptions": {
+            "overall": "Everyone",
+            "authored": "The estimator’s own estimates",
+            "corp": "Corporate assignments"
+          }
+        },
+        "headline": {
+          "question": "How often did the machine write the estimate the estimator would have written?",
+          "label": "{{whose}} · {{window}}",
+          "detail": "{{accurate}} of {{scored}} estimate comparisons came within {{dollars}}% of the estimator’s total AND found {{lines}}% or more of the estimator’s lines.",
+          "nothing": "Nothing scored in this view yet.",
+          "today": "Today",
+          "goal": "goal {{percent}}%",
+          "goalMark": "The mark on the bar is the goal: {{percent}}%.",
+          "fanOut": "That is {{scored}} comparisons across {{jobs}} jobs — a job that was revised or supplemented is compared once against each estimate it received.",
+          "bothHalves": "A comparison only counts when it gets both halves right — the dollars and the lines. Close on one and wrong on the other is still a miss.",
+          "directional": "Measured against estimates that were already written and negotiated, so treat it as directional for now — the true score builds up as we compare against fresh estimates going forward."
+        },
+        "measured": {
+          "title": "How these numbers were measured",
+          "kinds": {
+            "last_sync_proxy": "Measured against past estimates",
+            "first_ingest_frozen": "Measured against fresh estimates as they happen",
+            "unknown": "Unclassified"
+          },
+          "none": "0 so far",
+          "count": "All time: {{comparisons}} comparisons",
+          "countAccurate": "All time: {{comparisons}} comparisons · {{accurate}} accurate",
+          "fresh": "Every comparison today is measured against a past estimate. As the estimator submits new work, those comparisons will start filling the “fresh” line — that is the honest scoreboard.",
+          "codeRequired": "These scores also leave out the machine’s code-required lines (kept out of the historical comparison for a fair date match), so real coverage — especially on water work — is a bit higher than shown here."
+        },
+        "behind": {
+          "title": "What is behind that number",
+          "lines": "Comparisons that found the lines",
+          "linesNote": "{{n}} of {{scored}} found {{percent}}%+ of the estimator’s lines",
+          "dollars": "Comparisons that landed on the dollars",
+          "dollarsNote": "{{n}} of {{scored}} came within {{percent}}% of the estimator’s total",
+          "off": "Typically off by",
+          "offNote": "middle of the {{basis}} comparisons where both totals exist",
+          "unpriced": "{{n}} comparisons had at least one line the machine could not put a price on; those are still scored on the lines it did price.",
+          "noTotal": "{{n}} came out with no total at all — every one of those counts as a miss.",
+          "noTotalAnother": "Another {{n}} came out with no total at all — every one of those counts as a miss.",
+          "share": "{{percent}} of the lines the machine wrote carry no price at all, and its total leaves them out — so the dollar comparison is run against a total that is missing some of the machine’s own work.",
+          "uplift": "It does work out what those lines are usually worth — about {{amount}} across all these comparisons — but that figure is deliberately left out of the total for now: the machine already estimates high, so counting it would move the dollar comparison further off, not closer.",
+          "ratio": {
+            "high": "On a typical comparison the machine’s total runs about {{times}}× the estimator’s — it estimates high.",
+            "low": "On a typical comparison the machine’s total runs about {{times}}× the estimator’s — it estimates low.",
+            "close": "On a typical comparison the machine’s total lands within a few percent of the estimator’s ({{times}}×)."
+          }
+        },
+        "side": {
+          "points": "{{points}} pts",
+          "caption": "Side view · not the score at the top",
+          "captionAllTime": "Side view · all time · not the score at the top",
+          "captionPerJob": "Side view · all time, per job · not the score at the top",
+          "captionEither": "Side view · all time · either kind of extra evidence",
+          "tests": {
+            "estimate": "Wrote the estimate",
+            "lines": "Found the lines",
+            "dollars": "Landed on the dollars"
+          },
+          "subs": {
+            "estimate": "Both halves right — the dollars and the lines.",
+            "lines": "Found 90% or more of the estimator’s lines.",
+            "dollars": "Came within 10% of the estimator’s total.",
+            "linesYardstick": "Found 90% or more of the lines on that yardstick.",
+            "dollarsYardstick": "Came within 10% of that total."
+          }
+        },
+        "measurements": {
+          "title": "If the machine waited for the measurements",
+          "atDate": "At the estimate date",
+          "withMore": "With {{days}} more days of measurements",
+          "notScored": "Not scored yet.",
+          "notScoredCount": "Not scored yet — {{run}} of {{pairs}} comparisons have been run this way so far.",
+          "typical": "Typically off by {{base}} at the estimate date, {{other}} with the measurements in hand.",
+          "scored": "{{other}} comparisons scored this way, against {{base}} at the estimate date.",
+          "notRun": "{{n}} comparisons have not been run this way yet."
+        },
+        "finalBill": {
+          "title": "Against the first write, and against the final bill",
+          "first": "vs the first write",
+          "final": "vs the final bill",
+          "ratio": "On a typical job the machine’s total runs {{first}}× the estimator’s first estimate, but {{final}}× what the job was finally billed for.",
+          "supplemented": "{{jobs}} of these {{of}} jobs were supplemented. On the rest the two columns are the same comparison, because nothing was added after the first estimate.",
+          "nothingComparable": "{{n}} jobs are left out because the machine had nothing comparable to say on their first estimate.",
+          "noFirst": "{{n}} jobs are left out because we could not tell which estimate was the first one.",
+          "counted": "They are counted here, never scored as a miss."
+        },
+        "demoSheet": {
+          "titleReads": "When the machine could see what was demolished",
+          "titleExists": "Jobs where the crew’s demo sheet exists",
+          "notMeasured": "Not measured yet — no comparison in this set has read a demo sheet.",
+          "samePeriod": "Same period, no sheet",
+          "noSheet": "No demo sheet",
+          "withSheet": "With the demo sheet",
+          "sheetExists": "A demo sheet exists",
+          "sizeCovered": "{{comparisons}} comparisons on {{jobs}} jobs had the crew’s demo sheet",
+          "sizePeers": "{{comparisons}} comparisons on {{jobs}} jobs from the same stretch of time did not",
+          "sizeRest": "{{comparisons}} comparisons on {{jobs}} jobs did not",
+          "era": "The comparison below is against jobs from the same stretch of time, on purpose. Demo sheets only exist on recent work, and the machine does markedly worse on recent work whether or not there is a sheet: across all {{comparisons}} comparisons without one it finds 90% of the lines {{allRate}} of the time, but on the recent ones alone that falls to {{recentRate}}. Measured against everything we have ever done, this column would look far worse than it is — and the difference would be the calendar, not the sheet.",
+          "typical": "Typically off by {{base}} on those, {{covered}} on these.",
+          "waited": "Given {{days}} extra days of measurements, the same split reads {{covered}} on these jobs and {{base}} on their same-period neighbours, over {{coveredComparisons}} and {{baseComparisons}} comparisons.",
+          "unused": "{{n}} more comparisons sit on jobs with sheets on file that this comparison did not use — an older reading, or two readings of one sheet that disagree, which we refuse to guess between.",
+          "unfound": "{{n}} comparisons claim a sheet we cannot find — that is a fault worth reporting."
+        },
+        "checklist": {
+          "title": "Jobs where the running checklist is already tagged",
+          "notMeasured": "Not measured yet — no comparison in this set carries a tagged checklist item.",
+          "size": "{{comparisons}} comparisons on {{jobs}} jobs have a tagged checklist item on the frozen estimate.",
+          "census": "By the corpus’s own clock: {{parts}}.",
+          "censusAtLabel": "{{pairs}} pairs on {{jobs}} jobs at the label date",
+          "censusWaited": "{{pairs}} pairs on {{jobs}} jobs given {{days}} more days of measurements",
+          "agree": "Two independent spellings of the admission rule agree on those counts.",
+          "disagree": "The two spellings of the admission rule disagree — {{parts}} — that is a fault worth reporting.",
+          "disagreeView": "{{view}}: {{pairs}} vs {{mirrorPairs}} pairs, {{jobs}} vs {{mirrorJobs}} jobs",
+          "views": {
+            "atLabel": "at the label date",
+            "waited": "given more days of measurements"
+          },
+          "waited": "Given {{days}} extra days of measurements, the same split reads {{rate}} over {{comparisons}} comparisons.",
+          "unused": "{{n}} more comparisons sit on jobs whose checklist we can find but this frozen comparison did not admit — it was scored before that item existed, or before we learned to read the item’s measurement time; we refuse to re-score it after the fact.",
+          "unfound": "{{n}} comparisons claim a tagged checklist we cannot find — that is a fault worth reporting."
+        },
+        "either": {
+          "title": "Jobs with a demo sheet OR a tagged checklist",
+          "about": "Some jobs carry a demo sheet, some carry a tagged checklist, and a few carry both. This counts a job once either way — jobs carrying at least one of the two kinds of extra evidence, whichever form it came in.",
+          "size": "{{comparisons}} comparisons on {{jobs}} jobs carry at least one of the two.",
+          "overlapNone": "None of these comparisons carry both kinds of evidence today.",
+          "overlap": "{{comparisons}} of these, on {{jobs}} jobs, carry BOTH a demo sheet and a tagged checklist — counted once in the row above, never twice."
+        },
+        "layers": {
+          "title": "Where the machine’s lines come from",
+          "columns": {
+            "source": "Where the line came from",
+            "lineShare": "Share of lines",
+            "had": "The estimator had it too",
+            "quantity": "Quantity within 10%",
+            "dollars": "Share of dollars",
+            "estimates": "Estimates it appears in"
+          },
+          "notes": {
+            "derived": "Written by the rulebook from what was measured on site — the drying report’s rooms, readings and equipment.",
+            "rulebook": "Written by a program rule the job falls under.",
+            "learned": "Written by the model, from thousands of the estimator’s past estimates.",
+            "prior": "Written from how often this line shows up on this carrier + loss type — the baseline guess."
+          },
+          "ofLines": "{{lines}} of {{total}} lines",
+          "linesOnly": "{{lines}} lines",
+          "matchedOf": "{{matched}} of {{lines}}",
+          "comparable": "of {{n}} comparable",
+          "noneComparable": "none comparable",
+          "dollarsOf": "{{amount}} of {{total}}",
+          "rates": "Rates are per line, over every comparison on the current model. “The estimator had it too” is how often a line the machine wrote appears in the estimate the estimator submitted; “quantity within 10%” counts only the lines both sides carried, where both sides gave a quantity to compare.",
+          "measured": "{{n}} of these lines carry a MEASURED quantity — read off the drying report’s own rooms rather than predicted. Open a job below to see which rooms.",
+          "heldOut": "Code-required lines are worked out for every job but are being held out of the machine’s scored estimate for now: on these comparisons they added more lines the estimator had not written than lines she had. They are still written on the live job bill, where they belong.",
+          "pinMissed": "The carrier + loss-type baseline is frozen with this model, so these numbers only move when the model or the code moves. {{hit}} of {{scored}} estimates were scored against the frozen baseline; {{miss}} used a carrier + loss combination the model had never seen, so those fell back to today’s live history. When that second number climbs, the model is due a refresh.",
+          "pinClean": "The carrier + loss-type baseline is frozen with this model, so these numbers only move when the model or the code moves. {{hit}} of {{scored}} estimates were scored against the frozen baseline. No estimate needed a live fallback.",
+          "pinUnpinned": "{{n}} were built before the baseline was frozen."
+        },
+        "workTypes": {
+          "title": "By work type — {{whose}}, {{window}}",
+          "columns": {
+            "type": "Work type",
+            "comparisons": "Comparisons",
+            "picks": "Picks that matched",
+            "coverage": "Coverage of the estimator",
+            "dollars": "The estimator’s dollars",
+            "quantity": "Quantity accuracy",
+            "served": "How it’s served"
+          },
+          "meaningsFold": "What each column means",
+          "meanings": {
+            "type": "The Xactimate category the lines belong to.",
+            "comparisons": "Estimate comparisons in this view where this work type appeared on either estimate — a job that was revised counts once per estimate. Not the exact denominator of the rates beside it: each of those averages over the comparisons where it applies.",
+            "picks": "Of the lines the machine wrote for this work type, the share the estimator’s estimate also had.",
+            "coverage": "Of the lines the estimator wrote for this work type, the share the machine also found.",
+            "dollars": "Of the estimator’s estimate dollars for this work type, the share carried by lines the machine also found. This is not money collected.",
+            "quantity": "Of the lines both estimates share, how often the machine’s quantity landed within 25% of the estimator’s.",
+            "served": "Whether this work type is estimated by the learned model, by a simple frequency baseline, or not estimated at all yet — the machine writes nothing for a work type its picks are almost never right about. A dash means it wrote none on any job we scored, usually because it is rebuild work a mitigation job hands off."
+          },
+          "code": "Xactimate category code",
+          "served": {
+            "model": "Learned model",
+            "baseline": "Baseline",
+            "none": "Not estimated yet"
+          },
+          "empty": "No comparisons scored in this view.",
+          "showing": "Showing the work types where the machine is actively estimating. The rest run on a simple frequency baseline, are not estimated yet, or show a dash — meaning the machine wrote none of that work on any job here, usually because it is rebuild work a mitigation job hands off.",
+          "showAll": "Show all work types ({{n}} more)",
+          "showFewer": "Show fewer"
+        },
+        "calibration": {
+          "fold": "Internal: confidence calibration",
+          "question": "When the machine is confident ({{percent}}%+ sure) about a line, how often did the estimator have it too?",
+          "matched": "{{matched}} of {{confident}} confident picks also appeared in the estimator’s estimate",
+          "none": "No confident picks in this view yet",
+          "directional": "Measured against the estimator’s older, already-negotiated estimates — directional for now; the true score builds up as we compare against fresh estimates going forward.",
+          "tuning": "This is a tuning number for the model, not a measure of whether an estimate is usable — the score at the top of the page is that measure."
+        },
+        "corpus": {
+          "title": "The examples the machine learned from (the estimator’s real estimates)",
+          "titleUnavailable": "The training corpus",
+          "unavailable": "Corpus summary not available ({{reason}}).",
+          "reasonUnknown": "unknown",
+          "pairs": "Job pairs built",
+          "scoring": "Used for scoring",
+          "setAside": "set aside: {{n}}",
+          "lines": "Estimate lines",
+          "marker": "Corporate-era marker",
+          "markerNote": "a tag only — every year is used",
+          "epochs": {
+            "rich": "Full evidence (drying + notes)",
+            "monday_only": "Monday notes only",
+            "prior_only": "Older jobs (limited evidence)"
+          },
+          "epochPairs": "{{n}} pairs",
+          "range": "Date range {{earliest}} → {{latest}}",
+          "rangeClean": "Date range {{earliest}} → {{latest}} · evidence-leak check clean"
+        },
+        "job": {
+          "pickerTitle": "Look at one job — line by line",
+          "idLabel": "Job ID",
+          "idPlaceholder": "Paste a job ID…",
+          "show": "Show",
+          "idRefused": "That is not a job ID, so nothing was looked up. A job ID looks like 0b9f6c2e-41d7-4c8a-9f0e-2a6d5b7c8e91.",
+          "recent": "Recent jobs (click to open):",
+          "recentCount": "{{n}} recent jobs. Scroll the list for the rest.",
+          "date": "Estimator’s estimate date",
+          "noRecent": "No recent job to pick from yet. Paste a job ID above.",
+          "open": "Open {{customer}} — {{loss}}",
+          "unknownLoss": "unknown loss",
+          "linesTitle": "That job, line by line",
+          "reading": "Loading…",
+          "notFrozen": "No shadow estimate has been frozen for this job yet.",
+          "noComparison": "A shadow estimate exists for this job but there is no comparable estimate on file to score against.",
+          "tiles": {
+            "matched": "Lines matched",
+            "matchedNote": "{{machine}} machine-only · {{estimator}} estimator-only",
+            "total": "Machine’s total",
+            "unpriced": "{{lines}} lines have no catalog price — the machine puts them at about {{gap}} more, not counted here",
+            "allPriced": "every line the machine wrote carries a catalog price"
+          },
+          "columns": {
+            "outcome": "Outcome",
+            "type": "Work type and line",
+            "machineQty": "Machine qty",
+            "estimatorQty": "Estimator qty",
+            "machineAmount": "Machine $",
+            "estimatorAmount": "Estimator $",
+            "confidence": "Confidence",
+            "source": "Where it came from"
+          },
+          "outcomes": {
+            "UNCHANGED": "Both had it",
+            "QTY_CHANGED": "Both had it (qty differs)",
+            "ADDED": "Machine added",
+            "REMOVED": "Estimator only (missed)"
+          },
+          "measured": "measured",
+          "measuredRooms": "measured · {{rooms}}",
+          "sources": {
+            "rulebook": "Rulebook rule",
+            "derived": "Code-required",
+            "learned": "Learned from the estimator",
+            "prior": "Frequency baseline"
+          },
+          "inferred": "~ Estimated amount — this line has no catalog price, so the machine worked out what it is usually worth. It is not counted in the machine’s total."
+        },
+        "footnotes": {
+          "skipped": "Skipped pairs: {{n}} — {{note}}",
+          "dollars": "The estimator’s-dollars column is each comparison’s share of the estimator’s estimate dollars carried by lines the machine also found — not money collected — capped at 0–100% per comparison before averaging. A few comparisons top 100% on paper when the estimator’s estimate carries credit/deduction lines — those comparisons are capped, not dropped, so one outlier can’t inflate the average.",
+          "versions": "Model version {{model}} · corpus {{corpus}} · build {{build}}."
+        }
+      },
+      "trouble": {
+        "retry": "Try again",
+        "no_secret": "CloudCLI could not read shadow-connector's internal secret",
+        "no_secretDetail": "Nothing here can be read until shadow-connector's env file holds EIS_INTERNAL_SECRET.",
+        "unreachable": "shadow-connector can't be reached",
+        "unreachableDetail": "It did not answer in time. It may be restarting.",
+        "unreadable": "shadow-connector sent an answer CloudCLI can't read",
+        "unreadableDetail": "It may be part way through an update.",
+        "gone": "This could not be found",
+        "gone_scoreboard": "The scoreboard could not be found",
+        "gone_job": "That job could not be found",
+        "failed_scoreboard": "The scoreboard could not be read",
+        "failed_job": "That job could not be read",
+        "unreachableDetail_scoreboard": "It did not answer in time. The scoreboard takes about half a minute to read; it may also be restarting.",
+        "gone_codexQueue": "The review queue could not be found",
+        "goneDetail": "shadow-connector may be part way through an update.",
+        "failed": "This could not be read",
+        "failed_codexQueue": "The review queue could not be read",
+        "failedDetail": "Try again in a moment. If it keeps failing, shadow-connector's log says why.",
+        "gone_carriers": "The carrier bulletins could not be found",
+        "gone_rules": "This bulletin's rules could not be found",
+        "gone_pdf": "This bulletin's PDF is not on file",
+        "goneDetail_rules": "A newer file may have taken its place. Refresh, then pick the carrier again.",
+        "goneDetail_pdf": "The rule's words and its entry are still shown; only the original page is missing.",
+        "failed_carriers": "The carrier bulletins could not be read",
+        "failed_rules": "This bulletin's rules could not be read",
+        "failed_pdf": "The original bulletin could not be read"
+      },
+      "codexReview": {
+        "title": "Codex review",
+        "head": "{{shown}} shown · {{inReview}} in review",
+        "lede": "A rule here stays closed until you approve it. Approving activates it at once, and bills are re-priced on it.",
+        "reading": "Reading the review queue…",
+        "filters": {
+          "label": "Filter the rules",
+          "words": "Filter by words",
+          "wordsPlaceholder": "Selector, reason or source",
+          "ruleType": "Rule type",
+          "allRuleTypes": "All rule types",
+          "lossFamily": "Loss family",
+          "allLossFamilies": "All loss families",
+          "clear": "Clear filters"
+        },
+        "empty": {
+          "title": "Nothing to review",
+          "message": "Every rule in the queue has been approved or rejected."
+        },
+        "noMatch": {
+          "title": "No rule matches these filters",
+          "message_one": "{{count}} rule is in review. Clear the filters to see it.",
+          "message_other": "{{count}} rules are in review. Clear the filters to see them."
+        },
+        "card": {
+          "implies": "implies",
+          "support": "support",
+          "confidence": "confidence",
+          "lift": "lift",
+          "quantity": "quantity",
+          "saidBy": "The operator, {{when}}",
+          "satisfiedBy": "Satisfied by",
+          "examples": "Examples",
+          "approve": "Approve & activate",
+          "approveOut": "Activating…",
+          "reject": "Reject",
+          "rejectOut": "Rejecting…",
+          "reset": "Reset",
+          "resetOut": "Resetting…"
+        },
+        "more": "Show {{n}} more",
+        "drawn": "{{drawn}} of {{shown}} on screen",
+        "toast": {
+          "approve": "Activated",
+          "reject": "Rejected",
+          "reset": "Reset",
+          "refused": "The rule was not changed"
+        }
+      },
+      "tab": "Proving",
+      "tabHint": "Temporary checks on the bulletins, the codex and the machine's estimates",
+      "switch": "Proving view",
+      "refresh": "Refresh",
+      "bulletinCompare": {
+        "title": "Bulletin compare",
+        "head": {
+          "bulletins_one": "{{count}} carrier bulletin",
+          "bulletins_other": "{{count}} carrier bulletins",
+          "rules_one": "{{count}} extracted rule",
+          "rules_other": "{{count}} extracted rules",
+          "review_one": "{{count}} needs review",
+          "review_other": "{{count}} need review"
+        },
+        "carrier": {
+          "label": "Carrier bulletin",
+          "placeholder": "Select a carrier…"
+        },
+        "loadingCarriers": "Reading the carrier bulletins…",
+        "noCarriers": {
+          "title": "No carrier has a current bulletin",
+          "message": "shadow-connector holds no current SERVPRO bulletin to compare."
+        },
+        "pick": {
+          "title": "Pick a carrier to begin",
+          "message": "Its extracted rules open here, each beside the bulletin page it came from."
+        },
+        "loadingRules": "Reading this bulletin's rules…",
+        "noRules": "No extracted rules for this bulletin",
+        "rail": {
+          "title": "Extracted rules",
+          "noSubject": "(no subject)",
+          "page": "pg {{page}}",
+          "noPage": "pg —",
+          "confidence": "{{percent}}%",
+          "noConfidence": "no conf.",
+          "review": "review"
+        },
+        "verdict": {
+          "title": "Page check",
+          "checked": "checked {{date}}",
+          "unchecked": "Not page-checked yet — the carrier's first check settles every rule against this page.",
+          "label": {
+            "confirmed": "Confirmed",
+            "corrected": "Corrected",
+            "duplicate": "Duplicate",
+            "not_on_page": "Not on this page",
+            "unsettled": "Unsettled"
+          },
+          "meaning": {
+            "confirmed": "The page states this rule as extracted.",
+            "corrected": "The page states it differently from the extraction.",
+            "duplicate": "The page states it once; another rule carries it.",
+            "not_on_page": "The page does not say this.",
+            "not_on_page_quoted": "The page prints these words, but they do not state this rule as a duty of the franchise.",
+            "unsettled": "The page leaves it open."
+          },
+          "reason": "The check's reason: {{reason}}",
+          "standing": {
+            "strict": "It runs strict in the carrier's rule list until it is answered.",
+            "settled": "Settled into the carrier's rule list.",
+            "stopped": "The carrier's rule list row it settled into is no longer running.",
+            "none": "No rule in the carrier's list runs it."
+          }
+        },
+        "source": {
+          "title": "PDF source",
+          "ruleWords": "The rule's words",
+          "noRuleText": "(no rule text)",
+          "passage": "Around it in the bulletin",
+          "noMatch": "Could not locate this rule in the extracted bulletin text — showing the raw rule above."
+        },
+        "pdf": {
+          "title": "Original bulletin · page {{page}}",
+          "frame": "Bulletin PDF — page {{page}}",
+          "open": "Open in a new tab",
+          "loading": "Reading the original bulletin…",
+          "noViewer": "This browser does not show a PDF inside a page. Open it in a new tab to read page {{page}}."
+        },
+        "entry": {
+          "title": "Extracted entry",
+          "fields": {
+            "subject": "Subject",
+            "stage": "Stage",
+            "deadline_type": "Deadline type",
+            "trigger_event": "Trigger event",
+            "notification_window_hours": "Window (hrs)",
+            "window_time_basis": "Window basis",
+            "is_cadence": "Cadence?",
+            "cadence_period": "Cadence period",
+            "threshold_value": "Threshold",
+            "threshold_unit": "Threshold unit",
+            "requires_pre_approval": "Pre-approval?",
+            "loss_types": "Loss types",
+            "scope_predicate": "Scope predicate",
+            "confidence": "Confidence",
+            "source_page": "Source page"
+          },
+          "yes": "Yes",
+          "no": "No",
+          "needsReview": "Needs review",
+          "reviewed": "Reviewed",
+          "active": "Active",
+          "inactive": "Inactive"
+        }
+      }
+    },
     "bulletins": {
       "tab": "Bulletins",
       "tabHint": "What Claude read in each carrier's SERVPRO bulletin",
@@ -6198,11 +6676,35 @@
     },
     "rnd": {
       "title": "Adopted from R&D",
-      "count": "{{total}}",
-      "worse": "{{count}} of {{total}} worse",
       "empty": {
         "title": "Nothing adopted from R&D yet",
         "message": "Adopt a proved idea in R&D, and its feature shows here with what its design promised and its number now."
+      },
+      "glance": {
+        "better": "Better than the spike",
+        "betterNote": "of {{measured}} measured",
+        "betterNone": "no feature measured yet",
+        "worse": "{{count}} worse",
+        "adopted": "Adopted",
+        "adoptedWaiting": "{{waiting}} not measured yet",
+        "adoptedAll": "every one measured",
+        "measured": "Measured",
+        "measuredNote": "of {{adopted}} adopted · built and read",
+        "usedLately": "Used in {{days}} days",
+        "usedLatelyNote": "of {{reporting}} that report use",
+        "usedLatelyNone": "no feature reports use yet"
+      },
+      "compare": {
+        "title": "Spike against now",
+        "about": "Each feature’s number at its spike against its number now, on one scale. Press a name for what is measured and what was promised.",
+        "spike": "Spike",
+        "empty": {
+          "title": "No feature measured yet",
+          "message": "A feature shows here once it is built and its measure answers."
+        }
+      },
+      "waiting": {
+        "title": "Not measured yet"
       },
       "now": "Now",
       "noReading": "no reading",
@@ -6215,7 +6717,15 @@
       "none": "No measure named yet",
       "notBuilt": "Not built yet",
       "failed": "The reading failed",
-      "open": "Open {{section}}"
+      "open": "Open {{section}}",
+      "used": "Used",
+      "usageNotReported": "Usage not reported",
+      "lastUsed": "last used {{age}}",
+      "idle": "Not used in {{days}} days",
+      "readings_one": "{{count}} reading since {{since}}",
+      "readings_other": "{{count}} readings since {{since}}",
+      "lowerBetter": "lower is better",
+      "higherBetter": "higher is better"
     },
 "repeats": {
       "unknown": "not known",

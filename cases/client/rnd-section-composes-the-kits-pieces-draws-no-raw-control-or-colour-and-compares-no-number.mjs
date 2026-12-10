@@ -2,10 +2,12 @@
 // writes: none
 //
 // The Analytics R&D section (rnd-adopted-measures, phase 4) composes Astrolabe's pieces and builds none of its own:
-// RndFeatureRow takes Badge and Button from @/shared/ui, RndReadingsSection takes EmptyState from @/shared/ui and draws
+// RndFeatureRow takes Badge, Button, Collapsible and Readout from @/shared/ui, RndSpikeBars ShareBar, RndFeatureUsage Readout,
+// RndGlance Readout, Rule and ShareBar, RndCompare EmptyState and Rule, RndWaiting Rule; RndReadingsSection takes EmptyState and draws
 // its answer inside AnalyticsSectionFrame. No file of the folder draws a raw control, table, svg or img, sets a style or
 // a colour of its own (a tone is the kit's), or leans on another module; and none compares a reading's value with its
-// baseline, since how a reading stands (against) is the dispatcher's word and the screen only says it.
+// baseline, since how a reading stands (against) is the dispatcher's word and the screen only says it: a line's two bars
+// are the two numbers as lengths on one scale, and no verdict.
 //
 // The files are read as text, comments left out.
 
@@ -17,7 +19,16 @@ import { broken, held, runCase } from "../lib/case.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DIR = path.join(REPO, "src/modules/analytics/sections/rnd");
-const NEEDS = { "RndFeatureRow.tsx": ["Badge", "Button"], "RndReadingsSection.tsx": ["EmptyState"], "rndReadingFigures.ts": [] };
+const NEEDS = {
+  "RndFeatureRow.tsx": ["Badge", "Button", "Collapsible", "Readout"],
+  "RndSpikeBars.tsx": ["ShareBar"],
+  "RndFeatureUsage.tsx": ["Readout"],
+  "RndGlance.tsx": ["Readout", "Rule", "ShareBar"],
+  "RndCompare.tsx": ["EmptyState", "Rule"],
+  "RndWaiting.tsx": ["Rule"],
+  "RndReadingsSection.tsx": ["EmptyState"],
+  "rndReadingFigures.ts": [],
+};
 const RAW = /<(table|thead|tbody|tr|td|th|select|option|button|input|textarea|svg|dialog|img)\b/;
 const OWN_LOOK = /\bstyle=\{|#[0-9a-fA-F]{3,8}\b|\b(?:text|bg|border|fill|stroke|ring)-(?:red|green|amber|yellow|emerald|rose|orange|lime|sky|blue|slate|gray|zinc|stone)-\d{2,3}\b|\b(?:text|bg|border|fill)-\[/;
 const OTHER_MODULE = /from\s+['"]@\/modules\/(?!analytics\/)[^'"]+['"]/;
@@ -51,5 +62,5 @@ runCase(async () => {
     if (name === "RndReadingsSection.tsx" && !/<AnalyticsSectionFrame\b/.test(text)) wrong.push(name + " does not draw inside AnalyticsSectionFrame");
   }
   if (wrong.length > 0) return broken(wrong.join("; "));
-  return held(names.length + " file(s): RndFeatureRow takes Badge and Button, RndReadingsSection EmptyState inside AnalyticsSectionFrame; no raw element, own style or colour, other module, or value-to-baseline comparison");
+  return held(names.length + " file(s), the " + Object.keys(NEEDS).length + " named each taking its kit pieces from @/shared/ui, RndReadingsSection inside AnalyticsSectionFrame; no raw element, own style or colour, other module, or value-to-baseline comparison");
 });

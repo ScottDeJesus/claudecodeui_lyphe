@@ -432,10 +432,12 @@
   }
 
   /* ---------- KeyValueList ---------- */
+  // labelWidth sets the label column (--ast-kv-label): 'fit' is the longest label, up to half the list; a number is px; none, or a number that is not positive, is size-label
+  function kvLabelColumn(w) { return w === 'fit' ? 'fit-content(50%)' : typeof w === 'number' ? (isFinite(w) && w > 0 ? w + 'px' : null) : w; }
   function KeyValueList(p) {
     var items = (p.items || []).map(function (it) { return Array.isArray(it) ? { label: it[0], value: it[1] } : it; }), painted = useRef(false);
     useEffect(function () { painted.current = true; }, []);
-    return h('dl', { className: cx('ast-kv', 'telemetry', p.className), style: p.style },
+    return h('dl', { className: cx('ast-kv', 'telemetry', p.className), style: kvLabelColumn(p.labelWidth) == null ? p.style : assign({ '--ast-kv-label': kvLabelColumn(p.labelWidth) }, p.style) },
       items.map(function (it, i) {
         // a plain value is keyed by itself, so a change re-mounts it and it ticks (accent, then ink) — the reading moved
         var plain = typeof it.value === 'string' || typeof it.value === 'number', shown = it.value == null || it.value === '' ? '—' : it.value;

@@ -100,6 +100,7 @@ import { createAgentLaunchModule } from './modules/agent-launch/index.js';
 import { createJevModule } from './modules/jev/index.js';
 import { createAffectedAreasModule } from './modules/affected-areas/index.js';
 import { createCarrierBulletinsModule } from './modules/carrier-bulletins/index.js';
+import { createProvingViewsModule } from './modules/proving-views/index.js';
 import { createUploadRunsModule } from './modules/upload-runs/index.js';
 import { createSchedulingReportModule } from './modules/scheduling-report/index.js';
 import { createDispatcherModule } from './modules/dispatcher/index.js';
@@ -497,6 +498,12 @@ app.use('/api/affected-areas', authenticateToken, affectedAreas.router);
 // secret. Read-only — four GET routes, and an id is checked before a byte leaves.
 const carrierBulletins = createCarrierBulletinsModule();
 app.use('/api/carrier-bulletins', authenticateToken, carrierBulletins.router);
+
+// The proving views — the Cerberus tab's Proving face: shadow-connector's bulletin compare, codex review queue and
+// shadow scoreboard, three lanes on one mount, seven allowlisted rows. One write among them, the codex curation
+// (a money path: the engine announces it and re-prices bills); the rest read.
+const provingViews = createProvingViewsModule();
+app.use('/api/proving-views', authenticateToken, provingViews.router);
 
 // Gemini usage — shadow-connector's `/api/gemini-usage`, what Gemini cost the account by feature, budget, key and
 // process, and the switch per feature, forwarded over loopback (protected). The same one hop as the Tours lane, for the

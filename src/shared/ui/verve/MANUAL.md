@@ -655,6 +655,8 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Tooltip.tsx
 | `note` | one line under the figure: what the number is compared to | `9 in 10 within 3.1 days · 19 fixed` |
 | `size` | `md` (default, 24 px) or `lg` (44 px, light): the one large number of a panel | `lg` on the open count |
 | `unknownLabel` | what an unknown reading is called aloud; the em-dash itself is `aria-hidden` | `not known` |
+| `change` | `{ words, tone? }`: how the figure moved against what it is compared to, said first on the note's line in its tone's ink with the tone's glyph | `36% fewer`; the R&D glance's `1 worse` in warn |
+| `trend` | the figure's days, one or two series of numbers or null, drawn 30 px high under the note: the first in the full ink, a second pale and dashed. A null breaks the line; a reading with none beside it is a point, so one stored day is seen | the Repeats and Code Mode glances; an R&D line's stored readings |
 
 ## Rules
 - UNKNOWN IS NEVER ZERO. `value` of `null` or `undefined` draws an em-dash in `--ink-faint`, with no unit and no tone, and `data-unknown` on the root. `0` is a reading and is drawn as `0`. The case `cases/client/the-kits-readout-says-an-unknown-reading-as-an-em-dash-never-a-zero-and-a-zero-as-0.ts` holds it.
@@ -664,7 +666,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Tooltip.tsx
 - The piece formats nothing but a number's grouping: hours into `4.5 h` or `3.2 days` is the caller's (`fixTime` in `DashboardNumbers.tsx`).
 
 ## Paint — `verve/readings.css`
-The eighth sheet the barrel imports (the ninth opened), after `data.css` and before `board.css`, opened when `data.css` stood at 220 lines. `.vv-readout` (gap), `__label` (`--font-mono`, `--text-caption`, 0.14em, upper-case, `--ink-faint`), `__value` (`--font-mono`, tabular, `--ink-strong`, 24 px / 500; `[data-size='lg']` 44 px / 300), `__unit` and `__note` (`--ink-muted`). No rule declares a `--tone-*` property.
+The eighth sheet the barrel imports (the ninth opened), after `data.css` and before `board.css`, opened when `data.css` stood at 220 lines. `.vv-readout` (gap), `__label` (`--font-mono`, `--text-caption`, 0.14em, upper-case, `--ink-faint`), `__value` (`--font-mono`, tabular, `--ink-strong`, 24 px / 500; `[data-size='lg']` 44 px / 300), `__unit` and `__note` (`--ink-muted`). No rule declares a `--tone-*` property. `__trend` (30 px high, at most 200 px wide), `__trend-line` (1.75 px, `--chart-ink`; the second series `--chart-pale`, dashed) and `__trend-point` (a zero-length stroke with round ends, 5 px across, so it stays round however the plot is stretched).
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/Readout.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/verve/readings.css
 

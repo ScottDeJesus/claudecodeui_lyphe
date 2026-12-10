@@ -7725,13 +7725,13 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/cl
 
 ## INV-8633 — The lanes to shadow-connector read the secret from its env file at call time and copy it nowhere; an allowlist is the only door
 
-Rules for the lanes to shadow-connector — `server/modules/affected-areas/` (manual: MAN-8559), `server/modules/carrier-bulletins/` (manual: MAN-8909) and `server/modules/upload-runs/` (manual: MAN-9897) and `server/modules/gemini-usage/` (manual: MAN-10235) and `server/modules/scheduling-report/` (manual: MAN-9996; it points at the eis backend `:8004`, not `:8001`) — the forwarder they share, `server/shared/shadow-connector-lane.ts` (manual: MAN-8863) with its event-stream sibling and its wire (`shadow-connector-lane-stream.ts`, `shadow-connector-lane-wire.ts`; manual: MAN-9896), and the allowlist router beside it, `server/shared/shadow-connector-lane-router.ts` (manual: MAN-8908):
+Rules for the lanes to shadow-connector — `server/modules/affected-areas/` (manual: MAN-8559), `server/modules/carrier-bulletins/` (manual: MAN-8909) and `server/modules/upload-runs/` (manual: MAN-9897) and `server/modules/gemini-usage/` (manual: MAN-10235) and `server/modules/proving-views/` (manual: MAN-10636; three lanes, bulletin-compare, codex-review and shadow-scoreboard, on one module) and `server/modules/scheduling-report/` (manual: MAN-9996; it points at the eis backend `:8004`, not `:8001`) — the forwarder they share, `server/shared/shadow-connector-lane.ts` (manual: MAN-8863) with its event-stream sibling and its wire (`shadow-connector-lane-stream.ts`, `shadow-connector-lane-wire.ts`; manual: MAN-9896), and the allowlist router beside it, `server/shared/shadow-connector-lane-router.ts` (manual: MAN-8908):
 
 1. `EIS_INTERNAL_SECRET` is read in `server/shared/shadow-connector-lane.ts` and nowhere else, and is never written to `process.env`, this server's `.env`, a log line or an error message. why: a copy drifts on rotation, and the agent sessions this server spawns inherit its environment. A lane imports the forwarder; it does not parse the env file itself.
 2. `describeFailure` uses only an error's NAME and its cause's CODE, never its message. why: a transport error can quote the request, and the request carries the secret.
-3. Only a lane's own module (`affected-areas.module.ts`, `carrier-bulletins.module.ts`, `upload-runs.module.ts`, `gemini-usage.module.ts`; `scheduling-report.module.ts` for `EIS_BACKEND_URL` / `EIS_BACKEND_ENV_FILE`) reads `SHADOW_CONNECTOR_URL` / `SHADOW_CONNECTOR_ENV_FILE` for its lane, and passes the values to `createShadowConnectorLane` with its own distinct `label`. why: a scratch engine or an empty env file is proven by setting the variable before `createAffectedAreasModule()` / `createCarrierBulletinsModule()` / `createUploadRunsModule()`; a shared label would make two lanes' journal lines indistinguishable.
+3. Only a lane's own module (`affected-areas.module.ts`, `carrier-bulletins.module.ts`, `upload-runs.module.ts`, `gemini-usage.module.ts`, `proving-views.module.ts` (the one reader for its three lanes, labelled `proving-bulletin-compare`, `proving-codex-review` and `proving-shadow-scoreboard`); `scheduling-report.module.ts` for `EIS_BACKEND_URL` / `EIS_BACKEND_ENV_FILE`) reads `SHADOW_CONNECTOR_URL` / `SHADOW_CONNECTOR_ENV_FILE` for its lane, and passes the values to `createShadowConnectorLane` with its own distinct `label`. why: a scratch engine or an empty env file is proven by setting the variable before `createAffectedAreasModule()` / `createCarrierBulletinsModule()` / `createUploadRunsModule()`; a shared label would make two lanes' journal lines indistinguishable.
 4. A new engine route reaches the browser only as a row of its lane's `ALLOWLIST` with its id rules, query rules and body kind, answered by `createLaneRouter`. why: an unlisted path is the lane's own 404 and a bad id a 422 before any byte leaves; the lane never forwards a caller-invented path or query key. The bulletins lane's table is GET rows only, because its surface is read-only (INV-9382 in shadow-connector).
-5. The lane never reshapes an upstream body: status and JSON pass through whole; only lane faults carry `{ error }`. An upstream response header travels only when the lane names it (`passHeaders`); the Tours lane names none, the bulletins lane `x-left-out` and `cache-control`, the upload-runs and gemini-usage lanes none. An image is relayed only if its bytes begin with the lane's format signature as well as carrying its Content-Type.
+5. The lane never reshapes an upstream body: status and JSON pass through whole; only lane faults carry `{ error }`. An upstream response header travels only when the lane names it (`passHeaders`); the Tours lane names none, the bulletins lane `x-left-out` and `cache-control`, the upload-runs and gemini-usage lanes none; of the proving lanes, bulletin-compare and codex-review `cache-control` (the engine stamps no-store) and shadow-scoreboard none. An image is relayed only if its bytes begin with the lane's format signature as well as carrying its Content-Type.
 6. `fetch` keeps `redirect: 'manual'`. why: the secret header must not follow a `Location`.
 7. A lane's routes do not copy the router's loop, its tails or its fault-to-status map: a lane that needs different behaviour changes `LaneRouterDefinition`. why: two copies of the checks drift, and a check that is weaker in one lane is an id the engine sees.
 8. The Gemini budget a lane carries is the REQUEST's, from the router's `relayBudgetOf` (MAN-8863, "The budget carried"), and never `process.env`. why: the server's own environment is no one's budget, and the agent sessions it spawns inherit it; a lane that read it would spend under the server's name.
@@ -7739,7 +7739,7 @@ Rules for the lanes to shadow-connector — `server/modules/affected-areas/` (ma
 
 Trap: a unit that exports `EIS_INTERNAL_SECRET` in its own environment overrides `.env` for the engine (`main.py` calls `load_dotenv()` with its default `override=False`, so the process environment wins) but not for the lanes, which read only the file: the two then disagree and every forward is the engine's 403. Read from the code 2026-10-17; not reproduced.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/affected-areas/affected-areas.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/affected-areas/affected-areas.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/carrier-bulletins/carrier-bulletins.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/carrier-bulletins/carrier-bulletins.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/gemini-usage/gemini-usage.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/gemini-usage/gemini-usage.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/upload-runs/upload-runs.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/upload-runs/upload-runs.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/gemini-budget-relay.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane-router.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane-stream.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane-wire.ts
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/affected-areas/affected-areas.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/affected-areas/affected-areas.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/carrier-bulletins/carrier-bulletins.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/carrier-bulletins/carrier-bulletins.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/gemini-usage/gemini-usage.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/gemini-usage/gemini-usage.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/bulletin-compare.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/codex-review.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/proving-views.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/shadow-scoreboard.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/upload-runs/upload-runs.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/upload-runs/upload-runs.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/gemini-budget-relay.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane-router.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane-stream.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane-wire.ts
 
 ## INV-8644 — probe — LOW — The gallery tag is 3.55:1 over a white photo, and neither the sheet nor the report says so
 
@@ -11337,25 +11337,6 @@ probe-key: 8085f03c308c0e80160525568ba0e1cf6f1cef0f
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/context/CompanionContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/companionReducer.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-lands.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-lands-page.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-reducer.mjs
 
-## INV-9810 — probe — LOW — with a draft held, "Send turn" is live, accepts the press and does nothing
-
-LOW — with a draft held, "Send turn" is live, accepts the press and does nothing
-
-```probe
-D=$(mktemp -d /tmp/athena-p8.XXXXXX)
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe
-grep -n "onSendDraft" src/modules/companion/CompanionPanel.tsx | sed -n 1,6p
-EOF
-bash "$D/p.sh"
-# expect: the passed prop reads onSendDraft={async () => {}} today (resolves and sends nothing); a rejection with a sentence, or the buttons absent, once the stand-in says what it does
-```
-
-measured 2026-10-27 by chain chain-kaylee--companion--panel-fill-20261027-035941-15be, finding L6, LOW
-probe-key: 583945116295861399d584d723da1ac13104b3f9
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/context/CompanionContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/companionReducer.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-lands.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-lands-page.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-reducer.mjs
-
 ## INV-9817 — chat-names — edits that break it: the pass runs at a turn, claims a chat in one step, writes only over the name it read, and trusts nothing Haiku says
 
 Behaviour: MAN-9067. The mark: INV-9787.
@@ -11490,20 +11471,6 @@ cd / && case "$D" in /tmp/athena-probe.*) rm -rf "$D";; esac
 
 measured 2026-10-27 by chain chain-kaylee--companion--acts-20261027-050822-c4f5, finding L3, LOW
 probe-key: e9d31d2d1d1660c78a878e3ae7d43d9b5413a256
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/act-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/ask-decision.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-tool-permission-entry.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-act-direct.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-act-tools.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-act-tools-scratch.sh
-
-## INV-9825 — probe — The rename leg of the driver fails whenever Haiku capitalises the name
-
-The rename leg of the driver fails whenever Haiku capitalises the name
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe && grep -n "=== 'probe acts" .verify/companion-act-tools.mjs || echo none
-# expect: two lines (322 and 325) compare with exact case; cured, they compare case-insensitively (a run on 2026-10-27 printed both FAIL with `Probe acts|1` in the row)
-```
-
-measured 2026-10-27 by chain chain-kaylee--companion--acts-20261027-050822-c4f5, finding L5, LOW
-probe-key: 319636f0d9bde1b2e4bc26965599f23c9184489d
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/act-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/ask-decision.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-tool-permission-entry.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-act-direct.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-act-tools.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-act-tools-scratch.sh
 

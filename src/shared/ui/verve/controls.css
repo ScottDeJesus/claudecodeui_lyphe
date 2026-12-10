@@ -706,4 +706,12 @@
      (a stock row is 39px and a dense one 31px). Both rows are flex with their items centred, so the words stay mid-row. */
   .vv-select__option,
   .vv-select__action { min-height: 44px; }
+  /* A touch screen shows no title, so a hinted row cut to an ellipsis could never be read whole there: it wraps
+     instead, breaking a long bulletin id anywhere rather than overflowing the panel. Beats Tailwind's .truncate. */
+  .vv-select__option > .vv-select__option-text--hinted {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
 }

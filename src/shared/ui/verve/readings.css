@@ -61,6 +61,10 @@
 .vv-readout__trend-line { fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .vv-readout__trend-line[data-mark='ink'] { stroke: var(--chart-ink); }
 .vv-readout__trend-line[data-mark='pale'] { stroke: var(--chart-pale); stroke-dasharray: 3 3; }
+/* A day with no day beside it: a zero-length stroke with round ends, so the point stays round however the plot is stretched. */
+.vv-readout__trend-point { fill: none; stroke-width: 5; stroke-linecap: round; }
+.vv-readout__trend-point[data-mark='ink'] { stroke: var(--chart-ink); }
+.vv-readout__trend-point[data-mark='pale'] { stroke: var(--chart-pale); }
 
 /* ---------------------------------------------------------------- DayBars */
 /* The legend names each series with its mark, its word and its total; the scale's sentence stands at its far end.

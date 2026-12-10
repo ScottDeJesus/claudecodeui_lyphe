@@ -210,8 +210,11 @@ export function useSidebarController({
         ? archivedSessionsPayload.data.sessions.filter((session) => !session.projectId || !archivedProjectIds.has(session.projectId))
         : [];
 
+      const lastMoved = (session: ArchivedSessionListItem) =>
+        Date.parse(session.lastActivity ?? session.updatedAt ?? session.createdAt ?? '') || 0;
+
       setArchivedProjects(nextProjects);
-      setArchivedSessions(nextStandaloneSessions);
+      setArchivedSessions([...nextStandaloneSessions].sort((a, b) => lastMoved(b) - lastMoved(a)));
     } catch (error) {
       console.error('[Sidebar] Failed to load archived sessions:', error);
     } finally {

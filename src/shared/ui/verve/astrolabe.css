@@ -106,7 +106,8 @@
 @media (prefers-reduced-motion: reduce) { .ast-opening[data-ready="true"] .ast-opening-plate { animation: ast-fade-in var(--duration-fade) ease both; } }
 
 /* ---------------- KeyValueList ---------------- */
-.ast-kv { display: grid; grid-template-columns: 78px minmax(0, 1fr); column-gap: 12px; row-gap: 3px; margin: 0; text-align: left; color: var(--ink-muted); font-family: var(--font-mono); font-size: 10.5px; line-height: 1.55; letter-spacing: 0.05em; }
+/* --ast-kv-label is the label column, set by KeyValueList's labelWidth; the 78px it falls back to holds about eleven characters. A label sits on its value's first line, whatever the value's height. */
+.ast-kv { display: grid; align-items: baseline; grid-template-columns: var(--ast-kv-label, 78px) minmax(0, 1fr); column-gap: 12px; row-gap: 3px; margin: 0; text-align: left; color: var(--ink-muted); font-family: var(--font-mono); font-size: 10.5px; line-height: 1.55; letter-spacing: 0.05em; }
 .ast-kv dt { margin: 0; text-transform: uppercase; }
 .ast-kv dd { margin: 0; min-width: 0; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 

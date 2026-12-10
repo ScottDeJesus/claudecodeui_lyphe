@@ -18,6 +18,7 @@ import type { RuleSourceId } from '@/shared/rules-types';
 import type { SuiteQuery } from '@/shared/test-suite-types';
 import type { UploadRunsWindowDays } from '@/shared/upload-runs-types';
 import type { SchedulingWindowDays } from '@/shared/scheduling-report-types';
+import type { CodexAction, CurateRequest } from '@/shared/codex-review-types';
 import { IS_PLATFORM, companionClientId, recordingFileName } from '@/shared/utils';
 import { readVoiceConfig, voiceConfigHeaders } from '@/shared/voiceConfig';
 import { synthesizeOnOwnEndpoint } from '@/shared/voiceDirect';
@@ -1292,6 +1293,42 @@ export const api = {
     // lets it abort a fetch whose page has since changed.
     image: (sha: string, page: number, options: ApiRequestOptions = {}) =>
       get(`/api/carrier-bulletins/files/${encodeURIComponent(sha)}/pages/${encodeURIComponent(page)}/image`, options),
+  },
+
+  // The proving-views lanes (the Proving face of the Cerberus tab; wire shapes in `@/shared/bulletin-compare-types`,
+  // `@/shared/codex-review-types` and `@/shared/shadow-scoreboard-types`): shadow-connector's bulletin compare, codex
+  // review queue and shadow scoreboard, forwarded by CloudCLI. Every JSON answer is its wire shape BARE, in snake_case. A
+  // failure arrives as `carrierBulletins`' do: `{ error }` from the lane, `{ error, detail }` or `{ detail }` passed
+  // through from shadow-connector. ONE write: `codexReview.curate`, a money path (the engine announces each committed
+  // flip and bills re-price on it), pressed only by the operator. Ids are encoded here.
+  provingViews: {
+    bulletinCompare: {
+      // → CompareCarrier[]
+      carriers: (options: ApiRequestOptions = {}) => get('/api/proving-views/bulletin-compare/carriers', options),
+      // → CompareRule[] (one bulletin's rules, in the engine's order)
+      rules: (bulletinId: string, options: ApiRequestOptions = {}) =>
+        get(`/api/proving-views/bulletin-compare/rules${query({ bulletin_id: bulletinId })}`, options),
+      // The bulletin's PDF bytes, not JSON: the caller reads `.blob()`. Answered `no-store`.
+      pdf: (bulletinId: string, options: ApiRequestOptions = {}) =>
+        get(`/api/proving-views/bulletin-compare/pdf/${encodeURIComponent(bulletinId)}`, options),
+    },
+    codexReview: {
+      // → CodexQueue
+      queue: (options: ApiRequestOptions = {}) => get('/api/proving-views/codex-review/queue', options),
+      // → CurateAnswer (404 `codex_curate_not_found`: no such rule; 422: a bad id or action)
+      curate: (ruleId: string, action: CodexAction, options: ApiRequestOptions = {}) => {
+        const body: CurateRequest = { rule_id: ruleId, action };
+        return post('/api/proving-views/codex-review/curate', body, options);
+      },
+    },
+    shadowScoreboard: {
+      // → Scoreboard. The engine answers in 20 to 30 s, past the app's default ceiling, so the read waits as long as the lane's
+      // own 90 s bound (shadow-scoreboard.routes.ts) rather than giving up while the answer is on its way.
+      scoreboard: (options: ApiRequestOptions = {}) => get('/api/proving-views/shadow-scoreboard/scoreboard', { timeoutMs: 90_000, ...options }),
+      // → ScoreboardJob (404: no shadow frozen for the job yet)
+      job: (jobId: string, options: ApiRequestOptions = {}) =>
+        get(`/api/proving-views/shadow-scoreboard/job/${encodeURIComponent(jobId)}`, options),
+    },
   },
 
   // The upload-runs lane (the Uploads view of the Cerberus tab; wire shapes in `@/shared/upload-runs-types`): the upload agent's
