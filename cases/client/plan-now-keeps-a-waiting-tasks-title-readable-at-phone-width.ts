@@ -1,4 +1,4 @@
-// protects: src/modules/dispatcher/PlanNow.tsx
+// protects: src/modules/dispatcher/PlanNow.tsx, src/modules/roadmap/RoadmapTab.tsx, src/shared/context/PlaceStripContext.tsx
 // writes: none
 //
 // A waiting task's NOW line at phone width (gaps-finish-in-the-feature, phase cloudcli-wait): the line is named by the
@@ -6,7 +6,9 @@
 // of the line, at least a quarter of it, on a 390 px phone; the reason gives way first. PlanNow is rendered to static
 // markup in node over en/common.json, and its waiting line is laid into the running dev app's roadmap NOW list (a complete plan draws none, so with
 // no plan moving it is laid in a NOW list of its own inside the widest plan card)
-// at phone width through the house's walk command (web-walk run -), where the title's box is measured, then removed.
+// at phone width through the house's walk command (web-walk run -), where the title's box is measured, then removed. The roadmap's
+// faces are its place strip's (Roadmap, Stack, In flight), and the strip may stand on any of them, so the walk turns it to In
+// flight, the face that draws the live cards, before it looks for a host.
 
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -69,7 +71,7 @@ runCase(async () => {
   const at = html.indexOf('data-now-phase="nightly"');
   if (at < 0) return broken("the waiting phase has no line");
   const li = html.slice(html.lastIndexOf("<li", at), html.indexOf("</li>", at) + 5);
-  const run = `async ({page}) => { await page.waitForSelector('[data-plan-now], [data-plan-name]', { timeout: 20000 }); return page.evaluate(({ li, ul, title }) => {
+  const run = `async ({page}) => { const inFlight = page.getByRole('tab', { name: /^In flight/ }); if (await inFlight.count()) await inFlight.first().click(); else await page.getByText('In flight').first().click(); await page.waitForSelector('[data-plan-now], [data-plan-name]', { timeout: 20000 }); return page.evaluate(({ li, ul, title }) => {
     let list = document.querySelector('[data-plan-now]'); let made = null; let where = 'the roadmap NOW list';
     if (list) list.insertAdjacentHTML('beforeend', li);
     else { const cards = Array.from(document.querySelectorAll('[data-plan-name]')).filter((e) => e.offsetParent !== null).sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width);
