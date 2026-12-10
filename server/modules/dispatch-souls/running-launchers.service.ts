@@ -5,7 +5,8 @@ import { dispatchSoulsStateDir } from '@/shared/utils.js';
 import { chainsRootBeside, readChainRecord } from './chain-record.transport.js';
 import { isDispatcherWork, readDispatcherChainLaunchIds } from './dispatcher-work.service.js';
 import { classifyLaunch } from './soul-launch.service.js';
-import { hasLaunchReceipt, listLaunchDirs, readLaunchFiles, readLaunchSpec } from './soul-launch.transport.js';
+import { laneReadCacheFor } from './launch-read-cache.js';
+import { hasLaunchReceipt, listLaunchDirs, readLaunchFiles, readLaunchSpec, type SoulLaunchFiles } from './soul-launch.transport.js';
 
 /**
  * Which conversations have a dispatched soul or chain OUT right now — the half of the sidebar's
@@ -92,16 +93,17 @@ function listRunningSouls(
   soulsRoot: string,
   nowS: number,
   dispatcherChainLaunchIds: ReadonlySet<string>,
+  heldLaunches: readonly SoulLaunchFiles[] | null,
 ): RunningLauncher[] {
   const running: RunningLauncher[] = [];
-  for (const launchId of listLaunchDirs(soulsRoot, (nowS - RUNNING_WINDOW_S) * 1000)) {
+  const candidates: ReadonlyArray<{ launchId: string; spec: unknown }> = heldLaunches === null
+    ? listUnreceiptedLaunches(soulsRoot, nowS)
+    : heldLaunches.filter((files) => files.result === null);
+  for (const { launchId, spec } of candidates) {
     try {
-      const launchDir = path.join(soulsRoot, launchId);
-      const spec = readLaunchSpec(launchDir);
       const cliSessionId = launchedBy(spec);
-      if (cliSessionId === null || hasLaunchReceipt(launchDir)) continue;
-      if (isDispatcherWork(launchId, spec, dispatcherChainLaunchIds)) continue;
-      const files = readLaunchFiles(launchDir, launchId, servedModelByLaunchId);
+      if (cliSessionId === null || isDispatcherWork(launchId, spec, dispatcherChainLaunchIds)) continue;
+      const files = readLaunchFiles(path.join(soulsRoot, launchId), launchId, servedModelByLaunchId);
       if (classifyLaunch(files, nowS, RUNNING_WINDOW_S)?.state === 'running') {
         const asked = spec !== null && typeof spec === 'object' ? (spec as { model?: unknown }).model : undefined;
         running.push({ cliSessionId, reason: 'soul', sourceId: launchId, model: files.servedModel || (typeof asked === 'string' ? asked.trim() : '') });
@@ -111,6 +113,26 @@ function listRunningSouls(
     }
   }
   return running;
+}
+
+/**
+ * The launches in the window with no receipt yet, each with its spec, read off disk: what the dot asks when the
+ * lane's memory is not there to ask (a hermetic root, or before the lane's first reading). A launch that names no
+ * chat is not asked for its receipt.
+ */
+function listUnreceiptedLaunches(soulsRoot: string, nowS: number): Array<{ launchId: string; spec: unknown }> {
+  const launches: Array<{ launchId: string; spec: unknown }> = [];
+  for (const launchId of listLaunchDirs(soulsRoot, (nowS - RUNNING_WINDOW_S) * 1000)) {
+    try {
+      const launchDir = path.join(soulsRoot, launchId);
+      const spec = readLaunchSpec(launchDir);
+      if (launchedBy(spec) === null || hasLaunchReceipt(launchDir)) continue;
+      launches.push({ launchId, spec });
+    } catch {
+      // One unreadable launch is a launch not counted this pass — the next pass reads it again.
+    }
+  }
+  return launches;
 }
 
 /**
@@ -129,10 +151,11 @@ function listRunningChains(
   soulsRoot: string,
   nowS: number,
   dispatcherChainLaunchIds: ReadonlySet<string>,
+  heldChainIds: readonly string[] | null,
 ): RunningLauncher[] {
   const chainsRoot = chainsRootBeside(soulsRoot);
   const running: RunningLauncher[] = [];
-  for (const chainId of listLaunchDirs(chainsRoot, (nowS - RUNNING_WINDOW_S) * 1000)) {
+  for (const chainId of heldChainIds ?? listLaunchDirs(chainsRoot, (nowS - RUNNING_WINDOW_S) * 1000)) {
     try {
       const chain = readChainRecord(chainsRoot, chainId);
       if (chain === null || chain.status !== 'running' || !chain.walkerAlive) continue;
@@ -166,14 +189,21 @@ function listRunningChains(
  * The dispatcher's chains are indexed ONCE per call and the index serves both readings, over the same
  * window the two listings use: a chain's directory is rewritten at every stage, so a window that
  * reaches a launch reaches the chain that holds it.
+ *
+ * When `soulsRoot` is the running lane's own root, the window's launches, chains and chain index come from the lane's
+ * memory (`launch-read-cache.ts`, {@link laneReadCacheFor}) and only the launches it holds with no receipt are read
+ * again; any other root is walked whole.
  */
 export function listRunningLaunchers(
   nowS: number = Date.now() / 1000,
   soulsRoot: string = dispatchSoulsStateDir(),
 ): RunningLauncher[] {
-  const dispatcherChainLaunchIds = readDispatcherChainLaunchIds(soulsRoot, (nowS - RUNNING_WINDOW_S) * 1000);
+  const windowStartMs = (nowS - RUNNING_WINDOW_S) * 1000;
+  const laneCache = laneReadCacheFor(soulsRoot);
+  const dispatcherChainLaunchIds = laneCache?.heldDispatcherChainLaunchIds(windowStartMs)
+    ?? readDispatcherChainLaunchIds(soulsRoot, windowStartMs);
   return [
-    ...listRunningSouls(soulsRoot, nowS, dispatcherChainLaunchIds),
-    ...listRunningChains(soulsRoot, nowS, dispatcherChainLaunchIds),
+    ...listRunningSouls(soulsRoot, nowS, dispatcherChainLaunchIds, laneCache?.heldLaunches(windowStartMs) ?? null),
+    ...listRunningChains(soulsRoot, nowS, dispatcherChainLaunchIds, laneCache?.heldChainIds(windowStartMs) ?? null),
   ];
 }

@@ -14,6 +14,7 @@ import { chainsRootBeside } from './chain-record.transport.js';
 import { releaseCpuWait } from './cpu-wait.transport.js';
 import { createDispatchSoulsRouter, isLaunchId } from './dispatch-souls.routes.js';
 import { nextLaunchReadMs } from './launch-clock.service.js';
+import { createLaunchReadCache, differencesFromFullRead, shareLaneReadCache, withdrawLaneReadCache } from './launch-read-cache.js';
 import { createLaunchWatch } from './launch-watch.service.js';
 import { resumeChainOnHisWord } from './run-resume.service.js';
 import { readSoulTranscript, soulRecordDirectory, type ClaudeTranscriptReader } from './soul-transcript.service.js';
@@ -35,6 +36,16 @@ const LAUNCH_KEEP_S = 6 * 60 * 60;
  * lanes' bound, so a reader of the house is owed an answer either way and is told "not read yet" past it.
  */
 const FIRST_READ_WAIT_MS = 5000;
+
+/**
+ * How often, at most, a reading is checked against the full read it replaced (card b-157-c-2401).
+ *
+ * The incremental reading went live beside the full one rather than in its place: at the first reading past this
+ * interval the full walk runs too, and any difference is logged once per distinct difference. Ten minutes keeps the
+ * check to six full walks an hour against the seven to nine a minute the lane used to make; the check is retired once
+ * prod has soaked with no difference.
+ */
+const FULL_READ_CHECK_EVERY_MS = 10 * 60 * 1000;
 
 /**
  * What `createDispatchSoulsModule` hands the server entrypoint: the router to mount, the lane's and its watch's `start` and `stop`, and
@@ -91,8 +102,9 @@ export function createDispatchSoulsModule(transcripts: SoulTranscriptDoors): Dis
   };
 
   /**
-   * The lane's one door to the journal, and the one thing that bounds its volume. Everything under
-   * this root reads again at every write the watch reports, so a fault that persists repeats — a broken
+   * The lane's one door to the journal, and the one thing that bounds its volume. A reading reads again
+   * only what the watch named and the launches still out, so an unreadable launch with no receipt, or one the
+   * watch keeps naming, repeats its fault at every reading — a broken
    * launch root would otherwise write thousands of identical lines and bury everything else in the
    * journal. Said once per distinct message, for the life of the process.
    */
@@ -110,19 +122,37 @@ export function createDispatchSoulsModule(transcripts: SoulTranscriptDoors): Dis
    */
   const servedModelByLaunchId = new Map<string, string>();
 
-  const lane = createPolledLane<SoulLaunchSnapshot[], SoulLaunchStateEvent>({
+  /**
+   * What the lane last read of each launch and chain, and which of them the watch has named since
+   * (`launch-read-cache.ts`): a reading reads again only those and the launches still out.
+   */
+  const readCache = createLaunchReadCache();
+  const sayUnreadable = (dir: string, message: string): void =>
+    logErrorOnce(`[DispatchSouls] could not read launch directory ${dir}: ${message}`);
+
+  /** The full walk beside the incremental one, on a copy of the model memory so it changes nothing the lane holds. */
+  const checkAgainstFullRead = (launches: SoulLaunchSnapshot[], nowS: number): void => {
+    const full = snapshotLaunches(stateDir, nowS, LAUNCH_KEEP_S, undefined, new Map(servedModelByLaunchId), cpuWaitDir);
+    for (const difference of differencesFromFullRead(launches, full)) {
+      logErrorOnce(`[DispatchSouls] the incremental reading differs from a full read at ${difference}`);
+    }
+  };
+  let nextFullReadCheckMs = Date.now() + FULL_READ_CHECK_EVERY_MS;
+  const readLaunches = (): SoulLaunchSnapshot[] => {
     // Epoch SECONDS: every timestamp the launcher's Python wrote comes from `time.time()`, and a
     // millisecond clock compared against one of them makes every launch on the host read as
     // having started in 1970.
-    snapshot: () =>
-      snapshotLaunches(
-        stateDir,
-        Date.now() / 1000,
-        LAUNCH_KEEP_S,
-        (dir, message) => logErrorOnce(`[DispatchSouls] could not read launch directory ${dir}: ${message}`),
-        servedModelByLaunchId,
-        cpuWaitDir,
-      ),
+    const nowS = Date.now() / 1000;
+    const launches = snapshotLaunches(stateDir, nowS, LAUNCH_KEEP_S, sayUnreadable, servedModelByLaunchId, cpuWaitDir, readCache);
+    if (Date.now() >= nextFullReadCheckMs) {
+      nextFullReadCheckMs = Date.now() + FULL_READ_CHECK_EVERY_MS;
+      checkAgainstFullRead(launches, nowS);
+    }
+    return launches;
+  };
+
+  const lane = createPolledLane<SoulLaunchSnapshot[], SoulLaunchStateEvent>({
+    snapshot: readLaunches,
     frame: (launches) => ({ kind: 'soul_launch_state', launches, at: Date.now() }),
     broadcast,
     // No interval: the watch below pokes the lane, and the picture names the one change that will come unwritten.
@@ -136,7 +166,10 @@ export function createDispatchSoulsModule(transcripts: SoulTranscriptDoors): Dis
     chainsRoot: chainsRootBeside(stateDir),
     cpuWaitDir,
     modelKnown: (launchId) => servedModelByLaunchId.has(launchId),
-    onMove: () => settle.request(),
+    onMove: (move) => {
+      readCache.mark(move);
+      settle.request();
+    },
     logError: (message) => logErrorOnce(`[DispatchSouls] ${message}`),
   });
 
@@ -147,11 +180,16 @@ export function createDispatchSoulsModule(transcripts: SoulTranscriptDoors): Dis
       cpuRelease: (launchId) => releaseCpuWait(launchId),
     }),
     start: () => {
-      lane.start();
+      // Armed before the first reading lists the roots, so a launch made in between is in that listing or named by
+      // the watch, never in neither; and a restart forgets what was read while nothing watched.
+      readCache.mark({ kind: 'everything' });
       watch.start();
+      shareLaneReadCache(stateDir, readCache);
+      lane.start();
     },
     stop: () => {
       watch.stop();
+      withdrawLaneReadCache(readCache);
       settle.cancel();
       lane.stop();
     },

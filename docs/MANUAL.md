@@ -2871,7 +2871,7 @@ its own side: INV-36, surfaced in MAN-838.
 (not only the six-hour window's), and one on the pacer's `cpu-wait/`. It counts a child made or removed in a root; `spec.json`,
 `result.json`, `launcher.pid` and `child.pid` in a launch directory; `child.log` only until the lane holds the launch's served
 model or the log passes the 64 KiB head the model is read from (the write past it is the last that counts); `chain.json` in a chain
-directory; and a `<launch id>.json` marker in `cpu-wait/`. A lost watch lists its root again. A burst is gathered for 300 ms
+directory; and a `<launch id>.json` marker in `cpu-wait/`. Every counted event NAMES what it moved (`LaunchMove`): the launch whose folder or root entry it was, the launch a `cpu-wait/` marker is named for, or the chain. The lane keeps what it last read (`launch-read-cache.ts`: every folder's mtime in both roots, each windowed launch's files, each windowed chain's dispatcher launch ids), and a reading reads again only the launches and chains named since the last one, those not read yet, and every launch with no receipt (pid liveness and the cpu-wait marker change with no write); every other launch is classified again from what was read against the current clock, with no I/O. A lost launch or chain folder watch names that folder; a lost root or `cpu-wait/` watch lists its root again and empties the memory, so the next reading is a full one, as is the first reading after `start`. The purple dot's reader (`running-launchers.service.ts`) takes the window's launches, chains and chain index from the same memory when it reads the lane's own root. While the incremental reading proves itself, a full reading runs beside it at most once every ten minutes and any difference is logged once per distinct difference. A burst is gathered for 300 ms
 (`server/shared/settled-call.service.ts`) and pokes the lane once. The file names are exported by the transports that read them
 (`SPEC_FILE` … `CHILD_LOG_HEAD_BYTES`, `CHAIN_RECORD_FILE`); the watch spells none. Two changes write nothing, and the lane's
 backstop, a function of its picture (`nextLaunchReadMs`), is the one timer for them: a launch leaving the six-hour window (one second
@@ -2889,7 +2889,7 @@ cannot be read at all is reported once per distinct message and omitted — neve
 since a launch missing from both the list and the frame is indistinguishable from one that never
 existed.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatch-souls/soul-launch.transport.ts
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatch-souls/launch-read-cache.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatch-souls/launch-watch.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatch-souls/soul-launch.transport.ts
 
 ## MAN-529 — The brief's first line is not its first line
 section: dispatch-souls/005 What the lane reads — the launcher's layout is a read contract/006 The brief's first line is not its first line
@@ -3050,7 +3050,7 @@ every `poke()`, and once `backstopMs` after its last reading settled (the timer 
 poked often never fires it; `null` is no backstop at all). The roadmap lane is on `backstopMs` (60 s); the dispatcher lane is on `backstopMs: null` and reads only at `start()` and on a poke, the keeper's index landing. Both are poked by
 `server/shared/dispatcher-store-watch.service.ts` (MAN-9543). `backstopMs` may also be a FUNCTION of the picture the lane holds
 when a reading settles, answering the wait or `null` for none: the lane whose next unwritten change is a fact of its own picture
-names it there. The souls lane is the one that does (`dispatch-souls/launch-clock.service.ts`, MAN-528): poked by its launch watch
+names it there. The souls lane is the one that does (`dispatch-souls/launch-clock.service.ts`, MAN-528): poked by its launch watch, which names the launch or chain each write moved so a reading reads again only those and the launches still out (`launch-read-cache.ts`),
 through a 300 ms settle (`server/shared/settled-call.service.ts`), and read with nothing written only one second past the first
 carried launch's keep edge (never further off than the six hours themselves), or every 30 s while a launch is running — never while none is. After a FAILED reading a function backstop arms nothing: the picture it would be asked about is one that reading could not refresh, and the next poke reads.
 
