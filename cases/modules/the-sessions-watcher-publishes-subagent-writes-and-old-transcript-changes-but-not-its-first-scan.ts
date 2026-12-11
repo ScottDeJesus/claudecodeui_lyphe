@@ -50,7 +50,7 @@ runCase(async (t: { defer: (cleanup: () => unknown) => void }) => {
   t.defer(async () => { if (!closed) await watcher.closeSessionsWatcher(); });
   await watcher.initializeSessionsWatcher();
 
-  // Ready: an add after chokidar's 'ready' is published, one before it only seen.
+  // Ready: an add after the first scan is published, one found by it only seen.
   let written = 0;
   let ready = false;
   const readyBy = Date.now() + 20000;

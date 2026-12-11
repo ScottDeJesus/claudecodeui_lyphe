@@ -5,10 +5,10 @@ import type { LLMProvider } from '@/shared/types.js';
 /**
  * The transcript feed: the one place the server hears that a provider transcript appeared, grew or went.
  *
- * The sessions watcher hands it chokidar's events. It keeps the size it last knew of every regular file
+ * The sessions watcher hands it @parcel/watcher's events. It keeps the size it last knew of every regular file
  * (in memory only, so a transcript older than the process is read from where it stood, never from 0) and
- * publishes each event with that size beside the new one. chokidar drops a change that lands within a few
- * milliseconds of the one before it, so after every add or change the feed arms that file's one settle
+ * publishes each event with that size beside the new one. A native watcher can fold or drop a change that
+ * lands within a few milliseconds of the one before it, so after every add or change the feed arms that file's one settle
  * deadline and takes one more look when it fires: the last write of a burst is never lost. That one-shot
  * deadline, armed only by a file event, is the feed's only timer.
  */
@@ -99,7 +99,7 @@ export function createTranscriptFeed(dependencies: TranscriptFeedDependencies): 
     }
   }
 
-  // The deadline's one look: a size the ledger does not hold is the write chokidar dropped.
+  // The deadline's one look: a size the ledger does not hold is the write the watcher folded or dropped.
   function settle(provider: LLMProvider, filePath: string): void {
     whenRegularFile(filePath, (size) => {
       const knownSize = ledger.get(filePath);
@@ -157,8 +157,8 @@ export function createTranscriptFeed(dependencies: TranscriptFeedDependencies): 
         admit(filePath, stats, (size) => publishGrowth('add', provider, filePath, size));
         return;
       }
-      // chokidar takes a change's stats with stat(), which follows a symlink even with followSymlinks off,
-      // so only the feed's own lstat judges a change; a link found where a file stood is that file's going.
+      // Only the feed's own lstat judges a change, never handed stats (a stat() follows a symlink); a link
+      // found where a file stood is that file's going.
       whenRegularFile(filePath, (size) => publishGrowth('change', provider, filePath, size), () => forget(provider, filePath));
     },
     subscribe(listener) {

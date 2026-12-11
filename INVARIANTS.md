@@ -23466,3 +23466,21 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.cl
 A new send path (side question, clear-context) calls `refuseWhileRouteUnresolved()` first. why: a send before the routed session binds lands in the previous chat.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/ChatInterface.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useChatComposerState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/utils/routeSessionGuard.ts
+
+## INV-12157 — probe — LOW (moment) — prod (:7899) still runs chokidar
+
+LOW (moment) — prod (:7899) still runs chokidar
+
+```probe
+D=$(mktemp -d); cat > "$D/p.sh" <<'EOF'
+P=$(ss -ltnpH 'sport = :7899' | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2)
+n=$(grep -c '@parcel/watcher' /proc/$P/maps 2>/dev/null); echo "prod pid ${P:-none} parcel-maps=${n:-0}"
+EOF
+bash "$D/p.sh"
+# expect: parcel-maps above 0 once prod runs the new watcher; 0 while it still runs chokidar
+```
+
+measured 2026-12-11 by chain chain-card-b-157-c-2428-20261211-074202-53f8, finding L1, LOW
+probe-key: e5fcdac529ff1b35cb945ed439f2932f1234efdd
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/cases/modules/a-transcript-replaced-by-a-symlink-is-never-published-by-the-feed.ts, /home/lyphe/.claude/claudecodeui_lyphe/cases/modules/a-transcript-seen-at-the-first-scan-publishes-nothing-and-its-first-change-carries-the-seen-size.ts, /home/lyphe/.claude/claudecodeui_lyphe/cases/modules/a-write-the-watcher-dropped-reaches-the-feed-through-one-unrefed-settle-deadline-and-no-interval.ts, /home/lyphe/.claude/claudecodeui_lyphe/cases/modules/the-sessions-watcher-publishes-subagent-writes-and-old-transcript-changes-but-not-its-first-scan.ts, /home/lyphe/.claude/claudecodeui_lyphe/package-lock.json, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/provider-root-watcher.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/sessions-watcher.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/transcript-feed.service.ts
