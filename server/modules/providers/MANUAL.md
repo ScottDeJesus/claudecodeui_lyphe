@@ -713,12 +713,12 @@ The Claude runtime learns a chat's tool sets through `context.toolsets` only (MA
 
 | function | does |
 | --- | --- |
-| `askToolsetLaunch(context, { appSessionId, onNode }, deadlineMs = 2_000)` | asks `context.toolsets.launchFor`; a throw, a reject, a non-record answer or no answer in `deadlineMs` → the inert launch `{ env: {}, servers: null, promptLine: null }`; each distinct failure text logs one `[Claude SDK]` warning per server process |
+| `askToolsetLaunch(context, { appSessionId, onRemoteNode }, deadlineMs = 2_000)` | asks `context.toolsets.launchFor`; a throw, a reject, a non-record answer or no answer in `deadlineMs` → the inert launch `{ env: {}, servers: null, promptLine: null }`; each distinct failure text logs one `[Claude SDK]` warning per server process |
 | `applyToolsetLaunch(sdkOptions, launch)` | `launch.env` into `sdkOptions.env`; `launch.promptLine` after `systemPrompt.append`; an inert launch changes neither; `servers` are never put on the launch |
 | `toolsetDigest(servers)` | `null` for null/undefined (nothing in play), `''` for `{}`, else sha256 of the map's JSON; digests only, never configs (a config can carry a token) |
 | `createToolsetSync(deps)` → `{ sync(boundMs) }` | one process's sync into its CLI; never throws, never retires the process |
 
-`ToolsetSyncDeps`: `getQuery`, `isClosing`, `context`, `appSessionId`, `onNode`, `setApplied(digest | null)`, optional `baseServerNames()` (omitted → the base-name guard is off; the runtime always passes it), optional `codeModeSync()` (a Code Mode chat's bridge push, null for every other chat: when set, `runOnce` hands it the hook's map in place of `setMcpServers` — MAN-10092).
+`ToolsetSyncDeps`: `getQuery`, `isClosing`, `context`, `appSessionId`, `onRemoteNode`, `setApplied(digest | null)`, optional `baseServerNames()` (omitted → the base-name guard is off; the runtime always passes it), optional `codeModeSync()` (a Code Mode chat's bridge push, null for every other chat: when set, `runOnce` hands it the hook's map in place of `setMcpServers` — MAN-10092).
 
 ## Call-ins — `claude-runtime.provider.js`, `chat-process.ts`
 

@@ -42,7 +42,7 @@ runCase(async () => {
       isClosing: () => false,
       context: { toolsets, codeMode },
       appSessionId: "case-chat",
-      onNode: false,
+      onRemoteNode: false,
       setApplied: () => {},
       baseServerNames: () => (codeModeOn ? ["cm"] : ["mine"]),
       codeModeSync: () => bridge,

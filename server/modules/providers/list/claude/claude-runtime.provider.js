@@ -51,7 +51,7 @@ import { capToolResult } from '@/shared/message-unification.js';
 import { userFacingEnv } from '@/shared/child-env.js';
 import { chosenAccount } from '@/modules/accounts/index.js';
 
-import { armKeepaliveSpawn, keepaliveReadopt, mainThreadRequestOf } from './session-host/index.js';
+import { armKeepaliveSpawn, isRemoteNode, keepaliveReadopt, mainThreadRequestOf } from './session-host/index.js';
 import { launchAccountEnv, recordLaunch } from './claude-launch-account.js';
 import { noteTerminalCommands } from './claude-command-catalog.js';
 import {
@@ -862,10 +862,10 @@ async function resolveSdkOptions(options, context, providerSessionId = context.r
     effortModels,
   });
   applyCompactionSettings(sdkOptions, await askCompactionTakesOver(context, options));
-  const launch = await askToolsetLaunch(context, { appSessionId: options.sessionId ?? null, onNode: Boolean(options.node) });
+  const launch = await askToolsetLaunch(context, { appSessionId: options.sessionId ?? null, onRemoteNode: isRemoteNode(options.node) });
   applyToolsetLaunch(sdkOptions, launch);
   // The Next steps instruction tells the chat to run `followups`, which needs the chat credential: a launch that
-  // carries none (a node's chat, no app session id, a hook that did not answer) is not told to use it.
+  // carries none (a chat on a remote node, no app session id, a hook that did not answer) is not told to use it.
   if (launch.env.CLOUDCLI_TOOLSET_TOKEN) {
     sdkOptions.systemPrompt.append = leadWithFollowupsSignal(sdkOptions.systemPrompt.append);
   }
@@ -1183,7 +1183,7 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
     isClosing: () => closing,
     context,
     appSessionId: sessionId ?? null,
-    onNode: Boolean(options.node),
+    onRemoteNode: isRemoteNode(options.node),
     setApplied: (digest) => { profile.toolsets = digest; },
     // The launch's own servers: a set's server must not take one of their names (claude-toolset-seams.ts).
     baseServerNames: () => Object.keys(sdkOptions?.mcpServers ?? {}),

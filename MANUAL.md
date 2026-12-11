@@ -2996,7 +2996,7 @@ The seams tool sets cross, as types and one hook. The Claude runtime reaches the
 
 | name | where | contract |
 | --- | --- | --- |
-| `ProviderRuntimeContext.toolsets` (`ChatToolsetHooks`) | `server/shared/types.ts` | always present; one hook, `launchFor({ appSessionId, onNode })` → `ChatToolsetLaunch` |
+| `ProviderRuntimeContext.toolsets` (`ChatToolsetHooks`) | `server/shared/types.ts` | always present; one hook, `launchFor({ appSessionId, onRemoteNode })` → `ChatToolsetLaunch` |
 | `useChatToolsets(hooks)` | `provider-runtime.service.ts` | stores the hooks every context carries |
 | `INERT_TOOLSET_HOOKS` | same | default; `launchFor` answers `{ env: {}, servers: null, promptLine: null }`, a fresh object per call, so a launch is today's |
 | `ProviderRuntimeContext.codeMode` (`ChatCodeModeHooks`, `server/shared/code-mode-types.ts`) | `server/shared/types.ts` | the context's third hook, always present; `launchFor({ appSessionId, onNode, cwd, servers })` → `ChatCodeModeLaunch` (`{ on: false, prompt? }` or `{ on: true, tools, server, prompt, env, agents? }`; both optional fields absent is a launch applied exactly as before), `serversChanged({ appSessionId, servers })` → void. Neither shape crosses a wire, so `src/shared` has no mirror; the file is listed in `.oxlintrc.json` (INV-6548) |
