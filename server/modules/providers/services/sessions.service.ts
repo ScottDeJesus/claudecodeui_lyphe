@@ -48,6 +48,8 @@ type RecentSessionListItem = Pick<
   unread: boolean;
   /** He pinned the chat: it is drawn first and the sleep-time auto-close leaves it open. */
   pinned: boolean;
+  /** The colour he marked the chat with in the simple list, or null for no mark. */
+  highlight: string | null;
 };
 
 type RecentSessionsPage = {
@@ -258,6 +260,7 @@ export const sessionsService = {
         icon: session.icon ?? null,
         unread: Boolean(session.unread),
         pinned: Boolean(session.pinned),
+        highlight: session.highlight ?? null,
       };
     });
 

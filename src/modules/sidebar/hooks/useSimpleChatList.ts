@@ -93,7 +93,7 @@ export function useSimpleChatList(selectedSessionId: string | null, enabled = tr
   loadMore: () => Promise<void>;
   patchLocal: (
     sessionId: string,
-    patch: Partial<Pick<RecentConversationListItem, 'sessionTitle' | 'icon' | 'pinned'>>,
+    patch: Partial<Pick<RecentConversationListItem, 'sessionTitle' | 'icon' | 'pinned' | 'highlight'>>,
   ) => void;
   patchFolderLocal: (folderId: string, patch: Partial<Pick<SimpleListFolder, 'name' | 'collapsed'>>) => void;
   removeLocal: (sessionId: string) => void;
@@ -220,7 +220,7 @@ export function useSimpleChatList(selectedSessionId: string | null, enabled = tr
   // it sits, at the top level or in a folder. `unread` is deliberately outside the patch type: it is
   // the server's answer to a completed run, never a client's guess.
   const patchLocal = useCallback(
-    (sessionId: string, patch: Partial<Pick<RecentConversationListItem, 'sessionTitle' | 'icon' | 'pinned'>>) => {
+    (sessionId: string, patch: Partial<Pick<RecentConversationListItem, 'sessionTitle' | 'icon' | 'pinned' | 'highlight'>>) => {
       setItems((previous) => patchChat(previous, sessionId, patch));
     },
     [],

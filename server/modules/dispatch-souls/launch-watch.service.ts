@@ -14,20 +14,22 @@ import {
 } from './soul-launch.transport.js';
 
 /**
- * What tells the souls lane that something its snapshot reads was written.
+ * What tells the souls lane that something its snapshot reads was written, and WHAT.
  *
  * Every watch here is `watchDirectory`: the launch root and the chains root, one watch per directory
  * in each (EVERY directory, not only the six-hour window's: a launch resumed after a day writes into an
  * old directory), and the pacer's `cpu-wait` folder. What counts, by directory:
  *   - a root: any event naming a child. A child that is a directory and unwatched gets its watch, one
- *     that is gone loses it; either way `onMove`.
+ *     that is gone loses it; either way it names that child.
  *   - a launch directory: the spec, the receipt and the two pid files on any event; the child's log only
  *     while the lane does not yet hold the launch's served model and the log is still inside the head
  *     the model is read from — the write that takes it past that head is the last of it that counts.
- *   - a chain directory: its record.
- *   - the cpu-wait folder: a marker, `<launch id>.json`.
- * A watch that was lost and armed again lists its root again and calls `onMove`: what happened while it
- * was blind is unknown.
+ *     It names that launch.
+ *   - a chain directory: its record. It names that chain.
+ *   - the cpu-wait folder: a marker, `<launch id>.json`. It names that launch.
+ * The name is how the lane reads again only what moved (`launch-read-cache.ts`). A lost child watch armed
+ * again names its own directory; a lost root or cpu-wait watch lists its root again and names EVERYTHING:
+ * what happened while it was blind is unknown, so the next reading is a full one.
  *
  * A root's watch is ARMED BEFORE THE ROOT IS LISTED (the order `deploy/dev-supervisor/watch.mjs` learned),
  * so a directory born during `start` is in the listing or reported by the watch, never in neither.
@@ -36,14 +38,22 @@ import {
 
 export type LaunchWatch = { start(): void; stop(): void };
 
+/** What one counted event moved: one launch, one chain, or, after a root's blind spot, everything. */
+export type LaunchMove =
+  | { kind: 'launch'; launchId: string }
+  | { kind: 'chain'; chainId: string }
+  | { kind: 'everything' };
+
+const EVERYTHING: LaunchMove = { kind: 'everything' };
+
 export type LaunchWatchDependencies = {
   soulsRoot: string;
   chainsRoot: string;
   cpuWaitDir: string;
   /** Whether the lane already holds this launch's served model. */
   modelKnown: (launchId: string) => boolean;
-  /** Something the snapshot reads was written. Not settled here: the caller settles. */
-  onMove: () => void;
+  /** Something the snapshot reads was written, in what `move` names. Not settled here: the caller settles. */
+  onMove: (move: LaunchMove) => void;
   logError: (message: string) => void;
 };
 
@@ -53,8 +63,11 @@ const LAUNCH_RECORD_FILES: ReadonlySet<string> = new Set([SPEC_FILE, RESULT_FILE
 /** The extension a CPU-wait marker carries, `<launch id>.json` (`hooks/plan_runner/pacer/cpu_marker.py`). */
 const CPU_WAIT_MARKER_EXT = '.json';
 
-/** Which file names count inside one child directory of a root, given the child's own name. */
-type ChildFilter = (childName: string) => (fileName: string) => boolean;
+/** How one root's children are watched: which of a child's files count, and what an event in it moved. */
+type ChildRule = {
+  counts: (childName: string) => (fileName: string) => boolean;
+  moved: (childName: string) => LaunchMove;
+};
 
 export function createLaunchWatch(dependencies: LaunchWatchDependencies): LaunchWatch {
   const { soulsRoot, chainsRoot, cpuWaitDir, modelKnown, onMove, logError } = dependencies;
@@ -71,18 +84,25 @@ export function createLaunchWatch(dependencies: LaunchWatchDependencies): Launch
     if (fileSize(path.join(soulsRoot, launchId, fileName)) >= CHILD_LOG_HEAD_BYTES) logsPastHead.add(launchId);
     return true;
   };
-  const launchFilter: ChildFilter = (launchId) => (fileName) => countsInLaunch(launchId, fileName);
-  const chainFilter: ChildFilter = () => (fileName) => fileName === CHAIN_RECORD_FILE;
+  const launchRule: ChildRule = {
+    counts: (launchId) => (fileName) => countsInLaunch(launchId, fileName),
+    moved: (launchId) => ({ kind: 'launch', launchId }),
+  };
+  const chainRule: ChildRule = {
+    counts: () => (fileName) => fileName === CHAIN_RECORD_FILE,
+    moved: (chainId) => ({ kind: 'chain', chainId }),
+  };
 
-  const watchChild = (root: string, childName: string, filter: ChildFilter): void => {
+  const watchChild = (root: string, childName: string, rule: ChildRule): void => {
     const dir = path.join(root, childName);
     if (childWatches.has(dir)) return;
-    const counts = filter(childName);
+    const counts = rule.counts(childName);
+    const move = rule.moved(childName);
     childWatches.set(dir, watchDirectory<true>({
       dir,
       classify: (_kind, fileName) => (counts(fileName) ? true : null),
-      onInterest: onMove,
-      onRearm: onMove,
+      onInterest: () => onMove(move),
+      onRearm: () => onMove(move),
       logError,
     }));
   };
@@ -95,15 +115,15 @@ export function createLaunchWatch(dependencies: LaunchWatchDependencies): Launch
   };
 
   /** One event named `childName` in `root`: its watch is opened or closed to match what is there now. */
-  const followChild = (root: string, childName: string, filter: ChildFilter): void => {
-    if (isDirectory(path.join(root, childName))) watchChild(root, childName, filter);
+  const followChild = (root: string, childName: string, rule: ChildRule): void => {
+    if (isDirectory(path.join(root, childName))) watchChild(root, childName, rule);
     else dropChild(root, childName);
   };
 
   /** Every directory now in `root` watched, and every watched one no longer there dropped. */
-  const relist = (root: string, filter: ChildFilter): void => {
+  const relist = (root: string, rule: ChildRule): void => {
     const present = new Set(listDirectories(root, logError));
-    for (const childName of present) watchChild(root, childName, filter);
+    for (const childName of present) watchChild(root, childName, rule);
     const prefix = root + path.sep;
     for (const dir of [...childWatches.keys()]) {
       const childName = path.basename(dir);
@@ -111,22 +131,22 @@ export function createLaunchWatch(dependencies: LaunchWatchDependencies): Launch
     }
   };
 
-  const watchRoot = (root: string, filter: ChildFilter): DirectoryWatch => {
+  const watchRoot = (root: string, rule: ChildRule): DirectoryWatch => {
     const watch = watchDirectory<string>({
       dir: root,
       classify: (_kind, childName) => (childName === '' ? null : childName),
       onInterest: (childName) => {
-        followChild(root, childName, filter);
-        onMove();
+        followChild(root, childName, rule);
+        onMove(rule.moved(childName));
       },
       onRearm: () => {
-        relist(root, filter);
-        onMove();
+        relist(root, rule);
+        onMove(EVERYTHING);
       },
       logError,
     });
     // Listed only once its watch stands: a directory made in between is in one or the other.
-    relist(root, filter);
+    relist(root, rule);
     return watch;
   };
 
@@ -135,13 +155,13 @@ export function createLaunchWatch(dependencies: LaunchWatchDependencies): Launch
       if (isRunning) return;
       isRunning = true;
       rootWatches = [
-        watchRoot(soulsRoot, launchFilter),
-        watchRoot(chainsRoot, chainFilter),
-        watchDirectory<true>({
+        watchRoot(soulsRoot, launchRule),
+        watchRoot(chainsRoot, chainRule),
+        watchDirectory<string>({
           dir: cpuWaitDir,
-          classify: (_kind, fileName) => (fileName.endsWith(CPU_WAIT_MARKER_EXT) ? true : null),
-          onInterest: onMove,
-          onRearm: onMove,
+          classify: (_kind, fileName) => launchIdOfMarker(fileName),
+          onInterest: (launchId) => onMove({ kind: 'launch', launchId }),
+          onRearm: () => onMove(EVERYTHING),
           logError,
         }),
       ];
@@ -156,6 +176,13 @@ export function createLaunchWatch(dependencies: LaunchWatchDependencies): Launch
       logsPastHead.clear();
     },
   };
+}
+
+/** The launch a cpu-wait marker is named for, or `null` for any other file. */
+function launchIdOfMarker(fileName: string): string | null {
+  if (!fileName.endsWith(CPU_WAIT_MARKER_EXT)) return null;
+  const launchId = fileName.slice(0, -CPU_WAIT_MARKER_EXT.length);
+  return launchId === '' ? null : launchId;
 }
 
 /** The directories in `root`; none while it is missing, which its own watch waits out. */

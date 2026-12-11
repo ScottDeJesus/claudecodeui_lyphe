@@ -57,6 +57,14 @@ export const sessionUserStateDb = {
     return result.changes > 0;
   },
 
+  /** Records the colour a chat is marked with, or clears the mark. False when no such session exists. */
+  setHighlight(sessionId: string, highlight: string | null): boolean {
+    const db = getConnection();
+    const result = db.prepare('UPDATE sessions SET highlight = ? WHERE session_id = ?').run(highlight, sessionId);
+
+    return result.changes > 0;
+  },
+
   /** Pins or unpins a chat. False when no such session exists. Consumed by `sessionUserStateService.setPinnedById` and, through it, Kaylee's `pin_session`. */
   setPinned(sessionId: string, pinned: boolean): boolean {
     const db = getConnection();

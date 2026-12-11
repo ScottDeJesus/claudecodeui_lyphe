@@ -4,6 +4,7 @@ import type { SoulLaunchSnapshot, SoulLaunchState } from '@/shared/types.js';
 
 import { isDispatcherWork, readDispatcherChainLaunchIds } from './dispatcher-work.service.js';
 import { readCpuWaitMarker, type CpuWaitMarker } from './cpu-wait.transport.js';
+import type { LaunchReadCache } from './launch-read-cache.js';
 import { listLaunchDirs, readLaunchFiles, type SoulLaunchFiles } from './soul-launch.transport.js';
 
 /**
@@ -279,6 +280,11 @@ export function classifyLaunch(
  *
  * `cpuWaitDir` is the pacer's `cpu-wait/` folder, where a launch that is waiting for the box's CPU keeps its marker
  * (`cpu-wait.transport.ts`); read for a launch that has no receipt yet, and omitted by a caller that asks no such thing.
+ *
+ * `readCache` is the lane's memory between readings (`launch-read-cache.ts`), owned by the composition root: given,
+ * the listing, the chain index and every launch's files come through it, and only what the watch named since the
+ * last reading, or what is still out, is read again. Omitted, the reading is a full one: a fixture tree, and the
+ * full read the lane runs beside its incremental one, ask for that.
  */
 export function snapshotLaunches(
   stateDir: string,
@@ -287,17 +293,25 @@ export function snapshotLaunches(
   onLaunchError?: (dir: string, message: string) => void,
   servedModelByLaunchId?: Map<string, string>,
   cpuWaitDir?: string,
+  readCache?: LaunchReadCache,
 ): SoulLaunchSnapshot[] {
   const launches: SoulLaunchSnapshot[] = [];
   // One pass over the dispatcher's chains for the whole walk, not one per launch. It reaches back as
   // far as the launches do: a chain's directory is rewritten at each stage, so it is never older than
   // the newest launch it holds.
-  const dispatcherChainLaunchIds = readDispatcherChainLaunchIds(stateDir, (now - keepS) * 1000);
-  const listedLaunchIds = listLaunchDirs(stateDir, (now - keepS) * 1000);
+  const windowStartMs = (now - keepS) * 1000;
+  const dispatcherChainLaunchIds = readCache === undefined
+    ? readDispatcherChainLaunchIds(stateDir, windowStartMs)
+    : readCache.dispatcherChainLaunchIds(stateDir, windowStartMs);
+  const listedLaunchIds = readCache === undefined
+    ? listLaunchDirs(stateDir, windowStartMs)
+    : readCache.listLaunchDirs(stateDir, windowStartMs);
   for (const name of listedLaunchIds) {
     const dir = path.join(stateDir, name);
     try {
-      const files = readLaunchFiles(dir, name, servedModelByLaunchId);
+      const files = readCache === undefined
+        ? readLaunchFiles(dir, name, servedModelByLaunchId)
+        : readCache.launchFiles(dir, name, servedModelByLaunchId);
       const cpuWait = cpuWaitDir === undefined || files.result !== null ? null : readCpuWaitMarker(cpuWaitDir, name);
       const snapshot = classifyLaunch(files, now, keepS, dispatcherChainLaunchIds, cpuWait);
       if (snapshot !== null) launches.push(snapshot);
@@ -310,6 +324,7 @@ export function snapshotLaunches(
     }
   }
   if (servedModelByLaunchId !== undefined) forgetUnlistedLaunches(servedModelByLaunchId, listedLaunchIds);
+  readCache?.keepOnly(listedLaunchIds);
   return launches.sort((left, right) => left.started_at - right.started_at);
 }
 

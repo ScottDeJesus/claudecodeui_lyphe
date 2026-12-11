@@ -38,6 +38,16 @@ export const sessionUserStateService = {
     return { sessionId, icon };
   },
 
+  /** Records the colour he marked a chat with in the simple list, or clears the mark. */
+  setHighlightById(sessionId: string, highlight: string | null): { sessionId: string; highlight: string | null } {
+    if (!sessionUserStateDb.setHighlight(sessionId, highlight)) {
+      throw sessionNotFound(sessionId);
+    }
+
+    broadcastSessionState(sessionId, 'session highlight change');
+    return { sessionId, highlight };
+  },
+
   /**
    * Pins or unpins a chat. A pinned chat sorts first in every list and is never closed by the
    * sleep-time auto-close; the pin is nothing else — it does not keep the chat awake or protect it

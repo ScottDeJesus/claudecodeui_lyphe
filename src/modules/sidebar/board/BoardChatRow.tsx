@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { DoorClosed, Edit2, FolderInput, MoreHorizontal, Pin, PinOff, Trash2 } from 'lucide-react';
+import { DoorClosed, Edit2, FolderInput, Highlighter, MoreHorizontal, Pin, PinOff, Trash2 } from 'lucide-react';
 import type { TFunction } from 'i18next';
 
 import { SessionTile } from '@/modules/sidebar/board/SessionTile';
+import { simpleChatHighlightColor } from '@/modules/sidebar/SidebarSimpleHighlightPicker';
 import { chatMarks } from '@/modules/sidebar/utils/simpleChatMarks';
 import { MOST_HELPER_DOTS, SUBAGENT_DOT_FILL } from '@/shared/constants';
 import type { RecentConversationListItem, SessionsBoardView, SimpleListDragProps, SubagentDot } from '@/shared/types';
@@ -28,6 +29,8 @@ type BoardChatRowProps = {
   onClose: () => void;
   /** Pin when the chat is not pinned, Unpin when it is. */
   onTogglePin: () => void;
+  /** Open the colour picker: the chat's own highlight, his mark for himself. */
+  onChooseHighlight: () => void;
   onDelete: () => void;
   onRename: (title: string) => void;
   /** The "Move to folder…" entry, or null while the board holds no folder to move this chat into. */
@@ -76,9 +79,11 @@ type BoardChatRowProps = {
  */
 export function BoardChatRow({
   row, isRunning, isAwaitingInput, isSubagentRunning, subagents, isAsleep, isRemoveFailed, projectNameHint,
-  onSelect, onClose, onTogglePin, onDelete, onRename, onMoveToFolder, dragProps, isDragging = false, dropEdge = null, layout = 'board', showProject = true, isCurrent = false, t,
+  onSelect, onClose, onTogglePin, onChooseHighlight, onDelete, onRename, onMoveToFolder, dragProps, isDragging = false, dropEdge = null, layout = 'board', showProject = true, isCurrent = false, t,
 }: BoardChatRowProps) {
   const listed = layout !== 'board';
+  // The colour he marked this chat with, or null for none.
+  const highlightColor = simpleChatHighlightColor(row.highlight);
   // The column beside an open chat: the row is a mark, its title whole and a short age, with the pin and the menu every row has.
   const column = layout === 'column';
   // Whether the title is open for typing: the menu's Rename opens it, Enter or a blur saves, Escape leaves it as it was.
@@ -123,6 +128,12 @@ export function BoardChatRow({
       data-pinned={row.pinned ? 'true' : undefined}
       data-dragging={isDragging ? 'true' : undefined}
       data-drop-edge={dropEdge ?? undefined}
+      // Present only on a chat he marked with a colour. His mark is a wash of it across the row and a bar at the leading edge.
+      data-highlight={highlightColor === null ? undefined : row.highlight}
+      style={highlightColor === null ? undefined : {
+        backgroundColor: `color-mix(in oklab, ${highlightColor} 16%, transparent)`,
+        boxShadow: `inset 3px 0 0 0 ${highlightColor}`,
+      }}
       className={cn('group/row relative flex min-w-0 items-center pl-3.5', listed && '[&+li]:border-t [&+li]:border-[color:var(--hairline)]')}
     >
       {dropEdge !== null && (
@@ -320,6 +331,7 @@ export function BoardChatRow({
             items={[
               { key: 'board-chat-rename', label: t('simpleList.rename'), icon: Edit2, onSelect: startRename },
               { key: 'board-chat-pin', label: row.pinned ? t('simpleList.unpin') : t('simpleList.pin'), icon: row.pinned ? PinOff : Pin, onSelect: onTogglePin },
+              { key: 'board-chat-highlight', label: t('simpleList.highlight', { defaultValue: 'Highlight' }), icon: Highlighter, onSelect: onChooseHighlight },
               ...(onMoveToFolder === null ? [] : [{ key: 'board-chat-move', label: t('simpleList.moveToFolder'), icon: FolderInput, onSelect: onMoveToFolder }]),
               // Two entries, as on the list: Close keeps the transcript and can be undone from the Closed list, Delete takes it off disk.
               { key: 'board-chat-close', label: t('simpleList.close', { defaultValue: 'Close' }), icon: DoorClosed, showDividerBefore: true, onSelect: onClose },

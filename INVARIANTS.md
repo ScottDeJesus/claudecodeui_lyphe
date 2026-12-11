@@ -11647,76 +11647,6 @@ probe-key: 18d42fb58b3d70eb4e6ca172c384625c6cf2ccce
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/feeds/alert-block.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/feeds/alert-feed.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/feeds/focus-feed.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/notifications/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-alert-feed.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-hears-unasked.mjs
 
-## INV-9830 — probe — LOW — ruling 17: the alerts still say "budget" and "rate_limit"
-
-LOW — ruling 17: the alerts still say "budget" and "rate_limit"
-
-```probe
-D=$(mktemp -d /tmp/athena-pf.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'OUTER'
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-sqlite3 ~/.cloudcli/auth.db ".backup '$D/auth.db'" || exit 1
-sqlite3 "$D/auth.db" "INSERT INTO users(id,username,password_hash,git_name) VALUES (987,'athena-a','x','ScottDeJesus')"
-mkdir -p "$D/home/.claude/scripts"
-printf '#!/bin/bash\nwhile IFS= read -r line; do echo "[$(date -u +%%H:%%M:%%S.%%3N)] $PWD $line" >> "$STUB_LOG"; done\n' > "$D/stub-claude"; chmod 755 "$D/stub-claude"
-printf '#!/bin/bash\ncat > /dev/null\nsleep 6\necho "✓ dactyl --read x — 9 lines"\necho "- L3: a digest"\necho "  quotes: 1 checked, all found"\n' > "$D/home/.claude/scripts/dactyl"; chmod 755 "$D/home/.claude/scripts/dactyl"
-cat > "$D/kit.mts" <<'EOF'
-import fs from 'node:fs';
-const R = '/home/lyphe/.claude/claudecodeui_lyphe/server/modules';
-const { createCompanionModule } = await import(`${R}/companion/index.ts`);
-const { providerRuntimeService } = await import(`${R}/providers/index.ts`);
-const { connectedClients, chatRunRegistry } = await import(`${R}/websocket/index.ts`);
-const { registerSocketUser } = await import(`${R}/websocket/services/websocket-state.service.ts`);
-const N = await import(`${R}/notifications/index.ts`);
-const { saveCompanionSettings } = await import(`${R}/companion/companion-settings.ts`);
-const DB = await import(`${R}/database/index.ts`);
-const { createNormalizedMessage } = await import('/home/lyphe/.claude/claudecodeui_lyphe/server/shared/utils.ts');
-export { DB, N, chatRunRegistry };
-export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-export const A = 'aaaaaaaa-0000-4000-8000-0000000000a1';
-export const page = () => { const ws: any = { readyState: 1, send() {} }; registerSocketUser(ws, 987); connectedClients.add(ws); return ws; };
-export const chat = (id: string, name: string) => {
-  const db = DB.getConnection();
-  db.prepare('INSERT OR IGNORE INTO projects (project_id, project_path) VALUES (?, ?)').run('p-x', '/opt/athena-probe-proj');
-  db.prepare("INSERT INTO sessions (session_id, provider, project_path, custom_name, isArchived, created_at, updated_at) VALUES (?, 'claude', '/opt/athena-probe-proj', ?, 0, '2026-10-26T10:00:00Z', '2026-10-26T10:00:00Z')").run(id, name);
-};
-export const ev = (code: string, kind: string, over: Record<string, unknown> = {}) => N.createNotificationEvent({ provider: 'claude', kind, code, ...over });
-export const notify = (event: object) => N.notifyUserIfEnabled({ userId: 987, event });
-export const live = (on = true) => saveCompanionSettings(987, { live: on });
-export const focus = (id: string, name: string) => DB.companionDb.writeState(987, { focus_json: JSON.stringify({ sessionId: id, name, project: 'athena-probe-proj' }) });
-export const reply = (id: string, text: string, code?: [string, string, object]) => {
-  const run: any = chatRunRegistry.startRun({ appSessionId: id, provider: 'claude', providerSessionId: null, connection: null, userId: 987 });
-  run.writer.send(createNormalizedMessage({ provider: 'claude', sessionId: id, kind: 'text', role: 'assistant', content: text }));
-  if (code) notify(ev(code[0], code[1], { sessionId: id, dedupeKey: 'k-' + code[0], meta: code[2] }));
-  chatRunRegistry.completeRun(id, { exitCode: 0 });
-};
-export const pushed = () => (fs.existsSync(process.env.STUB_LOG!) ? fs.readFileSync(process.env.STUB_LOG!, 'utf8').split('\n').filter((l) => l.includes('"type":"user"')).map((l) => JSON.parse(l.replace(/^\[[\d:.]+\] \S+ /, '')).message.content as string) : []);
-// The probe never asks the house a question, so an empty one stands in (the real house is built by server/index.ts from the lane instances).
-export const companion = createCompanionModule({ runtime: providerRuntimeService, house: {} as never });
-EOF
-cat > "$D/d.mts" <<'EOF'
-import { DB, N, A, sleep, page, chat, ev, notify, live, focus, reply, pushed, companion, chatRunRegistry } from './kit.mts';
-chat(A, 'probe kaylee'); live(); page();
-notify(ev('run.limit', 'error', { sessionId: A, dedupeKey: 'l1', meta: { limit: 'budget', totalCostUsd: 2.5, sessionName: 'probe kaylee' } }));
-notify(ev('api.error', 'error', { sessionId: A, dedupeKey: 'l3', meta: { reason: 'rate_limit', attempts: 3, sessionName: 'probe kaylee' } }));
-await sleep(4500);
-const t = pushed().flatMap((m) => m.match(/<alert [\s\S]*?<\/alert>/g) ?? []).join('\n');
-console.log('spend or usage words in the <alert> blocks she is pushed:', JSON.stringify([...new Set(t.match(/\bbudget\b|rate_limit|\$\s?\d|\btokens?\b|\busage\b/gi) ?? [])]));
-await companion.stop(); process.exit(0);
-EOF
-( cd /home/lyphe/.claude/claudecodeui_lyphe && env -i HOME="$D/home" PATH="$PATH" STUB_LOG="$D/stub.log" CLAUDE_CLI_PATH="$D/stub-claude" DATABASE_PATH="$D/auth.db" TSX_TSCONFIG_PATH=server/tsconfig.json timeout 100 node --import tsx "$D/d.mts" 2>&1 | grep -v "^\s*at \|^\[Companion\]\|^\[Notifications\]\|^  [a-z]*: \|^}" | tail -12 )
-case "$D" in /tmp/athena-probe.*) cd /tmp && rm -r "$D" ;; esac
-OUTER
-bash "$D/p.sh"
-case "$D" in /tmp/athena-pf.*) cd /tmp && rm -r "$D" ;; esac
-# expect: ["budget","rate_limit"] today; [] once the alert wording stops naming a budget or a rate limit
-```
-
-measured 2026-10-27 by chain chain-kaylee--companion--feeds-20261027-050823-21ab, finding L1, LOW
-probe-key: 155f4be33606c669c0afd151bec031ed0112f43d
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/feeds/alert-block.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/feeds/alert-feed.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/feeds/focus-feed.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/notifications/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-alert-feed.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-hears-unasked.mjs
-
 ## INV-9831 — probe — LOW — an optional enrichment's fault costs the alert itself
 
 LOW — an optional enrichment's fault costs the alert itself
@@ -12420,66 +12350,6 @@ probe-key: 42c7d18c2bafd05914b82f83c5ceb9f791054afc
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/companion-input.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/companion-press.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/session/companion-envelopes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-key.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-transcribe.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/voice.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/voice-provider.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/voice.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/voice.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/voice-settings.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-press-live.sh, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-press-refused.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-press-refused.sh
 
-## INV-9916 — probe — LOW — MAN-9092: "Overlapping `stop()` calls are not guarded; a caller that can issue them accounts for it" is false
-
-LOW — MAN-9092: "Overlapping `stop()` calls are not guarded; a caller that can issue them accounts for it" is false
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/mr.mjs" <<'EOF'
-import { createRequire } from 'node:module';
-const require = createRequire('/home/lyphe/.claude/claudecodeui_lyphe/package.json');
-const { chromium } = require('playwright');
-const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
-const page = await browser.newPage();
-await page.route('http://localhost/**', (route) => route.fulfill({ contentType: 'text/html', body: '<html></html>' }));
-await page.goto('http://localhost/x');
-const state = await page.evaluate(async () => {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  const rec = new MediaRecorder(stream);
-  rec.start();
-  await new Promise((r) => setTimeout(r, 300));
-  rec.stop();
-  const after = rec.state;
-  stream.getTracks().forEach((t) => t.stop());
-  return after;
-});
-console.log(`MediaRecorder.state right after stop(): ${state}`);
-await browser.close();
-EOF
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-timeout 90 node "$1/mr.mjs" 2>&1 | tail -1
-echo "row line present: $(docstore get MAN-9092 --text | grep -c 'Overlapping `stop()` calls are not guarded')"
-EOF
-bash "$D/p.sh" "$D"
-case "$D" in /tmp/athena-probe.??????) cd /tmp && rm -r "$D" ;; esac
-```
-
-measured 2026-10-27 by chain chain-kaylee--talk--docs-20261027-130001-122c, finding L1, LOW
-probe-key: 7e3bf21f9c4f312af0ea83fa6f82defb29fc79b6
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/composer/VoiceInputButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useVoiceAvailable.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useVoiceInput.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useVoiceProvider.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/hooks/useMicRecorder.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/home-server-mic.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/mic-recorder-move.mjs
-
-## INV-9917 — probe — LOW — MAN-9092: "every read-aloud control makes no `/api/voice` request" is false (it asks `GET /api/voice/health`)
-
-LOW — MAN-9092: "every read-aloud control makes no `/api/voice` request" is false (it asks `GET /api/voice/health`)
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-echo "speak path reads /health: $(grep -c 'api.voice.health()' src/modules/chat/hooks/useVoiceAvailable.ts) ; MessageSpeakControl uses the default purpose: $(grep -c 'useVoiceAvailable()' src/modules/chat/transcript/MessageSpeakControl.tsx) ; row says read-aloud makes no /api/voice request: $(docstore get MAN-9092 --text | grep -c 'every read-aloud control, make no `/api/voice` request')"
-EOF
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe.??????) cd /tmp && rm -r "$D" ;; esac
-```
-
-measured 2026-10-27 by chain chain-kaylee--talk--docs-20261027-130001-122c, finding L2, LOW
-probe-key: 13c32522878e471e098d317a884f728d29a6db78
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/composer/VoiceInputButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useVoiceAvailable.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useVoiceInput.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useVoiceProvider.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/hooks/useMicRecorder.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/home-server-mic.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/mic-recorder-move.mjs
-
 ## INV-9918 — probe — LOW — MAN-9098's barrel table names a consumer that does not exist
 
 LOW — MAN-9098's barrel table names a consumer that does not exist
@@ -12820,23 +12690,6 @@ probe-key: 72e762326f1243c53f2d38a1ce670401aad28fd8
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/load-more-leg.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/read-only-page.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/scheduled-banner-leg.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/upstream-1376-scheduled-loadmore.mjs
 
-## INV-9962 — probe — LOW — the "before" client is git HEAD, so the script's old-client checks turn false the moment this change is committed
-
-LOW — the "before" client is git HEAD, so the script's old-client checks turn false the moment this change is committed
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-git diff --quiet HEAD -- src/modules/chat/composer/useScheduledMessages.ts src/modules/chat/ChatInterface.tsx src/modules/chat/hooks/useChatRealtimeHandlers.ts src/modules/project-workspace/hooks/useProjectsState.ts src/modules/sidebar/hooks/useSidebarController.ts; echo "BEFORE_FILES differ from HEAD (1 = the change is still uncommitted): $?"
-echo "script pins BEFORE to a snapshot or sha (PNH_BEFORE_DIR mentions): $(grep -c 'PNH_BEFORE_DIR' .verify/upstream-1376-scheduled-loadmore.mjs)"
-echo "[probe exit $?]"
-# expect: `1` then `0` today. After the commit the first line reads `0` (HEAD already holds the fix, so "before" = "after"); cured when the second line is nonzero (a snapshot taken before the first edit, or a named parent commit)
-```
-
-measured 2026-10-27 by chain chain-upstream-1376-scheduled-loadmore-20261027-155615-40ad, finding L1, LOW
-probe-key: 169f99400a8dc51b68fd63e958aa863b670e9e1f
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/load-more-leg.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/read-only-page.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/scheduled-banner-leg.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/upstream-1376-scheduled-loadmore.mjs
-
 ## INV-9982 — probe — LOW — beside the rail button, and at the file tree's corner, the disc's catch lies over real controls
 
 LOW — beside the rail button, and at the file tree's corner, the disc's catch lies over real controls
@@ -12879,19 +12732,6 @@ measured 2026-10-27 by chain chain-kaylee--avatar--target-20261027-185010-b274, 
 probe-key: dff5f681cd1ce1a0eb4df2e8ca7872d27d7bc470
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-avatar-placement.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-avatar-target.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/avatar-target-kit.mjs
-
-## INV-9989 — probe — The speaking probe's header says the whole-viewport shot is "of the same moment" as the kept clip; it is not, and the phone `-page.png` shows a closed mouth
-
-The speaking probe's header says the whole-viewport shot is "of the same moment" as the kept clip; it is not, and the phone `-page.png` shows a closed mouth
-
-```probe
-bash /home/lyphe/.claude/state/pipeline-reviews/kaylee--avatar--fill/athena-1-probes/speaking-shot.sh
-```
-
-measured 2026-10-27 by chain chain-kaylee--avatar--fill-20261027-210922-d372, finding L1, LOW
-probe-key: 0274b2dac2b5b1ce7fa710dfd92a00da90ad0010
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/context/AppSwitcherContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-fab-motion.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-fab-presence-frames.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-fab-speaking.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/kaylee-fab-live.mjs
 
 ## INV-9990 — probe — The probes leave more on the shared dev account than their header says
 
@@ -13012,27 +12852,6 @@ measured 2026-10-27 by chain chain-kaylee--avatar--docs-20261027-224039-ed3f, fi
 probe-key: a4ab06278eab3e207b41c8f30356fd59128165d5
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
-
-## INV-10010 — probe — LOW — MAN-9130's frames paragraph keeps a result the probe as it stands has not produced
-
-LOW — MAN-9130's frames paragraph keeps a result the probe as it stands has not produced
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-echo "MAN-9130 carries the 2026-10-27 375-frame line: $(~/.claude/scripts/docstore get MAN-9130 --text | grep -c '2026-10-27: ALL PASS. 375 frames')"
-echo "frames probe last changed: $(stat -c %y .verify/kaylee-fab-presence-frames.mjs | cut -c1-19)"
-EOF
-bash "$D/p.sh"
-cd /tmp && case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-# expect: "carries the 2026-10-27 375-frame line: 1" and "last changed: 2026-10-28 00:12:01" while it stands; cured when the count is 0 or the line is dated on or after 2026-10-28 (or says the probe as it stands has not run)
-```
-
-measured 2026-10-28 by chain chain-kaylee--judgment--docs-20261028-011745-b759, finding L1, LOW
-probe-key: a9ac8467419bd9ce09bb89cce821213ea2d2b85e
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-wire-contract.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-one-state.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-sentence-replay.mjs
 
 ## INV-10012 — probe — LOW — eight of the touched files serve no manual row in the hook's default three; `types.ts` has no companion row at all
 
@@ -14135,61 +13954,6 @@ echo "[probe exit $?]"
 
 measured 2026-10-28 by chain chain-kaylee-followups-epics-20261028-132957-e46b, finding M1, MEDIUM
 probe-key: 4b63c99a20610bbe21f1392cdaf4938a72fe7672
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/bin/followups.mjs, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/followups-schema.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/migrations.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/repositories/followups.db.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/dispatcher.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/followups/followups-completion-rule.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/followups/followups.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/followups/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/followups/FollowupRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
-
-## INV-10078 — probe — LOW — a fault in the middle of `closeForCompletions` keeps rows closed and tells nobody (the arcs loop adds a second place for it)
-
-LOW — a fault in the middle of `closeForCompletions` keeps rows closed and tells nobody (the arcs loop adds a second place for it)
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/q.mts" <<'TS'
-const m = await import('@/modules/database/index.js'); await m.initializeDatabase();
-const { followupsService } = await import('@/modules/followups/followups.service.js');
-const { followupsDb } = await import('@/modules/database/index.js');
-const { connectedClients, WS_OPEN_STATE } = await import('@/modules/websocket/index.js');
-const { getConnection } = await import('@/modules/database/connection.js');
-const db = getConnection();
-const sess = db.prepare("select session_id from sessions limit 1").get() as any;
-const ins = db.prepare("insert into followups (session_id,user_id,kind,text,state,created_at,updated_at) values (?,?,?,?,?,?,?)");
-const t = '2026-10-01T00:00:00.000Z';
-const a = Number(ins.run(sess.session_id, 1, 'next', 'athena probe: press Queue on feat-one', 'open', t, t).lastInsertRowid);
-const b = Number(ins.run(sess.session_id, 1, 'next', 'athena probe: press Queue on epic-two', 'open', t, t).lastInsertRowid);
-const frames: string[] = [];
-connectedClients.add({ readyState: WS_OPEN_STATE, send: (s: string) => frames.push(s) } as never);
-const real = followupsDb.closeForCompletion.bind(followupsDb);
-let calls = 0;
-(followupsDb as any).closeForCompletion = (...args: Parameters<typeof real>) => { calls += 1; if (calls === 2) throw new Error('database is locked'); return real(...args); };
-const logs: string[] = []; const log = console.log; console.log = (...x: unknown[]) => logs.push(x.join(' '));
-let thrown = 'none';
-try {
-  followupsService.closeForCompletions(
-    [{ name: 'feat-one', completed_at: '2026-10-10T00:00:00Z', phases: [] }],
-    [{ name: 'epic-two', status: 'complete', completed_at: '2026-10-10T00:00:00Z' }],
-  );
-} catch (e) { thrown = (e as Error).message; }
-console.log = log;
-const state = (id: number) => (db.prepare('select state, closed_for from followups where id = ?').get(id) as any);
-console.log('threw:', thrown);
-console.log('feature item in the database:', JSON.stringify(state(a)), '| epic item:', JSON.stringify(state(b)));
-console.log('followups_changed frames sent to open sockets:', frames.length, '| "[Followups] closed" log lines:', logs.filter((l) => l.startsWith('[Followups] closed')).length);
-process.exit(0);
-TS
-cat > "$D/p.sh" <<'EOF'
-D=$(cd "$(dirname "$0")" && pwd)
-sqlite3 ~/.cloudcli/auth.db ".backup '$D/auth.db'" || exit 1
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-DATABASE_PATH="$D/auth.db" TSX_TSCONFIG_PATH=server/tsconfig.json timeout 100 node --import tsx "$D/q.mts" 2>&1 | grep -a -v '^Database' | head -6
-EOF
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe.??????) rm -rf "$D";; esac
-echo "[probe exit $?]"
-# expect: `feature item … "state":"done"` beside `frames sent to open sockets: 0 | "[Followups] closed" log lines: 0` while the defect stands; cured, at least 1 frame and 1 log line
-```
-
-measured 2026-10-28 by chain chain-kaylee-followups-epics-20261028-132957-e46b, finding L1, LOW
-probe-key: 26d87f9ab48c30af7a81a149b6f0067d35791096
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/bin/followups.mjs, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/followups-schema.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/migrations.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/repositories/followups.db.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/dispatcher.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/followups/followups-completion-rule.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/followups/followups.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/followups/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/followups/FollowupRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
 

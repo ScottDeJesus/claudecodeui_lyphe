@@ -167,6 +167,8 @@ CREATE TABLE IF NOT EXISTS sessions (
     -- 1 while the chat is pinned: it sorts first in every list and the sleep-time auto-close never
     -- closes it. A person's choice (the sidebar's Pin, Kaylee's pin_session), never a derived fact.
     pinned INTEGER NOT NULL DEFAULT 0,
+    -- The colour he marked this chat with in the simple list; NULL for a chat with no mark.
+    highlight TEXT,
     isArchived BOOLEAN DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,

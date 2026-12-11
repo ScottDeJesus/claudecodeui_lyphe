@@ -86,7 +86,7 @@ export function appendPage(previous: SimpleListItem[], page: SimpleListItem[]): 
 export function patchChat(
   items: SimpleListItem[],
   sessionId: string,
-  patch: Partial<Pick<RecentConversationListItem, 'sessionTitle' | 'icon' | 'pinned'>>,
+  patch: Partial<Pick<RecentConversationListItem, 'sessionTitle' | 'icon' | 'pinned' | 'highlight'>>,
 ): SimpleListItem[] {
   return items.map((item): SimpleListItem => {
     if (item.kind === 'chat') {
