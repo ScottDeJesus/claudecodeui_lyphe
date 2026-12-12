@@ -5,7 +5,7 @@
 // task's title, so beside the neutral "waiting until ..." Badge and the builder's reason the title keeps a readable share
 // of the line, at least a quarter of it, on a 390 px phone; the reason gives way first. PlanNow is rendered to static
 // markup in node over en/common.json, and its waiting line is laid into the running dev app's roadmap NOW list (a complete plan draws none, so with
-// no plan moving it is laid in a NOW list of its own inside the widest plan card)
+// no plan moving it is laid in a NOW list of its own inside the widest plan card, and with no plan in the lane at all in a card of its own on the empty In flight face)
 // at phone width through the house's walk command (web-walk run -), where the title's box is measured, then removed. The roadmap's
 // faces are its place strip's (Roadmap, Stack, In flight), and the strip may stand on any of them, so the walk turns it to In
 // flight, the face that draws the live cards, before it looks for a host.
@@ -71,11 +71,12 @@ runCase(async () => {
   const at = html.indexOf('data-now-phase="nightly"');
   if (at < 0) return broken("the waiting phase has no line");
   const li = html.slice(html.lastIndexOf("<li", at), html.indexOf("</li>", at) + 5);
-  const run = `async ({page}) => { const inFlight = page.getByRole('tab', { name: /^In flight/ }); if (await inFlight.count()) await inFlight.first().click(); else await page.getByText('In flight').first().click(); await page.waitForSelector('[data-plan-now], [data-plan-name]', { timeout: 20000 }); return page.evaluate(({ li, ul, title }) => {
+  const run = `async ({page}) => { const inFlight = page.getByRole('tab', { name: /^In flight/ }); if (await inFlight.count()) await inFlight.first().click(); else await page.getByText('In flight').first().click(); await page.waitForSelector('[data-plan-now], [data-plan-name], .vv-empty', { timeout: 20000 }); return page.evaluate(({ li, ul, title }) => {
     let list = document.querySelector('[data-plan-now]'); let made = null; let where = 'the roadmap NOW list';
     if (list) list.insertAdjacentHTML('beforeend', li);
     else { const cards = Array.from(document.querySelectorAll('[data-plan-name]')).filter((e) => e.offsetParent !== null).sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width);
-      if (!cards.length) return { noHost: true }; cards[0].insertAdjacentHTML('beforeend', ul); made = cards[0].lastElementChild; list = made; where = 'a NOW list laid in plan card ' + cards[0].getAttribute('data-plan-name'); }
+      if (!cards.length) { const empty = document.querySelector('.vv-empty'); const column = empty && empty.closest('.max-w-7xl'); if (!column) return { noHost: true }; column.insertAdjacentHTML('beforeend', '<div data-athena-case-host class="rounded-lg border border-border p-3">' + ul + '</div>'); made = column.lastElementChild; list = made.lastElementChild; where = 'a NOW list laid in a card of its own on the empty In flight face'; }
+      else { cards[0].insertAdjacentHTML('beforeend', ul); made = cards[0].lastElementChild; list = made; where = 'a NOW list laid in plan card ' + cards[0].getAttribute('data-plan-name'); } }
     const line = list.lastElementChild;
     const named = Array.from(line.querySelectorAll('[title]')).find((e) => e.getAttribute('title') === title && e.textContent === title);
     const out = { vw: innerWidth, lineW: Math.round(line.getBoundingClientRect().width), titleW: named ? Math.round(named.getBoundingClientRect().width) : -1, where };
