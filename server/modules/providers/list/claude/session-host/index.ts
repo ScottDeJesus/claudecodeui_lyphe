@@ -75,6 +75,13 @@ export { mainThreadRequestOf } from './host-registry.js';
 export { listColocatedNodeHosts, refreshColocatedNodeHosts } from './colocated-hosts.js';
 
 /**
+ * Whether a chat's node is a remote one (set and not on this machine): such a chat gets no chat credential and no
+ * tool sets, and a chat on a co-located node gets both, as a local chat does.
+ * consumer: claude-runtime.provider.js
+ */
+export { isRemoteNode } from './colocated-hosts.js';
+
+/**
  * The chats with a live host, as the frame a socket is sent when it connects. The push that keeps a
  * page current after it is the same file's (`host-liveness.ts`); only this one read is public.
  * consumer: the websocket module's chat gateway, through the providers barrel

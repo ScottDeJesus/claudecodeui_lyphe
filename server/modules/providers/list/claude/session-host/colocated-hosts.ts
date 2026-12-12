@@ -29,6 +29,22 @@ import type { LiveHost } from './hosts.js';
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
+/**
+ * Whether a chat's project runs on a node that is NOT this machine. A chat on a co-located node is this
+ * machine's own `claude` process, in this machine's environment, beside this box's loopback, so it carries
+ * what a local chat carries (the chat credential, its tool sets). A store that cannot answer counts as remote:
+ * the node transport refuses that turn's placement anyway (`node-transport.ts`), so nothing is handed out
+ * for a launch that cannot run. consumer: claude-runtime.provider.js
+ */
+export function isRemoteNode(node: string | null | undefined): boolean {
+  if (!node) return false;
+  try {
+    return !nodeSessions.isColocated(node);
+  } catch {
+    return true;
+  }
+}
+
 /** Every enrolled node that runs on this machine, in enrollment order. consumer: node-readopt.ts */
 export function colocatedNodeIds(): string[] {
   return cerberusNodesDb

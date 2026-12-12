@@ -2030,9 +2030,11 @@ section: 03-conversation-handoff/012 Transcripts on disk
 **RULE: the watcher discovers conversations independently of the app, and its rows are keyed
 by the provider id until the app claims them.**
 
-`sessions-watcher.service.ts` watches four provider directories with chokidar on native file
-events (inotify, one watch per file and directory; `depth: 6`, `followSymlinks: false`,
-`ignoreInitial: false`) — never polling, whose one stat watcher per entry stalled a freshly booted
+`sessions-watcher.service.ts` watches four provider directories with `@parcel/watcher` through
+`watchProviderRoot` (`provider-root-watcher.ts`): native directory events (inotify watches on
+directories only), batched create/update/delete handed to the feed as add/change/unlink (an update to a transcript nothing has reported, below a folder made since boot — a folder whose create a watch reported, or one with its own subscription — is reported as an add, so the universe tail reads it from byte 0; elsewhere an update is a change), no
+directory re-listed on a write (a directory that arrives is listed once, its transcripts not yet reported published as adds (an add once per file's life, so the universe tail reads it once), and each folder already inside it whose create no watch reported gets a parcel subscription of its own, released when that folder is deleted), files at most six directories below a root, symlinks
+never followed — never polling, whose one stat watcher per entry stalled a freshly booted
 API for seconds while it armed — never descends into or reports what
 `createWatcherIgnoredMatcher(rootPath)` ignores (below the root only: `.DS_Store`, names ending
 `.tmp` / `.swp`, any whole path segment `node_modules`, `.git`, `dist`, `build`, `tool-results`;
@@ -2040,12 +2042,14 @@ API for seconds while it armed — never descends into or reports what
 `opencode.db` for OpenCode.
 
 Every kept event goes to the transcript feed (`transcript-feed.service.ts`; other modules subscribe
-through `subscribeTranscriptFeed` on the providers barrel). An add before the watcher's `ready` is the
-first scan and only `seen()`: the feed records the size and publishes nothing, so a boot indexes
-nothing the initial sync did not. A later add, a change and an unlink are `report()`ed. The feed keeps
-an in-memory size ledger of regular files only (lstat's `isFile()`, never a symlink; a change is judged on the feed's own lstat because chokidar's change stats follow links, and a file turned link is dropped as an unlink), publishes each
+through `subscribeTranscriptFeed` on the providers barrel). Parcel reports nothing for files already on
+disk, so after subscribing the watcher walks each root once (`readdir` with file types, the same
+filter) and hands every kept file to `seen()`: the feed lstats it, records the size and publishes
+nothing, so a boot indexes nothing the initial sync did not. Every event is `report()`ed with no
+stats; the feed takes its own lstat, one per event. The feed keeps
+an in-memory size ledger of regular files only (lstat's `isFile()`, never a symlink; a change is judged on the feed's own lstat, never on handed stats, and a file turned link is dropped as an unlink), publishes each
 event with `size` and `previousSize`, and after each add or change arms that file's one unreferenced
-250 ms settle deadline, whose single lstat publishes the write chokidar drops within milliseconds of
+250 ms settle deadline, whose single lstat publishes a write the watcher folds or drops within milliseconds of
 the one before. The session index is its first subscriber: `initializeSessionsWatcher` subscribes it
 before arming the first root, `closeSessionsWatcher` unsubscribes it and closes the feed; an add or
 change calls `sessionSynchronizerService.synchronizeProviderFile` (an unlink is not its business, and

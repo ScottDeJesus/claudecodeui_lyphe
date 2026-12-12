@@ -13985,96 +13985,6 @@ probe-key: 4bcc593d3c83c4652f33c89ba58bf653ea48842a
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/bin/followups.mjs, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/followups-schema.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/migrations.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/repositories/followups.db.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/dispatcher.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/followups/followups-completion-rule.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/followups/followups.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/followups/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/followups/FollowupRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/common.json, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
 
-## INV-10085 — probe — His × (or Clear) during a take ends the row `cancelled` for an order the door ran
-
-His × (or Clear) during a take ends the row `cancelled` for an order the door ran
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe
-MODE=x-during-take TSX_TSCONFIG_PATH=server/tsconfig.json env -u CLAUDE_CODE_SESSION_ID node --import tsx /home/lyphe/.claude/state/pipeline-reviews/kaylee--eyes--hands/athena-1-probes.mts 2>&1 | tail -2
-EOF
-bash "$D/p.sh"; rm -f -- "$D/p.sh"; rmdir -- "$D"
-```
-
-measured 2026-10-28 by chain chain-kaylee--eyes--hands-20261028-145101-2e0a, finding M1, MEDIUM
-probe-key: 497c2eea6475d434d6e3ccf664cffb0e8958c994
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-doors.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-end.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-prompts.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-recipe.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-targets.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/carried-lines.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/hands-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-hands.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-recipes.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-scratch.sh
-
-## INV-10086 — probe — A prepare that starts before a take and ends after it replaces the action being fired and orphans its own row
-
-A prepare that starts before a take and ends after it replaces the action being fired and orphans its own row
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe
-MODE=prepare-races-take TSX_TSCONFIG_PATH=server/tsconfig.json env -u CLAUDE_CODE_SESSION_ID node --import tsx /home/lyphe/.claude/state/pipeline-reviews/kaylee--eyes--hands/athena-1-probes.mts 2>&1 | tail -2
-EOF
-bash "$D/p.sh"; rm -f -- "$D/p.sh"; rmdir -- "$D"
-```
-
-measured 2026-10-28 by chain chain-kaylee--eyes--hands-20261028-145101-2e0a, finding M2, MEDIUM
-probe-key: cf63ad37e13edc71855d4aa52d8a20d1ce03954f
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-doors.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-end.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-prompts.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-recipe.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-targets.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/carried-lines.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/hands-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-hands.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-recipes.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-scratch.sh
-
-## INV-10087 — probe — `words` given to an `answer` are accepted and silently dropped
-
-`words` given to an `answer` are accepted and silently dropped
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe
-MODE=words-on-answer TSX_TSCONFIG_PATH=server/tsconfig.json env -u CLAUDE_CODE_SESSION_ID node --import tsx /home/lyphe/.claude/state/pipeline-reviews/kaylee--eyes--hands/athena-1-probes.mts 2>&1 | tail -2
-EOF
-bash "$D/p.sh"; rm -f -- "$D/p.sh"; rmdir -- "$D"
-```
-
-measured 2026-10-28 by chain chain-kaylee--eyes--hands-20261028-145101-2e0a, finding L1, LOW
-probe-key: e1dcc9545d59c27d4a5713f93a16bcb017e84244
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-doors.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-end.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-prompts.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-recipe.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-targets.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/carried-lines.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/hands-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-hands.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-recipes.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-scratch.sh
-
-## INV-10088 — probe — An answer to the later of two questions with the same text lands under the earlier one
-
-An answer to the later of two questions with the same text lands under the earlier one
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe
-MODE=duplicate-question-text TSX_TSCONFIG_PATH=server/tsconfig.json env -u CLAUDE_CODE_SESSION_ID node --import tsx /home/lyphe/.claude/state/pipeline-reviews/kaylee--eyes--hands/athena-1-probes.mts 2>&1 | tail -2
-EOF
-bash "$D/p.sh"; rm -f -- "$D/p.sh"; rmdir -- "$D"
-```
-
-measured 2026-10-28 by chain chain-kaylee--eyes--hands-20261028-145101-2e0a, finding L2, LOW
-probe-key: fd8ac2b7916ac15a3c2c5aaaebd38f8672ea4f1f
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-doors.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-end.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-prompts.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-recipe.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-targets.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/carried-lines.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/hands-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-hands.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-recipes.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-scratch.sh
-
-## INV-10090 — probe — "Fired once" is held in memory only; a restart with the door out lets the same action fire again
-
-"Fired once" is held in memory only; a restart with the door out lets the same action fire again
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe
-MODE=restart-while-door-out TSX_TSCONFIG_PATH=server/tsconfig.json env -u CLAUDE_CODE_SESSION_ID node --import tsx /home/lyphe/.claude/state/pipeline-reviews/kaylee--eyes--hands/athena-1-probes.mts 2>&1 | tail -2
-EOF
-bash "$D/p.sh"; rm -f -- "$D/p.sh"; rmdir -- "$D"
-```
-
-measured 2026-10-28 by chain chain-kaylee--eyes--hands-20261028-145101-2e0a, finding L4, LOW
-probe-key: 706b897f5af3e5e5b244c177f5c1431a7af196dc
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-doors.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-end.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-prompts.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-recipe.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-targets.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/carried-lines.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/hands-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-hands.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-recipes.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-scratch.sh
-
 ## INV-10093 — probe — An open of an epic (and of a card the In flight face does not draw) lands the Roadmap tab with nothing in view and no word, while the row and the report say the tab shows that card
 
 An open of an epic (and of a card the In flight face does not draw) lands the Roadmap tab with nothing in view and no word, while the row and the report say the tab shows that card
@@ -14346,32 +14256,6 @@ probe-key: 8d50457de54a2d27fb0aaa5221fc1705ae421a3c
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/git/git-command.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/git/git-repository.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/git/git-status.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/git/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/git-status-service.mjs
 
-## INV-10101 — probe — Four plan-touched hook files list no `MAN-` row under `docstore govern`; their rows describe them but do not govern them
-
-Four plan-touched hook files list no `MAN-` row under `docstore govern`; their rows describe them but do not govern them
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-for f in useShowApplication useBackToWorkspace; do
-  echo -n "$f MAN rows: "; ~/.claude/scripts/docstore govern "$PWD/src/modules/app-switcher/hooks/$f.ts" --limit 80 --text | grep -c '^MAN-'
-done
-for f in useActionLapse useWithdraw; do
-  echo -n "$f MAN rows: "; ~/.claude/scripts/docstore govern "$PWD/src/modules/companion/hooks/$f.ts" --limit 80 --text | grep -c '^MAN-'
-done
-echo -n 'MAN-9009 body names useShowApplication.ts: '; ~/.claude/scripts/docstore get MAN-9009 --text | grep -c 'hooks/useShowApplication.ts'
-echo -n 'MAN-9062 body names useWithdraw.ts: '; ~/.claude/scripts/docstore get MAN-9062 --text | grep -c 'hooks/useWithdraw.ts'
-EOF
-bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -f "$D/p.sh"; rmdir "$D";; esac
-# expect: all four hooks print "MAN rows: 0" while the two bodies print 1 each; cured when each hook prints 1 or more
-```
-
-measured 2026-10-28 by chain chain-kaylee--eyes--docs-20261028-180050-140e, finding M2, MEDIUM
-probe-key: c39fe6bb83994f5a9b45e6a7eeb6b40e5e4eed5d
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/AppRowProjectLink.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/context/AppSwitcherContext.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useBackToWorkspace.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useCurrentApplication.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useFrontPane.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useShowApplication.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useSwitcherActions.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/utils/paneSlots.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/utils/registryRequests.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionActionCard.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionComposer.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionDraftCard.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/companion-fake.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionHeader.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionLog.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionNotes.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionSentence.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionSettingsForm.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionSettingsSection.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionVoiceSwitch.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionWalkStrip.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useActionLapse.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useCardFloor.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useFollowNewest.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useGrowingField.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useTalkBinding.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useWithdraw.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/talkBinding.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectWorkspaceShell.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceFrame.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/companion-action-kit.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/companion-kit.mjs
-
 ## INV-10102 — probe — MAN-9174: "`open` and `close_followup` have none and quote the line bare" holds for a refusal only
 
 MAN-9174: "`open` and `close_followup` have none and quote the line bare" holds for a refusal only
@@ -14452,26 +14336,6 @@ probe-key: bfdfd8618745ef50b3999b86aa5e7c7ae2a2efc1
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/notifications/ntfy-action.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/notifications/services/ntfy-action-token.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/provider.registry.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/provider-runtime.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/sessions.service.ts
 
-## INV-10108 — probe — NEW (LOW): MAN-9173, the row that governs the whole probe, does not carry the three changes the fix-pass made to it
-
-NEW (LOW): MAN-9173, the row that governs the whole probe, does not carry the three changes the fix-pass made to it
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOS'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-echo "MAN-9173 mentions of companion-voice: $(docstore get MAN-9173 --text 2>&1 | grep -c 'companion-voice' || true)"
-EOS
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe.??????) rm -rf -- "$D" ;; esac
-# expect: MAN-9173 mentions of companion-voice: 0 (cured when it prints 1 or more)
-```
-
-measured 2026-10-28 by chain chain-kaylee--eyes--whole-20261028-183122-7c1b, finding L9, LOW
-probe-key: 535667b5111d8aec2708892a1b2da280db47f711
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/eyes/run-list.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-word.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-clip.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-clips.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-hands.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-reads.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-scratch.sh, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-eyes-whole.mjs
-
 ## INV-10121 — companion/memory/memory-words.ts — `spoken` is a press's transcript, not proof of speech; `SAME_SUBJECT_LOGIT` is a net that falls with the title she picks
 
 Two measured limits of `memory-words.ts`. No sentence, row or prompt line built on it claims past them.
@@ -14518,20 +14382,6 @@ Behaviour: the manual row of `memory-words.ts`. Measured limits: INV-10121.
 | Add an import or any I/O to the file | the probe cannot replay rows alone; the module stops being pure | callers pass the log rows in |
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/memory/memory-words.ts
-
-## INV-10133 — probe — . Her prompt still calls her conversation "your memory", the one place the step-3 grep cannot see — LOW
-
-. Her prompt still calls her conversation "your memory", the one place the step-3 grep cannot see — LOW
-
-```probe
-grep -n -o "after your memory of this conversation was compacted" /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/session/companion-prompt.ts || echo none
-# expect: the phrase prints (the prompt calls her conversation "your memory"); `none` once it says "this conversation"
-```
-
-measured 2026-10-29 by chain chain-kaylee--memory--panel-clear-20261029-001409-0634, finding L1, LOW
-probe-key: 57b409fff3d799fdae89914d665c19bb61d58e2a
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-clear-words.mjs
 
 ## INV-10134 — probe — . The new probe's "Cancel … her log is the same" check passes on an empty log whether or not Cancel cleared anything — LOW
 
@@ -14675,21 +14525,6 @@ probe-key: 80105e164474f3aaa763e00b4c98423b4655983c
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-model-choice.mjs
 
-## INV-10176 — probe — her tool text types facts that the house reads live: "Opus 5.5", "Fable 5.1", "the account default"
-
-her tool text types facts that the house reads live: "Opus 5.5", "Fable 5.1", "the account default"
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe && echo "generation numbers typed into her tool text: $(grep -c -E 'Opus 5\.5|Fable 5\.1' server/modules/companion/tools/draft-tools.ts) | the fallback list's reason for never typing one: $(grep -c 'cannot know and the CLI moves under it' server/modules/providers/list/claude/claude-model-options.ts)"
-echo "[probe exit $?]"
-# expect: `generation numbers typed into her tool text: 1 | the fallback list's reason for never typing one: 1` while the defect stands; cured when the first number is 0
-```
-
-measured 2026-10-29 by chain chain-kaylee-chat-model-20261029-111712-78ce, finding L2, LOW
-probe-key: 5f838af2cb601ee7a996f5bcef33e8fcb92b4971
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/session/companion-prompt.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/draft-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/send-options.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-account-default-model.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-auth.provider.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/utils.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-send.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-model-choice.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-whole.mjs
-
 ## INV-10177 — probe — a press inside a plain-http card does not make that pane the front one; the palette, opened by keyboard, then acts on the other application
 
 a press inside a plain-http card does not make that pane the front one; the palette, opened by keyboard, then acts on the other application
@@ -14750,123 +14585,6 @@ measured 2026-10-29 by chain chain-https-embeds-20261029-113010-159e, finding L1
 probe-key: 389984bf29b3c550a9838fd2575d17972c9ac5de
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.env.example, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/surface-signal.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/app-switcher/hooks/useFrontPane.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/utils.ts
-
-## INV-10191 — probe — LOW — the schema's refusal of `prepare_action open` / `close_followup` does not name the direct tool
-
-LOW — the schema's refusal of `prepare_action open` / `close_followup` does not name the direct tool
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/k.mjs" <<'JS'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-const R = '/home/lyphe/.claude/claudecodeui_lyphe';
-const { startStandInDoor } = await import(`${R}/.verify/lib/kaylee-bank-standin.mjs`);
-const scratch = mkdtempSync('/tmp/athena-probe-db-');
-process.env.DATABASE_PATH = join(scratch, 'auth.db'); writeFileSync(process.env.DATABASE_PATH, '');
-const database = await import(`${R}/server/modules/database/index.ts`); await database.initializeDatabase();
-const { createCompanionStore } = await import(`${R}/server/modules/companion/companion-store.ts`);
-const { handsTools } = await import(`${R}/server/modules/companion/hands/hands-tools.ts`);
-const { bankDoor } = await import(`${R}/server/modules/companion/memory/bank-door.ts`);
-const { memoryBody } = await import(`${R}/server/modules/companion/memory/memory-words.ts`);
-const { textResult } = await import(`${R}/server/shared/tool-text-result.ts`);
-const door = await startStandInDoor(); process.env.DOCSTORE_URL = door.url;
-const USER = Number(database.userDb.createUser('athena-probe', 'x').id);
-const store = createCompanionStore(USER); store.setFloor('p');
-const deps = { userId: USER, store, house: {}, refuse: (s) => textResult(s, true), openOnFloor: () => {} };
-const tools = Object.fromEntries(handsTools(deps).map((d) => [d.name, d]));
-const call = async (n, a) => { const r = await tools[n].handler(a, {}); return { err: r.isError === true, text: r.content.map((b) => b.text ?? '').join(' ') }; };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const said = async (text, via = 'spoken') => { await sleep(8); return store.appendLog({ role: 'operator', via, text }); };
-const hers = async (text) => { await sleep(8); return store.appendLog({ role: 'kaylee', text, turnId: 'p', index: 0 }); };
-const keep = async (t, x) => { const w = await bankDoor.write({ kind: 'rule', title: t, body: memoryBody({ account: 'p', lines: [{ id: 1, at: '2026-10-29T10:00:00.000Z', text: x }], why: 'asked', context: null }) }); if (!w.ok) throw new Error(w.sentence); };
-const c = database.getConnection();
-const shift = (ms) => { for (const r of c.prepare('SELECT id, at FROM companion_log').all()) c.prepare('UPDATE companion_log SET at = ? WHERE id = ?').run(new Date(Date.parse(r.at) - ms).toISOString(), r.id); for (const r of c.prepare('SELECT id, prepared_at, expires_at FROM companion_actions').all()) c.prepare('UPDATE companion_actions SET prepared_at = ?, expires_at = ? WHERE id = ?').run(new Date(Date.parse(r.prepared_at) - ms).toISOString(), new Date(Date.parse(r.expires_at) - ms).toISOString(), r.id); };
-const lapseNow = () => { const s = store.readState().pending; const past = new Date(Date.now() - 1).toISOString(); store.setPending({ ...s, expiresAt: past }); c.prepare('UPDATE companion_actions SET expires_at = ? WHERE id = ?').run(past, s.id); };
-const finish = async () => { await door.close(); database.closeConnection(); if (scratch.startsWith('/tmp/athena-probe-db-')) rmSync(scratch, { recursive: true, force: true }); };
-// ---- scenario: L2
-const { createSdkMcpServer } = await import('@anthropic-ai/claude-agent-sdk');
-const { Client } = await import(`${R}/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js`);
-const { InMemoryTransport } = await import(`${R}/node_modules/@modelcontextprotocol/sdk/dist/esm/inMemory.js`);
-const server = createSdkMcpServer({ name: 'kaylee', tools: Object.values(tools) });
-const [ct, st] = InMemoryTransport.createLinkedPair(); await server.instance.connect(st);
-const client = new Client({ name: 'p', version: '1' }); await client.connect(ct);
-const out = await client.callTool({ name: 'prepare_action', arguments: { action: 'open', target: 'the roster' } });
-const text = out.content?.[0]?.text ?? '';
-console.log(`R: prepare_action open → isError=${out.isError === true} | the refusal mentions the open tool at all: ${text.includes("open")} | its last words: ${text.replace(/\s+/g, " ").slice(-90)}`);
-await finish();
-JS
-cat > "$D/p.sh" <<'SH'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-TSX_TSCONFIG_PATH=server/tsconfig.json timeout 120 node --import tsx "$1/k.mjs" 2>&1 | grep -E '^R:|Error' | head -5
-SH
-bash "$D/p.sh" "$D"
-cd /tmp; case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-echo "[probe exit $?]"
-# expect: today `isError=true | the refusal mentions the open tool at all: false`; cured: `true`
-```
-
-measured 2026-10-29 by chain chain-kaylee-hands-harmless-direct-20261029-132203-bb6c, finding L2, LOW
-probe-key: 9ec5f28911bf8e2ea106773eec1e6f854b59fec6
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/companion-pending.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-doors.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-prompts.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-rearm.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-targets.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-word.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/direct-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/hands-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/session/companion-prompt.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/followups/followups.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/followups/index.ts
-
-## INV-10192 — probe — LOW — `close_followup` on an already-closed follow-up is refused, not answered `already`; the `already` branch is reachable only by a race
-
-LOW — `close_followup` on an already-closed follow-up is refused, not answered `already`; the `already` branch is reachable only by a race
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/k.mjs" <<'JS'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-const R = '/home/lyphe/.claude/claudecodeui_lyphe';
-const { startStandInDoor } = await import(`${R}/.verify/lib/kaylee-bank-standin.mjs`);
-const scratch = mkdtempSync('/tmp/athena-probe-db-');
-process.env.DATABASE_PATH = join(scratch, 'auth.db'); writeFileSync(process.env.DATABASE_PATH, '');
-const database = await import(`${R}/server/modules/database/index.ts`); await database.initializeDatabase();
-const { createCompanionStore } = await import(`${R}/server/modules/companion/companion-store.ts`);
-const { handsTools } = await import(`${R}/server/modules/companion/hands/hands-tools.ts`);
-const { bankDoor } = await import(`${R}/server/modules/companion/memory/bank-door.ts`);
-const { memoryBody } = await import(`${R}/server/modules/companion/memory/memory-words.ts`);
-const { textResult } = await import(`${R}/server/shared/tool-text-result.ts`);
-const door = await startStandInDoor(); process.env.DOCSTORE_URL = door.url;
-const USER = Number(database.userDb.createUser('athena-probe', 'x').id);
-const store = createCompanionStore(USER); store.setFloor('p');
-const deps = { userId: USER, store, house: {}, refuse: (s) => textResult(s, true), openOnFloor: () => {} };
-const tools = Object.fromEntries(handsTools(deps).map((d) => [d.name, d]));
-const call = async (n, a) => { const r = await tools[n].handler(a, {}); return { err: r.isError === true, text: r.content.map((b) => b.text ?? '').join(' ') }; };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const said = async (text, via = 'spoken') => { await sleep(8); return store.appendLog({ role: 'operator', via, text }); };
-const hers = async (text) => { await sleep(8); return store.appendLog({ role: 'kaylee', text, turnId: 'p', index: 0 }); };
-const keep = async (t, x) => { const w = await bankDoor.write({ kind: 'rule', title: t, body: memoryBody({ account: 'p', lines: [{ id: 1, at: '2026-10-29T10:00:00.000Z', text: x }], why: 'asked', context: null }) }); if (!w.ok) throw new Error(w.sentence); };
-const c = database.getConnection();
-const shift = (ms) => { for (const r of c.prepare('SELECT id, at FROM companion_log').all()) c.prepare('UPDATE companion_log SET at = ? WHERE id = ?').run(new Date(Date.parse(r.at) - ms).toISOString(), r.id); for (const r of c.prepare('SELECT id, prepared_at, expires_at FROM companion_actions').all()) c.prepare('UPDATE companion_actions SET prepared_at = ?, expires_at = ? WHERE id = ?').run(new Date(Date.parse(r.prepared_at) - ms).toISOString(), new Date(Date.parse(r.expires_at) - ms).toISOString(), r.id); };
-const lapseNow = () => { const s = store.readState().pending; const past = new Date(Date.now() - 1).toISOString(); store.setPending({ ...s, expiresAt: past }); c.prepare('UPDATE companion_actions SET expires_at = ? WHERE id = ?').run(past, s.id); };
-const finish = async () => { await door.close(); database.closeConnection(); if (scratch.startsWith('/tmp/athena-probe-db-')) rmSync(scratch, { recursive: true, force: true }); };
-// ---- scenario: L3
-c.prepare("INSERT INTO sessions (session_id, provider, custom_name) VALUES ('s1', 'claude', 'probe chat')").run();
-const now = new Date().toISOString();
-const done = c.prepare("INSERT INTO followups (session_id, user_id, kind, text, state, created_at, updated_at) VALUES ('s1', ?, 'next', 'Tick off the footer.', 'done', ?, ?) RETURNING id").get(USER, now, now).id;
-await said('Tick off the footer follow-up.');
-const r = await call('close_followup', { followup: `#${done}` });
-console.log(`R: close_followup on a follow-up that is already closed → ${r.err ? 'REFUSED' : 'answered'}: ${r.text.slice(0, 90)} | rows recorded ${c.prepare('SELECT count(*) AS n FROM companion_actions').get().n}`);
-await finish();
-JS
-cat > "$D/p.sh" <<'SH'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-TSX_TSCONFIG_PATH=server/tsconfig.json timeout 120 node --import tsx "$1/k.mjs" 2>&1 | grep -E '^R:|Error' | head -5
-SH
-bash "$D/p.sh" "$D"
-cd /tmp; case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-echo "[probe exit $?]"
-# expect: today `REFUSED: #1 is not one of his open follow-ups … | rows recorded 0`; cured (if the brief stands): `answered: … already closed`
-```
-
-measured 2026-10-29 by chain chain-kaylee-hands-harmless-direct-20261029-132203-bb6c, finding L3, LOW
-probe-key: cc11b17b6604c7370c4f4e8ffe1f7351ceeee597
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/companion-pending.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-doors.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-prompts.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-rearm.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-targets.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/action-word.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/direct-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/hands-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/session/companion-prompt.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/followups/followups.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/followups/index.ts
 
 ## INV-10206 — probe — LOW — `.verify/kaylee-handover.mjs` crashes under load at section F: it reads the stand-in's pid file before the stand-in writes it
 
@@ -14932,30 +14650,6 @@ Detail: MAN-9223 (portrait), MAN-9238 (engine), MAN-9434 (her head; its rules IN
 | A probe that makes Kaylee answer sets her model to `haiku` first, on account 1, and the page's voice switch off unless it tests speech; account 2's face is only read | the Gemini budget and the operator's own account |
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useFaceInputs.ts
-
-## INV-10264 — probe — MEDIUM — MAN-9132 keeps a sentence that the same row's formulas and MAN-9130 contradict
-
-MEDIUM — MAN-9132 keeps a sentence that the same row's formulas and MAN-9130 contradict
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-export D
-cat > "$D/p.sh" <<'EOF'
-#!/bin/bash
-R=/home/lyphe/.claude/claudecodeui_lyphe
-printf 'MAN-9132 lines that say the centre holds within 12 px at every size: '
-~/.claude/scripts/docstore get MAN-9132 --text | grep -c 'within 12 px of the row.s right edge; it holds at every size' || true
-cd "$R" && node --import tsx -e "import('./src/modules/companion/utils/avatarPlacement.ts').then((m) => { const row = { right: 500, top: 100, height: 54 }; for (const s of [28, 48, 82, 115, 120]) console.log('size', s, 'centre past the row right edge, px:', m.avatarPlacement(row, s, { width: 1440, height: 900 }).left + s / 2 - row.right); })"
-EOF
-bash "$D/p.sh"
-cd /tmp && case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-# expect: the sentence count is 0 (the row no longer claims it), or every size prints 12 or less; today the count is 1 and sizes 82, 115 and 120 print 29, 45.5 and 48
-```
-
-measured 2026-10-30 by chain chain-kaylee--face--docs-20261029-235529-9ca0, finding M2, MEDIUM
-probe-key: 642bc6d1acbc416b0f310f49933f69cc1c84f23d
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-avatar-placement.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-avatar-target.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-fab-motion.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-fab-presence-frames.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-fab-speaking.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/avatar-target-kit.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/kaylee-fab-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/read-only-page.mjs
 
 ## INV-10266 — probe — LOW — MAN-9234 and INV-10256 say the script deletes nothing and replaces one file; it replaces two
 
@@ -23772,3 +23466,21 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.cl
 A new send path (side question, clear-context) calls `refuseWhileRouteUnresolved()` first. why: a send before the routed session binds lands in the previous chat.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/ChatInterface.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useChatComposerState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/utils/routeSessionGuard.ts
+
+## INV-12157 — probe — LOW (moment) — prod (:7899) still runs chokidar
+
+LOW (moment) — prod (:7899) still runs chokidar
+
+```probe
+D=$(mktemp -d); cat > "$D/p.sh" <<'EOF'
+P=$(ss -ltnpH 'sport = :7899' | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2)
+n=$(grep -c '@parcel/watcher' /proc/$P/maps 2>/dev/null); echo "prod pid ${P:-none} parcel-maps=${n:-0}"
+EOF
+bash "$D/p.sh"
+# expect: parcel-maps above 0 once prod runs the new watcher; 0 while it still runs chokidar
+```
+
+measured 2026-12-11 by chain chain-card-b-157-c-2428-20261211-074202-53f8, finding L1, LOW
+probe-key: e5fcdac529ff1b35cb945ed439f2932f1234efdd
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/cases/modules/a-transcript-replaced-by-a-symlink-is-never-published-by-the-feed.ts, /home/lyphe/.claude/claudecodeui_lyphe/cases/modules/a-transcript-seen-at-the-first-scan-publishes-nothing-and-its-first-change-carries-the-seen-size.ts, /home/lyphe/.claude/claudecodeui_lyphe/cases/modules/a-write-the-watcher-dropped-reaches-the-feed-through-one-unrefed-settle-deadline-and-no-interval.ts, /home/lyphe/.claude/claudecodeui_lyphe/cases/modules/the-sessions-watcher-publishes-subagent-writes-and-old-transcript-changes-but-not-its-first-scan.ts, /home/lyphe/.claude/claudecodeui_lyphe/package-lock.json, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/provider-root-watcher.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/sessions-watcher.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/transcript-feed.service.ts

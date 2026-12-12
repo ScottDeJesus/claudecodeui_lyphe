@@ -167,7 +167,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.cl
 | field | holds |
 | --- | --- |
 | `sessionId` | the app's session id |
-| `availability`, `node` | `'available'` / `'node'`; `node` is the Cerberus node when `projectsDb.nodeForPath(row.project_path)` names one. A node chat still lists the sets |
+| `availability`, `node` | `'available'` / `'node'`; `'node'` and `node` (the Cerberus node) only when `projectsDb.nodeForPath(row.project_path)` names a REMOTE node (`isRemoteNode`, MAN-683): a chat on a node co-located on this machine reads `'available'`, `node: null`. A remote-node chat still lists the sets |
 | `sets[]` | every set the box defines, file order: `name`, `description` (or null), `servers` (names), `on` |
 | `strays` | names on for this chat that the box no longer defines, sorted |
 | `registryError`, `registryFile` | why the box file could not be read (else null); its absolute path |
@@ -180,7 +180,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.cl
 | --- | --- |
 | no chat with the id | 404 `SESSION_NOT_FOUND` |
 | chat's provider is not `claude` | 400 `TOOLSETS_CLAUDE_ONLY` |
-| `switchSet` on a chat whose project runs on a Cerberus node | 409 `TOOLSETS_NOT_ON_THIS_BOX`, `details.node`; row untouched |
+| `switchSet` on a chat whose project runs on a REMOTE Cerberus node (not a co-located one) | 409 `TOOLSETS_NOT_ON_THIS_BOX`, `details.node`; row untouched |
 | `switchSet` with the box file broken | 500 `TOOLSETS_REGISTRY_INVALID`; row untouched |
 | `set` not a string or not `SET_NAME_PATTERN` | 400 `TOOLSET_NAME_INVALID` |
 | `on` of a name the box does not define | 404 `TOOLSET_NOT_DEFINED`, `details.defined` = the defined names |
@@ -214,19 +214,20 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.cl
 
 `{ kind: 'session_toolsets_changed', sessionId, at }` (`SessionToolsetsChangedEvent`; `sessionId` is the app's) goes to every open `/ws` socket over `connectedClients` after a switch that changed the list, never otherwise. Same fan-out as the notes frame: stringify once, skip a socket that is not open, catch per client. Its readers: the composer's hook (MAN-8490).
 
-## Launch hook — `launchFor({ appSessionId, onNode })` → `ChatToolsetLaunch`
+## Launch hook — `launchFor({ appSessionId, onRemoteNode })` → `ChatToolsetLaunch`
 
 Registered through `useChatToolsets`; the Claude runtime asks it at every message, spawn and join (MAN-8495).
 
 | chat | `env` | `servers` | `promptLine` |
 | --- | --- | --- | --- |
-| no app session id, or on a node | `{}` | `null` | `null` |
+| no app session id, or on a remote node | `{}` | `null` | `null` |
 | Claude chat, box file unreadable | the two variables | `null` | `null`; one `[toolsets]` warning per changed message |
 | row `NULL` | the two variables | `null` | `toolsetPointer(sets)` |
 | row holds names | the two variables | merged `mcpServers` of the row's names the box still defines, set-name order; `{}` when none | `toolsetPointer(sets)` |
 
 - The two variables: `CLOUDCLI_TOOLSET_URL` = `loopbackApiOrigin()` (`SERVER_PORT`, MAN-8487), `CLOUDCLI_TOOLSET_TOKEN` = `chatCredential(appSessionId)` (MAN-8992: the one credential every command of the chat sends, `notes` too). Every Claude chat on the box carries both, whatever the registry holds. why: a chat that started before the first set was registered can still switch it on.
-- A node chat gets neither. why: a stdio command names this box's paths and could not reach this box's loopback.
+- A chat on a REMOTE node gets neither (`onRemoteNode` = the runtime's `isRemoteNode(options.node)`). why: a stdio command names this box's paths and could not reach this box's loopback.
+- A chat on a node co-located on this machine gets both, as a local chat does. why: its CLI is this machine's own process, in this machine's environment, beside this box's loopback (`colocationRefusal` already refuses every other node).
 - Set-name order is load-bearing: the runtime digests the map's JSON to learn whether a process already carries it.
 - `servers: null` = nothing in play, no control request. `{}` = in play, no server (a row of `[]`, or only strays).
 - Reaches a live process through the sync, not the prompt: a running process keeps the prompt it launched with, so a set registered after launch is switchable from the menu at once but is named to the model only by its next fresh process.

@@ -111,17 +111,17 @@ Behaviour: MAN-9060.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/companion-send.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/act-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/migrations.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/repositories/sessions.db.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/sessions.service.ts
 
-## INV-9931 — chokidar v4 `ignored` matches no glob — the watcher passes a function
+## INV-9931 — the session watcher's ignore is a function judged on every event — globs only save watches
 
-chokidar v4 (4.0.3) takes a path, a `RegExp` or a function in `ignored`; a glob string matches nothing and is dropped silently.
+`createWatcherIgnoredMatcher(rootPath)` (in `provider-root-watcher.ts`) decides, in the `@parcel/watcher` callback and in the boot walk, what reaches the transcript feed. Parcel's own `ignore` is given only `**/<name>` globs of the ignored directory names, so it places no directory watch under them; what is reported never rests on how a library reads a glob.
 
-- symptom: a glob list such as `**/subagents/**` left every file and directory under every root watched; the serving API held 22,161 inotify watches.
-- fix: `ignored: createWatcherIgnoredMatcher(rootPath)` in `sessions-watcher.service.ts`; the ignored set is in MAN-348.
+- symptom: a glob list such as `**/subagents/**`, handed to a watcher whose `ignored` matched no glob, left every file and directory under every root watched; the serving API held 22,161 inotify watches.
+- fix: `createWatcherIgnoredMatcher(rootPath)` filters every event in `watchProviderRoot` (`provider-root-watcher.ts`); the ignored set is in MAN-348.
 - measured 2026-10-27: 22,161 → 14,441 watches on the serving API.
 - the matcher judges only the path below `rootPath`, so a root that sits under a `build/` or `dist/` directory is still watched; segments match whole (`subagents.jsonl`, `..archive` stay watched).
 - an edit to the ignored set: measure the watch count after the handover (`/proc/<pid>/fdinfo` inotify entries), never trust the list.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/sessions-watcher.service.ts
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/provider-root-watcher.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/sessions-watcher.service.ts
 
 ## INV-9932 — probe — LOW — a row that parses to JSON `null` still drops the rest of the file in `buildLookupMap`
 

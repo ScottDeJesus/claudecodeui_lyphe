@@ -29,7 +29,7 @@ runCase(async (t: { defer: (cleanup: () => unknown) => void }) => {
   });
   const file = (name: string, body: string) => { const p = path.join(dir, name); fs.writeFileSync(p, body); return p; };
 
-  const old = file("old.jsonl", "a\n".repeat(10));        // 20 bytes, seen with chokidar's stats
+  const old = file("old.jsonl", "a\n".repeat(10));        // 20 bytes, seen with handed stats
   const quiet = file("quiet.jsonl", "xyz\n");             // 4 bytes, seen with no stats: the feed takes its own lstat
   feed.seen("claude", old, fs.lstatSync(old));
   feed.seen("claude", quiet, undefined);

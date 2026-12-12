@@ -88,6 +88,8 @@ export { busyReason, listLiveHosts } from './list/claude/session-host/index.js';
 // listColocatedNodeHosts, refreshColocatedNodeHosts: used by the same module for the hosts a co-located
 // node's warden holds — their CLIs are this machine's `claude` processes too.
 export { listColocatedNodeHosts, refreshColocatedNodeHosts } from './list/claude/session-host/index.js';
+// isRemoteNode: used by tool sets, so the view and the switch judge a chat's node by the launch's own rule.
+export { isRemoteNode } from './list/claude/session-host/index.js';
 export type { LiveHost } from './list/claude/session-host/index.js';
 
 // sessionHostLivenessSnapshot: used by the websocket module's chat gateway, which sends it to every socket as it

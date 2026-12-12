@@ -71,7 +71,7 @@ type LaunchAnswer = { launch: ChatToolsetLaunch; failure: string | null };
  */
 async function askToolsetLaunchChecked(
   context: ToolsetContext,
-  input: { appSessionId: string | null; onNode: boolean },
+  input: { appSessionId: string | null; onRemoteNode: boolean },
   deadlineMs: number
 ): Promise<LaunchAnswer> {
   const failed = (message: string): LaunchAnswer => {
@@ -111,7 +111,7 @@ async function askToolsetLaunchChecked(
  */
 export async function askToolsetLaunch(
   context: ToolsetContext,
-  input: { appSessionId: string | null; onNode: boolean },
+  input: { appSessionId: string | null; onRemoteNode: boolean },
   deadlineMs = LAUNCH_DEADLINE_MS
 ): Promise<ChatToolsetLaunch> {
   return (await askToolsetLaunchChecked(context, input, deadlineMs)).launch;
@@ -158,7 +158,7 @@ export type ToolsetSyncDeps = {
   isClosing: () => boolean;
   context: ToolsetContext;
   appSessionId: string | null;
-  onNode: boolean;
+  onRemoteNode: boolean;
   /** Records the digest the process now holds: the map's, or null when that is no longer known. */
   setApplied: (digest: string | null) => void;
   /** The names of the BASE servers the process was launched with (its `mcpServers` option); none when omitted. */
@@ -249,7 +249,7 @@ export function createToolsetSync(deps: ToolsetSyncDeps): { sync(boundMs: number
     const startedAt = Date.now();
     const remainingMs = (): number => Math.max(1, boundMs - (Date.now() - startedAt));
     const { launch, failure } = await askToolsetLaunchChecked(
-      deps.context, { appSessionId: deps.appSessionId, onNode: deps.onNode }, Math.min(LAUNCH_DEADLINE_MS, boundMs)
+      deps.context, { appSessionId: deps.appSessionId, onRemoteNode: deps.onRemoteNode }, Math.min(LAUNCH_DEADLINE_MS, boundMs)
     );
     // The hook can take a while; the process may have closed in the meantime.
     if (deps.isClosing()) return { live: false };

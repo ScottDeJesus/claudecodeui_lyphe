@@ -34,7 +34,7 @@ function searched(words) {
 
 /** The build chain's row: the standing row docstore search styleChain finds that is titled the stylesheet chain and governs styleChain.js. */
 function chainRow() {
-  const tokens = searched("styleChain");
+  const tokens = searchedPatiently("styleChain");
   if (typeof tokens === "string") return tokens;
   for (const token of tokens) {
     const row = standing(token);
@@ -42,6 +42,22 @@ function chainRow() {
     if (row && /vite-plugins\/styleChain\.js/.test(governsOf(row)) && /stylesheet chain/i.test(String(row.title))) return { token, row };
   }
   return null;
+}
+
+/** search is a reflex verb (300 ms of statement time): on a busy store the door answers its empty stand-in
+ * ({"rows": []}, exit 0 — docstore/server.py REFLEX_EMPTY) and the verb takes no `patient` flag, so an empty answer
+ * is not yet a miss. Three nights (2026-12-09..11) the nightly suite's load read as "no row" and every rerun minutes
+ * later found INV-12011. Asked again, a few seconds apart; only an answer empty every time is a miss. */
+const SEARCH_TRIES = 6;
+const SEARCH_PAUSE_MS = 5000;
+function searchedPatiently(words) {
+  let tokens = [];
+  for (let attempt = 0; attempt < SEARCH_TRIES; attempt += 1) {
+    if (attempt > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, SEARCH_PAUSE_MS);
+    tokens = searched(words);
+    if (typeof tokens === "string" || tokens.length > 0) return tokens;
+  }
+  return tokens;
 }
 
 const WANTED = 8; // two reads, each run twice, before and after

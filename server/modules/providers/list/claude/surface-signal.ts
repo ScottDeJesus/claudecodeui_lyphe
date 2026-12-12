@@ -109,8 +109,8 @@ export const SURFACE_PROMPT_APPEND = `${WIDGET_SIGNAL} ${EMBED_SIGNAL} ${MARKDOW
  * The surface prompt with the Next steps instruction in front of it and the panel's after that. Called by `claude-runtime.provider.js`
  * after the toolsets hook has answered, and ONLY for a launch that carries the chat credential
  * (`CLOUDCLI_TOOLSET_TOKEN` in the launch's env): the instructions tell the chat to run `followups` and `panel`, and a
- * command has nothing to run with in a chat that has no credential — one whose project runs on a Cerberus node
- * (the hook gives those none: a stdio command there could not reach this box's loopback), one with no app session
+ * command has nothing to run with in a chat that has no credential — one whose project runs on a remote Cerberus
+ * node (the hook gives those none: a command there could not reach this box's loopback), one with no app session
  * id, or one whose hook did not answer. Such a chat keeps `SURFACE_PROMPT_APPEND` as it was.
  */
 export function leadWithFollowupsSignal(append: string): string {

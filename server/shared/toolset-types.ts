@@ -104,7 +104,7 @@ export type ChatToolsetLaunch = {
  * `providerRuntimeService.useChatToolsets`; read by the Claude runtime through its context.
  */
 export type ChatToolsetHooks = {
-  launchFor(input: { appSessionId: string | null; onNode: boolean }): Promise<ChatToolsetLaunch>;
+  launchFor(input: { appSessionId: string | null; onRemoteNode: boolean }): Promise<ChatToolsetLaunch>;
 };
 
 /**

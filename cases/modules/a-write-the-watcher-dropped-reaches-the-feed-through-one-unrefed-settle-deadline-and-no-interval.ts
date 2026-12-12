@@ -1,6 +1,6 @@
 // protects: server/modules/providers/services/transcript-feed.service.ts
 // writes: none
-// A write chokidar dropped (a second write 2 ms after the first, never reported) reaches the feed's subscribers through
+// A write the watcher dropped (a second write 2 ms after the first, never reported) reaches the feed's subscribers through
 // the file's one settle deadline: setTimeout, unreferenced, never setInterval; the same size ends it, a deleted file
 // ends it silently.
 import fs from "node:fs";
@@ -44,7 +44,7 @@ runCase(async (t: { defer: (cleanup: () => unknown) => void }) => {
   fs.writeFileSync(agent, "one\n");                       // 4
   feed.report("add", "claude", agent, fs.lstatSync(agent));
   await sleep(2);
-  fs.appendFileSync(agent, "two\n");                      // 8: the write chokidar dropped, never reported
+  fs.appendFileSync(agent, "two\n");                      // 8: the write the watcher dropped, never reported
   await sleep(SETTLE / 3);
   const early = of("agent-1.jsonl");
   await sleep(SETTLE * 3);

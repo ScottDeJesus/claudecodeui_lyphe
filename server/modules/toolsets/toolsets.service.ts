@@ -1,6 +1,6 @@
 import { chatCredential } from '@/modules/chat-commands/index.js';
 import { projectsDb, sessionUserStateDb, sessionsDb } from '@/modules/database/index.js';
-import { providerRuntimeService } from '@/modules/providers/index.js';
+import { isRemoteNode, providerRuntimeService } from '@/modules/providers/index.js';
 import { WS_OPEN_STATE, connectedClients } from '@/modules/websocket/index.js';
 import type {
   ChatToolsetLaunch,
@@ -63,13 +63,18 @@ function requireClaudeChat(appSessionId: string): ChatRow {
   return row;
 }
 
-/** The Cerberus node a chat's project runs on, or null when it runs on this box. */
-function nodeOf(row: ChatRow): string | null {
-  return row.project_path ? projectsDb.nodeForPath(row.project_path) : null;
+/**
+ * The REMOTE Cerberus node a chat's project runs on, or null when its CLI runs on this machine — here, or on
+ * a node co-located with it. Judged by the launch's own rule (`isRemoteNode`), so the view, the switch and
+ * `launchFor` give one answer: the chats this names get no credential and no sets, and cannot switch one.
+ */
+function remoteNodeOf(row: ChatRow): string | null {
+  const node = row.project_path ? projectsDb.nodeForPath(row.project_path) : null;
+  return node !== null && isRemoteNode(node) ? node : null;
 }
 
 function buildView(row: ChatRow, registry: RegistryReading): SessionToolsetsView {
-  const node = nodeOf(row);
+  const node = remoteNodeOf(row);
   const onNames = new Set(sessionUserStateDb.getToolsets(row.session_id) ?? []);
   const definedNames = new Set(registry.sets.map((set) => set.name));
 
@@ -103,12 +108,13 @@ function logUnreadableRegistryOnce(error: unknown): void {
  *
  * EVERY Claude chat on this box with an app session id carries the two variables, whatever the
  * registry holds: a chat that started before the box's first set was registered can still switch it
- * on. A node's chat carries none — a stdio command names this box's paths, and the command there
- * could not reach this box's loopback. `servers` is null (nothing in play, no control request) for
+ * on. So does a chat on a node co-located on this machine: its CLI is this machine's own process, in this
+ * machine's environment, beside this box's loopback. A chat on a remote node carries none — a stdio command
+ * names this box's paths, and a command there could not reach this box's loopback. `servers` is null (nothing in play, no control request) for
  * a chat that never switched a set and for an unreadable registry, which never breaks a launch.
  */
-async function launchFor(input: { appSessionId: string | null; onNode: boolean }): Promise<ChatToolsetLaunch> {
-  if (!input.appSessionId || input.onNode) return { env: {}, servers: null, promptLine: null };
+async function launchFor(input: { appSessionId: string | null; onRemoteNode: boolean }): Promise<ChatToolsetLaunch> {
+  if (!input.appSessionId || input.onRemoteNode) return { env: {}, servers: null, promptLine: null };
 
   const env = {
     CLOUDCLI_TOOLSET_URL: loopbackApiOrigin(),
@@ -202,7 +208,7 @@ function serverOutcomes(
  */
 async function switchSet(appSessionId: string, set: unknown, on: boolean): Promise<ToolsetSwitchResult> {
   const row = requireClaudeChat(appSessionId);
-  const node = nodeOf(row);
+  const node = remoteNodeOf(row);
   if (node !== null) {
     throw new AppError(`This chat runs on ${node}; tool sets are this box's own.`, {
       code: 'TOOLSETS_NOT_ON_THIS_BOX',
