@@ -2,6 +2,7 @@ import { access, readdir } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
+import { sessionsDb } from '@/modules/database/index.js';
 import type { IProviderModels } from '@/shared/interfaces.js';
 import type {
   ProviderCurrentActiveModel,
@@ -80,7 +81,9 @@ export class CursorProviderModels implements IProviderModels {
     }
 
     try {
-      const storeDbPath = await resolveCursorSessionStorePath(sessionId);
+      // Cursor keeps its store under its own chat id, which may differ from the app id we are handed.
+      const cursorSessionId = sessionsDb.getSessionById(sessionId)?.provider_session_id ?? sessionId;
+      const storeDbPath = await resolveCursorSessionStorePath(cursorSessionId);
       if (!storeDbPath) {
         return buildDefaultProviderCurrentActiveModel(CURSOR_PREDEFINED_MODELS);
       }

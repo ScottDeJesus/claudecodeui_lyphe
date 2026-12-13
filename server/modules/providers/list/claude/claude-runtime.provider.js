@@ -284,6 +284,12 @@ function resolveToolApproval(requestId, decision) {
   return true;
 }
 
+// A shell control operator (`;`, `&`, `&&`, `|`, `||`, a newline, a backtick, `$(`) or a process substitution
+// (`<(`, `>(`) runs a second command beside the first, and an output redirection (`>`, `>>`) writes a file the
+// remembered command never named; a command holding any of them is never covered by a remembered Bash prefix rule
+// and is asked again.
+const SHELL_CONTROL_OPERATOR = /[;&|`\n>]|\$\(|<\(/;
+
 // Match stored permission entries against a tool + input combo.
 // This only supports exact tool names and the Bash(command:*) shorthand
 // used by the UI; it intentionally does not implement full glob semantics,
@@ -312,7 +318,12 @@ function matchesToolPermission(entry, toolName, input) {
       return false;
     }
 
-    return command.startsWith(allowedPrefix);
+    // A word boundary, not a raw prefix: `Bash(ls:*)` must not cover `lsblk`, nor `Bash(git status:*)` a chained
+    // `git status; git push --force`. The disallowed list goes through this same rule.
+    if (command === allowedPrefix) {
+      return true;
+    }
+    return command.startsWith(`${allowedPrefix} `) && !SHELL_CONTROL_OPERATOR.test(command);
   }
 
   return false;
