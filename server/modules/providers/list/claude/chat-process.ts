@@ -29,6 +29,7 @@
  * consumer: claude-runtime.provider.js, session-host/idle-version-sweep.ts (the version rule)
  */
 
+import { qwenColabLaunchEffort } from '@/modules/self-hosted/index.js';
 import { isBehindInstalled } from '@/shared/version-order.js';
 
 import { compactionTakenOverOf } from './claude-compaction-seams.js';
@@ -109,6 +110,12 @@ export type LaunchProfile = {
    * before the field existed, and read as null.
    */
   endpoint?: string | null;
+  /**
+   * The thinking level a self-hosted launch pins in its env (`qwenColabLaunchEffort`), null for a Claude launch. A launch
+   * argument: a running CLI's env cannot change, so a chat that picks another level is relaunched at it. Absent on a
+   * profile recorded before the field existed, and read as null.
+   */
+  selfHostedEffort?: string | null;
 };
 
 type SdkOptionsShape = {
@@ -155,7 +162,8 @@ export function launchProfileOf(
     cliVersion: typeof cliVersion === 'string' ? cliVersion : null,
     account: typeof account === 'string' ? account : null,
     accountSlug: typeof accountSlug === 'string' ? accountSlug : null,
-    endpoint: sdkOptions.env?.ANTHROPIC_BASE_URL || null
+    endpoint: sdkOptions.env?.ANTHROPIC_BASE_URL || null,
+    selfHostedEffort: qwenColabLaunchEffort(sdkOptions.env)
   };
 }
 
@@ -222,6 +230,10 @@ export function planLiveChanges(
   const nextEndpoint = next.endpoint ?? null;
   if ((live.endpoint ?? null) !== nextEndpoint) {
     return { respawn: `the endpoint changed to ${nextEndpoint ?? "Anthropic's"}`, changes: null };
+  }
+  const nextSelfHostedEffort = next.selfHostedEffort ?? null;
+  if ((live.selfHostedEffort ?? null) !== nextSelfHostedEffort) {
+    return { respawn: `the thinking level changed to ${nextSelfHostedEffort ?? 'none'}`, changes: null };
   }
   if (live.unknown) {
     // Re-adopted: nothing to diff against, so apply every live setter once. A bypass request

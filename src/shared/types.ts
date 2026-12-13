@@ -28,6 +28,11 @@ export type ProviderModelOption = {
     values: {
       value: string;
       description?: string;
+      /**
+       * Set on the one level a model runs at while a chat names none, where that is a level of the model's own rather
+       * than the CLI's default (the self-hosted Qwen row's `off`): the picker offers it in place of a separate Default.
+       */
+      isDefault?: boolean;
     }[];
   };
 };

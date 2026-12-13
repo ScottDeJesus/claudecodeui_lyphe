@@ -95,11 +95,15 @@ function ComposerModelMenu({
   const { triggerRef, menuRef, anchor, updateAnchor } = useComposerMenuAnchor(isOpen, close, 34 * 16);
 
   const defaultEffortLabel = t('composer.effortDefault', { defaultValue: 'Default' });
+  // A model with a default level of its own (the Qwen row's `off`) offers it in place of a separate Default, chosen while
+  // the chat names none.
+  const modelDefaultEffort = effortOptions.find((option) => option.isDefault)?.value ?? null;
   const resolvedEffortOptions = useMemo<EffortOption[]>(
-    () => (effortOptions.length > 0 ? [{ value: DEFAULT_EFFORT_VALUE }, ...effortOptions] : []),
-    [effortOptions],
+    () => (effortOptions.length === 0 || modelDefaultEffort !== null ? effortOptions : [{ value: DEFAULT_EFFORT_VALUE }, ...effortOptions]),
+    [effortOptions, modelDefaultEffort],
   );
-  const effortLabel = effort === DEFAULT_EFFORT_VALUE ? defaultEffortLabel : effort;
+  const shownEffort = effort === DEFAULT_EFFORT_VALUE && modelDefaultEffort !== null ? modelDefaultEffort : effort;
+  const effortLabel = shownEffort === DEFAULT_EFFORT_VALUE ? defaultEffortLabel : shownEffort;
 
   const selectedModelOption = useMemo(
     () => modelOptions.find((option) => option.value === model) ?? null,
@@ -247,7 +251,7 @@ function ComposerModelMenu({
                       key={option.value}
                       label={option.value === DEFAULT_EFFORT_VALUE ? defaultEffortLabel : option.value}
                       description={option.description}
-                      isSelected={option.value === effort}
+                      isSelected={option.value === shownEffort}
                       onSelect={() => {
                         onSelectEffort(option.value);
                         setIsOpen(false);

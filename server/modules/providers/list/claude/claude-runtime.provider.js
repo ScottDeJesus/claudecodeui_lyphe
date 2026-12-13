@@ -50,7 +50,7 @@ import { createCompleteMessage, createNormalizedMessage } from '@/shared/utils.j
 import { capToolResult } from '@/shared/message-unification.js';
 import { userFacingEnv } from '@/shared/child-env.js';
 import { chosenAccount } from '@/modules/accounts/index.js';
-import { assertQwenColabAnswers, isQwenColabLaunch, QWEN_COLAB_MODEL_VALUE, QwenColabOfflineError, qwenColabLaunchEnv, qwenColabModel } from '@/modules/self-hosted/index.js';
+import { assertQwenColabAnswers, isQwenColabLaunch, QWEN_COLAB_MODEL_VALUE, QwenColabOfflineError, qwenColabEffortOf, qwenColabLaunchEnv, qwenColabModel } from '@/modules/self-hosted/index.js';
 
 import { armKeepaliveSpawn, isRemoteNode, keepaliveReadopt, mainThreadRequestOf } from './session-host/index.js';
 import { launchAccountEnv, recordLaunch } from './claude-launch-account.js';
@@ -137,11 +137,13 @@ const ULTRACODE_SDK_EFFORT = 'xhigh';
 
 function resolveClaudeEffort(model, effort, modelsDefinition = CLAUDE_FALLBACK_MODELS) {
   const selectedModel = modelsDefinition?.OPTIONS?.find((option) => option.value === model) || null;
-  const allowedEfforts = selectedModel?.effort?.values
-    ?.map((value) => value.value) || [];
-  return typeof effort === 'string' && effort !== 'default' && allowedEfforts.includes(effort)
-    ? effort
-    : undefined;
+  const effortValues = selectedModel?.effort?.values || [];
+  if (typeof effort === 'string' && effort !== 'default' && effortValues.some((value) => value.value === effort)) {
+    return effort;
+  }
+  // A row with a default level of its own (the Qwen row's `off`) runs at it when the chat names none, or names one the row
+  // does not take; every other row leaves the CLI to its own default.
+  return effortValues.find((value) => value.isDefault)?.value;
 }
 
 /**
@@ -379,17 +381,20 @@ function mapCliOptionsToSDK(options = {}) {
 
   sdkOptions.model = options.model || CLAUDE_DEFAULT_MODEL;
 
-  applyClaudeEffort(sdkOptions, resolveClaudeEffort(
+  const resolvedEffort = resolveClaudeEffort(
     sdkOptions.model,
     effort,
     options.effortModels || CLAUDE_FALLBACK_MODELS,
-  ));
+  );
 
   // The picker's Qwen row runs this same CLI against the Colab endpoint: its own env (no Claude credential, every model role
-  // on Qwen) and the name llama-server serves, never a Claude alias. Every other model keeps the env above.
+  // on Qwen, and its thinking level, since the CLI's effort words are not the template's) and the name llama-server serves,
+  // never a Claude alias. Every other model keeps the env above and takes its effort through the SDK.
   if (sdkOptions.model === QWEN_COLAB_MODEL_VALUE) {
-    sdkOptions.env = qwenColabLaunchEnv(sdkOptions.env);
+    sdkOptions.env = qwenColabLaunchEnv(sdkOptions.env, qwenColabEffortOf(resolvedEffort));
     sdkOptions.model = qwenColabModel();
+  } else {
+    applyClaudeEffort(sdkOptions, resolvedEffort);
   }
 
   sdkOptions.systemPrompt = {

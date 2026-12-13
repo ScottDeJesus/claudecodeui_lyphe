@@ -29,7 +29,13 @@
  */
 import type { ModelInfo } from '@anthropic-ai/claude-agent-sdk';
 
-import { QWEN_COLAB_LABEL, QWEN_COLAB_MODEL_VALUE, qwenColabModel } from '@/modules/self-hosted/index.js';
+import {
+  QWEN_COLAB_DEFAULT_EFFORT,
+  QWEN_COLAB_EFFORT_LEVELS,
+  QWEN_COLAB_LABEL,
+  QWEN_COLAB_MODEL_VALUE,
+  qwenColabModel,
+} from '@/modules/self-hosted/index.js';
 import type { ProviderModelOption, ProviderModelsDefinition } from '@/shared/types.js';
 
 /**
@@ -278,9 +284,21 @@ export function buildClaudeModelsDefinition(
   };
 }
 
-/** The self-hosted Qwen row: no effort levels, since llama-server takes none. */
+/**
+ * The self-hosted Qwen row, offering the four thinking levels its template takes. Its default is a level of its own
+ * (`off`), never the CLI's: a Qwen chat that names no level does not fall through to the operator's Claude `effortLevel`.
+ */
 function qwenColabOption(): ProviderModelOption {
-  return { value: CLAUDE_MODEL_VALUE_BY_ALIAS.qwen, label: QWEN_COLAB_LABEL, description: 'Self-hosted on a Colab GPU' };
+  return {
+    value: CLAUDE_MODEL_VALUE_BY_ALIAS.qwen,
+    label: QWEN_COLAB_LABEL,
+    description: 'Self-hosted on a Colab GPU',
+    effort: {
+      values: QWEN_COLAB_EFFORT_LEVELS.map((level) => (
+        level === QWEN_COLAB_DEFAULT_EFFORT ? { value: level, isDefault: true } : { value: level }
+      )),
+    },
+  };
 }
 
 const FALLBACK_EFFORT_LEVELS: readonly EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max'];

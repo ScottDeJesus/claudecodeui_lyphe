@@ -176,16 +176,19 @@ export function ChatCore({
     const stops = modelOptions.map((option) => ({ value: option.value, label: option === at ? own : option.label || option.value }));
     return at === null ? { modelStops: [...stops, { value: model, label: own }], modelAt: model } : { modelStops: stops, modelAt: at.value };
   }, [model, modelOptions, modelLabelsById]);
-  // The effort ring's: the model's own default first, as the app's menu has it, then each level the model accepts.
+  // The effort ring's: the model's own default first, as the app's menu has it, then each level the model accepts. A model with
+  // a default level of its own (the Qwen row's `off`) has no separate Default stop: that level stands for it.
+  const modelDefaultEffort = effortOptions.find((option) => option.isDefault)?.value ?? null;
   const effortStops = useMemo(() => (effortOptions.length === 0 ? [] : [
-    { value: DEFAULT_EFFORT_VALUE, label: t('composer.effortDefault', { defaultValue: 'Default' }) },
+    ...(modelDefaultEffort === null ? [{ value: DEFAULT_EFFORT_VALUE, label: t('composer.effortDefault', { defaultValue: 'Default' }) }] : []),
     ...effortOptions.map((option) => ({ value: option.value, label: option.value })),
-  ]), [effortOptions, t]);
+  ]), [effortOptions, modelDefaultEffort, t]);
+  const effortAtStop = effort === DEFAULT_EFFORT_VALUE && modelDefaultEffort !== null ? modelDefaultEffort : effort;
 
   const rings = useMemo<CoreRing[]>(() => [
-    ...(effortStops.length > 0 ? [{ id: 'effort', label: t('core.effort', { defaultValue: 'Effort' }), stops: effortStops, value: effort, onSelect: onSelectEffort, scale: true }] : []),
+    ...(effortStops.length > 0 ? [{ id: 'effort', label: t('core.effort', { defaultValue: 'Effort' }), stops: effortStops, value: effortAtStop, onSelect: onSelectEffort, scale: true }] : []),
     { id: 'model', label: t('core.model', { defaultValue: 'Model' }), stops: modelStops, value: modelAt, onSelect: onSelectModel, scale: false },
-  ], [effort, effortStops, modelAt, modelStops, onSelectEffort, onSelectModel, t]);
+  ], [effortAtStop, effortStops, modelAt, modelStops, onSelectEffort, onSelectModel, t]);
 
   const onPreview = useCallback((ring: string, value: string | null) => {
     setPreview(value === null ? null : { ring, value });
@@ -194,7 +197,7 @@ export function ChatCore({
   // What the core wears: the stop a held ring is passing, else what the chat is set to. A model is read by its value and its name
   // together, since either may carry the family ("opus", "Opus 5.5").
   const shownModel = preview?.ring === 'model' ? preview.value : modelAt;
-  const shownEffort = preview?.ring === 'effort' ? preview.value : effort;
+  const shownEffort = preview?.ring === 'effort' ? preview.value : effortAtStop;
   const modelLabel = modelStops.find((stop) => stop.value === shownModel)?.label ?? shownModel;
   const material = replyMaterialOf(`${shownModel} ${modelLabel}`);
   // How hard it is driven, 0 to 1: where the effort stands among the model's levels. The model's own default is driven at the middle.
@@ -264,7 +267,7 @@ export function ChatCore({
     };
   }, [open, hostWindow, onClose]);
 
-  const effortLabel = effortStops.find((stop) => stop.value === effort)?.label ?? null;
+  const effortLabel = effortStops.find((stop) => stop.value === effortAtStop)?.label ?? null;
   const settingsLabel = effortLabel === null || effort === DEFAULT_EFFORT_VALUE
     ? t('core.settings', { defaultValue: 'Chat settings · {{model}}', model: modelLabel })
     : t('core.settingsWithEffort', { defaultValue: 'Chat settings · {{model}}, {{effort}} effort', model: modelLabel, effort: effortLabel });

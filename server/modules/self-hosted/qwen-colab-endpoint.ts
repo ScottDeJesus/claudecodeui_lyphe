@@ -7,7 +7,8 @@
  * `QWEN_COLAB_MODEL` and `QWEN_COLAB_CONTEXT_WINDOW`); they are read at each launch. The Colab machine is started by hand, outside this app.
  *
  * Consumers: `providers/list/claude/claude-runtime.provider.js` (the launch env and the pre-flight) and
- * `providers/list/claude/claude-model-options.ts` (the picker row and the caption of a turn Qwen answered), and
+ * `providers/list/claude/claude-model-options.ts` (the picker row, its thinking levels and the caption of a turn Qwen answered),
+ * `providers/list/claude/chat-process.ts` (a chat that picks another thinking level is relaunched at it), and
  * `compaction/compaction-summarizer.ts`: a Qwen chat compacts on Qwen, privately (`qwenColabSummarizeEnv`).
  */
 
@@ -54,6 +55,15 @@ const NO_TIME_LIMIT_ENV = {
   CLAUDE_STREAM_IDLE_TIMEOUT_MS: '2147483647',
 } as const;
 
+/**
+ * The thinking levels Qwen4's chat template takes as `reasoning_effort`, in the picker's order. The template raises
+ * (HTTP 500) on any other word, so the CLI's own `medium` and `max` must never reach it.
+ */
+export const QWEN_COLAB_EFFORT_LEVELS = ['off', 'low', 'high', 'xhigh'] as const;
+export type QwenColabEffort = (typeof QWEN_COLAB_EFFORT_LEVELS)[number];
+/** The level a Qwen chat runs at until one is chosen: no thinking. */
+export const QWEN_COLAB_DEFAULT_EFFORT: QwenColabEffort = 'off';
+
 export function qwenColabBaseUrl(): string {
   return process.env.QWEN_COLAB_BASE_URL?.trim().replace(/\/+$/, '') || DEFAULT_BASE_URL;
 }
@@ -69,8 +79,13 @@ export function qwenColabContextWindow(): number {
   return Number.isInteger(fromEnv) && fromEnv > 0 ? fromEnv : DEFAULT_CONTEXT_WINDOW;
 }
 
-/** The env of one Qwen launch, from the env a Claude launch would have had. */
-export function qwenColabLaunchEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+/** A chat's effort choice as a Qwen level: the level itself, else the default (none chosen, or a level only Claude takes). */
+export function qwenColabEffortOf(choice: unknown): QwenColabEffort {
+  return QWEN_COLAB_EFFORT_LEVELS.find((level) => level === choice) ?? QWEN_COLAB_DEFAULT_EFFORT;
+}
+
+/** The env of one Qwen launch at one thinking level, from the env a Claude launch would have had. */
+export function qwenColabLaunchEnv(env: NodeJS.ProcessEnv, effort: QwenColabEffort): NodeJS.ProcessEnv {
   const launchEnv: NodeJS.ProcessEnv = { ...env };
   for (const name of [...ENDPOINT_ENV_NAMES, ...CLAUDE_CREDENTIAL_ENV_NAMES]) delete launchEnv[name];
   const model = qwenColabModel();
@@ -82,7 +97,30 @@ export function qwenColabLaunchEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   launchEnv.CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = '1';
   // Qwen runs until it answers: none of the CLI's waits may cut it.
   Object.assign(launchEnv, NO_TIME_LIMIT_ENV);
+  Object.assign(launchEnv, thinkingLevelEnv(effort));
   return launchEnv;
+}
+
+/**
+ * The env that pins a launch's thinking level: every request the CLI sends carries the template's two words, whatever
+ * llama-chat's own defaults are (measured against llama-server b13084, 2026-12-13). llama-server hands the template a
+ * request's `output_config.effort` as `reasoning_effort`, over any `chat_template_kwargs` one. The CLI's own effort has
+ * no `off`, falls through to the operator's Claude `effortLevel` (xhigh) when a chat names none, and anything else that
+ * sets it (a subagent's own `effort`) could name a word the template refuses; `CLAUDE_CODE_EXTRA_BODY` is laid over
+ * every request body last, so the level written here is the one sent. llama-server also hands the template
+ * `enable_thinking=true` unless a request says otherwise, and the template raises on that beside `off` (and on `false`
+ * beside any other level), so the request names it too.
+ */
+function thinkingLevelEnv(effort: QwenColabEffort): Record<string, string> {
+  const requestBody = { output_config: { effort }, chat_template_kwargs: { enable_thinking: effort !== 'off' } };
+  return { CLAUDE_CODE_EXTRA_BODY: JSON.stringify(requestBody) };
+}
+
+/** The thinking level a launch env pins (`qwenColabLaunchEnv`); null for an env that pins none, a Claude launch's. */
+export function qwenColabLaunchEffort(env: NodeJS.ProcessEnv | undefined): QwenColabEffort | null {
+  const extraBody = env?.CLAUDE_CODE_EXTRA_BODY;
+  if (!extraBody) return null;
+  return QWEN_COLAB_EFFORT_LEVELS.find((level) => thinkingLevelEnv(level).CLAUDE_CODE_EXTRA_BODY === extraBody) ?? null;
 }
 
 /** The share of the served window one summarizer call may fill: the rest is the previous part's summary, the system prompt, the reply, and slack for the verb's estimate reading a code-heavy transcript short of Qwen's own tokenizer. */
