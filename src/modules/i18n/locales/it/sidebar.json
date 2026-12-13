@@ -217,6 +217,18 @@
     "noFolder": "Nessuna cartella"
   },
   "archived": {
-    "loadFailed": "Impossibile caricare le chat chiuse"
+    "loadFailed": "Impossibile caricare le chat chiuse",
+    "title": "Chiuse",
+    "emptyTitle": "Niente di chiuso",
+    "reopen": "Riapri",
+    "loadingTitle": "Caricamento delle chat chiuse...",
+    "loadingDescription": "Recupero delle chat chiuse e degli spazi di lavoro archiviati che puoi ripristinare.",
+    "noMatchingSessions": "Nessun elemento chiuso corrispondente",
+    "tryDifferentSearch": "Prova un altro termine di ricerca.",
+    "emptyDescription": "Le chat chiuse e gli spazi di lavoro archiviati appariranno qui quando li nascondi dall'elenco attivo.",
+    "restoreHint": "Riapri gli elementi quando ne hai bisogno",
+    "restoreProject": "Ripristina spazio di lavoro",
+    "restoreAction": "Ripristina",
+    "deletePermanently": "Elimina definitivamente"
   }
 }

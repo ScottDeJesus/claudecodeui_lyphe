@@ -201,6 +201,18 @@
     "noFolder": "フォルダなし"
   },
   "archived": {
-    "loadFailed": "閉じたチャットを読み込めませんでした"
+    "loadFailed": "閉じたチャットを読み込めませんでした",
+    "title": "クローズ済み",
+    "emptyTitle": "閉じたものはありません",
+    "reopen": "再び開く",
+    "loadingTitle": "閉じたチャットを読み込み中...",
+    "loadingDescription": "復元できる閉じたチャットとアーカイブ済みのワークスペースを取得しています。",
+    "noMatchingSessions": "一致する閉じた項目はありません",
+    "tryDifferentSearch": "別の検索語をお試しください。",
+    "emptyDescription": "アクティブな一覧から非表示にしたチャットやアーカイブ済みのワークスペースがここに表示されます。",
+    "restoreHint": "必要なときにいつでも項目を再び開けます",
+    "restoreProject": "ワークスペースを復元",
+    "restoreAction": "復元",
+    "deletePermanently": "完全に削除"
   }
 }

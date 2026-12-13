@@ -217,6 +217,18 @@
     "noFolder": "Sin carpeta"
   },
   "archived": {
-    "loadFailed": "No se pudieron cargar los chats cerrados"
+    "loadFailed": "No se pudieron cargar los chats cerrados",
+    "title": "Cerrados",
+    "emptyTitle": "Nada cerrado",
+    "reopen": "Reabrir",
+    "loadingTitle": "Cargando chats cerrados...",
+    "loadingDescription": "Obteniendo los chats cerrados y los espacios de trabajo archivados que puedes recuperar.",
+    "noMatchingSessions": "No hay elementos cerrados que coincidan",
+    "tryDifferentSearch": "Prueba con otro término de búsqueda.",
+    "emptyDescription": "Los chats cerrados y los espacios de trabajo archivados aparecerán aquí cuando los ocultes de la lista activa.",
+    "restoreHint": "Reabre los elementos cuando los necesites",
+    "restoreProject": "Restaurar espacio de trabajo",
+    "restoreAction": "Restaurar",
+    "deletePermanently": "Eliminar permanentemente"
   }
 }
