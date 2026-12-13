@@ -37,6 +37,20 @@ const MODEL_ROLE_ENV_NAMES = [
   'ANTHROPIC_SMALL_FAST_MODEL',
 ] as const;
 
+/**
+ * No time limit on Qwen's work (operator, 2026-12-12: "why are you imposing time limits on qwen"). The CLI's own waits
+ * are sized for Anthropic's speed: a reply that sends no byte for about 300 s is cut as "Request timed out"
+ * (ConnectionIdle) and asked again, and Qwen on this box reads a prompt at ~170 tokens/s, so a long chat's read alone
+ * outlasts it (16 such cuts across three Qwen sessions in three weeks, measured 2026-12-13). The CLI takes no "never",
+ * so each wait is the longest a timer holds (2^31-1 ms, about 25 days, past any reply the served window allows) and the
+ * stream-idle limit is switched off. The summarize verb's child sets its own (`hooks/plan_runner/summarize/endpoint.py`).
+ */
+const NO_TIME_LIMIT_ENV = {
+  API_TIMEOUT_MS: '2147483647',
+  CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS: '2147483647',
+  API_FORCE_IDLE_TIMEOUT: '0',
+} as const;
+
 export function qwenColabBaseUrl(): string {
   return process.env.QWEN_COLAB_BASE_URL?.trim().replace(/\/+$/, '') || DEFAULT_BASE_URL;
 }
@@ -63,6 +77,8 @@ export function qwenColabLaunchEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   launchEnv.CLAUDE_CODE_AUTO_COMPACT_WINDOW = String(qwenColabContextWindow());
   // A Qwen chat stays on this box: no usage statistics, error reports or update checks go to Anthropic.
   launchEnv.CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = '1';
+  // Qwen runs until it answers: none of the CLI's waits may cut it.
+  Object.assign(launchEnv, NO_TIME_LIMIT_ENV);
   return launchEnv;
 }
 
