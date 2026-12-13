@@ -14799,19 +14799,6 @@ probe-key: c98702f198d2b7624cb6e2040adcb79c869d7643
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-face-whole.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/kaylee-face-whole-kit.mjs
 
-## INV-10277 — probe — The saved set records neither the sentence's text nor its length, so a replay cannot refuse a wrong pairing; a half-length file passes
-
-The saved set records neither the sentence's text nor its length, so a replay cannot refuse a wrong pairing; a half-length file passes
-
-```probe
-cat /tmp/kaylee-face-whole-YW5MxQ/sentence-1.json 2>/dev/null || echo none
-```
-
-measured 2026-10-30 by chain chain-kaylee--face--whole-20261030-012617-128a, finding L1, LOW
-probe-key: f51db5ae59242e7da9b92cebf71c6c5d17c4cb2a
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-face-whole.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/kaylee-face-whole-kit.mjs
-
 ## INV-10278 — probe — Fidelity gap, undisclosed: the pass-through hands the page each sentence whole, so the mouth's streaming path is never exercised
 
 Fidelity gap, undisclosed: the pass-through hands the page each sentence whole, so the mouth's streaming path is never exercised
@@ -15180,51 +15167,6 @@ probe-key: c344e412b02b65aeb9119765693b6b2131f13b5b
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/userSettings.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/station-landed-provider.mjs
 
-## INV-10305 — probe — LOW: two of the rewritten rows still say the header imports `FILES_NAMED` and `baseName`, and two still name `useFaceInputs` as the hook that takes `size`
-
-LOW: two of the rewritten rows still say the header imports `FILES_NAMED` and `baseName`, and two still name `useFaceInputs` as the hook that takes `size`
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-python3 -I - <<'PY'
-import json, re, subprocess
-def body(tok): return json.loads(subprocess.check_output(['docstore', 'get', tok]))['row']['body']
-for tok in ['MAN-9124', 'MAN-9129']:
-    print(tok, 'header-imports-FILES_NAMED-claim =', len(re.findall(r'`CompanionHeader(?:\.tsx)?` imports (?:them|both)', body(tok))))
-for tok in ['MAN-9129', 'MAN-9240']:
-    print(tok, 'useFaceInputs-named-as-a-hook =', len(re.findall(r'`useFaceInputs`', body(tok))))
-PY
-EOF
-bash "$D/p.sh"
-# expect: every count is 1 while it stands; every count is 0 once the rows name CompanionStatus.tsx and useFaceLook
-```
-
-measured 2026-10-30 by chain chain-kaylee-station--center--extract-20261030-023657-bbe0, finding L1, LOW
-probe-key: a9163a39136d11e65cc0d8b3c8afcfaa85e04c48
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionAvatar.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionComposer.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionControls.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionFace.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionHeader.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionLog.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionTalkButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
-
-## INV-10306 — probe — LOW: two comments in code name the old home
-
-LOW: two comments in code name the old home
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-echo "VoiceSwitch names CompanionHeader as its composer = $(grep -c "Composed for this module's CompanionHeader" src/modules/companion/CompanionVoiceSwitch.tsx)"
-echo "useCompanionPresence consumer list names CompanionFace = $(sed -n 55,66p src/modules/companion/hooks/useCompanionPresence.ts | grep -c CompanionFace)"
-EOF
-bash "$D/p.sh"
-# expect: "composer = 1" and "names CompanionFace = 0" while it stands; "composer = 0" and "names CompanionFace = 1" once the comments are corrected
-```
-
-measured 2026-10-30 by chain chain-kaylee-station--center--extract-20261030-023657-bbe0, finding L2, LOW
-probe-key: d4af649ec6cf5e7146db6575daaecaf1d9142a8a
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionAvatar.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionComposer.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionControls.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionFace.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionHeader.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionLog.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionTalkButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
-
 ## INV-10311 — probe — MEDIUM — a tap on a rail row leaves its Tooltip up over the stage the press just opened (touch, 1024×768; at 390×844 it stays on the row)
 
 MEDIUM — a tap on a rail row leaves its Tooltip up over the stage the press just opened (touch, 1024×768; at 390×844 it stays on the row)
@@ -15384,23 +15326,6 @@ probe-key: 63804185d7687532559ef2a61e05e56fa7d1ca37
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-rail-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-rail-turn.mjs
 
-## INV-10315 — probe — LOW — archiving or deleting a chat sends the station no hint, so a removed chat stays on the rail until an unrelated hint (proved in code; not measured live)
-
-LOW — archiving or deleting a chat sends the station no hint, so a removed chat stays on the rail until an unrelated hint (proved in code; not measured live)
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-echo "station hint hears onSessionsDeleted: $(grep -c onSessionsDeleted server/modules/companion/station/station-hint.ts)"
-echo "archive/delete service broadcasts (lines naming broadcast): $(awk '/async deleteOrArchiveSessionById/,/^  },/' server/modules/providers/services/sessions.service.ts | grep -c broadcast)"
-echo "provider doc line that says every change has a hint: $(grep -c 'every change the rail draws' src/modules/station/context/StationSessionsContext.tsx)"
-# expect: 0, 0 and 1 while archiving or deleting a chat sends the station no hint (the rail keeps the row, and a chat on the stage keeps its card, until an unrelated hint arrives); the first two nonzero once it does
-```
-
-measured 2026-10-30 by chain chain-kaylee-station--where-things-stand--live-20261030-051420-1c3b, finding L4, LOW
-probe-key: 231be20443aceb29737630cf4dce20c3b0e3f586
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-rail-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-rail-turn.mjs
-
 ## INV-10316 — probe — LOW (judgment) — a lit row inside the closed asleep fold has no sign on the fold's head
 
 LOW (judgment) — a lit row inside the closed asleep fold has no sign on the fold's head
@@ -15439,25 +15364,6 @@ probe-key: f6433b73aa23152d5f603b39ee5233897e8b75d7
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-rail-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-rail-turn.mjs
 
-## INV-10317 — probe — LOW — the reader lists the walk wrote are stale or short
-
-LOW — the reader lists the walk wrote are stale or short
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-echo "MAN-9249 says WalkStage still carries FILL markers: $(docstore get MAN-9249 --text | grep -c 'carry .FILL. markers that will call it')"
-echo "files that read useStationSessions now: $(grep -l 'useStationSessions()' src/modules/station/*.tsx | xargs -n1 basename | tr '\n' ' ')"
-echo "FILL markers left in src/modules/station: $(grep -rc FILL src/modules/station --include=*.tsx | awk -F: '{s+=$2} END {print s+0}')"
-echo "provider comment: $(grep -c 'neither calls it yet' src/modules/station/context/StationSessionsContext.tsx)"
-echo "MAN-7793 useRoadmap readers named: $(docstore get MAN-7793 --text | grep -o 'station.s .CardStage. and .WhereThingsStand.' | wc -l); station files that read it: $(grep -l 'useRoadmap()' src/modules/station/*.tsx | xargs -n1 basename | tr '\n' ' ')"
-# expect: "1" (MAN-9249 still says WalkStage carries FILL markers), WalkStage.tsx and NoteStage.tsx among the readers, "1" FILL occurrence (the provider's own comment), "1" for the comment and the MAN-7793 line naming two of the three station readers while the lines are stale; the row line 0 and the comment 0 once they name the real readers
-```
-
-measured 2026-10-30 by chain chain-kaylee-station--where-things-stand--live-20261030-051420-1c3b, finding L6, LOW
-probe-key: 4b4f05ee0aff6710d27d81b0232659c3231c303a
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-rail-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-rail-turn.mjs
-
 ## INV-10318 — probe — LOW — the older probe the builder healed ends FAILED, and its row still describes the legs he deleted
 
 LOW — the older probe the builder healed ends FAILED, and its row still describes the legs he deleted
@@ -15490,71 +15396,6 @@ measured 2026-10-30 by chain chain-kaylee-station--where-things-stand--live-2026
 probe-key: 51cdeaea3f0882562222028ea790e28881a15152
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-rail-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-rail-turn.mjs
-
-## INV-10320 — probe — LOW — no manual row governs the two new proof scripts
-
-LOW — no manual row governs the two new proof scripts
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe && for f in rail-live rail-turn; do echo "$f: $(docstore govern .verify/kaylee-station-$f.mjs --text | grep -c '^MAN-')"; done
-# expect: `rail-live: 0` and `rail-turn: 0` while no manual row governs them; 1 each once one does
-```
-
-measured 2026-10-30 by chain chain-kaylee-station--where-things-stand--live-20261030-051420-1c3b, finding L9, LOW
-probe-key: 3e68530a12aa14ff79eca87a78c3341c396b22df
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-rail-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-rail-turn.mjs
-
-## INV-10321 — probe — (LOW) — the J script's `finally` is not failure-isolated: a rejected chat delete skips the restore of his last look
-
-(LOW) — the J script's `finally` is not failure-isolated: a rejected chat delete skips the restore of his last look
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.mjs" <<'EOF'
-import { readFileSync } from 'node:fs';
-const src = readFileSync('/home/lyphe/.claude/claudecodeui_lyphe/.verify/station-strip-whole.mjs', 'utf8');
-const m = src.match(/^\} finally \{\n([\s\S]*?)\n\}\nsay\(failures/m);
-if (!m) { console.log('finally block not found (restructured): re-read the script'); process.exit(0); }
-const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-async function cleanupWith(deleteScratchChatImpl) {
-  const calls = [];
-  const fakeDb = { prepare: () => ({ run: () => ({ changes: 3 }) }), close: () => calls.push('db.close') };
-  const run = new AsyncFunction('chatClient', 'browser', 'sleep', 'chatId', 'openDb', 'historyBefore', 'say', 'chatSession', 'deleteScratchChat', 'storeStamp', 'stampBefore', 'storedStamp', m[1]);
-  let thrown = null;
-  try {
-    await run({ close: () => {} }, { close: async () => {} }, async () => {}, 'probe-chat', () => fakeDb, 1, () => {}, {}, deleteScratchChatImpl, async (v) => { calls.push(`storeStamp(${JSON.stringify(v)})`); }, '2026-10-30T13:08:20.721Z', async () => 'x');
-  } catch (e) { thrown = e.message; }
-  return { calls, thrown };
-}
-console.log('chat delete answers :', JSON.stringify(await cleanupWith(async () => true)));
-console.log('chat delete rejects :', JSON.stringify(await cleanupWith(async () => { throw new TypeError('fetch failed (the dev server restarting)'); })));
-EOF
-node "$D/p.mjs"
-cd /tmp && case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-# expect: "chat delete rejects" prints {"calls":["db.close"],"thrown":"fetch failed (the dev server restarting)"} while the defect stands (no storeStamp call); calls holds storeStamp("2026-10-30T13:08:20.721Z") once the restore survives a failed delete
-```
-
-measured 2026-10-30 by chain chain-kaylee-station--since-you-last-looked--whole-20261030-061159-8216, finding L1, LOW
-probe-key: 72aeb86d405c7c6f82358e22ca4c7ff3a7acc6d4
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/station-strip-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/station-strip-whole.mjs
-
-## INV-10322 — probe — (LOW) — 28 stale shots of an earlier numbering sit beside the 32 the final script writes, and the same step has two numbers
-
-(LOW) — 28 stale shots of an earlier numbering sit beside the 32 the final script writes, and the same step has two numbers
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe/.verify/shots || exit 1
-echo "files: $(ls station-strip-whole-*.png | wc -l)"
-echo "named by an earlier numbering: $(ls station-strip-whole-*.png | grep -c -E 'whole-(1-after-the-day-drawn|2[abcd]-|3[12]-|4-(before|after)-n-new|5-after-(phone|second-context))')"
-# expect: files: 60 and 28 named by an earlier numbering while the defect stands; files: 32 and 0 once the stale series is gone
-```
-
-measured 2026-10-30 by chain chain-kaylee-station--since-you-last-looked--whole-20261030-061159-8216, finding L2, LOW
-probe-key: fb684cffbb18d3d44d2ca44ccf2c92f022346858
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/station-strip-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/station-strip-whole.mjs
 
 ## INV-10323 — The hold on the pressing key ends only at THAT key's release (or a window blur), so a held Enter's auto-repeat never reaches a round's first option while another key comes up
 
@@ -15841,26 +15682,6 @@ measured 2026-10-30 by chain chain-kaylee-station--memory-corner--docs-20261030-
 probe-key: 55c6ac418089427da906da460709a9cad651e7e7
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/memory/bank-chain.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/memory/bank-door.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/memory/memory-announce.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/memory/memory.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/memory/memory-settings.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/memory/memory-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/memory/memory-verbs.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-bank-door.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/kaylee-bank-standin.mjs
-
-## INV-10337 — probe — (LOW). MAN-9308's "Prove it" does not say `kaylee-memory-lines.mjs` spends a Gemini transcription
-
-(LOW). MAN-9308's "Prove it" does not say `kaylee-memory-lines.mjs` spends a Gemini transcription
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-R=/home/lyphe/.claude/claudecodeui_lyphe
-echo "MAN-9308 lines.mjs row mentions Gemini: $(docstore get MAN-9308 --text | grep 'kaylee-memory-lines.mjs' | grep -c -i -E 'gemini|transcription'); script header does: $(sed -n 1,20p $R/.verify/kaylee-memory-lines.mjs | grep -c 'Gemini transcription')"
-EOF
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-# expect: `0 … 1` while the row is silent; cured when the first number is ≥ 1.
-```
-
-measured 2026-10-30 by chain chain-kaylee-station--memory-corner--docs-20261030-080930-ab65, finding L5, LOW
-probe-key: 01b8b000da2a064064e750273000f5aca584b321
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/memory/memory-announce.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-memory-corner-whole.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-memory-lines.mjs
 
 ## INV-10338 — probe — (LOW). MAN-485's readers sentence lost a comma and now reads as one parenthetical
 
@@ -16372,24 +16193,6 @@ probe-key: b667251e7427fab81e62e25b6eb667a97ebf8e81
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-dock-live.mjs
 
-## INV-10361 — probe — (MEDIUM) — the Gemini count and the model check are taken from the whole journal, where another account's speech is mixed in
-
-(MEDIUM) — the Gemini count and the model check are taken from the whole journal, where another account's speech is mixed in
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-J=$(journalctl -u cloudcli-server-dev.service --since "2026-10-30 10:50:00" --until "2026-10-30 11:40:00" -o cat --no-pager | grep -E '^\[voice\] gemini speech')
-echo "voice-speech lines: $(echo "$J" | wc -l); on the cheapest: $(echo "$J" | grep -c ' gemini-3.8-flash-lite-tts ' || true); carrying client=: $(echo "$J" | grep -c 'client=' || true)"
-EOF
-bash "$D/p.sh"
-```
-
-measured 2026-10-30 by chain chain-kaylee-station--center--whole-20261030-111002-224a, finding M1, MEDIUM
-probe-key: 2fb6bb8ed3da7d79036f4e9fe0671d8f2fe4bde1
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-center-whole.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/station-voice-kit.mjs
-
 ## INV-10362 — probe — (MEDIUM) — nothing keeps press 2 under the empty-press bound, and a miss spends a Gemini call the plan does not hold, in the real run and in `--rehearse`
 
 (MEDIUM) — nothing keeps press 2 under the empty-press bound, and a miss spends a Gemini call the plan does not hold, in the real run and in `--rehearse`
@@ -16881,95 +16684,6 @@ measured 2026-10-30 by chain chain-kaylee--wake-word--files-20261030-152202-cf34
 probe-key: 63682925536fed354343208a33904894c576c0dc
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/ears/ears-files.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/ears/ears.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-ears-files.sh
-
-## INV-10406 — probe — Step 1 prints `clear` and the settings PUT but asserts neither; the header promises it does
-
-Step 1 prints `clear` and the settings PUT but asserts neither; the header promises it does
-
-```probe
-D=$(mktemp -d /tmp/athena-probe-m1.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-W=$(cd "$(dirname "$0")" && pwd)
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-cat > "$W/stub.py" <<'PY'
-import http.server, sys
-class H(http.server.BaseHTTPRequestHandler):
-    def _answer(self, code, body):
-        data = body.encode()
-        self.send_response(code); self.send_header('content-type', 'application/json'); self.send_header('content-length', str(len(data))); self.end_headers(); self.wfile.write(data)
-    def do_POST(self):
-        self._answer(500, '{"success":false}') if self.path.endswith('/clear') else self._answer(404, '{}')
-    def do_PUT(self):
-        self._answer(400, '{"success":false}')
-    def log_message(self, *a): pass
-server = http.server.HTTPServer(('127.0.0.1', 0), H)
-open(sys.argv[1], 'w').write(str(server.server_address[1]))
-server.timeout = 15
-for _ in range(2): server.handle_request()
-PY
-mkdir "$W/sub" || exit 1
-sed -n '1,/^echo; echo "-- 2\./p' .verify/kaylee-wake-door.sh | sed '$d' > "$W/sub/x.sh"
-echo 'echo "REACHED STEP 2: the next line of the driver sends the first press"' >> "$W/sub/x.sh"
-sed -n '/^case "\$D" in/,/^esac/p' .verify/kaylee-wake-door.sh >> "$W/sub/x.sh"
-python3 -I "$W/stub.py" "$W/port" &
-until [ -s "$W/port" ]; do sleep 0.2; done
-PROBE_API="http://127.0.0.1:$(cat "$W/port")" PROBE_TOKEN=t DATABASE_PATH=/dev/null bash "$W/sub/x.sh" 2>&1 | grep -E '^(clear|REACHED)|^KeyError' | cut -c1-110
-wait
-EOF
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe-m1.??????) rm -rf "$D" ;; esac
-# expect: three lines — `clear: HTTP 500`, `KeyError: 'name'`, `REACHED STEP 2: …` (cured: the driver stops after the failed clear and the REACHED line is gone)
-```
-
-measured 2026-10-30 by chain chain-kaylee--wake-word--door-20261030-155825-7877, finding M1, MEDIUM
-probe-key: ff7b43e6d6c308ebd7be802d92e510c0724fc7e2
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-wire-contract.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-wake-door.sh
-
-## INV-10407 — probe — The only check on her answer to the call is "no newline", so the answer the feature exists to avoid passes
-
-The only check on her answer to the call is "no newline", so the answer the feature exists to avoid passes
-
-```probe
-D=$(mktemp -d /tmp/athena-probe-l1.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-W=$(cd "$(dirname "$0")" && pwd)
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-sed -n '/^python3 -I - "\$JSONL"/,/^EOF$/p' .verify/kaylee-wake-door.sh | sed '1d;$d' > "$W/step4.py"
-python3 -I - "$W/fake.jsonl" <<'PY'
-import json, sys
-def row(kind, text): return json.dumps({'type': kind, 'message': {'content': text}})
-rows = [row('user', '<operator via="spoken">What chats are working?</operator>'), row('assistant', '[bright] None of your chats is working.'),
-        row('user', '<operator via="spoken" heard="name"></operator>'), row('assistant', "[flat] I didn't catch that. Could you say it again?")]
-open(sys.argv[1], 'w').write('\n'.join(rows) + '\n')
-PY
-python3 -I "$W/step4.py" "$W/fake.jsonl" "What chats are working?" | grep -E '^(ok|FAIL)'
-EOF
-bash "$D/p.sh"
-case "$D" in /tmp/athena-probe-l1.??????) rm -rf "$D" ;; esac
-# expect: two `ok` lines, the second `her answer to the call is one line: [flat] I didn't catch that. …` (cured: that line reads `FAIL`)
-```
-
-measured 2026-10-30 by chain chain-kaylee--wake-word--door-20261030-155825-7877, finding L1, LOW
-probe-key: 378811b2823355ac7aa261401dd2d96a4352e09a
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-wire-contract.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-wake-door.sh
-
-## INV-10408 — probe — The header says "two Gemini calls"; the driver makes three, and its list of steps is not the script's
-
-The header says "two Gemini calls"; the driver makes three, and its list of steps is not the script's
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-grep -c 'two Gemini calls' .verify/kaylee-wake-door.sh
-grep -cE '^status=\$\(press "\$(WHAT_CHATS|NAME_ONLY)"( -F opened=name)?\)$' .verify/kaylee-wake-door.sh
-# expect: `1` then `3` — the header names two calls and three accepted presses follow (cured: the header's count equals the second number)
-```
-
-measured 2026-10-30 by chain chain-kaylee--wake-word--door-20261030-155825-7877, finding L2, LOW
-probe-key: f6751187fd1e1fd7237b1aca98514322b0f34496
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-wire-contract.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-wake-door.sh
 
 ## INV-10409 — probe — The live leg posts a real clip with no check that :3011 is running the new route
 

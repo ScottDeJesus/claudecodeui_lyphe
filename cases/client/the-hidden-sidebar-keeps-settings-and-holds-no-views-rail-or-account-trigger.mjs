@@ -18,7 +18,7 @@ const probe = `async ({page}) => {
       railNav: document.querySelectorAll('nav[aria-label="Views"]').length, accountTrigger: document.querySelectorAll('[data-account-trigger]').length };
   });
   const firstVisible = async (loc) => { const n = await loc.count(); for (let i = 0; i < n; i++) { const it = loc.nth(i); if (await it.isVisible()) return it; } return null; };
-  let door = await firstVisible(page.getByRole('button', { name: 'Settings', exact: true }));
+  let door = await firstVisible(page.getByRole('button', { name: /^Settings( ·|$)/ }));
   let how = door ? 'button' : 'none';
   if (!door) {
     const menus = page.locator('[aria-haspopup="menu"]');
