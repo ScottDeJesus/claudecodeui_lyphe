@@ -39,16 +39,19 @@ const MODEL_ROLE_ENV_NAMES = [
 
 /**
  * No time limit on Qwen's work (operator, 2026-12-12: "why are you imposing time limits on qwen"). The CLI's own waits
- * are sized for Anthropic's speed: a reply that sends no byte for about 300 s is cut as "Request timed out"
- * (ConnectionIdle) and asked again, and Qwen on this box reads a prompt at ~170 tokens/s, so a long chat's read alone
- * outlasts it (16 such cuts across three Qwen sessions in three weeks, measured 2026-12-13). The CLI takes no "never",
- * so each wait is the longest a timer holds (2^31-1 ms, about 25 days, past any reply the served window allows) and the
- * stream-idle limit is switched off. The summarize verb's child sets its own (`hooks/plan_runner/summarize/endpoint.py`).
+ * are sized for Anthropic's speed. The one that cuts Qwen is the stream-idle wait, `CLAUDE_STREAM_IDLE_TIMEOUT_MS`:
+ * llama-server sends its headers at once and then nothing until it has read the prompt, and 300 s after the last byte
+ * the CLI cuts the reply as "Request timed out" (ConnectionIdle) and sends it again, which starts the read over, so at
+ * ~160 tokens/s a prompt past ~47K tokens never gets through (16 such cuts in three suite runs on 2026-12-12).
+ * `API_TIMEOUT_MS` and `CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS` bound a server that sends no headers at all, and the CLI's
+ * help caps the idle wait at the limit in force, so all three are lifted. The CLI takes no "never": each is the longest
+ * a timer holds (2^31-1 ms, about 25 days, past any reply the served window allows). The summarize verb's Qwen child
+ * (`hooks/plan_runner/summarize/endpoint.py`) sets only `API_TIMEOUT_MS`, so its idle cut still stands (bug ticket 297).
  */
 const NO_TIME_LIMIT_ENV = {
   API_TIMEOUT_MS: '2147483647',
   CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS: '2147483647',
-  API_FORCE_IDLE_TIMEOUT: '0',
+  CLAUDE_STREAM_IDLE_TIMEOUT_MS: '2147483647',
 } as const;
 
 export function qwenColabBaseUrl(): string {
