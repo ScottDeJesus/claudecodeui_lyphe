@@ -227,5 +227,8 @@
     "idle": "Idle",
     "asleep": "Asleep",
     "empty": "No chats yet."
+  },
+  "archived": {
+    "loadFailed": "Couldn't load closed chats"
   }
 }

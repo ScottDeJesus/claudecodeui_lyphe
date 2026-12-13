@@ -212,5 +212,8 @@
     "moveToFolder": "In Ordner verschieben…",
     "folderPickerTitle": "In Ordner verschieben",
     "noFolder": "Kein Ordner"
+  },
+  "archived": {
+    "loadFailed": "Geschlossene Chats konnten nicht geladen werden"
   }
 }

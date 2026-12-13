@@ -208,5 +208,8 @@
     "moveToFolder": "移動到資料夾…",
     "folderPickerTitle": "移動到資料夾",
     "noFolder": "無資料夾"
+  },
+  "archived": {
+    "loadFailed": "無法載入已關閉的聊天"
   }
 }

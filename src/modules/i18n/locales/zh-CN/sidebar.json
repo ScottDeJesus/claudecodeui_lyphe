@@ -209,5 +209,8 @@
     "moveToFolder": "移动到文件夹…",
     "folderPickerTitle": "移动到文件夹",
     "noFolder": "无文件夹"
+  },
+  "archived": {
+    "loadFailed": "无法加载已关闭的聊天"
   }
 }

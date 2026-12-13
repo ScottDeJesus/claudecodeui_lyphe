@@ -212,5 +212,8 @@
     "moveToFolder": "Klasöre taşı…",
     "folderPickerTitle": "Klasöre taşı",
     "noFolder": "Klasör yok"
+  },
+  "archived": {
+    "loadFailed": "Kapatılan sohbetler yüklenemedi"
   }
 }

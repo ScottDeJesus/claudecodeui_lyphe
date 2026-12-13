@@ -236,5 +236,8 @@
     "moveToFolder": "Переместить в папку…",
     "folderPickerTitle": "Переместить в папку",
     "noFolder": "Без папки"
+  },
+  "archived": {
+    "loadFailed": "Не удалось загрузить закрытые чаты"
   }
 }

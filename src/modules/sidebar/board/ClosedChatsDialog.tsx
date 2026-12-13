@@ -18,7 +18,7 @@ type ClosedChatsDialogProps = {
 export function ClosedChatsDialog({ onDismiss }: ClosedChatsDialogProps) {
   const { t } = useTranslation(['sidebar', 'common']);
   const [chats, setChats] = useState<ArchivedSessionListItem[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [reopening, setReopening] = useState<string | null>(null);
 
   useEffect(() => {
@@ -32,7 +32,7 @@ export function ClosedChatsDialog({ onDismiss }: ClosedChatsDialogProps) {
         const when = (chat: ArchivedSessionListItem) => Date.parse(chat.lastActivity ?? chat.updatedAt ?? chat.createdAt ?? '') || 0;
         if (live) setChats([...sessions].sort((a, b) => when(b) - when(a)));
       } catch {
-        if (live) setFailed(true);
+        if (live) setLoadFailed(true);
       }
     })();
     return () => {
@@ -55,8 +55,9 @@ export function ClosedChatsDialog({ onDismiss }: ClosedChatsDialogProps) {
 
   return (
     <DialogFrame size="md" data-board-closed-dialog title={t('archived.title', 'Closed')} onDismiss={onDismiss}>
-      {failed ? (
-        <p className="text-sm text-muted-foreground">{t('messages.reopenSessionError', 'Error reopening session. Please try again.')}</p>
+      {loadFailed ? (
+        // The list failed to LOAD; no reopen was tried, so the reopen error's words would name the wrong failure.
+        <p className="text-sm text-muted-foreground">{t('archived.loadFailed', "Couldn't load closed chats")}</p>
       ) : chats === null ? (
         <div className="flex justify-center py-6"><Spinner /></div>
       ) : chats.length === 0 ? (

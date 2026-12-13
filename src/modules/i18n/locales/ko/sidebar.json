@@ -209,5 +209,8 @@
     "moveToFolder": "폴더로 이동…",
     "folderPickerTitle": "폴더로 이동",
     "noFolder": "폴더 없음"
+  },
+  "archived": {
+    "loadFailed": "닫힌 채팅을 불러오지 못했습니다"
   }
 }

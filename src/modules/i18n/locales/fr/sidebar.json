@@ -215,5 +215,8 @@
     "moveToFolder": "Déplacer vers un dossier…",
     "folderPickerTitle": "Déplacer vers un dossier",
     "noFolder": "Aucun dossier"
+  },
+  "archived": {
+    "loadFailed": "Impossible de charger les chats fermés"
   }
 }

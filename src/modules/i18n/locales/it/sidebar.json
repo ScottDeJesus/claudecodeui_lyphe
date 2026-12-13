@@ -215,5 +215,8 @@
     "moveToFolder": "Sposta in una cartella…",
     "folderPickerTitle": "Sposta in una cartella",
     "noFolder": "Nessuna cartella"
+  },
+  "archived": {
+    "loadFailed": "Impossibile caricare le chat chiuse"
   }
 }
