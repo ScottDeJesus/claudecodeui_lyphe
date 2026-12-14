@@ -5,6 +5,7 @@ import { AppError } from '@/shared/utils.js';
 import { codePointLength, DISPATCHER_STDIN_CHARS_MAX } from './kanban-dispatch.board-budget.js';
 import { AS_DISPATCHER, askOnce, attachShotOnce, boardAnswer, cardOnBoard, changeCardFor, markStep, noteDecisionOnce, setSteps } from './kanban-dispatch.cards.js';
 import { readNotes, type DispatcherNote } from './kanban-dispatch.notes.js';
+import { createTicketReplacer } from './kanban-dispatch.replace.js';
 import { createTicketPlacer } from './kanban-dispatch.tickets.js';
 import { announceFixed } from './kanban-dispatch.word.js';
 
@@ -29,7 +30,8 @@ export type NoteApplierDependencies = { commands: CommandDependencies; ticketSta
 
 /**
  * Pokes a pass and stops the applier. pokeWithUnplaced asks for a pass whose placing step also takes the tickets no board
- * could take before (`bug pending --unplaced`), for server start and for a board created or whose folders changed.
+ * could take before (`bug pending --unplaced`), for server start and for a board created or whose folders changed; that
+ * pass also moves a placed ticket's card to the board its folder belongs to now (`kanban-dispatch.replace.ts`).
  */
 export type NoteApplier = { poke(): void; pokeWithUnplaced(): void; stop(): void };
 
@@ -150,6 +152,7 @@ export function createNoteApplier(dependencies: NoteApplierDependencies): NoteAp
    */
   const owedStamps = new Map<number, Stamp>();
   const placer = createTicketPlacer({ commands, stampCommands: dependencies.ticketStampCommands, say });
+  const replacer = createTicketReplacer({ commands, say });
   /** Set by pokeWithUnplaced, read and cleared at the start of the next pass. */
   let unplacedWanted = false;
 
@@ -204,7 +207,8 @@ export function createNoteApplier(dependencies: NoteApplierDependencies): NoteAp
   }
 
   /**
-   * One sweep: the tickets are placed first, then the notes are applied; once a note of a card fails, that card's later
+   * One sweep: the tickets are placed first (on a board wake, placed tickets' cards are re-placed too), then the notes are
+   * applied; once a note of a card fails, that card's later
    * notes wait while other cards go on.
    */
   async function pass(): Promise<void> {
@@ -213,6 +217,9 @@ export function createNoteApplier(dependencies: NoteApplierDependencies): NoteAp
     const withUnplaced = unplacedWanted;
     unplacedWanted = false;
     await placer.pass(withUnplaced);
+    // The same wake (start, a board made, a board's folders changed) can give a placed ticket's folder another board, so
+    // its card follows; after the placing, so a ticket filed meanwhile is placed first.
+    if (withUnplaced) await replacer.pass();
     const listed = await runDispatcherCommand(commands, ['card', 'notes', '--json']);
     if (listed.exit !== 0) {
       say(`${LOG_PREFIX} dispatcher card notes ${exitWords(listed.exit)}: ${failureLine(listed)}`);

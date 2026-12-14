@@ -204,12 +204,12 @@ export function createTicketPlacer(dependencies: { commands: CommandDependencies
 }
 
 /** How a dispatcher command ended, in the words the journal uses. */
-function exitWords(exit: number | null): string {
+export function exitWords(exit: number | null): string {
   return exit === null ? 'did not answer' : `exited ${exit}`;
 }
 
 /** The one line that says why a dispatcher command failed: its stderr, else its stdout. */
-function failureLine(result: { stdout: string; stderr: string }): string {
+export function failureLine(result: { stdout: string; stderr: string }): string {
   return firstLine(result.stderr) || firstLine(result.stdout);
 }
 
@@ -248,6 +248,6 @@ function cardPlacedFor(boardId: string, ticketId: number): { id: string; status:
 }
 
 /** The tag a ticket's card carries naming the ticket. */
-function ticketTagOf(ticketId: number): string {
+export function ticketTagOf(ticketId: number): string {
   return `${TICKET_TAG_PREFIX}${ticketId}`;
 }

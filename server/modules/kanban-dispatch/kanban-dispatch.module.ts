@@ -91,7 +91,8 @@ export function createKanbanDispatchModule(
   // and a person's card created in that gap must still be told.
   let unsubscribe: (() => void) | null = onKanbanWrite(teller.onWrite);
   const applier = createNoteApplier({ commands, ticketStampCommands: { ...commands, timeoutMs: TELL_TIMEOUT_MS }, log: (line) => console.error(line) });
-  // The placing pass's wake for a ticket waiting on a board (an event, never a sweep).
+  // The placing pass's wake for a ticket waiting on a board, and for a placed ticket's card whose folder another board
+  // now holds (`kanban-dispatch.replace.ts`): an event, never a sweep.
   let unsubscribeBoards: (() => void) | null = onKanbanWrite((write) => {
     if (mayPlaceWaitingTickets(write)) applier.pokeWithUnplaced();
   });
