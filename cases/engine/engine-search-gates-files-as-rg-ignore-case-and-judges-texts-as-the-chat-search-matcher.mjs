@@ -1,5 +1,6 @@
 // The engine's search gate and match test (rust-transcript-engine, interface 2) against their oracles: a file passes the
-// gate exactly when ripgrep --ignore-case --fixed-strings finds every word in its bytes, and a row's text is a hit
+// gate exactly when ripgrep --ignore-case --fixed-strings finds every word in its bytes, as typed or as JSON escapes it
+// inside a string (a quote as \", a backslash as \\: chat search's ripgrep pass passes both forms), and a row's text is a hit
 // exactly when chat search's matchesQuery accepts it (createWordMatcher in session-conversations-search.service.ts:
 // the words regex-escaped and joined by JavaScript's \s+, flags iu, with no letter beside an edge of the query that is itself a letter; Han, Kana and Thai letters
 // are no boundary). The texts sit where Rust and JavaScript part: U+FEFF is a
@@ -88,6 +89,7 @@ const QUERIES = [
   { words: ["szqx"], texts: [U(0x17f) + "zqx long s"] },
   { words: ["zq" + U(0xe9)], texts: ["say ZQ" + U(0xc9), { escaped: "say ZQ" + U(0xc9) }] },
   { words: ["zqx"], texts: ["xzqxx inside", "ZQX alone"] },
+  { words: ['"zqh"', "c:\\zq\\x"], texts: ['say "ZQH" at C:\\zq\\x', "say zqh at c zq x"] },
 ];
 
 runCase(async (t) => {
@@ -111,7 +113,9 @@ runCase(async (t) => {
       fs.writeFileSync(file, line + "\n");
       let gate = true;
       for (const word of query.words) {
-        const found = spawnSync(RG, ["--no-config", "--ignore-case", "--fixed-strings", "--quiet", "--", word, file]);
+        const escaped = JSON.stringify(word).slice(1, -1);
+        const patterns = escaped === word ? ["-e", word] : ["-e", word, "-e", escaped];
+        const found = spawnSync(RG, ["--no-config", "--ignore-case", "--fixed-strings", "--quiet", ...patterns, "--", file]);
         if (found.status !== 0 && found.status !== 1) return cannotRun("ripgrep exited " + found.status + " on " + file);
         if (found.status !== 0) gate = false;
       }

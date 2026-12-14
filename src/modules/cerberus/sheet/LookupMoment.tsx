@@ -36,8 +36,9 @@ function resultMeta(t: TFunction, lookup: CerberusLookup, fromCerberus: boolean,
 type Answer = { status: CerberusStatus; sentence: string; meta: string | null };
 
 /**
- * Each verdict in words. Only `result` has a status of its own. The other three show the neutral —,
- * because "no result" is never passing, and say why under it.
+ * Each verdict in words. `result` shows its own status. `future` and `too_early` show the neutral —,
+ * because "no result" is never passing, and say why under it. `stale` is `staleAnswerOf`'s: the
+ * neutral — for a lapse or a silent node, the paused glyph for a warden-update pause.
  */
 function answerOf(t: TFunction, language: string | undefined, lookup: CerberusLookup, check: LookupCheck, stamp: Stamp): Answer {
   const unknownMeta = t('cerberus.lookup.unknownMeta');
@@ -48,11 +49,7 @@ function answerOf(t: TFunction, language: string | undefined, lookup: CerberusLo
   if (lookup.verdict === 'too_early') {
     return { status: 'unknown', sentence: t('cerberus.lookup.tooEarly'), meta: unknownMeta };
   }
-  if (lookup.verdict === 'stale') {
-    const stretch = stretchKey(check.staleAfter);
-    const sentence = t('cerberus.lookup.stale', { staleAfter: t(stretch.key, { count: stretch.count }) });
-    return { status: 'unknown', sentence, meta: unknownMeta };
-  }
+  if (lookup.verdict === 'stale') return staleAnswerOf(t, lookup, check, unknownMeta);
   const status = lookup.status ?? 'unknown';
   const time = stamp(lookup.at);
   const word = t(STATUS_TABLE[status].wordKey).toLocaleLowerCase(language);
@@ -63,6 +60,31 @@ function answerOf(t: TFunction, language: string | undefined, lookup: CerberusLo
     ? t('cerberus.lookup.was', { time, word, value })
     : t('cerberus.lookup.wasNoValue', { time, word });
   return { status, sentence, meta: resultMeta(t, lookup, check.origin === 'self', stamp) };
+}
+
+/**
+ * A `stale` answer says why there was no result. Only a true lapse quotes `staleAfter`: a silent node
+ * or a warden restarting for an update is why its last result aged, so "older than 90 s" would be false
+ * there. A pause draws the paused glyph, as the minute strip does for the same minute. A server that
+ * sends no `staleReason` is read by `status`, which is `paused` for a pause.
+ */
+function staleAnswerOf(t: TFunction, lookup: CerberusLookup, check: LookupCheck, unknownMeta: string): Answer {
+  const reason = lookup.staleReason ?? (lookup.status === 'paused' ? 'paused' : 'lapse');
+  switch (reason) {
+    case 'paused':
+      return { status: 'paused', sentence: t('cerberus.lookup.stalePaused', { node: lookup.node }), meta: t('cerberus.lookup.pausedMeta') };
+    case 'silent':
+      return { status: 'unknown', sentence: t('cerberus.lookup.staleSilent', { node: lookup.node }), meta: unknownMeta };
+    case 'lapse': {
+      const stretch = stretchKey(check.staleAfter);
+      const sentence = t('cerberus.lookup.stale', { staleAfter: t(stretch.key, { count: stretch.count }) });
+      return { status: 'unknown', sentence, meta: unknownMeta };
+    }
+    default: {
+      const unhandled: never = reason;
+      throw new Error(`Unhandled stale reason: ${String(unhandled)}`);
+    }
+  }
 }
 
 /**
@@ -103,7 +125,9 @@ export function SentenceRow({ status, sentence, meta, size = 'md' }: Answer & { 
  * - "At 17:52:10 it was failing — <value>."
  * - "That hasn't happened yet."
  * - "No result recorded that early."
- * - "No result then — the last one was older than 90 s."
+ * - "No result then — the last one was older than 90 s." (a lapse)
+ * - "No result then — nothing was heard from eis1." (a silent node)
+ * - "No result then — the warden on eis1 was restarting for an update." (a pause, with the paused glyph)
  *
  * The meta under it says where the answer came from: "From the result recorded 17:52:00 by the warden
  * on eis1 · muted then: <reason>". Each sentence names its own moment, so while a newly typed time is

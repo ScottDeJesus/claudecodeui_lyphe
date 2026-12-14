@@ -36,6 +36,24 @@ needs = ["session"]
 seed = { local = { activeTab = "chat" } }
 landmark = { role = "button", name = "Attach a file" }
 
+[screen.files]
+says = "The Files tab, reached from a chat: the strip of folders (git repositories and pinned folders) over the selected one's listing."
+path = "/session/{session}"
+needs = ["session"]
+seed = { local = { activeTab = "chat" } }
+# The Files view has no place on the rail: its one way in is the command palette's Files row, which runs setActiveTab('files').
+# The adapter's move presses Control+K and picks that row (walk/app.mjs, moves).
+move = "files-tab"
+landmark = { role = "group", name = "Folders", exact = true }
+
+[screen.file-preview]
+says = "One file open in the Files tab's preview (sheet, PDF, image, text): {file} is the absolute path of a file under a folder of the strip."
+from = "files"
+needs = ["file"]
+# The adapter's move presses the strip's folder that holds {file}, then each folder of its path and the file in the listing.
+move = "open-file"
+landmark = { role = "region", name = "File preview", exact = true }
+
 [screen.autopilot]
 says = "Autopilot: the work that runs itself, one mark over At work, Bugs, Test Suite, R&D, Optimizations, Housekeeping, Heal and Memory; it opens the face last stood on, At work at first."
 steps = [{ click = { mark = "autopilot" } }]

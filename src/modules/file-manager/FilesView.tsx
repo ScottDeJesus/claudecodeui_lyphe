@@ -269,6 +269,7 @@ export function FilesView({ roots, projectChoices, openRequest, onRequestHandled
     <Chip
       size="sm"
       action
+      className="finger:min-h-11"
       title="Choose a folder to keep in Files, whichever chat is open. A folder whose project was archived from the chat list comes back to it."
       onClick={() => setBrowserOpen(true)}
     >
@@ -288,7 +289,7 @@ export function FilesView({ roots, projectChoices, openRequest, onRequestHandled
                 size="sm"
                 selected={root.projectId === selectedRoot.projectId}
                 title={root.fullPath}
-                className="max-w-full"
+                className="max-w-full finger:min-h-11"
                 onClick={() => selectFilesRoot(root.fullPath)}
               >
                 {root.pinned && <Pin className="size-3 flex-none" aria-hidden="true" />}

@@ -1,6 +1,7 @@
 // CloudCLI's adapter for the house's walk library (hooks/web_walk, SEAM 3): how a browser context is signed in, how it
 // wears a theme from first paint, how the library knows the app is up, and how the navigation is reached on a phone.
 // Every address arrives in env from the house registry (hooks/web_walk/apps.toml); none is written here.
+import { isAbsolute, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const PREFERENCES_URL = /\/api\/user\/preferences(?:[?#].*)?$/;
@@ -9,6 +10,13 @@ const AUTH_TOKEN_KEY = 'auth-token';
 const SIGN_IN_LIMIT_MS = 15_000;
 const READY_LIMIT_MS = 45_000;
 const UNFOLD_LIMIT_MS = 8_000;
+const FILES_LIMIT_MS = 15_000;
+/** The Files view's label (locales/en common.json tabs.files), typed into the command palette. */
+const FILES_VIEW_LABEL = 'Files';
+/** The palette's row for the Files view: a nav row is named "Go to <label>". */
+const FILES_PALETTE_ROW = `Go to ${FILES_VIEW_LABEL}`;
+/** DirectoryListing's empty folder title: a listed folder with no rows. */
+const EMPTY_FOLDER = 'Nothing in this folder';
 /** The workspace's loading view's heading (WorkspaceStateView.tsx, mainContent.loading). */
 const WORKSPACE_LOADING = 'Loading CloudCLI';
 /** The sessions home's address (src/shared/constants.ts SESSIONS_HOME_PATH), where a bare root lands. */
@@ -196,6 +204,51 @@ function railHead(page) {
 /** The Places menu's button (PlacesMenu.tsx, places.menu), which brings the rail out where it is hidden: on a phone, as a drawer. */
 function placesMenu(page) {
   return page.getByRole('button', { name: 'Menu', exact: true });
+}
+
+/** The screens' moves (a dictionary entry's `move`), each called with the page, the screen's parameters and env. */
+export const moves = Object.freeze({ 'files-tab': openFilesTab, 'open-file': openFile });
+
+/** The Files tab through the command palette (ProjectCommandPalette's Files row runs setActiveTab('files')): Files has no rail place. */
+async function openFilesTab(page) {
+  await page.keyboard.press('Control+k');
+  const palette = page.getByRole('dialog').filter({ visible: true }).last();
+  await palette.waitFor({ state: 'visible', timeout: UNFOLD_LIMIT_MS });
+  await palette.getByRole('combobox').or(palette.getByRole('textbox')).first().fill(FILES_VIEW_LABEL);
+  const row = palette.getByRole('option', { name: FILES_PALETTE_ROW, exact: true }).or(palette.getByRole('button', { name: FILES_PALETTE_ROW, exact: true }));
+  await row.first().click({ timeout: UNFOLD_LIMIT_MS });
+  // The strip draws before the listing has read its folder: the tab counts as open once a row (or the empty folder's
+  // sentence) shows, so a shot never pictures "Reading this folder…".
+  const listing = page.getByRole('region', { name: 'Folder contents', exact: true });
+  await listing.getByRole('button').or(listing.getByText(EMPTY_FOLDER, { exact: true })).first().waitFor({ state: 'visible', timeout: READY_LIMIT_MS });
+}
+
+/**
+ * Opens params.file (an absolute path) as a person does: the strip's folder that holds it (the deepest, since ~/.claude and its repositories are
+ * both folders), back to that folder's top by its breadcrumb, then each folder of the path and the file in the listing.
+ */
+async function openFile(page, params) {
+  const strip = page.getByRole('group', { name: 'Folders', exact: true });
+  await strip.waitFor({ state: 'visible', timeout: FILES_LIMIT_MS });
+  const roots = await strip.locator('button[title]').evaluateAll((chips) => chips.map((chip) => ({ path: chip.title, pressed: chip.getAttribute('aria-pressed') === 'true' })));
+  const { root, segments } = placeOf(roots, String(params.file));
+  if (!root.pressed) await strip.getByTitle(root.path, { exact: true }).click();
+  const crumbs = page.getByRole('navigation', { name: 'Folder path', exact: true }).getByRole('button');
+  if (await crumbs.count()) await crumbs.first().click();
+  const listing = page.getByRole('region', { name: 'Folder contents', exact: true });
+  for (const segment of segments) await listing.getByTitle(segment, { exact: true }).first().click({ timeout: FILES_LIMIT_MS });
+}
+
+/** The strip folder holding the file and the names to press under it; throws naming the folders when none holds it. */
+function placeOf(roots, file) {
+  // Absolute only: a relative path would resolve against whichever chip the context last pressed, which a walk cannot choose.
+  if (!isAbsolute(file)) throw new Error(`file "${file}" is not an absolute path; give the file's full path under a folder of the Files strip`);
+  const wanted = posix.normalize(file);
+  const root = roots.filter((each) => wanted.startsWith(each.path + '/')).sort((a, b) => b.path.length - a.path.length)[0];
+  if (!root) {
+    throw new Error(`no folder on the Files strip holds ${wanted}: Files browses the git repositories and pinned folders (${roots.map((each) => each.path).join(', ')}), never a chat's own project`);
+  }
+  return { root, segments: posix.relative(root.path, wanted).split('/') };
 }
 
 function faulted(fault, why) {

@@ -1402,7 +1402,8 @@ export type CerberusResultRow = {
  * last-received time for the check + `staleAfter`. `resultAt` is the `at` of the result the answer
  * rests on — the stored row, or, for a moment at or after center's newest received result when that
  * is newer than the row, that result (the store keeps a moving value only in its keep-alives) — and
- * `mute` the mute that covered the moment, if any. Answered by
+ * `mute` the mute that covered the moment, if any. A `stale` answer says why in `staleReason`: a true
+ * lapse, a silent node, or a warden-update pause. Answered by
  * `GET /api/cerberus/lookup` and carried inside `CerberusCheckDetail`.
  */
 export type CerberusLookup = {
@@ -1410,6 +1411,13 @@ export type CerberusLookup = {
   check: string;
   at: number;
   verdict: 'result' | 'stale' | 'too_early' | 'future';
+  /**
+   * Why a `stale` moment has no result, null for every other verdict: `lapse` (the check itself
+   * sent nothing within `staleAfter`), `silent` (the moment is on or after the node's current
+   * silence, so nothing from that node was being heard) or `paused` (the moment falls inside a
+   * warden-update restart pause; `status` is then `paused`, as the minute strip draws it).
+   */
+  staleReason: 'lapse' | 'silent' | 'paused' | null;
   status: CerberusStatus | null;
   value: string | null;
   resultAt: number | null;

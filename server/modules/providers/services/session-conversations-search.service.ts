@@ -494,6 +494,16 @@ function buildProjectBuckets(searchableSessions: SearchableSessionRow[]): Projec
 }
 
 /**
+ * The `-e` patterns that find a word in raw JSONL bytes: the word as typed, and, when it differs, the word as
+ * JSON writes it inside a string (a quote as \", a backslash as \\), or a word holding either never matches.
+ * The engine's gate (rust/transcript-engine/src/search/gate.rs) seeks the same two forms.
+ */
+function jsonlFixedStringPatterns(word: string): string[] {
+  const jsonEscaped = JSON.stringify(word).slice(1, -1);
+  return jsonEscaped === word ? ['-e', word] : ['-e', word, '-e', jsonEscaped];
+}
+
+/**
  * Executes ripgrep with the file list explicitly provided from sessionsDb jsonl paths.
  *
  * This avoids recursive directory walks and uses a fixed known candidate list.
@@ -513,8 +523,8 @@ async function runRipgrepFilesWithMatches(
       '--no-messages',
       '--ignore-case',
       '--fixed-strings',
+      ...jsonlFixedStringPatterns(pattern),
       '--',
-      pattern,
       ...filePaths,
     ];
     const rg = spawnViaHelper(rgPath, args, { stdio: ['ignore', 'pipe', 'pipe'] });

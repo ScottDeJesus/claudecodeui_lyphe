@@ -1,0 +1,2 @@
+A sample text file for the file-preview walk screen.
+Second line.
