@@ -174,7 +174,7 @@ export function BoardChatRow({
             onChange={(event) => setDraft(event.target.value)}
             onBlur={saveRename}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') saveRename();
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) saveRename();
               else if (event.key === 'Escape') setIsEditing(false);
             }}
             autoFocus

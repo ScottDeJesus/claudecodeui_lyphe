@@ -443,7 +443,7 @@ export function useSlashCommands({
         return true;
       }
 
-      if (event.key === 'Tab' || event.key === 'Enter') {
+      if (event.key === 'Tab' || event.key === 'Enter' && !event.nativeEvent.isComposing) {
         event.preventDefault();
         // Until the user arrows through the menu nothing is highlighted, so both
         // keys act on the first match — the entry the menu renders at the top.

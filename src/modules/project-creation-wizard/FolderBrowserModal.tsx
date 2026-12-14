@@ -149,7 +149,7 @@ export default function FolderBrowserModal({
                 placeholder="New folder name"
                 className="flex-1"
                 onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                     handleCreateFolder();
                   }
                   if (event.key === 'Escape') {

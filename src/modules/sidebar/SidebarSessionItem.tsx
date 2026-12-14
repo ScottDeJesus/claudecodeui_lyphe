@@ -457,7 +457,7 @@ function SidebarSessionItem({
                   onChange={(event) => onRenameDraftChange(event.target.value)}
                   onKeyDown={(event) => {
                     event.stopPropagation();
-                    if (event.key === 'Enter') {
+                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                       saveMobileRename();
                     }
                   }}
@@ -692,7 +692,7 @@ function SidebarSessionItem({
                   onChange={(event) => onRenameDraftChange(event.target.value)}
                   onKeyDown={(event) => {
                     event.stopPropagation();
-                    if (event.key === 'Enter') {
+                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                       saveEditedSession();
                     } else if (event.key === 'Escape') {
                       onCancelEditingSession();

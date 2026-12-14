@@ -298,7 +298,7 @@ export function useFileMentions({ selectedProject, input, setInput, textareaRef 
         return true;
       }
 
-      if (event.key === 'Tab' || event.key === 'Enter') {
+      if (event.key === 'Tab' || event.key === 'Enter' && !event.nativeEvent.isComposing) {
         event.preventDefault();
         if (selectedFileIndex >= 0) {
           selectFile(filteredFiles[selectedFileIndex]);

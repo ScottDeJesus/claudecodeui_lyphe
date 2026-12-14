@@ -53,7 +53,7 @@ export function AppDrawerDivider({ title, startEditing, position, onRename, onMo
   }
 
   function handleKey(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Enter') {
+    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
       event.preventDefault();
       void save();
     } else if (event.key === 'Escape') {

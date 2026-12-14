@@ -155,7 +155,7 @@ export function AppDrawerRow({ app, position, onMove, onRemove, onOpenInDualScre
   }
 
   function handleDescriptionKey(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Enter') {
+    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
       event.preventDefault();
       void saveDescription();
     } else if (event.key === 'Escape') {

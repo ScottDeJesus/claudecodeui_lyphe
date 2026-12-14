@@ -153,7 +153,7 @@ export function HunterTypedField({ id, type, caption, ariaLabel, min, max, step,
           aria-describedby={`${id}-about`}
           onChange={(event) => onType(event.currentTarget.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') event.currentTarget.blur();
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur();
           }}
           onBlur={() => onLeave()}
         />

@@ -129,7 +129,7 @@ export function KanbanBoardRepos({ repos, projects, onChange, typed, onTypedChan
               value={typed}
               onChange={(event) => onTypedChange(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') addTyped();
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) addTyped();
               }}
               placeholder={t('kanban.repos.typePlaceholder')}
               className="font-mono text-xs finger:h-11"

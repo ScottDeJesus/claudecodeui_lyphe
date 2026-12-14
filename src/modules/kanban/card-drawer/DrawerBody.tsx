@@ -93,7 +93,7 @@ export function DrawerTitle({ detail, writes }: DrawerBodyProps) {
         onKeyDown={(event) => {
           // Enter LEAVES the field and the blur is what saves. Calling the saver here as well would PATCH twice on
           // Enter-then-click-away and broadcast two frames to every other screen watching this board.
-          if (event.key === 'Enter') event.currentTarget.blur();
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur();
         }}
         placeholder={t('kanban.drawer.titlePlaceholder')}
         aria-label={t('kanban.drawer.title')}
@@ -185,7 +185,7 @@ export function DrawerBody({ detail, writes }: DrawerBodyProps) {
                 value={tag}
                 onChange={(event) => setTag(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === 'Enter') void addTag();
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) void addTag();
                 }}
                 placeholder={t('kanban.drawer.tagPlaceholder')}
                 aria-label={t('kanban.drawer.tagPlaceholder')}

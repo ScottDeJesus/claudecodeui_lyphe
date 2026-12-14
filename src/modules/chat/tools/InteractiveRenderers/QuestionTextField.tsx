@@ -27,7 +27,7 @@ export const QuestionTextField = React.forwardRef<HTMLInputElement, QuestionText
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') {
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
             e.preventDefault();
             onEnter();
           }

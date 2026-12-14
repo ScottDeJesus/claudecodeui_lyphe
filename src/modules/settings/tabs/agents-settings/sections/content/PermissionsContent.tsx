@@ -131,7 +131,7 @@ function ClaudePermissions({
             onChange={(event) => setNewAllowedTool(event.target.value)}
             placeholder={t('permissions.allowedTools.placeholder')}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                 event.preventDefault();
                 handleAddAllowedTool(newAllowedTool);
               }
@@ -205,7 +205,7 @@ function ClaudePermissions({
             onChange={(event) => setNewDisallowedTool(event.target.value)}
             placeholder={t('permissions.blockedTools.placeholder')}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                 event.preventDefault();
                 handleAddDisallowedTool(newDisallowedTool);
               }
@@ -344,7 +344,7 @@ function CursorPermissions({
             onChange={(event) => setNewAllowedCommand(event.target.value)}
             placeholder={t('permissions.allowedCommands.placeholder')}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                 event.preventDefault();
                 handleAddAllowedCommand(newAllowedCommand);
               }
@@ -418,7 +418,7 @@ function CursorPermissions({
             onChange={(event) => setNewDisallowedCommand(event.target.value)}
             placeholder={t('permissions.blockedCommands.placeholder')}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                 event.preventDefault();
                 handleAddDisallowedCommand(newDisallowedCommand);
               }

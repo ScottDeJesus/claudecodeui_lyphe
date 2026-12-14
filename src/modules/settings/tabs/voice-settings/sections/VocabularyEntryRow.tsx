@@ -100,7 +100,7 @@ function CommitField({ label, value, placeholder, saving, onCommit, allowEmpty =
         onChange={(event) => setTyped(event.target.value)}
         onBlur={commit}
         onKeyDown={(event) => {
-          if (event.key === 'Enter') {
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
             event.preventDefault();
             commit();
           } else if (event.key === 'Escape') {

@@ -577,7 +577,7 @@ export default function PluginSettingsTab() {
           aria-label={t('pluginSettings.installAriaLabel')}
           className="min-w-0 flex-1"
           onKeyDown={(e) => {
-            if (e.key === 'Enter') void handleInstall();
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) void handleInstall();
           }}
         />
         <Button

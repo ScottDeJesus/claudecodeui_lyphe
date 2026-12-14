@@ -124,7 +124,7 @@ export function CompanionSettingsForm({ settings, onSave }: CompanionSettingsFor
       data-companion-setting={field}
       onChange={(event) => setValues((now) => ({ ...now, [field]: event.target.value }))}
       onBlur={() => commit(field)}
-      onKeyDown={(event) => { if (event.key === 'Enter') commit(field); }}
+      onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) commit(field); }}
     />
   );
 
