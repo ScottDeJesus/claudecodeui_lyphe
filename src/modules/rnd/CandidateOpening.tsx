@@ -174,6 +174,14 @@ export function CandidateOpening({ candidate, anchor, avoid, side, busy, refusal
         </>
       );
     }
+    if (candidate.word === 'unsettled') {
+      return (
+        <>
+          {again}
+          {reject}
+        </>
+      );
+    }
     if (candidate.word === 'spiking') {
       return (
         <>

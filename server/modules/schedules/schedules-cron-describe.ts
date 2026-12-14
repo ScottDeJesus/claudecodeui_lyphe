@@ -67,6 +67,43 @@ function everyMinutes(step: number): string {
   return step === 1 ? 'every minute' : `every ${step} minutes`;
 }
 
+/** Minutes in an hour: cron restarts a minute step at :00 of every hour, so this bounds every step. */
+const MINUTES_PER_HOUR = 60;
+
+/**
+ * A stepped minute field (`*` + `/N`, `a-b/N`) in words, or null when no phrase would be exact.
+ *
+ * Cron restarts the step at the top of every hour, so `every N minutes` is only true when N
+ * divides the hour: `*` + `/7` leaves a 4-minute gap at :00 and `*` + `/90` fires once, at :00.
+ * A range is only a range when a <= b <= 59 (cron refuses `50-10/5` and `5-70/5`), and its end
+ * is named as the last minute cron hits, not the `b` written (`5-59/45` fires :05 and :50).
+ */
+function describeMinuteStep(minute: string): string | null {
+  const step = /^\*\/(\d+)$/.exec(minute);
+  if (step !== null) return describeWholeHourStep(Number(step[1]));
+
+  const range = /^(\d{1,2})-(\d{1,2})\/(\d+)$/.exec(minute);
+  if (range !== null) return describeRangeStep(Number(range[1]), Number(range[2]), Number(range[3]));
+
+  return null;
+}
+
+/** `*` + `/N`: exact for a divisor of the hour, once an hour at :00 from 60 up, else unsayable. */
+function describeWholeHourStep(step: number): string | null {
+  if (step >= MINUTES_PER_HOUR) return 'every hour at :00';
+  if (step >= 1 && MINUTES_PER_HOUR % step === 0) return everyMinutes(step);
+  return null;
+}
+
+/** `a-b/N`: the minutes a, a+N, … up to b, named by the first and last minute cron fires. */
+function describeRangeStep(first: number, last: number, step: number): string | null {
+  if (step < 1 || first > last || last >= MINUTES_PER_HOUR) return null;
+  if (first + step > last) return `every hour at :${pad(first)}`;
+
+  const lastFired = first + Math.floor((last - first) / step) * step;
+  return `${everyMinutes(step)} from :${pad(first)} to :${pad(lastFired)}`;
+}
+
 /** The weekday a day-of-week field names, or null when it names one this module cannot say. */
 function weekdayName(field: string): string | null {
   return WEEKDAYS_BY_NUMBER[field] ?? WEEKDAYS_BY_NAME[field.toLowerCase()] ?? null;
@@ -96,15 +133,7 @@ export function describeCron(expression: string): string {
   if (everyDay && isEvery(hour)) {
     if (isNumber(minute, 59)) return `every hour at :${pad(minute)}`;
 
-    const step = /^\*\/(\d+)$/.exec(minute);
-    if (step !== null && Number(step[1]) >= 1) return everyMinutes(Number(step[1]));
-
-    const range = /^(\d{1,2})-(\d{1,2})\/(\d+)$/.exec(minute);
-    if (range !== null && Number(range[3]) >= 1) {
-      return `${everyMinutes(Number(range[3]))} from :${pad(range[1])} to :${pad(range[2])}`;
-    }
-
-    return expression;
+    return describeMinuteStep(minute) ?? expression;
   }
 
   if (!isNumber(minute, 59) || !isNumber(hour, 23)) return expression;

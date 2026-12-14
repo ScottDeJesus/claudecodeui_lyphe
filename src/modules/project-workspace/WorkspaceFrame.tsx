@@ -1,11 +1,12 @@
 import { useCallback, useLayoutEffect } from 'react';
 import type { ReactNode } from 'react';
 
-import { AppSwitcherDrawer, AppSwitcherLayer, useCurrentApplication } from '@/modules/app-switcher';
+import { AppSwitcherDrawer, AppSwitcherLayer, useBackToWorkspace, useCurrentApplication } from '@/modules/app-switcher';
 import { ChatHostFloating, useChatHost } from '@/modules/chat-host';
 import { CompanionPanel } from '@/modules/companion';
 import FloatingChatHeader from '@/modules/project-workspace/FloatingChatHeader';
 import ProjectEffects from '@/modules/project-workspace/controllers/ProjectEffects';
+import { useProjectEffectsState } from '@/modules/project-workspace/context/ProjectsStateContext';
 import { useHomeShowing, useStationDoors, useStationShowing } from '@/shared/context/StationLayerContext';
 import type { ProjectWorkspaceShellProps } from '@/shared/types';
 import { HeldPage } from '@/shared/ui';
@@ -72,6 +73,17 @@ export default function WorkspaceFrame({
   }, [door, doors]);
   useChatHotkey(toggleChatWhileOnScreen, pipWindow);
 
+  // The floating header's "open in chat page", after the chat is home: as CompanionHost opens a chat here, the application over the
+  // main region goes down, the Chat view comes forward and the route moves to the conversation, which leaves the home or the station.
+  const { setActiveTab } = useProjectEffectsState();
+  const backToWorkspace = useBackToWorkspace();
+  const applicationUp = useCurrentApplication() !== null;
+  const openInChatPage = useCallback((sessionId: string | null) => {
+    if (applicationUp) backToWorkspace();
+    setActiveTab('chat');
+    if (sessionId) navigate(`/session/${sessionId}`);
+  }, [applicationUp, backToWorkspace, setActiveTab, navigate]);
+
   return (
     <>
       <HeldWorkspace>
@@ -104,7 +116,7 @@ export default function WorkspaceFrame({
           <AppSwitcherDrawer />
         </div>
       </HeldWorkspace>
-      <ChatHostFloating header={<FloatingChatHeader />} />
+      <ChatHostFloating header={<FloatingChatHeader />} onOpenInChatPage={openInChatPage} />
     </>
   );
 }

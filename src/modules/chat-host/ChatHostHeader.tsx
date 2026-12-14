@@ -1,5 +1,5 @@
 import type { HTMLAttributes, ReactNode } from 'react';
-import { Minimize2, PictureInPicture2 } from 'lucide-react';
+import { Maximize2, Minimize2, PictureInPicture2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { Button, Tooltip } from '@/shared/ui';
@@ -10,6 +10,8 @@ type ChatHostHeaderProps = {
   header: ReactNode;
   /** Brings the chat home. */
   onCollapse: () => void;
+  /** Brings the chat home AND shows it: the chat page on the conversation the floating chat holds, from whatever page is on screen. Worn by the panel and the window alike. */
+  onOpenInChatPage?: () => void;
   /** Carries the chat out to a window of its own, the one host that can stand over another application. Absent where there is none to offer: the window's own header, a browser without one. */
   onPopOut?: () => void;
   /** The panel's move, worn by the whole row: a drag begun anywhere on it but its controls carries the panel and its button. Absent in the window, which the reader's own desktop moves. */
@@ -46,7 +48,7 @@ type ChatHostHeaderProps = {
  * Custom properties inherit, so the header takes the room without knowing why, and the window — which sets
  * neither — gets the fallbacks below. It is the tone swap's shape (tokens.css) applied to spacing.
  */
-export function ChatHostHeader({ header, onCollapse, onPopOut, moveHandle }: ChatHostHeaderProps) {
+export function ChatHostHeader({ header, onCollapse, onOpenInChatPage, onPopOut, moveHandle }: ChatHostHeaderProps) {
   const { t } = useTranslation();
 
   return (
@@ -64,6 +66,20 @@ export function ChatHostHeader({ header, onCollapse, onPopOut, moveHandle }: Cha
     >
       <div className="-mx-1 flex min-w-0 flex-1 items-center overflow-x-clip px-1">{header}</div>
       <div data-chat-host-acts="" className="flex shrink-0 items-center gap-1">
+        {onOpenInChatPage && (
+          <Tooltip content={t('chatHost.openInChatPage')} position="bottom">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t('chatHost.openInChatPage')}
+              data-chat-host-open-page=""
+              className="relative h-8 w-8 shrink-0 text-muted-foreground before:absolute before:-inset-1 before:content-[''] hover:text-foreground [@media(pointer:coarse)]:before:-inset-1.5"
+              onClick={onOpenInChatPage}
+            >
+              <Maximize2 aria-hidden="true" />
+            </Button>
+          </Tooltip>
+        )}
         {onPopOut && (
           <Tooltip content={t('chatHost.popOut', { defaultValue: 'Pop out to its own window' })} position="bottom">
             <Button

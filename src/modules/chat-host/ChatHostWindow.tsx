@@ -21,7 +21,7 @@ import type { HostWindowValue } from '@/shared/types';
  * has moved in. The picker's menu and the collapse tooltip therefore portal into the window's body and open where
  * the reader is looking, never in the opener behind it.
  */
-export function ChatHostWindow({ pip, header }: { pip: Window; header: ReactNode }) {
+export function ChatHostWindow({ pip, header, onOpenInChatPage }: { pip: Window; header: ReactNode; onOpenInChatPage?: () => void }) {
   const { collapse } = useChatHost();
   const { subscribeMove } = useChatHostMechanics();
   const headerContainer = usePictureInPicture(pip);
@@ -30,7 +30,7 @@ export function ChatHostWindow({ pip, header }: { pip: Window; header: ReactNode
 
   return createPortal(
     <HostWindowProvider value={hostWindowValue}>
-      <ChatHostHeader header={header} onCollapse={collapse} />
+      <ChatHostHeader header={header} onCollapse={collapse} onOpenInChatPage={onOpenInChatPage} />
     </HostWindowProvider>,
     headerContainer,
   );

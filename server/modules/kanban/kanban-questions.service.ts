@@ -13,6 +13,14 @@ function questionNotFound(questionId: string): AppError {
   });
 }
 
+/** A question already answered or already advised takes no advice. Advice never rewrites an answer or earlier advice. */
+function questionSettled(questionId: string): AppError {
+  return new AppError(`Kanban question "${questionId}" is answered or already carries a recommendation.`, {
+    code: 'KANBAN_QUESTION_SETTLED',
+    statusCode: 409,
+  });
+}
+
 /** A question with no words is not a question: the caller gets a 400, not an empty row in a drawer. */
 function requireQuestionText(text: string): string {
   const trimmed = text.trim();
@@ -73,7 +81,16 @@ export const kanbanQuestionsService = {
    */
   addQuestion(
     cardId: string,
-    input: { text: string; options?: string[]; multi?: boolean; otherOn?: boolean },
+    input: {
+      text: string;
+      options?: string[];
+      multi?: boolean;
+      otherOn?: boolean;
+      /** The answer the asker recommends: one of `options`, or the answer in words when there are none. */
+      recommended?: string | undefined;
+      /** Plain words: what the problem is, and what choosing the recommendation does. */
+      why?: string | undefined;
+    },
     context?: KanbanWriteContext
   ): KanbanQuestion {
     const text = requireQuestionText(input.text);
@@ -100,6 +117,8 @@ export const kanbanQuestionsService = {
           multi: input.multi ?? false,
           options,
           otherOn: input.otherOn ?? false,
+          recommended: input.recommended?.trim() ?? '',
+          why: input.why?.trim() ?? '',
         });
 
         if (current.status === 'todo') {
@@ -111,6 +130,49 @@ export const kanbanQuestionsService = {
         }
 
         return question;
+      }
+    );
+  },
+
+  /**
+   * Puts the asker's advice on a question that was asked without it. This is how questions asked before advice was
+   * required get one.
+   *
+   * The dispatcher has already checked the advice against the rule a new ask's advice passes. This verb owns only
+   * the question's state: an answered or already-advised question is a 409, and the UPDATE's WHERE checks that
+   * again inside the transaction. One row, one `question.recommended` event, one frame, so an open drawer redraws
+   * the question the same way it redraws an answer.
+   */
+  recommendQuestion(
+    questionId: string,
+    input: { recommended: string; why: string },
+    context?: KanbanWriteContext
+  ): KanbanQuestion {
+    const question = requireQuestion(questionId);
+    const recommended = input.recommended.trim();
+    const why = input.why.trim();
+    if (recommended.length === 0 || why.length === 0) {
+      throw new AppError('A recommendation needs its answer and its why.', {
+        code: 'KANBAN_QUESTION_ADVICE_REQUIRED',
+        statusCode: 400,
+      });
+    }
+    if (question.answered || question.recommended) throw questionSettled(questionId);
+    const card = requireCardRow(question.cardId);
+
+    return writeKanban(
+      {
+        kind: 'question.recommended',
+        cardId: question.cardId,
+        boardId: card.board_id,
+        actor: context?.actor,
+        payload: { questionId, recommended },
+      },
+      () => {
+        if (!kanbanQuestionsDb.recommendQuestion({ id: questionId, recommended, why })) {
+          throw questionSettled(questionId);
+        }
+        return requireQuestion(questionId);
       }
     );
   },

@@ -7,6 +7,7 @@ import { GeminiDoorDown } from '@/modules/gemini-spend/GeminiDoorDown';
 import { daysOf, keysOf, usdWords } from '@/modules/gemini-spend/geminiFigures';
 import { GeminiKeys } from '@/modules/gemini-spend/GeminiKeys';
 import { GeminiProjectSection } from '@/modules/gemini-spend/GeminiProjectSection';
+import { GeminiRoutesSection } from '@/modules/gemini-spend/GeminiRoutesSection';
 import { GeminiRow, GeminiRows } from '@/modules/gemini-spend/GeminiRow';
 import { GeminiTotal } from '@/modules/gemini-spend/GeminiTotal';
 import type { GeminiDoor, GeminiRange } from '@/modules/gemini-spend/types';
@@ -21,19 +22,20 @@ const WINDOWS: GeminiRange[] = ['today', '7d', '30d'];
  * The API tab's Gemini sub-tab: what Gemini cost, who asked, and the switch beside each asker.
  *
  * Top to bottom, in the order the questions come: the window; what it cost (the one large figure, its basis and when it was read under it,
- * its three series beside it); when (the days, each door's in its own plot); who (Restorly, shadow-connector and CloudCLI, each feature with its
- * switch at the end of its own row); what building cost (builds and sessions, no switch); and on which key and from
+ * its three series and Google Routes beside it); when (the days, each door's in its own plot); who (Restorly, shadow-connector and CloudCLI, each feature with its
+ * switch at the end of its own row); what drive times cost (Google Routes: its month against the free requests, who asked and
+ * from which process); what building cost (builds and sessions, no switch); and on which key and from
  * which process, for the day Google's figure for a key and this one disagree.
  *
  * EVERY STATE IS A DRAWING OF ITS OWN. The window control stands in all of them, so the way out of a bad read is in
- * reach. The first read is the Spinner. Both doors down is one sentence each and one press to ask again. One door down
- * is its sentence in that door's place, the total saying beside its figure that it is short, and the other door drawn
+ * reach. The first read is the Spinner. All three doors down is one sentence each and one press to ask again. One or two down
+ * is each one's sentence in its own place, the total saying beside its figure that it is short, and every door that answered drawn
  * whole. A window nothing was asked in keeps every catalog row and its switch, at "No calls". A press a door refused is
  * said in a bar pinned over the scrolling body, in sight of the switch that was pressed wherever it stands, with one press
  * beside it that puts the sentence away.
  *
  * Two doors in one snake_case row shape, read as served: the connector's /api/gemini-usage and CloudCLI's own
- * /api/gemini-meter. Composed from the kit alone; the module builds no control.
+ * /api/gemini-meter. A third door, the connector's /api/routes-usage, is Google Routes' own. Composed from the kit alone; the module builds no control.
  */
 export function GeminiUsagePanel() {
   const { t } = useTranslation();
@@ -43,6 +45,7 @@ export function GeminiUsagePanel() {
   const onRangeChange = (next: GeminiRange) => setRange(next);
   const onSwitch = (door: GeminiDoor, feature: string, enabled: boolean) => view.setSwitch(door, feature, enabled);
   const onRetry = () => view.refresh();
+  const onRoutesRetry = () => view.refresh();
   const onDismissPressFailure = () => view.dismissPressFailure();
 
   const windows = WINDOWS.map((value) => ({ value, label: t('api.gemini.window.' + value) }));
@@ -50,12 +53,15 @@ export function GeminiUsagePanel() {
   const meter = view.meter.state === 'answered' ? view.meter.body : null;
   const connectorSentence = view.connector.state === 'failed' ? view.connector.sentence : null;
   const meterSentence = view.meter.state === 'failed' ? view.meter.sentence : null;
-  const firstRead = view.connector.state === 'reading' || view.meter.state === 'reading';
-  const bothDown = connectorSentence !== null && meterSentence !== null;
+  const routes = view.routes.state === 'answered' ? view.routes.body : null;
+  const routesSentence = view.routes.state === 'failed' ? view.routes.sentence : null;
+  const firstRead = view.connector.state === 'reading' || view.meter.state === 'reading' || view.routes.state === 'reading';
+  // The one empty state: every door down. One or two down never hide the rest.
+  const allDown = connectorSentence !== null && meterSentence !== null && routesSentence !== null;
   // The window the figures were read in: the answer's own.
-  const shown = connector?.range ?? meter?.range ?? range;
+  const shown = connector?.range ?? meter?.range ?? routes?.range ?? range;
   // The age of what is drawn: the older of the answers on the page.
-  const readAt = [view.connector, view.meter].flatMap((door) => (door.state === 'answered' ? [door.readAt] : [])).sort()[0] ?? null;
+  const readAt = [view.connector, view.meter, view.routes].flatMap((door) => (door.state === 'answered' ? [door.readAt] : [])).sort()[0] ?? null;
 
   return (
     <div className="flex h-full flex-col [container-type:inline-size]" data-gemini-usage>
@@ -91,20 +97,20 @@ export function GeminiUsagePanel() {
             <div className="flex items-center justify-center px-4 py-16" data-gemini-reading>
               <Spinner label={t('api.gemini.reading')} />
             </div>
-          ) : bothDown ? (
+          ) : allDown ? (
             <div className="flex items-center justify-center px-4 py-10" data-gemini-both-down>
               <EmptyState
                 icon={AsleepMark}
                 title={t('api.gemini.doorDown.both')}
-                message={connectorSentence + ' ' + meterSentence}
+                message={connectorSentence + ' ' + meterSentence + ' ' + routesSentence}
                 actionLabel={t('api.gemini.doorDown.retry')}
                 onAction={onRetry}
               />
             </div>
           ) : (
             <>
-              <GeminiTotal range={shown} connector={connector} meter={meter} readAt={readAt} />
-              <GeminiDays days={daysOf(connector, meter)} connectorAnswered={connector !== null} meterAnswered={meter !== null} />
+              <GeminiTotal range={shown} connector={connector} meter={meter} routes={routes} readAt={readAt} />
+              <GeminiDays days={daysOf(connector, meter, routes)} connectorAnswered={connector !== null} meterAnswered={meter !== null} routesAnswered={routes !== null} />
 
               {connector ? (
                 connector.projects.map((project) => (
@@ -145,6 +151,17 @@ export function GeminiUsagePanel() {
                   title={t('api.gemini.projects.cloudcli')}
                   sentence={t('api.gemini.doorDown.meter') + ' ' + (meterSentence ?? '')}
                   onRetry={onRetry}
+                />
+              )}
+
+              {routes ? (
+                <GeminiRoutesSection routes={routes} />
+              ) : (
+                <GeminiDoorDown
+                  section="routes"
+                  title={t('api.gemini.routes.title')}
+                  sentence={t('api.gemini.routes.doorDown') + ' ' + (routesSentence ?? '')}
+                  onRetry={onRoutesRetry}
                 />
               )}
 

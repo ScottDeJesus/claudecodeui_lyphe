@@ -4,16 +4,16 @@
  * what it did.
  *
  * A CANDIDATE'S WORD IS DERIVED AT EVERY READ, the first that holds: adopted (it became a plan), rejected, spiking (a spike
- * started and no verdict was stamped after it), proved (its verdict is yes), else waiting. Nothing stores it, so the place
- * never works one out for itself.
+ * started and no verdict was stamped after it), proved (its verdict is yes), unsettled (its verdict is unsettled), else
+ * waiting. Nothing stores it, so the place never works one out for itself.
  *
  * Read by the rnd place (src/modules/rnd).
  */
 
 /** Where a candidate stands. */
-export type RndWord = 'waiting' | 'spiking' | 'proved' | 'adopted' | 'rejected';
+export type RndWord = 'waiting' | 'spiking' | 'unsettled' | 'proved' | 'adopted' | 'rejected';
 
-/** What a spike answered. A no rejects the candidate in the same act; unsettled sends it back to waiting with its evidence. */
+/** What a spike answered. A no rejects the candidate in the same act; unsettled leaves it unsettled, with its evidence, to spike again or reject. */
 export type RndVerdictWord = 'yes' | 'no' | 'unsettled';
 
 /** A page the scout reads. */

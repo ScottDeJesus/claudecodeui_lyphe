@@ -15,6 +15,7 @@ import {
 } from '@/shared/ui';
 import { usePermission } from '@/modules/chat/context/PermissionContext';
 import { MarkdownContent } from '@/modules/chat/tools/ContentRenderers/MarkdownContent';
+import { RawParamsFold } from '@/modules/chat/tools/RawParamsFold';
 
 type PlanDisplayProps = {
   title: string;
@@ -93,24 +94,7 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
             ) : null}
 
             {showRawParameters && rawContent && (
-              <Collapsible className="mt-3">
-                <CollapsibleTrigger className="flex items-center gap-1.5 py-0.5 text-[11px] text-muted-foreground hover:text-foreground">
-                  <svg
-                    className="h-2.5 w-2.5 shrink-0 transition-transform duration-150 data-[state=open]:rotate-90"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
-                  raw params
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <pre className="mt-1 overflow-hidden whitespace-pre-wrap break-words rounded border border-border/40 bg-muted p-2 font-mono text-[11px] text-muted-foreground">
-                    {rawContent}
-                  </pre>
-                </CollapsibleContent>
-              </Collapsible>
+              <RawParamsFold className="mt-3" rawContent={rawContent} />
             )}
           </CardContent>
         </CollapsibleContent>

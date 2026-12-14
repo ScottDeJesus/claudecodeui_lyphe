@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { api } from '@/shared/api';
+import { useServerFrame } from '@/shared/hooks/useServerFrame';
 
 /**
  * The runner's CPU limit as the row holds it: a whole percent of the box's cores (`1`..`100`), or `'off'` when the operator turned the
@@ -20,6 +21,9 @@ export const CPU_LIMIT_CHOICES: readonly number[] = [5, 10, 25, 50, 75, 100];
 /** The bounds the runner holds the line to (`cpu_limit.MIN` / `MAX`). */
 const CPU_LIMIT_MIN = 1;
 const CPU_LIMIT_MAX = 100;
+
+/** The server's hint that `PUT /api/settings/cpu-limit` wrote the line — from this tab, another one or another device. */
+const CPU_LIMIT_FRAMES = ['cpu_limit_changed'] as const;
 
 /**
  * The line in a `GET` or `PUT` answer, or `null` when the body is not one.
@@ -125,7 +129,8 @@ export function useCpuLimit(): CpuLimit {
 
   useEffect(() => {
     void refresh();
-    // Coming back to the page is the one moment the line can have moved under a mounted row — the operator sets it from their phone.
+    // A write through the app is announced (cpu_limit_changed, below); coming back to the page is the fallback for a line moved
+    // outside the app — a CLI write to the flag, which nothing announces.
     // `visibilitychange` beside `focus` because iOS Safari fires no reliable blur/focus on an app switch.
     const onFocus = () => { void refresh(); };
     const onVisibilityChange = () => {
@@ -138,6 +143,12 @@ export function useCpuLimit(): CpuLimit {
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [refresh]);
+
+  // A write anywhere in the app is told to every tab; a reconnect reads too, for a frame the drop missed. `refresh` skips while
+  // this row is writing, so its own write's echo never overrides a pick still being saved.
+  useServerFrame(CPU_LIMIT_FRAMES, () => {
+    void refresh();
+  });
 
   const setLimit = useCallback(async (next: CpuLimitChoice) => {
     const valid = next === 'off' || (Number.isInteger(next) && next >= CPU_LIMIT_MIN && next <= CPU_LIMIT_MAX);

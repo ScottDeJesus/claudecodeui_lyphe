@@ -6,6 +6,7 @@ import { createBudgetRelay } from './vite-plugins/budgetRelay.js'
 import keepPageOnReconnect from './vite-plugins/keepPageOnReconnect.js'
 import compressResponses from './vite-plugins/compressResponses.js'
 import precompressedAssets from './vite-plugins/precompressedAssets.js'
+import serviceWorkerBuildId from './vite-plugins/serviceWorkerBuildId.js'
 import { styleChain } from './vite-plugins/styleChain.js'
 
 // The client shows the installed package version so it can be compared against the
@@ -44,9 +45,10 @@ export default defineConfig(async ({ mode }) => {
     // envelope; a save still lands through HMR exactly as before.
     // precompressedAssets: the production client on :5184 (`vite preview`) — Brotli twins written at
     // build time, served with a year's cache on hashed assets.
+    // serviceWorkerBuildId: stamps the build's id into sw.js, so each build's worker keeps only that build's assets cached.
     // budgetRelay.plugin: a saved `server/shared/gemini-budget-relay.ts` becomes the running rule without a restart.
     // chain: how a stylesheet is built (vite-plugins/styleChain.js), shared with the stylesheet cases.
-    plugins: [...chain.plugins, react(), keepPageOnReconnect(), compressResponses(), precompressedAssets(), budgetRelay.plugin],
+    plugins: [...chain.plugins, react(), keepPageOnReconnect(), compressResponses(), serviceWorkerBuildId(), precompressedAssets(), budgetRelay.plugin],
     css: chain.css,
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version)

@@ -1207,6 +1207,10 @@ export const api = {
     usage: (range: 'today' | '7d' | '30d') => get(`/api/gemini-usage/usage${query({ range })}`),
     setSwitch: (feature: string, enabled: boolean) => put(`/api/gemini-usage/switches/${encodeURIComponent(feature)}`, { enabled }),
   },
+  // The connector's /api/routes-usage through its lane (server/modules/routes-usage): Google Routes' own door, read-only.
+  routesUsage: {
+    usage: (range: 'today' | '7d' | '30d') => get(`/api/routes-usage/usage${query({ range })}`),
+  },
   geminiMeter: {
     usage: (range: 'today' | '7d' | '30d') => get(`/api/gemini-meter/usage${query({ range })}`),
     setSwitch: (feature: string, enabled: boolean) => put(`/api/gemini-meter/switches/${encodeURIComponent(feature)}`, { enabled }),

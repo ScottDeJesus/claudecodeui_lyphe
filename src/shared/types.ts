@@ -284,6 +284,8 @@ export type ServerHintKind =
   | 'accounts_changed'
   /** A queued draft moved: hydrate the composer's draft card again. */
   | 'drafts_changed'
+  /** The CPU line was written through Settings: read GET /api/settings/cpu-limit again. */
+  | 'cpu_limit_changed'
   /** The Claude update job or check was written: read the update state again. */
   | 'claude_updates_changed'
   /** The installed CLI version, or the runs on an older one, moved: read the version report again. */

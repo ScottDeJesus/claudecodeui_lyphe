@@ -15,7 +15,7 @@ const DOCUMENT = 'dispatcher rnd show --json';
 /** The exits on which a `dispatcher rnd` verb's first line is its refusal, in the roadmap verbs' form: 2 refused, 1 no such name. */
 export const RND_REFUSAL_EXITS: readonly number[] = [1, 2];
 
-export const RND_WORDS = ['waiting', 'spiking', 'proved', 'adopted', 'rejected'] as const;
+export const RND_WORDS = ['waiting', 'spiking', 'unsettled', 'proved', 'adopted', 'rejected'] as const;
 export type RndWord = (typeof RND_WORDS)[number];
 const VERDICT_WORDS = ['yes', 'no', 'unsettled'] as const;
 /** An Adopt's placing as the document carries it: out while Opus places it, failed with why while it stands proved. */
@@ -134,6 +134,7 @@ function readPicture(value: unknown): RndPicture {
     standing: {
       waiting: count(standing['waiting'], 'standing.waiting'),
       spiking: count(standing['spiking'], 'standing.spiking'),
+      unsettled: count(standing['unsettled'], 'standing.unsettled'),
       proved: count(standing['proved'], 'standing.proved'),
       adopted: count(standing['adopted'], 'standing.adopted'),
       rejected: count(standing['rejected'], 'standing.rejected'),

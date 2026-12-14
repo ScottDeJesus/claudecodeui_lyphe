@@ -21,9 +21,10 @@ import { writeKanban } from './kanban-write.service.js';
  * the only caller-controlled bit that reaches a path (the mime) is constrained to the closed allowlist
  * below before it touches a path component. The filename is display text and nothing else.
  *
- * ON-DISK / ROW ORDERING. `addAttachment` writes the bytes BEFORE it inserts the row, so a failed
- * disk write never commits a row pointing at a file that is not there. The reverse — a file with no
- * row — is harmless: it is an orphan blob no reader can reach, because every read starts from a row.
+ * ON-DISK / ROW ORDERING. `addAttachment` inserts the row and its audit event first and writes the
+ * bytes LAST, in the seam's `afterEvent` (still inside the transaction). A failed insert or event
+ * append therefore leaves no file, and a failed disk write rolls the row and its event back, so no
+ * row ever names a file that is not there and no rolled-back write leaves an orphan blob behind.
  *
  * EVERY write goes through `writeKanban` — the row insert, the row delete and their audit events
  * land in that seam's one transaction, and the frame it broadcasts is what repaints an open drawer.
@@ -156,7 +157,7 @@ function findAttachment(cardId: string, attachmentId: string): KanbanAttachment 
 }
 
 /**
- * Stores one attachment: the bytes to disk first, the row second, one `attachment.added` event.
+ * Stores one attachment: the row, one `attachment.added` event, then the bytes to disk.
  *
  * The whole gate is applied HERE as well as at the door, because the door is not the only caller
  * that can exist: a blob whose type is not on the allowlist has no derivable extension, so it is
@@ -166,10 +167,11 @@ function findAttachment(cardId: string, attachmentId: string): KanbanAttachment 
  * claim. The order is fixed: mime, then the bytes decode to something, then the size,
  * then the header.
  *
- * The bytes are written inside the seam's transaction (the minted id is what names the file, so the
- * id cannot precede it) and the row is inserted after them, in the same transaction: a disk failure
- * rolls the row back and leaves at most an orphan blob, never a card pointing at a file that is not
- * there. That is the order the row insert and the blob write take, fixed.
+ * The row is inserted first and the bytes are written last, in the seam's `afterEvent` — after the
+ * audit row, still inside the transaction. A file on disk is the one effect a rollback cannot undo,
+ * so it goes where nothing that can still fail follows it: a failed insert or event append leaves no
+ * file, and a failed file write rolls the row and its event back, so no row ever names a missing
+ * file. The path is derived again from the minted id, which only exists once `mutate` has run.
  *
  * A blank filename is defaulted rather than refused: it is a display label, the client's browser
  * always sends one, and the store never uses it as a path component.
@@ -226,23 +228,31 @@ export function addAttachment(
       actor: context?.actor,
       // The id is minted inside the transaction, so the event names its subject from the mutation.
       payload: (attachment) => ({ attachment_id: attachment.id, filename }),
+      afterEvent: (attachment) => {
+        const stored = attachmentPath(cardId, attachment.id, mime);
+        // Unreachable: the mime was checked above and both the card and the freshly minted id are
+        // filesystem-safe. If it ever fires, nothing is on disk and the throw rolls the row and its
+        // event back — refuse loudly rather than fall through to a `writeFileSync(null)`.
+        if (stored === null) {
+          throw new AppError(`Could not derive a path for attachment "${attachment.id}".`, {
+            code: 'KANBAN_ATTACHMENT_PATH_REFUSED',
+            statusCode: 500,
+          });
+        }
+
+        fs.mkdirSync(path.dirname(stored), { recursive: true });
+        try {
+          fs.writeFileSync(stored, bytes);
+        } catch (error) {
+          // writeFileSync creates the file before it writes the bytes: a failure partway (ENOSPC)
+          // would leave a truncated file once the throw rolls the row back. Take it with the row.
+          fs.rmSync(stored, { force: true });
+          throw error;
+        }
+      },
     },
     () => {
       const id = kanbanIdsDb.mintId('a');
-      const stored = attachmentPath(cardId, id, mime);
-      // Unreachable: the mime was checked above and both the card and the freshly minted id are
-      // filesystem-safe. If it ever fires, nothing was written — refuse loudly rather than fall
-      // through to a `writeFileSync(null)`, which would be a TypeError from four frames down.
-      if (stored === null) {
-        throw new AppError(`Could not derive a path for attachment "${id}".`, {
-          code: 'KANBAN_ATTACHMENT_PATH_REFUSED',
-          statusCode: 500,
-        });
-      }
-
-      fs.mkdirSync(path.dirname(stored), { recursive: true });
-      fs.writeFileSync(stored, bytes);
-
       return kanbanChecklistDb.insertAttachment({
         id,
         cardId,
@@ -368,7 +378,7 @@ export function resolveAttachmentFile(
  * so an un-removable file is never a reason to roll back a delete the operator asked for.
  *
  * THAT ORPHAN IS NOT RECLAIMED BY ANYTHING HERE — this repository has no sweep over
- * `<root>/<cardId>/` — so a failed unlink, a rolled-back write, or a card deleted straight from the
+ * `<root>/<cardId>/` — so a failed unlink or a card deleted straight from the
  * database leaves bytes under the root that only the operator's own `rm` will take back. The
  * delete's own success path is unaffected (the row and the file both go), and the honest statement
  * of the gap belongs beside the choice that leaves it.

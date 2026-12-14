@@ -33,6 +33,7 @@ import { migrateKanbanCardDoneColumns } from '@/modules/database/migrations-kanb
 import { migrateKanbanBoardDetector } from '@/modules/database/migrations-kanban-detector.js';
 import { migrateMemoryWithdrawnBy } from '@/modules/database/migrations-memory-withdrawn.js';
 import { migrateKanbanCardClientKey } from '@/modules/database/migrations-kanban-intake-key.js';
+import { migrateKanbanQuestionAdvice } from '@/modules/database/migrations-kanban-question-advice.js';
 import { visibleProjectPathSql } from '@/shared/hidden-project-paths.js';
 
 const SQLITE_UUID_SQL = `
@@ -1005,6 +1006,8 @@ export const runMigrations = (db: Database) => {
     migrateMemoryWithdrawnBy(db);
     // After every board rebuild above, so no rebuild drops the column or its index: the intake door's idempotency key.
     migrateKanbanCardClientKey(db);
+    // After every board rebuild too: a question's recommended answer and why.
+    migrateKanbanQuestionAdvice(db);
     // The notes table, in its own script: one account's cards, not a board's and not a preference
     // document. It sits after the projects rebuild while referencing `users` alone.
     db.exec(NOTES_SCHEMA_SQL);

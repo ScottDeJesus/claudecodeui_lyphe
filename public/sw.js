@@ -1,7 +1,12 @@
 // Service Worker for CloudCLI PWA
 // Cache only manifest (needed for PWA install). HTML and JS are never pre-cached
 // so a rebuild + refresh always picks up the latest assets.
-const CACHE_NAME = 'claude-ui-v2';
+//
+// The build writes its own id over the placeholder below (vite-plugins/serviceWorkerBuildId.js). Each build's worker
+// therefore has new bytes, the browser installs it, and its activate deletes every cache an older build filled: the
+// hashed chunks a browser keeps are the ones of the build it is served, never every build it ever opened.
+const BUILD_ID = '__BUILD_ID__';
+const CACHE_NAME = `claude-ui-assets-${BUILD_ID}`;
 const urlsToCache = [
   '/manifest.json'
 ];
@@ -47,8 +52,10 @@ self.addEventListener('fetch', event => {
       caches.match(event.request).then(cached => {
         if (cached) return cached;
         return fetch(event.request).then(response => {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+          if (isBuildAsset(response)) {
+            const clone = response.clone();
+            event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone)));
+          }
           return response;
         });
       })
@@ -62,7 +69,15 @@ self.addEventListener('fetch', event => {
   );
 });
 
-// Activate event — purge old caches
+// A chunk name the server no longer has comes back 404, or 200 with the app's page (vite preview's fallback on :5184).
+// Neither is the asset, and a stored one would be served under that .js name from then on.
+function isBuildAsset(response) {
+  if (!response.ok) return false;
+  const contentType = response.headers.get('content-type') || '';
+  return !contentType.includes('text/html');
+}
+
+// Activate event — purge every cache but this build's
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(cacheNames =>

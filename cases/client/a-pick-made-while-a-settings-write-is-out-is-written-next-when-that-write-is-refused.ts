@@ -33,6 +33,9 @@ const PLACES: Place[] = [
 
 const calls: Call[] = [];
 
+/** The value a WebSocketProvider would give: no socket, and a subscribe that never calls back. */
+const SOCKET_STAND_IN = { ws: null, isConnected: false, sendMessage: () => {}, hasQueuedSend: () => false, subscribe: () => () => {} };
+
 function standIns(): void {
   const g = globalThis as any;
   const store = new Map<string, string>();
@@ -72,7 +75,9 @@ function stubDispatcher() {
     useEffect: () => {},
     useLayoutEffect: () => {},
     useInsertionEffect: () => {},
-    useContext: (c: any) => c?._currentValue,
+    // A hook that rides the socket (useServerFrame → useWebSocket) mounts here with no provider above it; the app's
+    // WebSocketProvider is stood in for by a socket whose subscribe hears nothing, so the hook loads and the write loop runs.
+    useContext: (c: any) => c?._currentValue ?? SOCKET_STAND_IN,
     useReducer: (r: unknown, init: unknown) => [init, () => {}],
     useDebugValue: () => {},
     useId: () => ":case:",

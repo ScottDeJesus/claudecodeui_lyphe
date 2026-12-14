@@ -59,6 +59,8 @@ type ChatHostMechanics = {
   comeHome: () => void;
   /** The FAB's rect, read by the floating panel alone through `useSyncExternalStore`. */
   anchorStore: AnchorStore;
+  /** The conversation the chat shows as of the slot's last publish, read at the moment of a press (the panel's "open in chat page"); null while it has none or no slot is mounted. */
+  readSessionId: () => string | null;
   /** The element on the floating chat's button that the chat's core is drawn into, or null while no button stands. The slot hands it to the chat. */
   buttonPlace: HTMLElement | null;
   /** The button's own registration of that element: a ref callback, so it clears when the button goes. */
@@ -161,6 +163,8 @@ export function ChatHostProvider({ children }: { children: ReactNode }) {
   // the gap between a window arriving and React drawing it, and must see the window.
   const homeElementRef = useRef<HTMLElement | null>(null);
   const mountedRef = useRef(false);
+  // The slot's session as of its last publish: a ref beside `facts`, so a press reads it without the context value carrying it.
+  const sessionIdRef = useRef<string | null>(null);
   const placementRef = useRef<ChatPlacement>('home');
   const pipRef = useRef<Window | null>(null);
   // The window request in flight, or null. `abandoned` is set by a `collapse` (or a chat that unmounts)
@@ -206,6 +210,7 @@ export function ChatHostProvider({ children }: { children: ReactNode }) {
   const publishFacts = useCallback((published: ChatHostFacts | null) => {
     setFacts(published);
     mountedRef.current = published !== null;
+    sessionIdRef.current = published?.sessionId ?? null;
     if (published !== null) return;
     // A floating host whose chat unmounts collapses. A window still being opened is closed the moment
     // it arrives; one that is open is closed now, and its `pagehide` settles the placement like any
@@ -330,6 +335,8 @@ export function ChatHostProvider({ children }: { children: ReactNode }) {
 
   const reportAnchor = anchorStore.set;
 
+  const readSessionId = useCallback(() => sessionIdRef.current, []);
+
   // On screen: floating and not folded down to its button, or home on the chat tab with no application over the main region. Derived, never
   // stored — it is the one question the unread rule asks of the placement, the slot and the cover.
   const onScreen = (placement !== 'home' && !folded) || ((facts?.showing ?? false) && !covered);
@@ -341,8 +348,8 @@ export function ChatHostProvider({ children }: { children: ReactNode }) {
   );
 
   const mechanics = useMemo<ChatHostMechanics>(
-    () => ({ node, moveTo, subscribeMove, hostWindowValue, setHomeElement, publishFacts, comeHome, anchorStore, buttonPlace, setButtonPlace }),
-    [node, moveTo, subscribeMove, hostWindowValue, setHomeElement, publishFacts, comeHome, anchorStore, buttonPlace],
+    () => ({ node, moveTo, subscribeMove, hostWindowValue, setHomeElement, publishFacts, comeHome, anchorStore, readSessionId, buttonPlace, setButtonPlace }),
+    [node, moveTo, subscribeMove, hostWindowValue, setHomeElement, publishFacts, comeHome, anchorStore, readSessionId, buttonPlace],
   );
 
   return (
