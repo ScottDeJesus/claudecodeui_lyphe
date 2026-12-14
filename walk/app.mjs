@@ -16,7 +16,7 @@ const SESSIONS_HOME_PATH = '/home';
 /** The workspace's own root with a query, which the landing rule leaves on the workspace (see ready). */
 const WORKSPACE_ADDRESS = '/?walk';
 /**
- * What a walk's pages see of the dev account's stored preferences whatever the account holds: English labels (the
+ * What a walk's pages see of the signed-in account's stored preferences whatever the account holds: English labels (the
  * dictionary names things by their English words), an expanded sidebar and every rail button shown. Laid over the stored answer for this context only; nothing is written to the account.
  */
 const WALK_PREFERENCES = Object.freeze({
@@ -24,10 +24,10 @@ const WALK_PREFERENCES = Object.freeze({
   uiPreferences: Object.freeze({ sidebarVisible: true, hideFilesTab: false, hideGitTab: false, hideBrowserTab: false }),
 });
 
-/** A context signed in as the dev user: the token from {api}/api/auth/login seeded as localStorage auth-token. */
+/** A context signed in through the registry's signin module: its token() (checked on {api}/api/auth/user), else its DEV_USER's {api}/api/auth/login, seeded as localStorage auth-token. */
 export async function context(browser, options, env) {
   const kit = await kitOf(env);
-  const token = typeof kit.token === 'function' ? await mintedBy(kit) : await signIn(env.api, kit.DEV_USER);
+  const token = typeof kit.token === 'function' ? await mintedBy(kit, env.api) : await signIn(env.api, kit.DEV_USER);
   const browserContext = await browser.newContext(options);
   await browserContext.addInitScript(([key, value]) => {
     try {
@@ -86,7 +86,7 @@ export async function ready(page, env) {
   const signInForm = page.locator('input[type="password"]');
   await waitFor(shell.or(signInForm).first(), 'attached', 'app-down', `the app drew no shell within ${READY_LIMIT_MS} ms at ${env.base}`);
   if (await signInForm.filter({ visible: true }).count()) {
-    throw faulted('sign-in', `${env.base} drew its sign-in form: the dev user's token was not taken`);
+    throw faulted('sign-in', `${env.base} drew its sign-in form: the walk's token was not taken`);
   }
   const at = new URL(page.url());
   // The home's address follows the landing by a replace in an effect, so the page may still stand at the bare root.
@@ -137,8 +137,12 @@ async function kitOf(env) {
   }
 }
 
-/** A signin module that signs its own token (walk/signin.mjs: the box's own user, the app's own secret) is asked for it. */
-async function mintedBy(kit) {
+/**
+ * A signin module that signs its own token (walk/signin.mjs: the box's own user, the app's own secret) is asked for it, and
+ * {api}/api/auth/user is asked whether it takes it before any page opens: signing makes no call, so this is where a down
+ * api faults app-down at once instead of every screen waiting out its landmark.
+ */
+async function mintedBy(kit, api) {
   let token;
   try {
     token = await kit.token();
@@ -146,6 +150,21 @@ async function mintedBy(kit) {
     throw faulted('sign-in', `the signin module could not sign a token: ${error.message}`);
   }
   if (typeof token !== 'string' || !token) throw faulted('sign-in', "the signin module's token() gave no token");
+  let response;
+  try {
+    response = await fetch(new URL('/api/auth/user', api), {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(SIGN_IN_LIMIT_MS),
+    });
+  } catch (error) {
+    throw faulted('app-down', `${api} did not answer the token check: ${error.cause?.code ?? error.message}`);
+  }
+  if (response.status === 401 || response.status === 403) {
+    const signed = kit.signing?.();
+    const how = signed ? ` signed for ${signed.username} with the secret from ${signed.secretFrom}` : '';
+    throw faulted('sign-in', `${api}/api/auth/user answered ${response.status} to the signin module's token${how}: the server reads another secret or user`);
+  }
+  if (!response.ok) throw faulted('app-down', `${api}/api/auth/user answered ${response.status} to the token check`);
   return token;
 }
 
