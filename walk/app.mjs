@@ -27,7 +27,7 @@ const WALK_PREFERENCES = Object.freeze({
 /** A context signed in as the dev user: the token from {api}/api/auth/login seeded as localStorage auth-token. */
 export async function context(browser, options, env) {
   const kit = await kitOf(env);
-  const token = await signIn(env.api, kit.DEV_USER);
+  const token = typeof kit.token === 'function' ? await mintedBy(kit) : await signIn(env.api, kit.DEV_USER);
   const browserContext = await browser.newContext(options);
   await browserContext.addInitScript(([key, value]) => {
     try {
@@ -137,8 +137,20 @@ async function kitOf(env) {
   }
 }
 
+/** A signin module that signs its own token (walk/signin.mjs: the box's own user, the app's own secret) is asked for it. */
+async function mintedBy(kit) {
+  let token;
+  try {
+    token = await kit.token();
+  } catch (error) {
+    throw faulted('sign-in', `the signin module could not sign a token: ${error.message}`);
+  }
+  if (typeof token !== 'string' || !token) throw faulted('sign-in', "the signin module's token() gave no token");
+  return token;
+}
+
 async function signIn(api, user) {
-  if (!user?.username || !user?.password) throw faulted('sign-in', 'the signin module exports no DEV_USER {username, password}');
+  if (!user?.username || !user?.password) throw faulted('sign-in', 'the signin module exports neither token() nor DEV_USER {username, password}');
   let response;
   try {
     response = await fetch(new URL('/api/auth/login', api), {
