@@ -22,7 +22,7 @@ import { cn } from '@/shared/utils';
  */
 export function PlacesMenu() {
   const { t } = useTranslation();
-  const { places, waiting, menuMark, pulse, rail, showRail } = usePlaces();
+  const { places, seats, waiting, menuMark, pulse, rail, showRail } = usePlaces();
   const markId = useId();
   // While the rail stands, its own head carries this press, and no page draws a second one.
   if (rail) return null;
@@ -40,7 +40,7 @@ export function PlacesMenu() {
       aria-haspopup="menu"
       onClick={showRail}
     >
-      <PlacesDial places={places} waiting={waiting} />
+      <PlacesDial places={places} seats={seats} waiting={waiting} />
       {menuMark !== null && <span id={markId} hidden>{menuMark.words}</span>}
     </button>
   );

@@ -19,6 +19,7 @@ import { useProjectEffectsState, useProjectMainState } from '@/modules/project-w
 import { useAutopilotPulse } from '@/modules/project-workspace/hooks/useAutopilotPulse';
 import { useWorkspaceViews } from '@/modules/project-workspace/hooks/useWorkspaceViews';
 import { PlaceTrail } from '@/modules/project-workspace/places/PlaceTrail';
+import type { DialSeat } from '@/modules/project-workspace/places/PlacesDial';
 import { PlacesRail } from '@/modules/project-workspace/places/PlacesRail';
 import { StationGlyph } from '@/modules/project-workspace/places/StationGlyph';
 import { useRndMark } from '@/modules/rnd';
@@ -53,6 +54,12 @@ const SCREEN_PLACES: ReadonlyArray<{ id: PlaceId; tab: AppTab; ring: Place['ring
   { id: 'schedules', tab: 'schedules', ring: 'outer' },
   { id: 'rules', tab: 'rules', ring: 'outer' },
 ];
+
+/** The seats kept empty on the dials while their place is not there (Kaylee Station put away, no last chat yet): a ring's count never changes, so no other place's angle moves. */
+const STATION_SEAT: DialSeat = { id: 'station', ring: 'inner' };
+const CHAT_SEAT: DialSeat = { id: 'chat', ring: 'inner' };
+/** Whether a seat is taken: a place stands on it. */
+const isPlace = (seat: DialSeat): seat is Place => 'go' in seat;
 
 /** How many places the trail keeps, the newest last: as many as a course can name side by side. */
 const TRAIL_LENGTH = 6;
@@ -99,8 +106,10 @@ function steppedTo(course: PlaceTrailStep[], step: PlaceTrailStep, back: boolean
 }
 
 type PlacesValue = {
-  /** Every place the navigation leads to, in the navigation's order: the dial's inner ring's five, then its outer's eight. */
+  /** Every place the navigation leads to, in the navigation's order: the dial's inner ring's, then its outer's. */
   places: Place[];
+  /** Every seat round the dials, in the navigation's order: `places`, and the seats left empty for a place that is not there now (`PlacesDial`'s `seats`). */
+  seats: DialSeat[];
   /**
    * The places away from here with something waiting that the menu shows: each is a bead on the menu's dial at its bearing
    * (`PlacesDial`). The app's own newer release stays on Settings in the rail: it is news to read there, not a word owed on every page.
@@ -377,7 +386,9 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const [inboxSection, setInboxSection] = useState<'memory' | 'roadmap'>('memory');
   const [insightsFace, setInsightsFace] = useState<'today' | 'analytics'>(() => (rememberedGroupFace('insights') === 'analytics' ? 'analytics' : 'today'));
 
-  const places = useMemo<Place[]>(() => {
+  // EVERY SEAT ROUND THE DIALS, in the navigation's order, taken by its place or left empty (a place that is not there now: Kaylee
+  // Station put away, no last chat yet, a view gone). `places` are the seats taken.
+  const seated = useMemo<Array<Place | DialSeat>>(() => {
     const where: PlaceId | null = stationShowing ? 'station'
       : homeShowing ? 'home'
         : activeTab === 'chat' ? (lastChatId !== null && lastChatId === sessionId ? 'chat' : null)
@@ -394,17 +405,19 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
       };
       return [[id, place] as const];
     }));
-    const pick = (id: PlaceId) => (screens.has(id) ? [screens.get(id) as Place] : []);
+    const pick = (id: PlaceId): Array<Place | DialSeat> => (screens.has(id)
+      ? [screens.get(id) as Place]
+      : SCREEN_PLACES.filter((screen) => screen.id === id).map((screen) => ({ id: screen.id, ring: screen.ring })));
     return [
       { id: 'home', label: homeName, icon: House, ring: 'inner', here: where === 'home', keywords: t('home.keywords'), mark: marks.home ?? null, go: goHome },
-      // Kaylee Station put away (the reader's `hideKayleeStation`): not among the places, unless it is the page on screen.
-      ...(hideKayleeStation && where !== 'station' ? [] : [{
+      // Kaylee Station put away (the reader's `hideKayleeStation`): not among the places, unless it is the page on screen; its seat on the dials stays.
+      ...(hideKayleeStation && where !== 'station' ? [STATION_SEAT] : [{
         id: 'station' as const, label: stationName, icon: StationGlyph, ring: 'inner' as const, here: where === 'station', keywords: 'kaylee station companion watch floor',
         mark: marks.station ?? null, go: goStation,
       }]),
       ...pick('roadmap'),
       ...pick('bugs'),
-      ...(lastChatId === null || lastChatTitle === null ? [] : [{
+      ...(lastChatId === null || lastChatTitle === null ? [CHAT_SEAT] : [{
         id: 'chat' as const,
         label: lastChatTitle,
         icon: MessageSquare,
@@ -433,6 +446,8 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
       },
     ];
   }, [stationShowing, homeShowing, activeTab, lastChatId, lastChatTitle, sessionId, views, homeName, stationName, marks, settingsTab, t, goHome, goStation, goScreen, popChat, openSettings, openAccounts, hideKayleeStation]);
+
+  const places = useMemo<Place[]>(() => seated.filter(isPlace), [seated]);
 
   const waiting = useMemo(
     () => places.filter((place) => place.mark !== null && !place.here && !(place.id === 'settings' && settingsQuiet)),
@@ -518,17 +533,19 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
 
   // ON THE RAIL each group is one mark, where the first of its screens stood: lit on any of its faces, wearing the first mark any of
   // them wears, and opening the face he last stood on. The palette still lists every screen by its own name.
-  const railPlaces = useMemo<Place[]>(() => {
-    const groupOf = (place: Place): PlaceGroupId | null => {
+  // What waits is told the same way: on the rail's dial a waiting screen's bead stands on the mark it is drawn under (`railWaiting`),
+  // and a seat left empty keeps its turn in the order (`railSeats`).
+  const { railPlaces, railSeats, railWaiting } = useMemo<{ railPlaces: Place[]; railSeats: DialSeat[]; railWaiting: Place[] }>(() => {
+    const groupOf = (place: DialSeat): PlaceGroupId | null => {
       const tab = SCREEN_PLACES.find((screen) => screen.id === place.id)?.tab;
       return tab === undefined ? null : GROUP_IDS.find((group) => PLACE_GROUPS[group].faces.some((face) => face.tab === tab && (face.tab !== 'inbox' || group === 'autopilot'))) ?? null;
     };
-    const drawn = new Set<PlaceGroupId>();
-    return places.flatMap((place) => {
+    const groupMarks = new Map<PlaceGroupId, Place>();
+    const list = seated.flatMap<DialSeat>((place) => {
       const group = groupOf(place);
       if (group === null) return [place];
-      if (drawn.has(group)) return [];
-      drawn.add(group);
+      // A grouped screen that is not there keeps no seat of its own: its group's mark is its seat.
+      if (!isPlace(place) || groupMarks.has(group)) return [];
       const members = places.filter((each) => groupOf(each) === group);
       const lead = members.find((each) => each.id === GROUP_LEAD[group]) ?? place;
       const merged: Place = {
@@ -541,9 +558,20 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
         mark: members.find((each) => each.mark !== null)?.mark ?? null,
         go: () => turnTo(group, rememberedGroupFace(group)),
       };
+      groupMarks.set(group, merged);
       return [merged];
     });
-  }, [places, t, standingGroup, turnTo]);
+    // A waiting screen's bead rides the mark its group is drawn under, once a group, wearing what its waiting screens say (a word owed first).
+    const beads: Place[] = [];
+    for (const place of waiting) {
+      const group = groupOf(place);
+      const drawnAs = group === null ? place : groupMarks.get(group);
+      if (drawnAs === undefined || beads.some((each) => each.id === drawnAs.id)) continue;
+      const owing = group === null ? undefined : waiting.find((each) => groupOf(each) === group && each.mark?.kind === 'owed');
+      beads.push(group === null ? place : { ...drawnAs, mark: (owing ?? place).mark });
+    }
+    return { railPlaces: list.filter(isPlace), railSeats: list, railWaiting: beads };
+  }, [seated, places, waiting, t, standingGroup, turnTo]);
 
   // The navigation, shown or hidden by one act, for the key and the held core: the rail at a desk, the drawer on a phone.
   const toggleRail = useCallback(() => {
@@ -699,8 +727,8 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   }, [trailFrom]);
 
   const value = useMemo<PlacesValue>(
-    () => ({ places, waiting, menuMark, pulse, newProject, rail, drawer, showRail }),
-    [places, waiting, menuMark, pulse, newProject, rail, drawer, showRail],
+    () => ({ places, seats: seated, waiting, menuMark, pulse, newProject, rail, drawer, showRail }),
+    [places, seated, waiting, menuMark, pulse, newProject, rail, drawer, showRail],
   );
 
   // Kaylee's core stands at the rail's foot on every page but the three that draw it themselves: the sessions home, Kaylee's station,
@@ -712,9 +740,9 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
       <WayBackProvider value={wayBack}>
         <PlaceStripProvider value={strip}>{children}</PlaceStripProvider>
       </WayBackProvider>
-      {rail && <PlacesRail pulse={pulse} folded={railFolded} names={railNames} onNames={toggleRailNames} places={railPlaces} waiting={waiting} corePlaced={corePlaced} acts={acts} onFold={foldRail} />}
+      {rail && <PlacesRail pulse={pulse} folded={railFolded} names={railNames} onNames={toggleRailNames} places={railPlaces} seats={railSeats} waiting={railWaiting} corePlaced={corePlaced} acts={acts} onFold={foldRail} />}
       {drawer && drawerOut && (
-        <PlacesRail drawer pulse={pulse} places={railPlaces} waiting={waiting} corePlaced={corePlaced} acts={acts} onFold={foldRail} onHide={hideDrawer} />
+        <PlacesRail drawer pulse={pulse} places={railPlaces} seats={railSeats} waiting={railWaiting} corePlaced={corePlaced} acts={acts} onFold={foldRail} onHide={hideDrawer} />
       )}
 
       {trailFrom !== null && (

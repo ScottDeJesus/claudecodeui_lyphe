@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { CompanionCore, useCompanion } from '@/modules/companion';
 import { useUiPreferences } from '@/shared/context/UiPreferencesContext';
 import { PlacesDial } from '@/modules/project-workspace/places/PlacesDial';
+import type { DialSeat } from '@/modules/project-workspace/places/PlacesDial';
 import type { AutopilotPulse, Place } from '@/shared/types';
 import { Tooltip } from '@/shared/ui';
 
@@ -23,7 +24,9 @@ const LIGHT_WORDS = { working: 'Autopilot is working', bug: 'Autopilot fixed a b
 type PlacesRailProps = {
   /** Every place the navigation leads to, in the navigation's order. */
   places: Place[];
-  /** The places away from here with something waiting: the beads on the dial at the rail's head. */
+  /** Every seat on the dial at the rail's head, in that order: `places`, and the seats left empty for a place that is not there now. */
+  seats: DialSeat[];
+  /** What waits away from here, each as the mark this rail draws it under (a group's screens as their one mark): the beads on the dial at the rail's head. */
   waiting: Place[];
   /**
    * Whether Kaylee's core stands at the rail's foot. Not on the pages that draw that core themselves (the sessions home, Kaylee's station,
@@ -78,7 +81,7 @@ type PlacesRailProps = {
  * Drawn by this module's `PlacesProvider`, once for every page, while the reader's `placesRail` is on: standing at a desk, and on a
  * phone while its drawer is out.
  */
-export function PlacesRail({ places, waiting, corePlaced, acts, pulse, onFold, drawer = false, onHide, folded = false, names = false, onNames }: PlacesRailProps) {
+export function PlacesRail({ places, seats, waiting, corePlaced, acts, pulse, onFold, drawer = false, onHide, folded = false, names = false, onNames }: PlacesRailProps) {
   // Whether each mark's name is written beside it: always in a phone's drawer, by choice at a desk.
   const worded = drawer || names;
 
@@ -194,7 +197,7 @@ export function PlacesRail({ places, waiting, corePlaced, acts, pulse, onFold, d
     >
       <Tooltip position="right" showOnFocus content={headWords}>
         <button ref={headRef} type="button" className="places-menu places-rail-fold" data-places-rail-head="" data-autopilot={light ?? undefined} aria-expanded={!folded} aria-label={headWords} onClick={drawer ? hide : onFold}>
-          <PlacesDial places={places} waiting={waiting} />
+          <PlacesDial places={places} seats={seats} waiting={waiting} />
         </button>
       </Tooltip>
       {!bare && (
