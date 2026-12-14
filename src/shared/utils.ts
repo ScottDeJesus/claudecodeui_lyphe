@@ -456,9 +456,17 @@ const ROADMAP_LINE_BREAK = /[\n\r\v\f\u001c-\u001e\u0085\u2028\u2029]/;
  * (title, goal, project name) and `BlockDialog` (the reason).
  */
 export function roadmapTextBreak(text: string, max: number, oneLine: boolean): 'line' | 'text' | null {
-  const broken = [...text].length > max || text.includes('\0') || (oneLine && ROADMAP_LINE_BREAK.test(text));
+  const broken = characterCount(text) > max || text.includes('\0') || (oneLine && ROADMAP_LINE_BREAK.test(text));
   if (!broken) return null;
   return oneLine ? 'line' : 'text';
+}
+
+/**
+ * Characters as a person counts them and as the server's text checks count them: code points, so one
+ * emoji or CJK-extension letter is one, not the two UTF-16 units `.length` reports.
+ */
+export function characterCount(text: string): number {
+  return [...text].length;
 }
 
 // ---------------------------

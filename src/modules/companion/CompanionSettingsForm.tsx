@@ -8,6 +8,7 @@ import { errorMessage } from '@/shared/api';
 import type { CompanionSettings } from '@/shared/companion-types';
 import { SETTINGS_FIELD_WIDTH } from '@/shared/constants';
 import { Button, ConfirmDialog, Input, SettingRow, SettingsCard, TextArea } from '@/shared/ui';
+import { characterCount } from '@/shared/utils';
 
 /** The four words he sets here; the model and Live live on her panel. */
 type FieldName = 'name' | 'operatorName' | 'register' | 'deliveryNote';
@@ -21,7 +22,7 @@ type CompanionSettingsFormProps = {
   onSave: (patch: Partial<CompanionSettings> | { register: null }) => Promise<void>;
 };
 
-/** Each field's length bounds, the server's own (`saveCompanionSettings`), counted on the trimmed words. */
+/** Each field's length bounds, the server's own (`saveCompanionSettings`), counted in code points on the trimmed words. */
 const LIMITS: Record<FieldName, { min: number; max: number }> = {
   name: { min: 1, max: 40 },
   operatorName: { min: 1, max: 40 },
@@ -36,7 +37,7 @@ const savedForm = (value: string): string => value.trim();
 
 /** Why a field's words cannot be saved, in a sentence naming its limit; null when they can. */
 function invalidWords(field: FieldName, value: string, t: TFunction): string | null {
-  const count = savedForm(value).length;
+  const count = characterCount(savedForm(value));
   const { min, max } = LIMITS[field];
   return count < min || count > max ? t(`voiceSettings.companion.${field}Invalid`, { count, min, max }) : null;
 }
