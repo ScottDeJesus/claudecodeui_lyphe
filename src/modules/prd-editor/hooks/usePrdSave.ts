@@ -7,6 +7,8 @@ import { ensurePrdExtension } from '@/modules/prd-editor/utils/fileName';
 type SavePrdInput = {
   content: string;
   fileName: string;
+  /** Given to a filename typed without an extension: the opened file's own. */
+  fileExtension: string;
   allowOverwrite?: boolean;
 };
 
@@ -50,7 +52,7 @@ export function usePrdSave({
   }, []);
 
   const savePrd = useCallback(
-    async ({ content, fileName, allowOverwrite = false }: SavePrdInput): Promise<SavePrdResult> => {
+    async ({ content, fileName, fileExtension, allowOverwrite = false }: SavePrdInput): Promise<SavePrdResult> => {
       if (!content.trim()) {
         return { status: 'failed', message: 'Please add content before saving.' };
       }
@@ -63,7 +65,7 @@ export function usePrdSave({
         return { status: 'failed', message: 'No project selected. Please reopen the editor.' };
       }
 
-      const finalFileName = ensurePrdExtension(fileName.trim());
+      const finalFileName = ensurePrdExtension(fileName.trim(), fileExtension);
       const hasConflict = existingPrds.some((prd) => prd.name === finalFileName);
       const isOwnFile = finalFileName === ownFileName;
 

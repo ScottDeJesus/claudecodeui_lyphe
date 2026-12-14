@@ -12,6 +12,8 @@ type PrdEditorWorkspaceProps = {
   onContentChange: (nextContent: string) => void;
   fileName: string;
   onFileNameChange: (nextFileName: string) => void;
+  /** Given to a filename typed without an extension: the opened file's own. */
+  fileExtension: string;
   isNewFile: boolean;
   saving: boolean;
   saveSuccess: boolean;
@@ -29,6 +31,7 @@ export default function PrdEditorWorkspace({
   onContentChange,
   fileName,
   onFileNameChange,
+  fileExtension,
   isNewFile,
   saving,
   saveSuccess,
@@ -123,7 +126,7 @@ export default function PrdEditorWorkspace({
 
       <GenerateTasksModal
         isOpen={showGenerateModal}
-        fileName={ensurePrdExtension(fileName || 'prd')}
+        fileName={ensurePrdExtension(fileName || 'prd', fileExtension)}
         onClose={() => setShowGenerateModal(false)}
       />
     </div>

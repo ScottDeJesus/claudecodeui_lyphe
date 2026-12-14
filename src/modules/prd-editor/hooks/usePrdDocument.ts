@@ -2,7 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { api } from '@/shared/api';
 import type { PrdEditorFile } from '@/shared/types';
-import { createDefaultPrdName, sanitizeFileName, stripPrdExtension } from '@/modules/prd-editor/utils/fileName';
+import {
+  createDefaultPrdName,
+  DEFAULT_PRD_EXTENSION,
+  prdExtensionOf,
+  sanitizeFileName,
+  stripPrdExtension,
+} from '@/modules/prd-editor/utils/fileName';
 
 const PRD_TEMPLATE = `# Product Requirements Document
 
@@ -78,6 +84,8 @@ type UsePrdDocumentResult = {
   setContent: (nextContent: string) => void;
   fileName: string;
   setFileName: (nextFileName: string) => void;
+  /** The opened file's extension (".md", ".txt"), re-applied to a filename typed without one; the default for a new PRD. */
+  fileExtension: string;
   loading: boolean;
   loadError: string | null;
   /** The text as last loaded or saved; content differing from it is unsaved. */
@@ -93,6 +101,7 @@ export function usePrdDocument({
 }: UsePrdDocumentArgs): UsePrdDocumentResult {
   const [content, setContent] = useState<string>(initialContent || '');
   const [fileName, setFileNameState] = useState<string>('');
+  const [fileExtension, setFileExtension] = useState<string>(DEFAULT_PRD_EXTENSION);
   const [loading, setLoading] = useState<boolean>(!isNewFile);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [savedContent, setSavedContent] = useState<string>(initialContent || '');
@@ -114,8 +123,11 @@ export function usePrdDocument({
         ? stripPrdExtension(file.name)
         : createDefaultPrdName(new Date());
 
+      const openedExtension = (file?.name && prdExtensionOf(file.name)) || DEFAULT_PRD_EXTENSION;
+
       if (isMounted) {
         setFileNameState(defaultName);
+        setFileExtension(openedExtension);
       }
 
       // Loading precedence:
@@ -198,6 +210,7 @@ export function usePrdDocument({
     setContent,
     fileName,
     setFileName,
+    fileExtension,
     loading,
     loadError,
     savedContent,

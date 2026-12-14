@@ -36,7 +36,8 @@ export default function PRDEditor({
   const [overwriteFileName, setOverwriteFileName] = useState<string>('');
   const [isGenerateTasksOpen, setIsGenerateTasksOpen] = useState<boolean>(false);
 
-  const { content, setContent, fileName, setFileName, loading, loadError, savedContent, markSaved } = usePrdDocument({
+  const { content, setContent, fileName, setFileName, fileExtension, loading, loadError, savedContent, markSaved } =
+    usePrdDocument({
     file,
     isNewFile,
     initialContent,
@@ -71,7 +72,7 @@ export default function PRDEditor({
     const blob = new Blob([content], { type: 'text/markdown' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
-    const downloadedFileName = ensurePrdExtension(fileName || 'prd');
+    const downloadedFileName = ensurePrdExtension(fileName || 'prd', fileExtension);
 
     anchor.href = url;
     anchor.download = downloadedFileName;
@@ -79,13 +80,14 @@ export default function PRDEditor({
     anchor.click();
     document.body.removeChild(anchor);
     URL.revokeObjectURL(url);
-  }, [content, fileName]);
+  }, [content, fileExtension, fileName]);
 
   const handleSave = useCallback(
     async (allowOverwrite = false) => {
       const result = await savePrd({
         content,
         fileName,
+        fileExtension,
         allowOverwrite,
       });
 
@@ -105,7 +107,7 @@ export default function PRDEditor({
         alert(result.message);
       }
     },
-    [content, fileName, markSaved, openedFileName, savePrd],
+    [content, fileExtension, fileName, markSaved, openedFileName, savePrd],
   );
 
   const confirmOverwrite = useCallback(async () => {
@@ -140,6 +142,7 @@ export default function PRDEditor({
         onContentChange={setContent}
         fileName={fileName}
         onFileNameChange={setFileName}
+        fileExtension={fileExtension}
         isNewFile={isNewFile}
         saving={saving}
         saveSuccess={saveSuccess}
@@ -154,7 +157,7 @@ export default function PRDEditor({
 
       <OverwriteConfirmModal
         isOpen={showOverwriteConfirm}
-        fileName={overwriteFileName || ensurePrdExtension(fileName || 'prd')}
+        fileName={overwriteFileName || ensurePrdExtension(fileName || 'prd', fileExtension)}
         saving={saving}
         onCancel={() => setShowOverwriteConfirm(false)}
         onConfirm={() => {
