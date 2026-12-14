@@ -8693,7 +8693,7 @@ Both take an ABSOLUTE project path the caller already resolved (the routes: `get
 | `createGitModule` | the server entrypoint |
 | `readGitStatus(projectPath)`, `readGitFileDiff(projectPath, file)` | `git.routes.ts` (`/status`, `/diff`) and the companion's `read_git` |
 | `getRepositoryRootPath(projectPath)` | `read_git`: `git status` paths are relative to the REPOSITORY ROOT, which is not the project folder when the project is a subfolder, so the tool joins them to this root to judge a file against the deny rule on its real path |
-| `readHeadFileSize(repositoryRootPath, repositoryRelativePath)` | `read_git`: the size of a DELETED file's blob in HEAD (`git cat-file -s HEAD:<path>`, header only) before `readGitFileDiff` reads it whole; `null` when HEAD holds none (no commits, or not in HEAD) |
+| `readHeadFileSize(repositoryRootPath, repositoryRelativePath)` | `read_git`, `readGitFileDiff` and `GET /file-with-diff`: the size of a file's blob in HEAD (`git cat-file -s HEAD:<path>`, header only) before `git show HEAD:<path>` reads it; `null` when HEAD holds none (no commits, or not in HEAD) |
 
 ## `readGitStatus(projectPath)`
 - Answers `{ branch, hasCommits, modified, added, deleted, untracked, staged }` (path lists; `git status --porcelain=v1 -z` through `parseGitStatusOutput`, `git-parsing.service.ts`).
@@ -8705,11 +8705,19 @@ Both take an ABSOLUTE project path the caller already resolved (the routes: `get
 - An UNTRACKED file: its whole content as additions (`--- /dev/null`, `+++ b/<path>`, `@@ -0,0 +1,<n> @@`, each line `+`); a directory: `Directory: <path>\n(Cannot show diff for directories)`.
 - A DELETED file: HEAD's content (`git show HEAD:<path>`) as deletions.
 - Any other: `git diff -- <path>`; when empty, `git diff --cached -- <path>`.
+- Size bound `MAXIMUM_DIFF_FILE_BYTES` (5 MiB, exported from `git-status.service.ts`; `git.routes.ts` imports it):
+  | Case | Over the bound |
+  |---|---|
+  | untracked file (regular-file and size check before `fs.readFile`) | `File: <path>\n(<bytes> bytes, over the <limit>-byte limit for a diff)`, the directory answer's shape |
+  | deleted file (`readHeadFileSize` before `git show`) | same one-line note |
+  | tracked file (`git diff` and `git diff --cached`, each run with `maxStdoutBytes`) | output stops at the bound and ends `... Diff truncated at <limit> bytes ...` |
 - Throws on every failure, a directory outside any repository included (`validateGitRepository`).
 - `GET /api/git/diff?project=<id>&file=<path>`: either missing → 400 `{ error: 'Project id and file path are required' }`; else `{ diff }`; a failure → `{ error: <message> }` with status 200.
 
 ## Helpers
-- `git-command.service.ts` `spawnAsync(command, args, options)`: `cross-spawn`, no shell; resolves `{ stdout, stderr }` on exit 0, else rejects with an `Error` carrying `code`, `stdout`, `stderr` (`GitCommandFailure`).
+- `git-command.service.ts` `spawnAsync(command, args, options)`: `cross-spawn`, no shell; resolves `{ stdout, stderr, isStdoutTruncated }` on exit 0, else rejects with an `Error` carrying `code`, `stdout`, `stderr` (`GitCommandFailure`). Optional `options.maxStdoutBytes`: output past it is not kept, git is stopped and the head resolves with `isStdoutTruncated: true` (a stop is not a failure); stdout is decoded once at the end (no split multibyte characters). No limit given = unbounded.
+- Callers passing `maxStdoutBytes`: `readGitFileDiff` (`MAXIMUM_DIFF_FILE_BYTES`); `GET /api/git/commit-diff` `git show` (`COMMIT_DIFF_BYTE_LIMIT` = 4 × `COMMIT_DIFF_CHARACTER_LIMIT`; truncated flag = stop or character check); `POST /api/git/generate-commit-message` per-file `git diff HEAD` (`COMMIT_MESSAGE_DIFF_BYTES` = 4 × `COMMIT_MESSAGE_DIFF_CHARACTERS`, 4000, the prompt cut).
+- `GET /api/git/file-with-diff`: before either `git show HEAD:<path>` (tracked, deleted) it asks `readHeadFileSize`; over `MAXIMUM_DIFF_FILE_BYTES` → 413 `FILE_TOO_LARGE` (`refuseOversizedFile`, also used for the working file; the HEAD copy is checked first); `null` (not in HEAD) → `oldContent` empty.
 - `git-repository.service.ts`: `validateGitRepository` (an `AppError` coded `NOT_A_GIT_REPOSITORY` when outside any work tree), `getCurrentBranchName`, `repositoryHasCommits`, `getRepositoryRootPath`, `readHeadFileSize`, `resolveRepositoryFilePath`.
 
 ## Proof

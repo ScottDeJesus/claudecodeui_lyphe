@@ -12,11 +12,12 @@ import { spawnAsync } from './git-command.service.js';
 import {
   getCurrentBranchName,
   getRepositoryRootPath,
+  readHeadFileSize,
   repositoryHasCommits,
   resolveRepositoryFilePath,
   validateGitRepository,
 } from './git-repository.service.js';
-import { readGitFileDiff, readGitStatus } from './git-status.service.js';
+import { MAXIMUM_DIFF_FILE_BYTES, readGitFileDiff, readGitStatus } from './git-status.service.js';
 
 type GitRouterDependencies = {
   fileSystem: typeof import('node:fs/promises');
@@ -33,8 +34,11 @@ const queryClaudeSDK = dependencies.queryClaude;
 const spawnCursor = dependencies.queryCursor;
 const router = express.Router();
 const COMMIT_DIFF_CHARACTER_LIMIT = 500_000;
-// file-with-diff sends the working file whole to the diff editor; past this it is not a file anyone edits there.
-const MAXIMUM_DIFF_FILE_BYTES = 5 * 1024 * 1024;
+// git show is stopped after this many bytes, which always hold the characters kept (UTF-8 spends at most four per character).
+const COMMIT_DIFF_BYTE_LIMIT = COMMIT_DIFF_CHARACTER_LIMIT * 4;
+// The commit-message prompt keeps only the head of the diffs, so each file's git diff is stopped once it holds that much.
+const COMMIT_MESSAGE_DIFF_CHARACTERS = 4000;
+const COMMIT_MESSAGE_DIFF_BYTES = COMMIT_MESSAGE_DIFF_CHARACTERS * 4;
 // The commit-message prompt keeps only the head of each untracked file.
 const UNTRACKED_CONTEXT_CHARACTERS = 1000;
 // UTF-8 spends at most four bytes per character, so this many bytes always holds the characters kept.
@@ -50,6 +54,14 @@ async function readFileHead(filePath, byteLimit) {
   } finally {
     await handle.close();
   }
+}
+
+/** Answers 413 FILE_TOO_LARGE for a file, working or committed copy, over the diff ceiling. */
+function refuseOversizedFile(res, bytes) {
+  return res.status(413).json({
+    error: `File is ${bytes} bytes, over the ${MAXIMUM_DIFF_FILE_BYTES}-byte limit for a diff`,
+    code: 'FILE_TOO_LARGE',
+  });
 }
 
 // Input validation helpers (defense-in-depth)
@@ -225,7 +237,11 @@ router.get('/file-with-diff', async (req, res) => {
     let oldContent = '';
 
     if (isDeleted) {
-      // For deleted files, get content from HEAD
+      // The committed copy is the only copy; ask its size before git show prints it whole.
+      const headBytes = await readHeadFileSize(repositoryRootPath, repositoryRelativeFilePath);
+      if (headBytes !== null && headBytes > MAXIMUM_DIFF_FILE_BYTES) {
+        return refuseOversizedFile(res, headBytes);
+      }
       const { stdout: headContent } = await spawnAsync(
         'git',
         ['show', `HEAD:${repositoryRelativeFilePath}`],
@@ -246,28 +262,27 @@ router.get('/file-with-diff', async (req, res) => {
         return res.status(400).json({ error: 'Only regular files can be shown', code: 'NOT_A_REGULAR_FILE' });
       }
       if (stats.size > MAXIMUM_DIFF_FILE_BYTES) {
-        return res.status(413).json({
-          error: `File is ${stats.size} bytes, over the ${MAXIMUM_DIFF_FILE_BYTES}-byte limit for a diff`,
-          code: 'FILE_TOO_LARGE',
-        });
+        return refuseOversizedFile(res, stats.size);
       }
 
-      currentContent = await fs.readFile(filePath, 'utf-8');
-
       if (!isUntracked) {
-        // Get the old content from HEAD for tracked files
-        try {
+        // A working copy under the ceiling says nothing of the committed one, which may be any size.
+        const headBytes = await readHeadFileSize(repositoryRootPath, repositoryRelativeFilePath);
+        if (headBytes !== null && headBytes > MAXIMUM_DIFF_FILE_BYTES) {
+          return refuseOversizedFile(res, headBytes);
+        }
+        // null: staged but never committed, so there is no old content.
+        if (headBytes !== null) {
           const { stdout: headContent } = await spawnAsync(
             'git',
             ['show', `HEAD:${repositoryRelativeFilePath}`],
             { cwd: repositoryRootPath },
           );
           oldContent = headContent;
-        } catch (error) {
-          // File might be newly added to git (staged but not committed)
-          oldContent = '';
         }
       }
+
+      currentContent = await fs.readFile(filePath, 'utf-8');
     }
 
     res.json({
@@ -644,12 +659,12 @@ router.get('/commit-diff', async (req, res) => {
     validateCommitRef(commit);
 
     // Get diff for the commit
-    const { stdout } = await spawnAsync(
+    const { stdout, isStdoutTruncated } = await spawnAsync(
       'git', ['show', commit],
-      { cwd: projectPath }
+      { cwd: projectPath, maxStdoutBytes: COMMIT_DIFF_BYTE_LIMIT }
     );
 
-    const isTruncated = stdout.length > COMMIT_DIFF_CHARACTER_LIMIT;
+    const isTruncated = isStdoutTruncated || stdout.length > COMMIT_DIFF_CHARACTER_LIMIT;
     const diff = isTruncated
       ? `${stdout.slice(0, COMMIT_DIFF_CHARACTER_LIMIT)}\n\n... Diff truncated to keep the UI responsive ...`
       : stdout;
@@ -686,7 +701,7 @@ router.post('/generate-commit-message', async (req, res) => {
         const { repositoryRelativeFilePath } = await resolveRepositoryFilePath(projectPath, file);
         const { stdout } = await spawnAsync(
           'git', ['diff', 'HEAD', '--', repositoryRelativeFilePath],
-          { cwd: repositoryRootPath }
+          { cwd: repositoryRootPath, maxStdoutBytes: COMMIT_MESSAGE_DIFF_BYTES }
         );
         if (stdout) {
           diffContext += `\n--- ${repositoryRelativeFilePath} ---\n${stdout}`;
@@ -752,7 +767,7 @@ FILES CHANGED:
 ${files.map(f => `- ${f}`).join('\n')}
 
 DIFFS:
-${diffContext.substring(0, 4000)}
+${diffContext.substring(0, COMMIT_MESSAGE_DIFF_CHARACTERS)}
 
 Generate the commit message:`;
 

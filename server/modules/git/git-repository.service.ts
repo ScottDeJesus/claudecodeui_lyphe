@@ -123,8 +123,8 @@ export async function getRepositoryRootPath(projectPath: string): Promise<string
 /**
  * The size in bytes of a file as HEAD holds it (`git cat-file -s HEAD:<path>`, run at the repository root, so `repositoryRelativePath`
  * is a path as `git status` prints it), or `null` when HEAD holds none: a repository with no commits, or a path that is not in HEAD.
- * Reads the object's header, never its content. Used through the git barrel by the companion's read_git tool, which asks before
- * `readGitFileDiff` reads a DELETED file whole from `git show`.
+ * Reads the object's header, never its content. Asked before any `git show HEAD:<path>` prints a file whole: by git.routes.ts's
+ * file-with-diff, by git-status.service.ts's `readGitFileDiff` for a deleted file, and through the git barrel by the companion's read_git tool.
  */
 export async function readHeadFileSize(repositoryRootPath: string, repositoryRelativePath: string): Promise<number | null> {
   try {
