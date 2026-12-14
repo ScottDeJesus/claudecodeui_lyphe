@@ -181,11 +181,13 @@ export function useBugBoardSettings(): BugBoardSettings {
       if (settled !== null) {
         // The numbers the file holds, unless a newer pick is already waiting to be written.
         if (pending.current === null) setReading(settled);
+        // A write the file took is a known setting, even after a refused write's re-read failed.
+        setUnreadable(false);
       } else {
         // The write failed: the rows must show the file's truth and not the values it asked for.
         generation.current += 1;
+        // A pick waiting behind this write is kept and written next: one refusal says nothing about the pick made after it.
         const truth = await readSettings();
-        pending.current = null;
         setReading(truth);
         setUnreadable(truth === null);
       }

@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+
 import { AlertTriangle, Save } from 'lucide-react';
 
 type OverwriteConfirmModalProps = {
@@ -16,6 +18,21 @@ export default function OverwriteConfirmModal({
   onCancel,
   onConfirm,
 }: OverwriteConfirmModalProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      // Matches the Cancel button, which is disabled while the overwrite is being written.
+      if (saving) return;
+      event.preventDefault();
+      onCancel();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onCancel, saving]);
+
   if (!isOpen) {
     return null;
   }

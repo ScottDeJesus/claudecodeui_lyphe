@@ -80,6 +80,9 @@ type UsePrdDocumentResult = {
   setFileName: (nextFileName: string) => void;
   loading: boolean;
   loadError: string | null;
+  /** The text as last loaded or saved; content differing from it is unsaved. */
+  savedContent: string;
+  markSaved: (savedText: string) => void;
 };
 
 export function usePrdDocument({
@@ -92,6 +95,7 @@ export function usePrdDocument({
   const [fileName, setFileNameState] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(!isNewFile);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [savedContent, setSavedContent] = useState<string>(initialContent || '');
 
   const setFileName = useCallback((nextFileName: string) => {
     setFileNameState(sanitizeFileName(nextFileName));
@@ -99,6 +103,11 @@ export function usePrdDocument({
 
   useEffect(() => {
     let isMounted = true;
+
+    const showLoaded = (loadedText: string) => {
+      setContent(loadedText);
+      setSavedContent(loadedText);
+    };
 
     const initialize = async () => {
       const defaultName = file?.name
@@ -118,7 +127,7 @@ export function usePrdDocument({
           return;
         }
 
-        setContent(initialContent || PRD_TEMPLATE);
+        showLoaded(initialContent || PRD_TEMPLATE);
         setLoadError(null);
         setLoading(false);
         return;
@@ -129,7 +138,7 @@ export function usePrdDocument({
           return;
         }
 
-        setContent(file.content);
+        showLoaded(file.content);
         setLoadError(null);
         setLoading(false);
         return;
@@ -140,7 +149,7 @@ export function usePrdDocument({
           return;
         }
 
-        setContent(initialContent || PRD_TEMPLATE);
+        showLoaded(initialContent || PRD_TEMPLATE);
         setLoadError(null);
         setLoading(false);
         return;
@@ -160,7 +169,7 @@ export function usePrdDocument({
           return;
         }
 
-        setContent(data.content || PRD_TEMPLATE);
+        showLoaded(data.content || PRD_TEMPLATE);
         setLoadError(null);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Unknown error';
@@ -168,7 +177,7 @@ export function usePrdDocument({
           return;
         }
 
-        setContent(initialContent || PRD_TEMPLATE);
+        showLoaded(initialContent || PRD_TEMPLATE);
         setLoadError(`Unable to load file content: ${message}`);
       } finally {
         if (isMounted) {
@@ -191,5 +200,7 @@ export function usePrdDocument({
     setFileName,
     loading,
     loadError,
+    savedContent,
+    markSaved: setSavedContent,
   };
 }

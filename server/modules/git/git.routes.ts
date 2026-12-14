@@ -33,6 +33,24 @@ const queryClaudeSDK = dependencies.queryClaude;
 const spawnCursor = dependencies.queryCursor;
 const router = express.Router();
 const COMMIT_DIFF_CHARACTER_LIMIT = 500_000;
+// file-with-diff sends the working file whole to the diff editor; past this it is not a file anyone edits there.
+const MAXIMUM_DIFF_FILE_BYTES = 5 * 1024 * 1024;
+// The commit-message prompt keeps only the head of each untracked file.
+const UNTRACKED_CONTEXT_CHARACTERS = 1000;
+// UTF-8 spends at most four bytes per character, so this many bytes always holds the characters kept.
+const UNTRACKED_CONTEXT_BYTES = UNTRACKED_CONTEXT_CHARACTERS * 4;
+
+/** Reads at most byteLimit bytes from the start of a regular file, never the whole file. */
+async function readFileHead(filePath, byteLimit) {
+  const handle = await fs.open(filePath, 'r');
+  try {
+    const buffer = Buffer.alloc(byteLimit);
+    const { bytesRead } = await handle.read(buffer, 0, byteLimit, 0);
+    return buffer.toString('utf8', 0, bytesRead);
+  } finally {
+    await handle.close();
+  }
+}
 
 // Input validation helpers (defense-in-depth)
 function validateCommitRef(commit) {
@@ -221,8 +239,17 @@ router.get('/file-with-diff', async (req, res) => {
       const stats = await fs.stat(filePath);
 
       if (stats.isDirectory()) {
-        // Cannot show content for directories
         return res.status(400).json({ error: 'Cannot show diff for directories' });
+      }
+      // A FIFO or device would block the read until a writer appears.
+      if (!stats.isFile()) {
+        return res.status(400).json({ error: 'Only regular files can be shown', code: 'NOT_A_REGULAR_FILE' });
+      }
+      if (stats.size > MAXIMUM_DIFF_FILE_BYTES) {
+        return res.status(413).json({
+          error: `File is ${stats.size} bytes, over the ${MAXIMUM_DIFF_FILE_BYTES}-byte limit for a diff`,
+          code: 'FILE_TOO_LARGE',
+        });
       }
 
       currentContent = await fs.readFile(filePath, 'utf-8');
@@ -678,11 +705,11 @@ router.post('/generate-commit-message', async (req, res) => {
           const filePath = path.join(repositoryRootPath, repositoryRelativeFilePath);
           const stats = await fs.stat(filePath);
 
-          if (!stats.isDirectory()) {
-            const content = await fs.readFile(filePath, 'utf-8');
-            diffContext += `\n--- ${repositoryRelativeFilePath} (new file) ---\n${content.substring(0, 1000)}\n`;
-          } else {
+          if (stats.isDirectory()) {
             diffContext += `\n--- ${repositoryRelativeFilePath} (new directory) ---\n`;
+          } else if (stats.isFile()) {
+            const head = await readFileHead(filePath, UNTRACKED_CONTEXT_BYTES);
+            diffContext += `\n--- ${repositoryRelativeFilePath} (new file) ---\n${head.substring(0, UNTRACKED_CONTEXT_CHARACTERS)}\n`;
           }
         } catch (error) {
           console.error(`Error reading file ${file}:`, error);

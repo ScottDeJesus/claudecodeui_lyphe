@@ -1,4 +1,4 @@
-import { type MutableRefObject, useCallback, useState } from 'react';
+import { type MutableRefObject, useCallback, useSyncExternalStore } from 'react';
 import {
   Clipboard,
   ArrowDownToLine,
@@ -10,6 +10,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import type { Terminal } from '@xterm/xterm';
 
+import type { ShellModifierLatch } from '@/modules/shell/utils/shellModifiers';
 import { sendSocketMessage } from '@/modules/shell/utils/socket';
 
 type Shortcut =
@@ -41,6 +42,8 @@ type TerminalShortcutsPanelProps = {
   wsRef: MutableRefObject<WebSocket | null>;
   terminalRef: MutableRefObject<Terminal | null>;
   isConnected: boolean;
+  /** CTRL and ALT, shared with the terminal's onData so a lit modifier reaches the next typed key. */
+  modifierLatch: ShellModifierLatch;
   /**
    * Show the strip at every width. Off, it stays what it has always been: a touch aid that
    * appears below `md` and nowhere else. Shell's header button turns it on so a desktop
@@ -63,11 +66,11 @@ export default function TerminalShortcutsPanel({
   wsRef,
   terminalRef,
   isConnected,
+  modifierLatch,
   showOnDesktop = false,
 }: TerminalShortcutsPanelProps) {
   const { t } = useTranslation('settings');
-  const [ctrlActive, setCtrlActive] = useState(false);
-  const [altActive, setAltActive] = useState(false);
+  const modifiers = useSyncExternalStore(modifierLatch.subscribe, modifierLatch.read);
 
   const sendInput = useCallback(
     (data: string) => {
@@ -88,30 +91,20 @@ export default function TerminalShortcutsPanel({
     try {
       const text = await navigator.clipboard.readText();
       if (text.length > 0) {
-        sendInput(text);
+        // xterm's paste turns LF into CR and adds the bracketed-paste markers when the program
+        // asked for them, so a multi-line block is inserted whole rather than run line by line.
+        terminalRef.current?.paste(text);
       }
     } catch {
       // Ignore clipboard permission errors.
     }
-  }, [sendInput]);
+  }, [terminalRef]);
 
   const handleKeyPress = useCallback(
     (seq: string) => {
-      let finalSeq = seq;
-      if (ctrlActive && seq.length === 1) {
-        const code = seq.toLowerCase().charCodeAt(0);
-        if (code >= 97 && code <= 122) {
-          finalSeq = String.fromCharCode(code - 96);
-        }
-        setCtrlActive(false);
-      }
-      if (altActive && seq.length === 1) {
-        finalSeq = '\x1b' + finalSeq;
-        setAltActive(false);
-      }
-      sendInput(finalSeq);
+      sendInput(modifierLatch.applyToKey(seq));
     },
-    [ctrlActive, altActive, sendInput],
+    [modifierLatch, sendInput],
   );
 
   return (
@@ -139,11 +132,8 @@ export default function TerminalShortcutsPanel({
 
         {MOBILE_KEYS.map((key) => {
           if (key.type === 'modifier') {
-            const isActive = key.modifier === 'ctrl' ? ctrlActive : altActive;
-            const toggle =
-              key.modifier === 'ctrl'
-                ? () => setCtrlActive((v) => !v)
-                : () => setAltActive((v) => !v);
+            const isActive = modifiers[key.modifier];
+            const toggle = () => modifierLatch.toggle(key.modifier);
             return (
               <button
                 type="button"

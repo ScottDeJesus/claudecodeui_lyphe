@@ -43,6 +43,11 @@ const MAXIMUM_FILE_TREE_ENTRIES = 10_000;
 
 const MAXIMUM_UPLOAD_RENAME_ATTEMPTS = 999;
 
+// readTextFile holds the whole file as one string and JSON-encodes it again, in the process that
+// serves every chat. Its only client reads PRD markdown; anything larger belongs to the bounded
+// /preview window or the streamed /files/content.
+const MAXIMUM_TEXT_READ_BYTES = 5 * 1024 * 1024;
+
 type FileTreeEntryFilter = (entryPath: string, isDirectory: boolean) => boolean;
 
 function includeEntryByHardExclusions(entryPath: string, isDirectory: boolean): boolean {
@@ -400,6 +405,31 @@ export function createFileTreeService(dependencies: FileTreeServiceDependencies)
     async readTextFile(projectId, filePath) {
       const projectRoot = await resolveProjectRoot(projectId);
       const resolvedPath = await resolveReadablePath(projectRoot, filePath);
+      let size: number;
+      let isRegularFile: boolean | undefined;
+      try {
+        const stats = await fileSystem.stat(resolvedPath);
+        size = stats.size;
+        isRegularFile = stats.isFile?.();
+      } catch (error) {
+        mapFileSystemError(error, {
+          ENOENT: { message: 'File not found', statusCode: 404 },
+          EACCES: { message: 'Permission denied', statusCode: 403 },
+        });
+        throw error;
+      }
+      // A directory would leave as Node's raw EISDIR, and a FIFO would block a libuv thread until a
+      // writer appears. Only a definite `false` refuses, as in `openFile`.
+      if (isRegularFile === false) {
+        throw createFileTreeError('Only regular files can be read', 400, 'NOT_A_REGULAR_FILE');
+      }
+      if (size > MAXIMUM_TEXT_READ_BYTES) {
+        throw createFileTreeError(
+          `File is ${size} bytes, over the ${MAXIMUM_TEXT_READ_BYTES}-byte limit for a whole read; use /preview or /files/content`,
+          413,
+          'FILE_TOO_LARGE',
+        );
+      }
       try {
         const content = await fileSystem.readTextFile(resolvedPath);
         return { content, path: resolvedPath };

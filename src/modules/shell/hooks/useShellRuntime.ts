@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MutableRefObject, RefObject } from 'react';
 import type { FitAddon } from '@xterm/addon-fit';
 import type { Terminal } from '@xterm/xterm';
@@ -6,6 +6,7 @@ import type { Terminal } from '@xterm/xterm';
 import type { Project, ProjectSession } from '@/shared/types';
 import { useShellConnection } from '@/modules/shell/hooks/useShellConnection';
 import { useShellTerminal } from '@/modules/shell/hooks/useShellTerminal';
+import { createShellModifierLatch, type ShellModifierLatch } from '@/modules/shell/utils/shellModifiers';
 
 type UseShellRuntimeOptions = {
   selectedProject: Project | null | undefined;
@@ -24,6 +25,7 @@ type UseShellRuntimeResult = {
   terminalContainerRef: RefObject<HTMLDivElement>;
   terminalRef: MutableRefObject<Terminal | null>;
   wsRef: MutableRefObject<WebSocket | null>;
+  modifierLatch: ShellModifierLatch;
   isConnected: boolean;
   isInitialized: boolean;
   isConnecting: boolean;
@@ -47,6 +49,7 @@ export function useShellRuntime({
   const terminalRef = useRef<Terminal | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  const [modifierLatch] = useState(createShellModifierLatch);
 
   const selectedProjectRef = useRef(selectedProject);
   const selectedSessionRef = useRef(selectedSession);
@@ -87,6 +90,7 @@ export function useShellRuntime({
     terminalRef,
     fitAddonRef,
     wsRef,
+    modifierLatch,
     selectedProject,
     minimal,
     isRestarting,
@@ -141,6 +145,7 @@ export function useShellRuntime({
     terminalContainerRef,
     terminalRef,
     wsRef,
+    modifierLatch,
     isConnected,
     isInitialized,
     isConnecting,

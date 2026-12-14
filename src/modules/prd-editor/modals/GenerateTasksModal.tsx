@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+
 import { ArrowLeft, Sparkles } from 'lucide-react';
 
 import { HEAD_PRESS } from '@/shared/constants';
@@ -18,6 +20,19 @@ export default function GenerateTasksModal({
   fileName,
   onClose,
 }: GenerateTasksModalProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      onClose();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
   if (!isOpen) {
     return null;
   }

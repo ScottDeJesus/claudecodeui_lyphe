@@ -41,6 +41,15 @@ const SOURCE_KEYS: Record<string, string> = {
   cerberus: 'kanban.dashboard.waysIn.sources.cerberus',
 };
 
+/**
+ * The words a source is said in, read as an OWN property of `SOURCE_KEYS`, or the source as the board wrote it. A
+ * source is free text, and a plain lookup answers for every `Object.prototype` member (`constructor` is `Object`),
+ * which would hand t() a function instead of falling back to the word itself.
+ */
+function sourceWordOf(source: string, t: (key: string) => string): string {
+  return Object.prototype.hasOwnProperty.call(SOURCE_KEYS, source) ? t(SOURCE_KEYS[source]) : source;
+}
+
 /** Rendered by BugDashboard, fourth. Nothing else mounts it. */
 export function DashboardWaysIn({ waysIn, tickets, days }: DashboardWaysInProps) {
   const { t } = useTranslation();
@@ -49,7 +58,7 @@ export function DashboardWaysIn({ waysIn, tickets, days }: DashboardWaysInProps)
   const unknownLabel = t('kanban.dashboard.unknown');
 
   const columns: DataTableColumn<KanbanWayIn>[] = [
-    { key: 'source', label: t('kanban.dashboard.waysIn.columns.source'), render: (way) => (way.source in SOURCE_KEYS ? t(SOURCE_KEYS[way.source]) : way.source) },
+    { key: 'source', label: t('kanban.dashboard.waysIn.columns.source'), render: (way) => sourceWordOf(way.source, t) },
     { key: 'opened', label: t('kanban.dashboard.waysIn.columns.opened'), align: 'end', render: (way) => way.opened },
     { key: 'open', label: t('kanban.dashboard.waysIn.columns.open'), align: 'end', render: (way) => way.open },
   ];

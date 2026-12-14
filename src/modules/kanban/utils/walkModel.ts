@@ -110,6 +110,15 @@ const FLOW_TAGS: Record<string, { flow: KanbanFlow; wordKey: string }> = {
   tweak: { flow: 'tweak', wordKey: 'kanban.flow.tweak' },
 };
 
+/**
+ * Whether a tag is one a flow writes, read as an OWN property of `FLOW_TAGS`. Tags are free text, and `in` answers
+ * true for every member of `Object.prototype`: a card tagged `constructor` would lose that chip and, before its real
+ * flow tag, read as a flow with no word. The house's own idiom (`operatorWords.soulKeyOf`).
+ */
+function isFlowTag(tag: string): boolean {
+  return Object.prototype.hasOwnProperty.call(FLOW_TAGS, tag);
+}
+
 /** The four ties a walk records between two cards: the tag's prefix, and the i18n key of its word. */
 const LINK_PREFIXES: Array<{ prefix: string; wordKey: string }> = [
   { prefix: 'duplicate-of:', wordKey: 'kanban.links.duplicateOf' },
@@ -139,7 +148,7 @@ export function linkTagsOf(tags: string[]): KanbanLinkTag[] {
 
 /** The flow a card's tags put it on and the key of its word, or `null` for a card no walk has sorted. */
 export function flowOf(tags: string[]): { flow: KanbanFlow; tag: string; wordKey: string } | null {
-  const tag = tags.find((candidate) => candidate in FLOW_TAGS);
+  const tag = tags.find(isFlowTag);
   return tag ? { ...FLOW_TAGS[tag], tag } : null;
 }
 
@@ -158,7 +167,7 @@ export function kindWordKey(tags: string[], walk: KanbanWalk | null): string | n
 
 /** A card's tags that are only names: what is left once the flow's tag and the links are read out. */
 export function plainTagsOf(tags: string[]): string[] {
-  return tags.filter((tag) => !(tag in FLOW_TAGS) && linkOf(tag) === null);
+  return tags.filter((tag) => !isFlowTag(tag) && linkOf(tag) === null);
 }
 
 /**

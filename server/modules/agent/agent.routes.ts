@@ -4,6 +4,7 @@ import path from 'path';
 import express from 'express';
 
 import { userFacingEnv } from '@/shared/child-env.js';
+import { githubTokenGitEnv } from '@/shared/git-token-env.js';
 import type { ProviderRunFunction } from '@/shared/types.js';
 
 import { normalizeProjectPath } from '../../shared/utils.js';
@@ -386,16 +387,9 @@ export function createAgentRouter(dependencies: AgentRouterDependencies): expres
         console.log('📁 Destination:', cloneDir);
 
         // Execute git clone
-        const gitEnvironment = githubToken ? {
-          ...userFacingEnv(),
-          GIT_CONFIG_COUNT: '2',
-          GIT_CONFIG_KEY_0: 'credential.helper',
-          GIT_CONFIG_VALUE_0: '',
-          GIT_CONFIG_KEY_1: 'credential.helper',
-          GIT_CONFIG_VALUE_1: '!f() { echo username=x-access-token; echo "password=$CLOUDCLI_GITHUB_TOKEN"; }; f',
-          CLOUDCLI_GITHUB_TOKEN: githubToken,
-          GIT_TERMINAL_PROMPT: '0'
-        } : process.env;
+        const gitEnvironment = githubToken
+          ? { ...userFacingEnv(), ...githubTokenGitEnv(githubToken) }
+          : process.env;
         const gitProcess = spawn('git', ['clone', '--depth', '1', '--', cloneUrl, cloneDir], {
           stdio: ['pipe', 'pipe', 'pipe'],
           env: gitEnvironment

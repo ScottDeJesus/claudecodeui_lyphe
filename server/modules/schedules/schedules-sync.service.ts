@@ -43,7 +43,12 @@ import { reconcile } from './schedules-reconcile.js';
  * the screen can show the last sync that failed rather than no sync at all.
  */
 
-/** How far back the journal is asked. The read is bounded; a week answers "when did it last run". */
+/**
+ * How far back the journal is asked: an upper bound, not a promise. journald's retention cuts it
+ * short (SystemMaxUse rotates this box's cron lines out after about two days), so a job that runs
+ * less often than the journal keeps is often absent from the read; `reconcile` keeps its stored
+ * last run rather than reading that absence as "never ran".
+ */
 const JOURNAL_WINDOW = '-7 days';
 
 /** How old the newest sync may be before a registry read runs one first: fifteen minutes. */

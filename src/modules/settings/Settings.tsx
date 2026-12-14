@@ -93,7 +93,8 @@ function Settings({ isOpen, onClose, projects = [], initialTab = 'agents' }: Set
   } = useWebPush();
 
   const handleEnablePush = async () => {
-    await pushSubscribe();
+    // The autosave writes this leaf back, so record it only for a subscription the server accepted.
+    if (!(await pushSubscribe())) return;
     // Server sets webPush: true in preferences on subscribe; sync local state
     setNotificationPreferences({
       ...notificationPreferences,
@@ -102,7 +103,7 @@ function Settings({ isOpen, onClose, projects = [], initialTab = 'agents' }: Set
   };
 
   const handleDisablePush = async () => {
-    await pushUnsubscribe();
+    if (!(await pushUnsubscribe())) return;
     // Server sets webPush: false in preferences on unsubscribe; sync local state
     setNotificationPreferences({
       ...notificationPreferences,

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 
-import { api } from '@/shared/api';
+import { api, readApiJson } from '@/shared/api';
 import { getAllSessions } from '@/shared/sessionRecency';
 import { useWebSocket } from '@/shared/context/WebSocketContext';
 import { subscribeToUserPreferences } from '@/shared/userSettings';
@@ -320,12 +320,17 @@ export function useSidebarController({
 
     const migrateLegacyStars = async () => {
       try {
-        await api.migrateLegacyProjectStars(legacyStarredProjectIds);
+        await readApiJson(await api.migrateLegacyProjectStars(legacyStarredProjectIds));
+      } catch (error) {
+        // The device copy is the only copy until the server accepts it; keep it for the next load to retry.
+        console.error('[Sidebar] Failed to migrate legacy starred projects:', error);
+        return;
+      }
+      clearLegacyStarredProjectIds();
+      try {
         await onRefreshRef.current();
       } catch (error) {
-        console.error('[Sidebar] Failed to migrate legacy starred projects:', error);
-      } finally {
-        clearLegacyStarredProjectIds();
+        console.error('[Sidebar] Failed to refresh after migrating legacy starred projects:', error);
       }
     };
 

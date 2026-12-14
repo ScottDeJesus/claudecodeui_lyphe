@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { cn } from '@/shared/utils';
 import { ensurePrdExtension } from '@/modules/prd-editor/utils/fileName';
@@ -19,6 +19,8 @@ type PrdEditorWorkspaceProps = {
   onDownload: () => void;
   onClose: () => void;
   loadError: string | null;
+  /** Told whenever the Generate Tasks dialog opens or closes, so the editor's Escape leaves an Escape meant for it alone. */
+  onInnerDialogOpenChange: (isOpen: boolean) => void;
 };
 
 /** Rendered by PRDEditor inside the prd-editor module to lay out the PRD header, editing body and footer once the document has loaded. */
@@ -34,12 +36,20 @@ export default function PrdEditorWorkspace({
   onDownload,
   onClose,
   loadError,
+  onInnerDialogOpenChange,
 }: PrdEditorWorkspaceProps) {
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
   const [previewMode, setPreviewMode] = useState<boolean>(false);
   const [wordWrap, setWordWrap] = useState<boolean>(true);
   const [showGenerateModal, setShowGenerateModal] = useState<boolean>(false);
+
+  useEffect(() => {
+    onInnerDialogOpenChange(showGenerateModal);
+  }, [onInnerDialogOpenChange, showGenerateModal]);
+
+  // The workspace unmounts while the editor reloads; a dialog it held open must not keep the editor's Escape switched off.
+  useEffect(() => () => onInnerDialogOpenChange(false), [onInnerDialogOpenChange]);
 
   const handleOpenGenerateTasks = () => {
     if (!content.trim()) {

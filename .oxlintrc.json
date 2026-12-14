@@ -78,6 +78,7 @@
           "server/shared/local-commands.ts",
           "server/shared/claude-transcript-rows.ts",
           "server/shared/child-env.ts",
+          "server/shared/git-token-env.ts",
           "server/shared/hidden-project-paths.ts",
           "server/shared/mcp-command.ts",
           "server/shared/polled-lane.service.ts",

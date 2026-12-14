@@ -19,7 +19,9 @@ type UsePrdSaveArgs = {
   // DB primary key of the project (post migration).
   projectId?: string;
   existingPrds: ExistingPrdFile[];
-  isExistingFile: boolean;
+  // The name (with its extension) of the PRD this editor holds: the file it was opened on, or the name it last saved.
+  // Null for a new PRD not yet saved. Only this name may be written without the overwrite confirm.
+  ownFileName: string | null;
   onAfterSave?: () => Promise<void>;
 };
 
@@ -32,7 +34,7 @@ type UsePrdSaveResult = {
 export function usePrdSave({
   projectId,
   existingPrds,
-  isExistingFile,
+  ownFileName,
   onAfterSave,
 }: UsePrdSaveArgs): UsePrdSaveResult {
   const [saving, setSaving] = useState<boolean>(false);
@@ -63,9 +65,10 @@ export function usePrdSave({
 
       const finalFileName = ensurePrdExtension(fileName.trim());
       const hasConflict = existingPrds.some((prd) => prd.name === finalFileName);
+      const isOwnFile = finalFileName === ownFileName;
 
-      // Overwrite confirmation is only required when creating a brand-new PRD.
-      if (hasConflict && !allowOverwrite && !isExistingFile) {
+      // The filename stays editable, so an opened PRD saved under ANOTHER existing PRD's name must ask first.
+      if (hasConflict && !allowOverwrite && !isOwnFile) {
         return { status: 'needs-overwrite', fileName: finalFileName };
       }
 
@@ -110,7 +113,7 @@ export function usePrdSave({
         setSaving(false);
       }
     },
-    [existingPrds, isExistingFile, onAfterSave, projectId],
+    [existingPrds, onAfterSave, ownFileName, projectId],
   );
 
   return {

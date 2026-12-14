@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { api } from '@/shared/api';
+import { api, readApiJson } from '@/shared/api';
 
 type WebPushState = {
   permission: NotificationPermission | 'unsupported';
   isSubscribed: boolean;
   isLoading: boolean;
-  subscribe: () => Promise<void>;
-  unsubscribe: () => Promise<void>;
+  /** Resolves true only when the server accepted the subscription (browser and server now both hold it). */
+  subscribe: () => Promise<boolean>;
+  /** Resolves true only when the server accepted the removal (browser and server now both dropped it). */
+  unsubscribe: () => Promise<boolean>;
 };
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
@@ -50,16 +52,15 @@ export function useWebPush(): WebPushState {
   }, [permission]);
 
   const subscribe = useCallback(async () => {
-    if (permission === 'unsupported') return;
+    if (permission === 'unsupported') return false;
     setIsLoading(true);
 
     try {
       const perm = await Notification.requestPermission();
       setPermission(perm);
-      if (perm !== 'granted') return;
+      if (perm !== 'granted') return false;
 
-      const keyRes = await api.settings.push.vapidPublicKey();
-      const { publicKey } = await keyRes.json();
+      const { publicKey } = await readApiJson<{ publicKey: string }>(await api.settings.push.vapidPublicKey());
 
       const registration = await navigator.serviceWorker.ready;
       const subscription = await registration.pushManager.subscribe({
@@ -68,14 +69,25 @@ export function useWebPush(): WebPushState {
       });
 
       const subJson = subscription.toJSON();
-      await api.settings.push.subscribe({
-        endpoint: subJson.endpoint,
-        keys: subJson.keys,
-      });
+      try {
+        await readApiJson(await api.settings.push.subscribe({
+          endpoint: subJson.endpoint,
+          keys: subJson.keys,
+        }));
+      } catch (refusal) {
+        // The server stored no subscription, so the browser must not keep one either:
+        // otherwise the toggle (which reads the browser's side on mount) says on while nothing is sent.
+        await subscription.unsubscribe().catch((undoError: unknown) => {
+          console.error('Push subscribe: could not drop the browser subscription the server refused:', undoError);
+        });
+        throw refusal;
+      }
 
       setIsSubscribed(true);
+      return true;
     } catch (err) {
       console.error('Push subscribe failed:', err);
+      return false;
     } finally {
       setIsLoading(false);
     }
@@ -87,13 +99,15 @@ export function useWebPush(): WebPushState {
       const registration = await navigator.serviceWorker.ready;
       const subscription = await registration.pushManager.getSubscription();
       if (subscription) {
-        const endpoint = subscription.endpoint;
+        // Server first: a refused unsubscribe leaves the server sending, so the browser keeps its side and the toggle stays on.
+        await readApiJson(await api.settings.push.unsubscribe(subscription.endpoint));
         await subscription.unsubscribe();
-        await api.settings.push.unsubscribe(endpoint);
       }
       setIsSubscribed(false);
+      return true;
     } catch (err) {
       console.error('Push unsubscribe failed:', err);
+      return false;
     } finally {
       setIsLoading(false);
     }

@@ -73,6 +73,7 @@ export default function Shell({
     terminalContainerRef,
     terminalRef,
     wsRef,
+    modifierLatch,
     isConnected,
     isInitialized,
     isConnecting,
@@ -277,7 +278,12 @@ export default function Shell({
   if (minimal) {
     return (
       <ShellMinimalView terminalContainerRef={terminalContainerRef}>
-        <TerminalShortcutsPanel wsRef={wsRef} terminalRef={terminalRef} isConnected={isConnected} />
+        <TerminalShortcutsPanel
+          wsRef={wsRef}
+          terminalRef={terminalRef}
+          isConnected={isConnected}
+          modifierLatch={modifierLatch}
+        />
       </ShellMinimalView>
     );
   }
@@ -396,6 +402,7 @@ export default function Shell({
           wsRef={wsRef}
           terminalRef={terminalRef}
           isConnected={isConnected}
+          modifierLatch={modifierLatch}
           showOnDesktop={showShortcutsOnDesktop}
         />
       </div>

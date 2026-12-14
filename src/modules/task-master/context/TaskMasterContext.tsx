@@ -119,6 +119,15 @@ export function TaskMasterProvider({ children }: { children: React.ReactNode }) 
   const currentProjectIdRef = useRef<string | null>(null);
   const projectTaskMasterRef = useRef<TaskMasterProjectInfo | null>(null);
   const taskMasterRequestSeqRef = useRef(0);
+  const tasksRequestSeqRef = useRef(0);
+
+  // A tasks answer is applied only while it is the latest tasks read and its
+  // project is still the selected one: a switch or a newer read supersedes it.
+  const isLatestTasksRequest = useCallback(
+    (requestSequence: number, projectId: string) =>
+      requestSequence === tasksRequestSeqRef.current && currentProjectIdRef.current === projectId,
+    [],
+  );
 
   useEffect(() => {
     currentProjectIdRef.current = currentProject?.projectId ?? null;
@@ -202,6 +211,9 @@ export function TaskMasterProvider({ children }: { children: React.ReactNode }) 
       // Project-scoped task data is reset immediately to avoid stale task rendering.
       setTasks([]);
       setNextTask(null);
+      // Any tasks read still in flight belongs to the project being left.
+      tasksRequestSeqRef.current += 1;
+      setIsLoadingTasks(false);
 
       // `projectId` is the DB primary key used for every TaskMaster API call.
       if (!normalizedProject?.projectId) {
@@ -236,10 +248,12 @@ export function TaskMasterProvider({ children }: { children: React.ReactNode }) 
   const refreshTasks = useCallback(async () => {
     // TaskMaster tasks endpoint now lives under /api/taskmaster/tasks/:projectId.
     const projectId = currentProject?.projectId;
+    const requestSequence = ++tasksRequestSeqRef.current;
 
     if (!projectId || !user || !token) {
       setTasks([]);
       setNextTask(null);
+      setIsLoadingTasks(false);
       return;
     }
 
@@ -254,18 +268,28 @@ export function TaskMasterProvider({ children }: { children: React.ReactNode }) 
       }
 
       const data = (await response.json()) as { tasks?: TaskMasterTask[] };
-      const loadedTasks = Array.isArray(data.tasks) ? data.tasks : [];
+      if (!isLatestTasksRequest(requestSequence, projectId)) {
+        return;
+      }
 
+      const loadedTasks = Array.isArray(data.tasks) ? data.tasks : [];
       setTasks(loadedTasks);
       setNextTask(getNextTask(loadedTasks));
     } catch (caughtError) {
+      if (!isLatestTasksRequest(requestSequence, projectId)) {
+        return;
+      }
+
       handleError('load tasks', caughtError);
       setTasks([]);
       setNextTask(null);
     } finally {
-      setIsLoadingTasks(false);
+      // A superseded read leaves the spinner to the read that replaced it.
+      if (isLatestTasksRequest(requestSequence, projectId)) {
+        setIsLoadingTasks(false);
+      }
     }
-  }, [clearError, currentProject?.projectId, handleError, token, user]);
+  }, [clearError, currentProject?.projectId, handleError, isLatestTasksRequest, token, user]);
 
   const refreshMCPStatus = useCallback(async () => {
     if (!user || !token) {
