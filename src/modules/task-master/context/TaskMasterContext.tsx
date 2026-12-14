@@ -205,15 +205,24 @@ export function TaskMasterProvider({ children }: { children: React.ReactNode }) 
   const setCurrentProject = useCallback(
     (project: TaskMasterProjectInput) => {
       const normalizedProject = project ? enrichProject(project as TaskMasterProject) : null;
+      const nextProjectId = normalizedProject?.projectId ?? null;
+      // Re-selecting the open project (a sidebar tap on it) is not a switch: the
+      // tasks re-read is keyed on projectId and would not run, so its task data
+      // must be kept. The ref is updated here, not only in its effect, so two
+      // selections before a render still compare against the latest one.
+      const isProjectSwitch = nextProjectId !== currentProjectIdRef.current;
+      currentProjectIdRef.current = nextProjectId;
       setCurrentProjectState(normalizedProject);
       setProjectTaskMaster(normalizedProject?.taskmaster ?? null);
 
-      // Project-scoped task data is reset immediately to avoid stale task rendering.
-      setTasks([]);
-      setNextTask(null);
-      // Any tasks read still in flight belongs to the project being left.
-      tasksRequestSeqRef.current += 1;
-      setIsLoadingTasks(false);
+      if (isProjectSwitch) {
+        // Project-scoped task data is reset immediately to avoid stale task rendering.
+        setTasks([]);
+        setNextTask(null);
+        // Any tasks read still in flight belongs to the project being left.
+        tasksRequestSeqRef.current += 1;
+        setIsLoadingTasks(false);
+      }
 
       // `projectId` is the DB primary key used for every TaskMaster API call.
       if (!normalizedProject?.projectId) {

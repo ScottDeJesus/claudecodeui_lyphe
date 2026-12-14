@@ -48,6 +48,9 @@ export function useSessionMessageSearch(
 
     const handle = setTimeout(() => {
       const seq = ++seqRef.current;
+      // A search fills items only from its own matching results; one that finds nothing for this
+      // project would otherwise leave the previous query's or project's matches on screen.
+      setItems([]);
       const url = api.searchConversationsUrl(trimmed);
       const es = new EventSource(url);
       esRef.current = es;

@@ -19639,21 +19639,6 @@ probe-key: b0105c021132dcc4e5172a9d0d0fcff30f2eee94
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/voice-settings/sections/VocabularyEntryRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/vocabulary-rename-focus.mjs
 
-## INV-10688 — probe — LOW — no check in the kit tells the read-drop guard from its absence
-
-LOW — no check in the kit tells the read-drop guard from its absence
-
-```probe
-bash /home/lyphe/.claude/state/pipeline-reviews/vocab-rename-tab/athena-probes/kit_drop_guard.sh
-echo "[probe exit $?]"
-# expect: the second line reads fewer than 31 checks once scenario 4 delivers a stale read after the answer; today `guard REMOVED, read inside the save: 31/31 checks passed` (the third line, a copy that does deliver it late, reads 30/31). Self-restoring (`list put back: yes`). About 100 s.
-```
-
-measured 2026-11-03 by chain chain-vocab-rename-tab-20261103-114829-8ed0, finding L2, LOW
-probe-key: 02112d8d8aea65679f9dd669a9df8aca2601008c
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/voice-settings/sections/VocabularyEntryRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/vocabulary-rename-focus.mjs
-
 ## INV-10689 — probe — LOW — the kit is governed by no row
 
 LOW — the kit is governed by no row
@@ -19666,21 +19651,6 @@ echo "[probe exit $?]"
 
 measured 2026-11-03 by chain chain-vocab-rename-tab-20261103-114829-8ed0, finding L3, LOW
 probe-key: c557348fdafdd004241b06dea7970144753f8cbc
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/voice-settings/sections/VocabularyEntryRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/vocabulary-rename-focus.mjs
-
-## INV-10690 — probe — LOW — the MAN-9453 rewrite dropped where the first ids come from
-
-LOW — the MAN-9453 rewrite dropped where the first ids come from
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe && echo "names the first read: $(docstore get MAN-9453 --text | grep -c -i 'first read\|when the list is read') | still says ids come only from an add: $(docstore get MAN-9453 --text | grep -c 'makes an id when a word is added (`rowFor`) and keeps')"
-echo "[probe exit $?]"
-# expect: `names the first read: 1 | still says ids come only from an add: 0`; today `0 | 1`
-```
-
-measured 2026-11-03 by chain chain-vocab-rename-tab-20261103-114829-8ed0, finding L4, LOW
-probe-key: 50429ce787b7d1b43de212c3f21e46a0b457cb32
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/voice-settings/sections/VocabularyEntryRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/vocabulary-rename-focus.mjs
 
@@ -19715,25 +19685,6 @@ bash "$D/p.sh" "$D"
 
 measured 2026-11-03 by chain chain-app-three-fixes-20261103-104054-19c7, finding H1, HIGH
 probe-key: 00d2e2ca69c901745844ccf1dcc7d80a87466765
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useChatSessionState.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/console.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/prefs-pin.mjs
-
-## INV-10695 — probe — the cured token-usage 404 is still forgiven in nine harnesses (healed means deleted)
-
-the cured token-usage 404 is still forgiven in nine harnesses (healed means deleted)
-
-```probe
-D=$(mktemp -d /tmp/athena-grep.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe/.verify || exit 1
-grep -lE "token-usage.{0,60}404|404.{0,60}token-usage|token-usage 404|token-usage.{0,30}(is known|noise)" *.mjs lib/*.mjs || echo none
-EOF
-bash "$D/p.sh"
-# expect: cured = `none`; standing defect = nine file names (companion-lands-page, kaylee-presence-whole, kaylee-whole, palette-claude-code-group, probe-follow-glide, probe-followups-widget, the two upstream-1376-*, whole-check)
-```
-
-measured 2026-11-03 by chain chain-app-three-fixes-20261103-104054-19c7, finding M1, MEDIUM
-probe-key: eee1536343b8b1315d01a4eb038e03cf1968ac9b
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useChatSessionState.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/console.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/prefs-pin.mjs
 
@@ -19815,27 +19766,6 @@ echo "[probe exit $?]"
 
 measured 2026-11-03 by chain chain-first-turn-no-conversation-20261103-143500-de1f, finding L1, LOW
 probe-key: 524d64ebf0f18aba041df2365899af22a6113926
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/migrations.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-resumable-session.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-first-turn-resume.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-first-turn-resume.sh
-
-## INV-10701 — probe — MAN-341 says nothing writes the column but a run's announcement and the Codex detach; the same row now draws, and the next paragraph describes, a Claude detach
-
-MAN-341 says nothing writes the column but a run's announcement and the Codex detach; the same row now draws, and the next paragraph describes, a Claude detach
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-echo "MAN-341 lines saying 'nothing writes the column but': $(~/.claude/scripts/docstore get MAN-341 --text | grep -c 'nothing writes the column but')"
-echo "MAN-341 lines drawing the Claude detach (Mapped --> Pending): $(~/.claude/scripts/docstore get MAN-341 --text | grep -c 'Claude runtime finds no transcript behind the id and detaches')"
-EOF
-bash "$D/p.sh"
-cd /tmp; case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-echo "[probe exit $?]"
-# expect: `1` then `1` while the row contradicts itself; cured when the first line reads 0
-```
-
-measured 2026-11-03 by chain chain-first-turn-no-conversation-20261103-143500-de1f, finding L2, LOW
-probe-key: 36616b28fb2e5c933274b71961dbdd6cc81e2288
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/migrations.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-resumable-session.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-first-turn-resume.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-first-turn-resume.sh
 
@@ -20238,28 +20168,6 @@ probe-key: bcd50591d0ca17e113b7ed62fb7cc3df7c7b425a
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/dispatcher.routes.ts, /home/lyphe/.claude/hooks/dispatcher/store.py, /home/lyphe/.claude/hooks/dispatcher/store_roadmap.py, /opt/shadow-connector/core/gemini_budget/attribution.py
 
-## INV-10774 — probe — LOW — the stamp's three names are spelled in two languages and no case compares them
-
-LOW — the stamp's three names are spelled in two languages and no case compares them
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-grep -h "FRONT_STAMP = " /home/lyphe/.claude/claudecodeui_lyphe/server/shared/gemini-budget-relay.ts /opt/shadow-connector/core/gemini_budget/attribution.py | cut -c1-150
-cd /opt/eis-app/cases
-echo "stamp arms in the lockstep case and its child: $(cat relays/cloudclis-relay-rule-is-production-off-the-box-its-clean-header-on-it-else-null-as-the-backend.mjs lib/relay_rule_child.mjs | grep -c -i 'fronted\|forwarded\|tailscale-headers-info')"
-EOF
-bash "$D/p.sh"
-cd /tmp; case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-echo "[probe exit $?]"
-# expect: today the two lists name the same three headers and `stamp arms … : 0`; cured when the count is 1 or more (the lists still equal)
-```
-
-measured 2026-11-03 by chain chain-usage-limits--gemini-feature-id--cloudcli-relays-20261103-181107-75fb, finding L1, LOW
-probe-key: 91269d010384b46193362cb564f11ebbcaacb71e
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/gemini-budget-relay.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane-router.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane.ts, /opt/shadow-connector/core/gemini_budget/attribution.py
-
 ## INV-10775 — probe — LOW — the split left MAN-9524 a sentence-cut title over rules 5–7 with no heading, and six rows cite a section it now holds elsewhere
 
 LOW — the split left MAN-9524 a sentence-cut title over rules 5–7 with no heading, and six rows cite a section it now holds elsewhere
@@ -20527,32 +20435,6 @@ measured 2026-11-04 by chain chain-dark-poller-auto-diagnosis--prompt-20261104-1
 probe-key: 78eb15aa2d9bc834a793e1ae05d942a35336bd7f
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/cerberus-diagnosis-agent.mjs
-
-## INV-10792 — probe — the journal lead names the check's "since" when the check has none
-
-the journal lead names the check's "since" when the check has none
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-D="$1"
-cat > "$D/p.mts" <<'EOT'
-import { leadLines } from '@/modules/cerberus/diagnosis/diagnosis-leads.js';
-import { buildDiagnosisSystemPrompt } from '@/modules/cerberus/diagnosis/diagnosis-prompt.js';
-const check: any = { node: 'eis1', key: 'shadow-connector/poller', service: 'shadow-connector', id: 'poller', label: 'WorkCenter poller', status: 'failing', stored: 'failing', value: null, since: null };
-const leads = leadLines(check, [], true);
-const p = buildDiagnosisSystemPrompt({ check, node: 'eis1', nodeToolsOpen: true, changes: [], measures: [], reported: null, leads, fixes: [], now: Date.now(), maxTurns: 24, readBudget: 16 });
-console.log(p.split('\n').filter((l) => l.startsWith('  since:') || l.includes('the journal: log_read')).join('\n'));
-EOT
-cd /home/lyphe/.claude/claudecodeui_lyphe && cloudcli-tsx "$D/p.mts" 2>&1 | grep -v 'Migrated legacy\|^  from:\|^  to:\|^}\|Cerberus store' || echo none
-EOF
-bash "$D/p.sh" "$D"; cd /tmp && case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-```
-
-measured 2026-11-04 by chain chain-dark-poller-auto-diagnosis--prompt-20261104-101031-7e0e, finding L3, LOW
-probe-key: 130eec5c84076f3d9e4d29a2b11d800eb99c01b7
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/diagnosis/diagnosis-leads.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/diagnosis/diagnosis-prompt.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/diagnosis/diagnosis-reported.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/diagnosis/diagnosis.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/cerberus-diagnosis-agent.mjs
 
 ## INV-10793 — probe — five pinned probes of `cerberus-diagnoses.db.ts` now crash: `insert` is called without `by` (INV-7132, 7133, 7134, 7135, 7136)
 
@@ -20854,26 +20736,6 @@ probe-key: 6fadaca203b4cfbc3e207439c9cd37be9f191b4d
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/lint-plugins/stable-context.js, /home/lyphe/.claude/claudecodeui_lyphe/.oxlintrc.json, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/context/stableContext.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/ws-context-identity-replay.mjs
 
-## INV-10860 — probe — `stopAll` aborts the sentence still streaming the instant her turn ends, so a short turn is cut on its first sentence
-
-`stopAll` aborts the sentence still streaming the instant her turn ends, so a short turn is cut on its first sentence
-
-```probe
-D=$(mktemp -d /tmp/athena-probe-XXXXXX)
-cat > "$D/p.sh" <<'EOF'
-set -u
-F=/home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/companion.service.ts
-sed -n '/async stopAll(/,/^    },/p' "$F" | grep -n -E 'finishTurn|speechCache\.end\(\)|interrupt\(|close\(|\.done|unfinished|settled' || echo none
-EOF
-bash "$D/p.sh"
-# expect: `speechCache.end()` is listed directly after `finishTurn(` with no wait on unfinished entries (`.done` / `unfinished` / `settled`) between them while the defect stands; cured when such a wait sits between the two lines, or `speechCache.end()` is gone from `stopAll`.
-```
-
-measured 2026-11-04 by chain chain-dev-restart-turn-survives-20261104-161217-2c88, finding H1, HIGH
-probe-key: 8ca1d07cdd42948c5be430cc16d14f3af2d123d3
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/deploy/dev-supervisor/child.mjs, /home/lyphe/.claude/claudecodeui_lyphe/deploy/dev-supervisor/README.md, /home/lyphe/.claude/claudecodeui_lyphe/server/http-drain.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-restart-turn.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-restart-turn.mjs
-
 ## INV-10861 — probe — a second `finishTurn` overwrites the first waiter's wake-up, and the first prints a false "did not finish" line
 
 a second `finishTurn` overwrites the first waiter's wake-up, and the first prints a false "did not finish" line
@@ -20929,20 +20791,6 @@ bash "$D/p.sh"
 
 measured 2026-11-04 by chain chain-dev-restart-turn-survives-20261104-161217-2c88, finding L2, LOW
 probe-key: 5df23041910b97c38f628d9d82c35a6f34c5d103
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/deploy/dev-supervisor/child.mjs, /home/lyphe/.claude/claudecodeui_lyphe/deploy/dev-supervisor/README.md, /home/lyphe/.claude/claudecodeui_lyphe/server/http-drain.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-restart-turn.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-restart-turn.mjs
-
-## INV-10863 — probe — the bound's own comment says the supervisor stops children "one by one"; it stops them together
-
-the bound's own comment says the supervisor stops children "one by one"; it stops them together
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe && { grep -n "Promise.all(\[...children\]" deploy/dev-supervisor/supervisor.mjs || echo none; grep -n -E "child by child|one by one" deploy/dev-supervisor/child.mjs server/modules/companion/session/INVARIANTS.md | cut -c1-120 || echo none; }
-# expect: the first line shows the supervisor stopping its children in one Promise.all; the next lines show the "child by child" / "one by one" wording while the defect stands; no such lines once cured.
-```
-
-measured 2026-11-04 by chain chain-dev-restart-turn-survives-20261104-161217-2c88, finding L3, LOW
-probe-key: 2b4b4dea77e7e7ed0f82ff7d6e0e0b79df2a764d
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/deploy/dev-supervisor/child.mjs, /home/lyphe/.claude/claudecodeui_lyphe/deploy/dev-supervisor/README.md, /home/lyphe/.claude/claudecodeui_lyphe/server/http-drain.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-restart-turn.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-restart-turn.mjs
 

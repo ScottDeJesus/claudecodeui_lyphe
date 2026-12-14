@@ -75,6 +75,12 @@ export function useShellRuntime({
       return;
     }
 
+    // Detached first: the close event lands later, when the next socket may already own the hook's state.
+    activeSocket.onopen = null;
+    activeSocket.onmessage = null;
+    activeSocket.onclose = null;
+    activeSocket.onerror = null;
+
     if (
       activeSocket.readyState === WebSocket.OPEN ||
       activeSocket.readyState === WebSocket.CONNECTING
@@ -85,6 +91,15 @@ export function useShellRuntime({
     wsRef.current = null;
   }, []);
 
+  // useShellTerminal tears its terminal down per project with closeSocket(), never disconnectFromShell(),
+  // so its close also ends the connection's state; otherwise a project switch with the same session
+  // stays "connected" with no socket. A ref, because the connection hook is created below.
+  const resetConnectionStateRef = useRef<() => void>(() => undefined);
+  const closeTerminalSocket = useCallback(() => {
+    closeSocket();
+    resetConnectionStateRef.current();
+  }, [closeSocket]);
+
   const { isInitialized, clearTerminalScreen, disposeTerminal } = useShellTerminal({
     terminalContainerRef,
     terminalRef,
@@ -94,10 +109,10 @@ export function useShellRuntime({
     selectedProject,
     minimal,
     isRestarting,
-    closeSocket,
+    closeSocket: closeTerminalSocket,
   });
 
-  const { isConnected, isConnecting, connectToShell, disconnectFromShell } = useShellConnection({
+  const { isConnected, isConnecting, connectToShell, disconnectFromShell, resetConnectionState } = useShellConnection({
     wsRef,
     terminalRef,
     fitAddonRef,
@@ -113,6 +128,10 @@ export function useShellRuntime({
     clearTerminalScreen,
     onOutputRef,
   });
+
+  useEffect(() => {
+    resetConnectionStateRef.current = resetConnectionState;
+  }, [resetConnectionState]);
 
   useEffect(() => {
     if (!isRestarting) {
