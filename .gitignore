@@ -97,6 +97,11 @@ tmp/
 temp/
 .tmp/
 
+# Scratch typecheck leftovers: a one-off `.tmp-*.tsconfig.json` and the incremental build record TypeScript writes
+# beside any tsconfig. Nothing reads either, and an automatic checkpoint commit saves every unignored file.
+*.tsbuildinfo
+.tmp-*
+
 # Vite
 .vite/
 

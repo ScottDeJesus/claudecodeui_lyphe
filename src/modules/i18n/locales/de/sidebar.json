@@ -212,5 +212,20 @@
     "moveToFolder": "In Ordner verschieben…",
     "folderPickerTitle": "In Ordner verschieben",
     "noFolder": "Kein Ordner"
+  },
+  "archived": {
+    "loadFailed": "Geschlossene Chats konnten nicht geladen werden",
+    "title": "Geschlossen",
+    "emptyTitle": "Nichts geschlossen",
+    "reopen": "Wieder öffnen",
+    "loadingTitle": "Geschlossene Chats werden geladen...",
+    "loadingDescription": "Geschlossene Chats und archivierte Arbeitsbereiche, die du zurückholen kannst, werden abgerufen.",
+    "noMatchingSessions": "Keine passenden geschlossenen Einträge",
+    "tryDifferentSearch": "Versuche einen anderen Suchbegriff.",
+    "emptyDescription": "Geschlossene Chats und archivierte Arbeitsbereiche erscheinen hier, wenn du sie aus der aktiven Liste ausblendest.",
+    "restoreHint": "Öffne Einträge wieder, wann immer du sie brauchst",
+    "restoreProject": "Arbeitsbereich wiederherstellen",
+    "restoreAction": "Wiederherstellen",
+    "deletePermanently": "Endgültig löschen"
   }
 }

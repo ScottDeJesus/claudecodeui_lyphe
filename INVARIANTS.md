@@ -11488,41 +11488,6 @@ probe-key: 7c9ad3e245093b71555557f603ec97b25ae0b720
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/act-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/ask-decision.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-tool-permission-entry.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-act-direct.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-act-tools.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-act-tools-scratch.sh
 
-## INV-9827 — probe — MEDIUM — real credential files still reach a dactyl: the list is a net, and the roots still hold files it does not name
-
-MEDIUM — real credential files still reach a dactyl: the list is a net, and the roots still hold files it does not name
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-D="$1"
-R=/home/lyphe/.claude/claudecodeui_lyphe
-sqlite3 -readonly /home/lyphe/.cloudcli/auth.db ".backup '$D/auth.db'" || exit 1
-cat > "$D/run.mts" <<'INNER'
-import fs from 'node:fs';
-const { initializeDatabase } = await import('@/modules/database/index.js');
-await initializeDatabase();
-const { resolveDactylFiles } = await import('@/modules/companion/tools/dactyl-paths.js');
-const names = ['/home/lyphe/.codex/auth.json', '/home/lyphe/.openclaw/openclaw.json', '/home/lyphe/.openclaw/identity/device.json', '/home/lyphe/.config/opencode/opencode.json', '/home/lyphe/.vscode-server/cli/agent-host-token'];
-for (const name of names) {
-  if (!fs.existsSync(name)) { console.log('absent  ', name); continue; }
-  console.log(resolveDactylFiles(2, [name], []).ok ? 'REACHES A DACTYL' : 'refused         ', name);
-}
-process.exit(0);
-INNER
-( cd "$R" && CERBERUS_DB_PATH="$D/cerberus.db" DATABASE_PATH="$D/auth.db" TSX_TSCONFIG_PATH=server/tsconfig.json timeout 90 node --import tsx "$D/run.mts" 2>&1 | grep -v '^Database' | tail -6 )
-EOF
-bash "$D/p.sh" "$D"
-cd /tmp && case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-echo "[probe exit $?]"
-# expect: today `REACHES A DACTYL` on every file listed that exists (~/.codex/auth.json holds OAuth tokens, ~/.openclaw/openclaw.json a gateway token, identity/device.json a privateKeyPem, opencode.json an MCP token, agent-host-token a 36-byte token); cured: `refused` on all of them
-```
-
-measured 2026-10-27 by chain chain-kaylee--companion--reads-20261027-050821-02e8, finding M1, MEDIUM
-probe-key: 1db53b988b2b9edd6b97dfa4444f6fb6c9401e2e
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/dactyl-paths.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/read-tools.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/transcript-render.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/tools/transcript-turns.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-read-tools.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-turn-windows.mjs
-
 ## INV-9828 — probe — LOW — a window whose newest turn is over one reader's gate answers "tell him it is too long" though the older turns could be digested
 
 LOW — a window whose newest turn is over one reader's gate answers "tell him it is too long" though the older turns could be digested
@@ -16685,22 +16650,6 @@ probe-key: 63682925536fed354343208a33904894c576c0dc
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/ears/ears-files.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/ears/ears.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-ears-files.sh
 
-## INV-10409 — probe — The live leg posts a real clip with no check that :3011 is running the new route
-
-The live leg posts a real clip with no check that :3011 is running the new route
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-git show HEAD:server/modules/companion/companion.routes.ts | grep -c 'readOpened\|body\.opened'
-grep -c 'lstart\|stat -c\|/proc/\|ps -o' .verify/kaylee-wake-door.sh
-# expect: `0` then `0` — the previous route never reads `opened`, and the driver compares no process start time with the route files' mtimes (cured: the second number is not 0)
-```
-
-measured 2026-10-30 by chain chain-kaylee--wake-word--door-20261030-155825-7877, finding L3, LOW
-probe-key: 16b2c407655e24e00e0f68c7bd0005e653767fce
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-wire-contract.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-wake-door.sh
-
 ## INV-10415 — probe — LOW — a phone on its side leaves the conversation 0 px tall
 
 LOW — a phone on its side leaves the conversation 0 px tall
@@ -17227,21 +17176,6 @@ bash "$D/p.sh"
 
 measured 2026-10-30 by chain chain-kaylee--wake-word--page-20261030-174647-fee0, finding L2, LOW
 probe-key: b8b6159fec24883906500bc4fe5972236607a5cc
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useEars.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/earcons.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/earsState.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-ears-page.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/ears-page-kit.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/ears-page-switch.mjs
-
-## INV-10458 — probe — a WAV name press leaves as `recording.webm`
-
-a WAV name press leaves as `recording.webm`
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-echo "wav known to recordingFileName: $(sed -n '/export function recordingFileName/,/^}/p' src/shared/utils.ts | grep -c -i wav)"
-echo "the press route reads the part's own type: $(grep -c 'file.mimetype' server/modules/companion/companion.routes.ts)"
-```
-
-measured 2026-10-30 by chain chain-kaylee--wake-word--page-20261030-174647-fee0, finding L3, LOW
-probe-key: 392a3e89e165c90588608473b0ef1d732c3be8ec
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useEars.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/earcons.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/utils/earsState.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-ears-page.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/ears-page-kit.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/ears-page-switch.mjs
 
@@ -17900,26 +17834,6 @@ Probes that seed it (2026-10-31): `kaylee-station-live`, `-center-live`, `-cente
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-center-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-center-whole.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-check-sheet-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-compact-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-dock-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-phone-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-phone-whole.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/station-chat-view.mjs
 
-## INV-10529 — probe — LOW — the store's header still lists what goes through `emit` without the mouth
-
-LOW — the store's header still lists what goes through `emit` without the mouth
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'SH'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-echo "store header paragraph (the one listing what goes through emit) naming the mouth: $(sed -n '/^ \* The store is made for one account/,/go through `emit`/p' server/modules/companion/companion-store.ts | grep -c -i mouth)"
-SH
-bash "$D/p.sh"
-cd /tmp && case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-# expect: `… naming the mouth: 0` while the header's list is stale; 1 or more once it names the mouth
-```
-
-measured 2026-10-31 by chain chain-kaylee--exact-mouth--wire-20261031-071056-cbfc, finding L1, LOW
-probe-key: 111c796355c302d0ef0fcd4fe6738452fc0251f0
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/companion-store.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/companion-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/companion-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-wire-contract.mjs
-
 ## INV-10530 — probe — LOW — the reducer's `default` comment says "any kind a newer server sends" about a kind this build now knows
 
 LOW — the reducer's `default` comment says "any kind a newer server sends" about a kind this build now knows
@@ -18096,22 +18010,6 @@ echo "[probe exit $?]"
 
 measured 2026-10-31 by chain chain-kaylee-portrait-sharp-20261031-070043-6b3a, finding M1, MEDIUM
 probe-key: b56127897b8041c4cd667e2eb5223a4b28b5da95
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/companion-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-avatar-states.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-portrait-sharp-live.mjs
-
-## INV-10542 — probe — LOW — the reason the active disc stops at 120 px is stated in 256 px frames, and the change made that reason false
-
-LOW — the reason the active disc stops at 120 px is stated in 256 px frames, and the change made that reason false
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-echo "code comment: $(grep -c '256 px frame of her portrait' src/modules/companion/hooks/useCompanionSize.ts)  MAN-9240 row: $(docstore get MAN-9240 --text | grep -c '120 is what a 256 px frame draws sharp')"
-echo "[probe exit $?]"
-# expect: `code comment: 1  MAN-9240 row: 1` while both stand; `0` and `0` once rewritten
-```
-
-measured 2026-10-31 by chain chain-kaylee-portrait-sharp-20261031-070043-6b3a, finding L1, LOW
-probe-key: 0ed4fbe1fa2ad0bd3e68505f14f27ead078f9cd5
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/companion-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-avatar-states.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-portrait-sharp-live.mjs
 
@@ -18575,28 +18473,6 @@ probe-key: dd900f99c0e158dbf8d24d9ff702881eec3e475d
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionTalkButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/PromptInput.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-composer-one-tap.mjs
 
-## INV-10583 — probe — LOW — the rows an editor of these files meets steer the other way, and the kit file that holds the cure has no row
-
-LOW — the rows an editor of these files meets steer the other way, and the kit file that holds the cure has no row
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-echo "MAN-9380 says the mic is 'A plain Button, no aria-pressed': $(docstore get MAN-9380 --text | grep -c 'A plain `Button`, no `aria-pressed`')"
-echo "MAN rows governing PromptInput.tsx that carry the one-tap rule (MAN-9090): $(docstore govern /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/PromptInput.tsx --limit 50 --text | cut -d' ' -f1 | grep -c '^MAN-9090$')"
-EOF
-bash "$D/p.sh"
-cd /tmp; case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-echo "[probe exit $?]"
-# expect: `…aria-pressed': 1` and `…(MAN-9090): 0` while it stands; cured: the first is 0 (the row names the kit's press) and the second is 1
-```
-
-measured 2026-10-31 by chain chain-composer-one-tap-send-20261031-140414-1caf, finding L1, LOW
-probe-key: 0993ebee3f18f17095cc2ba8ecc4baee2538aa8d
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionTalkButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/PromptInput.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-composer-one-tap.mjs
-
 ## INV-10588 — probe — a chip whose `Read` copy was stored but has since been cleaned from the assets route draws nothing, and logs a 404 and two console errors
 
 a chip whose `Read` copy was stored but has since been cleaned from the assets route draws nothing, no caption and no preview, and logs a 404 and two console errors
@@ -18966,47 +18842,6 @@ echo "[probe exit $?]"
 
 measured 2026-11-01 by chain chain-animate-kaylee--avatars--whole-20261101-031301-92db, finding L1, LOW
 probe-key: bad8898dceea2c27109bf137b128c7d45747d8e6
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/face/face-avatars.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-avatars-whole.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-mouth-page.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/avatars-whole-kit.mjs
-
-## INV-10613 — probe — LOW — a stopped run puts the pick back and nothing else, while the driver's header says its model is put back too
-
-LOW — a stopped run puts the pick back and nothing else, while the driver's header says its model is put back too
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-echo "stop handler: $(grep 'process.once(signal' .verify/kaylee-avatars-whole.mjs | cut -c1-170)"
-echo "stop handler calls tearDown: $(grep 'process.once(signal' .verify/kaylee-avatars-whole.mjs | grep -c tearDown)"
-echo "header says a stopped run puts the model back: $(grep -c 'even when a step throws or the run is stopped' .verify/kaylee-avatars-whole.mjs)"
-EOF
-bash "$D/p.sh"
-cd /tmp && case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-echo "[probe exit $?]"
-```
-
-measured 2026-11-01 by chain chain-animate-kaylee--avatars--whole-20261101-031301-92db, finding L2, LOW
-probe-key: e88f50abbae6b5954e0d2ce784bbf20140a31e0c
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/face/face-avatars.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-avatars-whole.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-mouth-page.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/avatars-whole-kit.mjs
-
-## INV-10614 — probe — LOW — the typed turn's mood check can only pass vacuously on this turn text
-
-LOW — the typed turn's mood check can only pass vacuously on this turn text
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-sqlite3 -readonly ~/.cloudcli/auth.db "select coalesce(k.mood,'(none)') as mood, count(*) as sentences from companion_log o join companion_log k on k.user_id=o.user_id and k.role='kaylee' and k.id > o.id and k.id <= o.id+3 where o.user_id=1 and o.role='operator' and o.text='In one short sentence, say hello.' group by 1" || echo none
-EOF
-bash "$D/p.sh"
-cd /tmp && case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-echo "[probe exit $?]"
-```
-
-measured 2026-11-01 by chain chain-animate-kaylee--avatars--whole-20261101-031301-92db, finding L3, LOW
-probe-key: b65a2d08a2582c391e184aeea166b301f56d65cf
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/face/face-avatars.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-avatars-whole.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-mouth-page.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/avatars-whole-kit.mjs
 
@@ -19565,28 +19400,6 @@ probe-key: 48b1e931a2187b112bd694aa953515f9cb65a6d9
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-errors.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-read-aloud.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-speech.ts
 
-## INV-10665 — probe — two comments in `gemini-speech.ts` the new caller made false
-
-two comments in `gemini-speech.ts` the new caller made false
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-grep -n "A sentence is at most 300 characters\|Consumed through the voice barrel by the companion's speech door" server/modules/voice/gemini-speech.ts | cut -c1-120 || echo none
-grep -n "synthesizeSentence" server/modules/voice/gemini-read-aloud.ts | head -1 | cut -c1-80
-EOF
-bash "$D/p.sh"
-echo "[probe exit $?]"
-cd /tmp; case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-# expect: lines 10 and 274 of `gemini-speech.ts` printed and the `import { synthesizeSentence } from './gemini-speech.js'` line of the read-aloud file; cured: no line of `gemini-speech.ts` printed (the first grep answers `none`)
-```
-
-measured 2026-11-03 by chain chain-voice-gemini-default-20261103-101409-9d4b, finding L4, LOW
-probe-key: 9e0638a012bf5d6113a311fc0b3580b700677d0d
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-errors.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-read-aloud.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-speech.ts
-
 ## INV-10666 — probe — LOW — a late SUCCESS result that lists no uuid is not heard, so the same-instant edge stays open for that shape
 
 LOW — a late SUCCESS result that lists no uuid is not heard, so the same-instant edge stays open for that shape
@@ -19823,21 +19636,6 @@ echo "[probe exit $?]"
 
 measured 2026-11-03 by chain chain-vocab-rename-tab-20261103-114829-8ed0, finding M1, MEDIUM
 probe-key: b0105c021132dcc4e5172a9d0d0fcff30f2eee94
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/voice-settings/sections/VocabularyEntryRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/vocabulary-rename-focus.mjs
-
-## INV-10687 — probe — LOW — the kit's `finally` restores the list, prints PASS, then closes Settings, and the close commits whatever is typed
-
-LOW — the kit's `finally` restores the list, prints PASS, then closes Settings, and the close commits whatever is typed
-
-```probe
-bash /home/lyphe/.claude/state/pipeline-reviews/vocab-rename-tab/athena-probes/kit_abort_restore.sh
-echo "[probe exit $?]"
-# expect: `spellings on the server after the kit's finally: ["Hermes"]` once the restore follows the close; today `["Hermesx"]` under a `PASS  restore` line. It runs a copy of the kit with one `throw` after the first `x`, snapshots the live list first and puts it back (`list put back: yes`). About 40 s.
-```
-
-measured 2026-11-03 by chain chain-vocab-rename-tab-20261103-114829-8ed0, finding L1, LOW
-probe-key: 01492a43601698b0fe1f6f59cff57b2d1a235e64
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/voice-settings/sections/VocabularyEntryRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/vocabulary-rename-focus.mjs
 

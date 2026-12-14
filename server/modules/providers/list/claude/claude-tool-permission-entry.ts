@@ -3,7 +3,10 @@
  * the same kind matches it and is never asked.
  *
  * THE GRAMMAR is the runtime's own (`matchesToolPermission` in `claude-runtime.provider.js`): an entry is either a
- * tool's exact name, or `Bash(<prefix>:*)`, which matches a Bash command that starts with `<prefix>`. This builder
+ * tool's exact name, or `Bash(<prefix>:*)`, which matches a Bash command that is exactly `<prefix>` or `<prefix>`
+ * followed by a space and arguments, and that holds no shell control operator (`;`, `&`, `|`, a newline, a
+ * backtick or `$(`), no process substitution (`<(`, `>(`) and no output redirection (`>`, `>>`), so a chained
+ * command such as `git status; git push --force` is asked again. This builder
  * is the other half of that matcher: given an ask, it names the narrowest entry the matcher accepts for it — the
  * tool's name for any tool but Bash, and for Bash the command's first word (`Bash(uname:*)`), or its first two
  * for `git` (`Bash(git commit:*)`), because granting `Bash(git:*)` would grant `git push --force` along with it.

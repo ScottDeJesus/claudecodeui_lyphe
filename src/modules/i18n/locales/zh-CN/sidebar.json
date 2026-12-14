@@ -209,5 +209,20 @@
     "moveToFolder": "移动到文件夹…",
     "folderPickerTitle": "移动到文件夹",
     "noFolder": "无文件夹"
+  },
+  "archived": {
+    "loadFailed": "无法加载已关闭的聊天",
+    "title": "已关闭",
+    "emptyTitle": "没有已关闭的内容",
+    "reopen": "重新打开",
+    "loadingTitle": "正在加载已关闭的聊天...",
+    "loadingDescription": "正在获取可恢复的已关闭聊天和已归档工作区。",
+    "noMatchingSessions": "没有匹配的已关闭项目",
+    "tryDifferentSearch": "请尝试其他搜索词。",
+    "emptyDescription": "当你将聊天和工作区从活动列表中隐藏后，它们会显示在这里。",
+    "restoreHint": "随时可以重新打开这些项目",
+    "restoreProject": "恢复工作区",
+    "restoreAction": "恢复",
+    "deletePermanently": "永久删除"
   }
 }

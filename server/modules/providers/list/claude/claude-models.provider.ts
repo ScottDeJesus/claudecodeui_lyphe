@@ -132,9 +132,12 @@ export class ClaudeProviderModels implements IProviderModels {
     }
 
     try {
-      const jsonlPath = sessionsDb.getSessionById(sessionId)?.jsonl_path;
-      const activeModel = jsonlPath
-        ? await readClaudeSessionModelFromJsonl(sessionId, jsonlPath)
+      // The route hands us the APP session id, but Claude stamps its own session id on every
+      // transcript line; the lines are matched against the row's provider id when it differs.
+      const row = sessionsDb.getSessionById(sessionId);
+      const transcriptSessionId = row?.provider_session_id ?? sessionId;
+      const activeModel = row?.jsonl_path
+        ? await readClaudeSessionModelFromJsonl(transcriptSessionId, row.jsonl_path)
         : null;
       if (activeModel?.model) {
         return activeModel;

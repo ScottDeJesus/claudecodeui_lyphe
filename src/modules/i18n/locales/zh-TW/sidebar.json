@@ -208,5 +208,20 @@
     "moveToFolder": "移動到資料夾…",
     "folderPickerTitle": "移動到資料夾",
     "noFolder": "無資料夾"
+  },
+  "archived": {
+    "loadFailed": "無法載入已關閉的聊天",
+    "title": "已關閉",
+    "emptyTitle": "沒有已關閉的內容",
+    "reopen": "重新開啟",
+    "loadingTitle": "正在載入已關閉的聊天...",
+    "loadingDescription": "正在取得可還原的已關閉聊天與已封存工作區。",
+    "noMatchingSessions": "沒有符合的已關閉項目",
+    "tryDifferentSearch": "請嘗試其他搜尋字詞。",
+    "emptyDescription": "當你將聊天與工作區從使用中清單隱藏後，它們會顯示在這裡。",
+    "restoreHint": "隨時可以重新開啟這些項目",
+    "restoreProject": "還原工作區",
+    "restoreAction": "還原",
+    "deletePermanently": "永久刪除"
   }
 }

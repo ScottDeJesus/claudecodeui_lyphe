@@ -215,5 +215,20 @@
     "moveToFolder": "Déplacer vers un dossier…",
     "folderPickerTitle": "Déplacer vers un dossier",
     "noFolder": "Aucun dossier"
+  },
+  "archived": {
+    "loadFailed": "Impossible de charger les chats fermés",
+    "title": "Fermés",
+    "emptyTitle": "Rien de fermé",
+    "reopen": "Rouvrir",
+    "loadingTitle": "Chargement des chats fermés...",
+    "loadingDescription": "Récupération des chats fermés et des espaces de travail archivés que vous pouvez restaurer.",
+    "noMatchingSessions": "Aucun élément fermé correspondant",
+    "tryDifferentSearch": "Essayez un autre terme de recherche.",
+    "emptyDescription": "Les chats fermés et les espaces de travail archivés apparaîtront ici lorsque vous les masquerez de la liste active.",
+    "restoreHint": "Rouvrez les éléments quand vous en avez besoin",
+    "restoreProject": "Restaurer l'espace de travail",
+    "restoreAction": "Restaurer",
+    "deletePermanently": "Supprimer définitivement"
   }
 }

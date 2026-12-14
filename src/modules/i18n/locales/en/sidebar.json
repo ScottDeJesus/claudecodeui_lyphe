@@ -227,5 +227,20 @@
     "idle": "Idle",
     "asleep": "Asleep",
     "empty": "No chats yet."
+  },
+  "archived": {
+    "loadFailed": "Couldn't load closed chats",
+    "title": "Closed",
+    "emptyTitle": "Nothing closed",
+    "reopen": "Reopen",
+    "loadingTitle": "Loading closed chats...",
+    "loadingDescription": "Fetching closed chats and archived workspaces you can bring back.",
+    "noMatchingSessions": "No matching closed items",
+    "tryDifferentSearch": "Try a different search term.",
+    "emptyDescription": "Closed chats and archived workspaces will appear here when you hide them from the active list.",
+    "restoreHint": "Reopen items whenever you need them",
+    "restoreProject": "Restore workspace",
+    "restoreAction": "Restore",
+    "deletePermanently": "Delete permanently"
   }
 }

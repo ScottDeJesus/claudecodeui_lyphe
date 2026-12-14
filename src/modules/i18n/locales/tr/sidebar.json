@@ -212,5 +212,20 @@
     "moveToFolder": "Klasöre taşı…",
     "folderPickerTitle": "Klasöre taşı",
     "noFolder": "Klasör yok"
+  },
+  "archived": {
+    "loadFailed": "Kapatılan sohbetler yüklenemedi",
+    "title": "Kapatılanlar",
+    "emptyTitle": "Kapatılan bir şey yok",
+    "reopen": "Yeniden aç",
+    "loadingTitle": "Kapatılan sohbetler yükleniyor...",
+    "loadingDescription": "Geri getirebileceğiniz kapatılan sohbetler ve arşivlenmiş çalışma alanları alınıyor.",
+    "noMatchingSessions": "Eşleşen kapatılan öğe yok",
+    "tryDifferentSearch": "Farklı bir arama terimi deneyin.",
+    "emptyDescription": "Kapatılan sohbetler ve arşivlenmiş çalışma alanları, onları etkin listeden gizlediğinizde burada görünür.",
+    "restoreHint": "Öğeleri ihtiyaç duyduğunuzda yeniden açın",
+    "restoreProject": "Çalışma alanını geri yükle",
+    "restoreAction": "Geri yükle",
+    "deletePermanently": "Kalıcı olarak sil"
   }
 }

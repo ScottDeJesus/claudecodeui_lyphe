@@ -209,5 +209,20 @@
     "moveToFolder": "폴더로 이동…",
     "folderPickerTitle": "폴더로 이동",
     "noFolder": "폴더 없음"
+  },
+  "archived": {
+    "loadFailed": "닫힌 채팅을 불러오지 못했습니다",
+    "title": "닫힘",
+    "emptyTitle": "닫힌 항목이 없습니다",
+    "reopen": "다시 열기",
+    "loadingTitle": "닫힌 채팅을 불러오는 중...",
+    "loadingDescription": "되돌릴 수 있는 닫힌 채팅과 보관된 워크스페이스를 가져오는 중입니다.",
+    "noMatchingSessions": "일치하는 닫힌 항목이 없습니다",
+    "tryDifferentSearch": "다른 검색어를 입력해 보세요.",
+    "emptyDescription": "활성 목록에서 숨긴 채팅과 보관된 워크스페이스가 여기에 표시됩니다.",
+    "restoreHint": "필요할 때 언제든 항목을 다시 여세요",
+    "restoreProject": "워크스페이스 복원",
+    "restoreAction": "복원",
+    "deletePermanently": "영구 삭제"
   }
 }
