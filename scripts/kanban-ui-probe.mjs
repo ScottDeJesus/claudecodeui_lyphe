@@ -14,19 +14,20 @@
 // own runner, which keeps `ws` the only dependency and keeps a test runner out of a repo whose
 // rule is that the real system is the test.
 //
-// The chrome-headless-shell binary is playwright's own download, already on this box; point
-// CHROME_HEADLESS_SHELL somewhere else to use a different one.
+// The chrome-headless-shell binary is the build the installed playwright names (scripts/headless-shell.mjs);
+// point CHROME_HEADLESS_SHELL somewhere else to use a different one.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import WebSocket from 'ws';
 
-const SHELL = process.env.CHROME_HEADLESS_SHELL
-  || path.join(homedir(), '.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell');
+import { resolveHeadlessShell } from './headless-shell.mjs';
+
+const SHELL = resolveHeadlessShell();
 
 /** How long any single wait — the browser's port, the app's first paint, one string — may take. */
 const WAIT_MS = 30_000;

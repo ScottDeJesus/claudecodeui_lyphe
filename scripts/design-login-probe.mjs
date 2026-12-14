@@ -40,20 +40,22 @@
 // Console errors are read from the browser itself (`Runtime` and `Log` domains) rather than from a
 // wrapper installed in the page, so a 404 or a security error counts the same as a thrown exception.
 //
-// chrome-headless-shell is playwright's own download, already on this box; CHROME_HEADLESS_SHELL points elsewhere.
+// chrome-headless-shell is the build the installed playwright names (scripts/headless-shell.mjs); CHROME_HEADLESS_SHELL points elsewhere.
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import WebSocket from 'ws';
 
+import { resolveHeadlessShell } from './headless-shell.mjs';
+
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.dirname(SCRIPT_DIR);
-const SHELL = process.env.CHROME_HEADLESS_SHELL || path.join(homedir(), '.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell');
+const SHELL = resolveHeadlessShell();
 /** The two windows the account pane is photographed in: the desktop dialog, and a phone's own 390x844. */
 const DESKTOP = { width: 1280, height: 900 };
 const PHONE = { width: 390, height: 844 };

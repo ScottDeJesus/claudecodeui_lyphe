@@ -15,17 +15,19 @@
 // REAL press, path and release over CDP: `element.click()` carries `detail: 0`, so it takes the keyboard
 // path and never touches the drag.
 //
-// chrome-headless-shell is playwright's own download, already on this box; CHROME_HEADLESS_SHELL points elsewhere.
+// chrome-headless-shell is the build the installed playwright names (scripts/headless-shell.mjs); CHROME_HEADLESS_SHELL points elsewhere.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import WebSocket from 'ws';
 
-const SHELL = process.env.CHROME_HEADLESS_SHELL || path.join(homedir(), '.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell');
+import { resolveHeadlessShell } from './headless-shell.mjs';
+
+const SHELL = resolveHeadlessShell();
 /** The window every reading is taken in, and the narrow one step 10 measures the wordmark at. */
 const DESKTOP = { width: 1280, height: 900 };
 const NARROW = { width: 320, height: 900 };
