@@ -81,6 +81,7 @@ export async function folderVerdict({ steps, file, check, heldWords }) {
     if (r.noDialog) return cannotRun(where + ": the Select Folder dialog did not open");
     if (r.noPin) return cannotRun(where + ": the Files tab showed no Pin a folder press");
     if (r.noGithub) return cannotRun(where + ": the wizard showed no GitHub URL field");
+    if (r.noRows) return cannotRun(where + ": the folder browser showed no folder row (and so no Select press) to measure");
     wrong.push(...check(r, where));
   }
   if (wrong.length) return broken(wrong.join("; ") + " (" + file + ")");

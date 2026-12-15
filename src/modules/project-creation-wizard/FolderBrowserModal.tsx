@@ -25,6 +25,9 @@ type FolderListing = {
 /** The folder every opening reads first; the server resolves it to a real path. */
 const FIRST_FOLDER = '~';
 
+/** A mark-only press in the head: 36 px at a desk, a real 44 px box under a finger (the touch floor). */
+const HEAD_MARK_PRESS = 'flex size-9 items-center justify-center rounded-md transition-colors finger:size-11';
+
 /** Opened by WorkspacePathField so the user can browse the filesystem and pick or create the workspace folder, and by the file-manager module's FilesView to pick a folder to pin. */
 export default function FolderBrowserModal({
   isOpen,
@@ -145,27 +148,33 @@ export default function FolderBrowserModal({
 
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={() => setShowHiddenFolders((previous) => !previous)}
-              className={`rounded-md p-2 transition-colors ${
+              aria-label={showHiddenFolders ? 'Hide hidden folders' : 'Show hidden folders'}
+              aria-pressed={showHiddenFolders}
+              className={`${HEAD_MARK_PRESS} ${
                 showHiddenFolders
                   ? 'bg-[var(--info-soft)] text-[var(--info-ink)]'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
               title={showHiddenFolders ? 'Hide hidden folders' : 'Show hidden folders'}
             >
-              {showHiddenFolders ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
+              {showHiddenFolders ? <Eye className="h-5 w-5" aria-hidden="true" /> : <EyeOff className="h-5 w-5" aria-hidden="true" />}
             </button>
             <button
+              type="button"
               onClick={() => setShowNewFolderInput((previous) => !previous)}
               disabled={!listing}
-              className={`rounded-md p-2 transition-colors disabled:pointer-events-none disabled:opacity-40 ${
+              aria-label="Create new folder"
+              aria-pressed={showNewFolderInput}
+              className={`${HEAD_MARK_PRESS} disabled:pointer-events-none disabled:opacity-40 ${
                 showNewFolderInput
                   ? 'bg-[var(--info-soft)] text-[var(--info-ink)]'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
               title="Create new folder"
             >
-              <Plus className="h-5 w-5" />
+              <Plus className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -178,7 +187,7 @@ export default function FolderBrowserModal({
                 value={newFolderName}
                 onChange={(event) => setNewFolderName(event.target.value)}
                 placeholder="New folder name"
-                className="flex-1"
+                className="flex-1 finger:min-h-11"
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                     handleCreateFolder();
@@ -191,12 +200,13 @@ export default function FolderBrowserModal({
               />
               <Button
                 size="sm"
+                className="finger:min-h-11 finger:min-w-11"
                 onClick={handleCreateFolder}
                 disabled={!newFolderName.trim() || creatingFolder}
               >
                 {creatingFolder ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Create'}
               </Button>
-              <Button size="sm" variant="ghost" onClick={resetNewFolderState}>
+              <Button size="sm" variant="ghost" className="finger:min-h-11 finger:min-w-11" onClick={resetNewFolderState}>
                 Cancel
               </Button>
             </div>
@@ -246,7 +256,7 @@ export default function FolderBrowserModal({
                       variant="ghost"
                       size="sm"
                       onClick={() => onFolderSelected(folder.path, autoAdvanceOnSelect)}
-                      className="px-3 text-xs"
+                      className="px-3 text-xs finger:min-h-11 finger:min-w-11 finger:text-sm"
                     >
                       Select
                     </Button>
@@ -273,11 +283,12 @@ export default function FolderBrowserModal({
             </div>
           )}
           <div className="flex items-center justify-end gap-2 p-4">
-            <Button variant="outline" onClick={handleClose}>
+            <Button variant="outline" className="finger:min-h-11" onClick={handleClose}>
               Cancel
             </Button>
             <Button
               variant="outline"
+              className="finger:min-h-11"
               disabled={!listing}
               onClick={() => listing && onFolderSelected(listing.path, autoAdvanceOnSelect)}
             >
