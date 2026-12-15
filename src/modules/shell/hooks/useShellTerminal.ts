@@ -12,6 +12,7 @@ import { copyTextToClipboard } from '@/shared/utils';
 import { TERMINAL_INIT_DELAY_MS } from '@/shared/constants';
 import { useTerminalGround } from '@/modules/shell/hooks/useTerminalGround';
 import { installMobileTerminalSelection } from '@/modules/shell/utils/mobileTerminalSelection';
+import type { ShellModifierLatch } from '@/modules/shell/utils/shellModifiers';
 import { sendSocketMessage } from '@/modules/shell/utils/socket';
 import { ensureXtermFocusStyles } from '@/modules/shell/utils/terminalStyles';
 import { readTerminalGround } from '@/modules/shell/utils/terminalTheme';
@@ -113,6 +114,7 @@ type UseShellTerminalOptions = {
   terminalRef: MutableRefObject<Terminal | null>;
   fitAddonRef: MutableRefObject<FitAddon | null>;
   wsRef: MutableRefObject<WebSocket | null>;
+  modifierLatch: ShellModifierLatch;
   selectedProject: Project | null | undefined;
   minimal: boolean;
   isRestarting: boolean;
@@ -130,6 +132,7 @@ export function useShellTerminal({
   terminalRef,
   fitAddonRef,
   wsRef,
+  modifierLatch,
   selectedProject,
   minimal,
   isRestarting,
@@ -278,10 +281,8 @@ export function useShellTerminal({
           navigator.clipboard
             .readText()
             .then((text) => {
-              sendSocketMessage(wsRef.current, {
-                type: 'input',
-                data: text,
-              });
+              // Through xterm, not the socket: paste() adds bracketed-paste markers and LF→CR.
+              nextTerminal.paste(text);
             })
             .catch(() => {});
         }
@@ -309,10 +310,12 @@ export function useShellTerminal({
 
     setIsInitialized(true);
 
+    // A phone keyboard's letters arrive here, never through the shortcut strip, so this is where
+    // the strip's lit CTRL or ALT meets the next typed key.
     const dataSubscription = nextTerminal.onData((data) => {
       sendSocketMessage(wsRef.current, {
         type: 'input',
-        data,
+        data: modifierLatch.applyToKey(data),
       });
     });
 
@@ -357,6 +360,7 @@ export function useShellTerminal({
     isRestarting,
     hasSelectedProject,
     minimal,
+    modifierLatch,
     selectedProjectKey,
     terminalContainerRef,
     terminalRef,

@@ -127,7 +127,7 @@ export function DrawerIssuesAndTokens({ detail, writes }: DrawerIssuesAndTokensP
             value={issue}
             onChange={(event) => setIssue(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') void fileIssue();
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) void fileIssue();
             }}
             placeholder={t('kanban.issues.filePlaceholder')}
             aria-label={t('kanban.issues.file')}

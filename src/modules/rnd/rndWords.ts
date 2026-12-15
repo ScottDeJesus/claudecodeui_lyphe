@@ -3,10 +3,10 @@ import type { TFunction } from 'i18next';
 import type { RndCandidate, RndPicture, RndSchedule, RndWord, RndScoutOut } from '@/shared/rnd-types';
 import { formatRelativeTime } from '@/shared/utils';
 
-/** The place's five views, one word each: Verdicts holds what a spike proved, Adopted what was adopted from it. */
-export type RndView = 'waiting' | 'spiking' | 'verdicts' | 'adopted' | 'rejected';
+/** The place's six views, one word each: Unsettled holds what a spike could not settle, Verdicts what a spike proved, Adopted what was adopted from it. */
+export type RndView = 'waiting' | 'spiking' | 'unsettled' | 'verdicts' | 'adopted' | 'rejected';
 
-export const RND_VIEWS: readonly RndView[] = ['waiting', 'spiking', 'verdicts', 'adopted', 'rejected'];
+export const RND_VIEWS: readonly RndView[] = ['waiting', 'spiking', 'unsettled', 'verdicts', 'adopted', 'rejected'];
 
 /** The open candidate's plate, in px. */
 export const OPENING_WIDTH_PX = 440;
@@ -16,18 +16,20 @@ export const OPENING_BESIDE_PX = OPENING_WIDTH_PX + 64;
 const VIEW_WORDS: Record<RndView, readonly RndWord[]> = {
   waiting: ['waiting'],
   spiking: ['spiking'],
+  unsettled: ['unsettled'],
   verdicts: ['proved'],
   adopted: ['adopted'],
   rejected: ['rejected'],
 };
 
 /**
- * A WORD'S TONE. The place is quiet by default: waiting, adopted and rejected are neutral, a spike that is out is info, and the
- * one green is a yes that waits for his Adopt. Nothing here is red: a rejection is a decision, not a fault.
+ * A WORD'S TONE. The place is quiet by default: waiting, unsettled, adopted and rejected are neutral, a spike that is out is info,
+ * and the one green is a yes that waits for his Adopt. Nothing here is red: a rejection is a decision, not a fault.
  */
 export const WORD_TONE: Record<RndWord, 'info' | 'positive' | 'neutral'> = {
   waiting: 'neutral',
   spiking: 'info',
+  unsettled: 'neutral',
   proved: 'positive',
   adopted: 'neutral',
   rejected: 'neutral',

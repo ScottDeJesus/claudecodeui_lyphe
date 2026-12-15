@@ -145,7 +145,7 @@ export default function RunnerGeminiBudgetRow() {
               onChange={(event) => setDraft(event.currentTarget.value)}
               // Enter leaves the field, so a keyboard commits through the one door a click elsewhere uses.
               onKeyDown={(event) => {
-                if (event.key === 'Enter') event.currentTarget.blur();
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur();
               }}
               onBlur={onBlur}
             />

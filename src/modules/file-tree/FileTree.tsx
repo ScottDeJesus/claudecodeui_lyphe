@@ -224,7 +224,7 @@ export default function FileTree({ selectedProject, onFileOpen }: FileTreeProps)
               onChange={(e) => operations.setNewItemName(e.target.value)}
               onKeyDown={(e) => {
                 e.stopPropagation();
-                if (e.key === 'Enter') operations.handleConfirmCreate();
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing) operations.handleConfirmCreate();
                 if (e.key === 'Escape') operations.handleCancelCreate();
               }}
               onBlur={() => {

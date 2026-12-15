@@ -28,6 +28,8 @@ type KanbanQuestionRow = {
   sort_order: number;
   created_at: string;
   answered_at: string | null;
+  recommended: string;
+  why: string;
 };
 
 /** One `kanban_decisions` row as SQLite holds it: `choice` and `tags` are JSON text. */
@@ -43,7 +45,7 @@ type KanbanDecisionRow = {
 
 /** Every column of a question, in one spelling, so no read is the odd one out. */
 const QUESTION_COLUMNS = `id, card_id, text, multi, options, selected, other_on, other, answered,
-  sort_order, created_at, answered_at`;
+  sort_order, created_at, answered_at, recommended, why`;
 
 /** Every column of a decision, in the same spirit. */
 const DECISION_COLUMNS = `id, card_id, question_id, question, choice, tags, created_at`;
@@ -85,6 +87,9 @@ function toQuestion(row: KanbanQuestionRow): KanbanQuestion {
     sortOrder: row.sort_order,
     createdAt: row.created_at,
     answeredAt: row.answered_at,
+    // A question asked before a recommendation was owed carries neither, and is drawn as it always was.
+    ...(row.recommended ? { recommended: row.recommended } : {}),
+    ...(row.why ? { why: row.why } : {}),
   };
 }
 
@@ -123,16 +128,18 @@ export const kanbanQuestionsDb = {
     multi: boolean;
     options: string[];
     otherOn: boolean;
+    recommended?: string;
+    why?: string;
   }): KanbanQuestion {
     const row = getConnection()
       .prepare(
         `INSERT INTO kanban_questions (id, card_id, text, multi, options, selected, other_on, other,
-           answered, sort_order, created_at)
+           answered, sort_order, created_at, recommended, why)
          VALUES (
            ?, ?, ?, ?, ?, '[]', ?, '',
            0,
            (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM kanban_questions WHERE card_id = ?),
-           ?
+           ?, ?, ?
          )
          RETURNING ${QUESTION_COLUMNS}`
       )
@@ -144,7 +151,9 @@ export const kanbanQuestionsDb = {
         JSON.stringify(input.options),
         input.otherOn ? 1 : 0,
         input.cardId,
-        new Date().toISOString()
+        new Date().toISOString(),
+        input.recommended ?? '',
+        input.why ?? ''
       ) as KanbanQuestionRow | undefined;
 
     if (!row) throw new Error(`Could not insert kanban question "${input.id}".`);
@@ -186,6 +195,21 @@ export const kanbanQuestionsDb = {
          WHERE id = ?`
       )
       .run(JSON.stringify(input.selected), input.other, new Date().toISOString(), input.id);
+
+    return result.changes > 0;
+  },
+
+  /**
+   * Puts advice on a question that is still open and has none. Returns false when the question is gone, answered
+   * or already advised. The WHERE is the check, inside the caller's transaction, so nothing read earlier can go stale.
+   */
+  recommendQuestion(input: { id: string; recommended: string; why: string }): boolean {
+    const result = getConnection()
+      .prepare(
+        `UPDATE kanban_questions SET recommended = ?, why = ?
+         WHERE id = ? AND answered = 0 AND recommended = ''`
+      )
+      .run(input.recommended, input.why, input.id);
 
     return result.changes > 0;
   },

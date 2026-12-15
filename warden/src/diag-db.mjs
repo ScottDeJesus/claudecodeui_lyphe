@@ -12,6 +12,10 @@
 //
 // NO CREDENTIAL COMES BACK. Beside the role, the value of every column whose header names a credential (password, hash, salt,
 // secret, token, key) is masked, so an alias the role allowed is still not handed to the model as a secret-shaped column.
+// psql answers in CSV, whose quoted fields keep a line break or a tab inside one cell, so every record parses whole; psql's
+// unaligned text escapes neither, and a row whose note held a line break once came back with its token unmasked. An answer
+// that does not parse into whole records of the header's width is refused, never passed through. The model reads the records
+// tab-separated, one per line, with a backslash, line break, carriage return or tab inside a cell written \\, \n, \r, \t.
 //
 // The password never passes through here: the dsn is refused when it holds one (`dsnHoldsPassword`, the `sql` probe's own check),
 // and psql runs with `-w`, so libpq takes it from `~/.pgpass`. The answer is masked like every other (`diag-tools.mjs`).
@@ -43,20 +47,55 @@ function bareOf(statement) {
   return bare.replace(/"/g, '');
 }
 
-/** psql's tab-separated answer with the value of every credential-named column masked; a line that is not one whole row is left as it came. */
-function maskCredentialColumns(text) {
-  const lines = text.split('\n');
-  const header = lines[0].split('\t');
-  const hidden = header.flatMap((name, index) => (CREDENTIAL_HEADER.test(name) ? [index] : []));
-  if (hidden.length === 0) return text;
-  const rows = lines.slice(1).map((line) => {
-    const cells = line.split('\t');
-    if (cells.length !== header.length) return line;
-    for (const index of hidden) if (cells[index] !== '') cells[index] = MASKED_VALUE;
-    return cells.join('\t');
-  });
-  return [lines[0], ...rows].join('\n');
+/** psql's `--csv` answer (RFC 4180) as records of cells; null when a quote is left open or stands inside an unquoted cell. */
+function parseCsvRecords(text) {
+  const records = [];
+  let record = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c !== '"') cell += c;
+      else if (text[i + 1] === '"') { cell += '"'; i++; }
+      else quoted = false;
+    } else if (c === '"') {
+      if (cell !== '') return null;
+      quoted = true;
+    } else if (c === ',') { record.push(cell); cell = ''; }
+    else if (c === '\n') { record.push(cell); records.push(record); record = []; cell = ''; }
+    else cell += c;
+  }
+  if (quoted) return null;
+  if (cell !== '' || record.length > 0) { record.push(cell); records.push(record); }
+  return records;
 }
+
+/** The records (header first) with the value of every credential-named column masked; null when any record is not the header's width. */
+function maskCredentialColumns(records) {
+  const [header, ...body] = records;
+  if (!header || body.some((record) => record.length !== header.length)) return null;
+  const hidden = header.flatMap((name, index) => (CREDENTIAL_HEADER.test(name) ? [index] : []));
+  const masked = body.map((record) => record.map((cell, index) => (hidden.includes(index) && cell !== '' ? MASKED_VALUE : cell)));
+  return [header, ...masked];
+}
+
+/**
+ * The part of an answer the warden's output cap cut short (`capWholeLines`: whole lines, the last break left out) that ends
+ * on a whole record. A quoted cell spans lines, so a cut inside one would otherwise leave a half record and refuse every row.
+ */
+function wholeRecordsOf(text) {
+  let quoted = false;
+  let end = 0;
+  for (let i = 0; i <= text.length; i++) {
+    if (text[i] === '"') quoted = !quoted;
+    else if ((i === text.length || text[i] === '\n') && !quoted) end = i;
+  }
+  return text.slice(0, end);
+}
+
+/** One record as one tab-separated line, so a line break or tab inside a cell cannot pass for a new row or cell. */
+const lineOf = (record) => record.map((cell) => cell.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t')).join('\t');
 
 export async function readDatabaseTool(args, { run }) {
   const { dsn, query } = args;
@@ -72,16 +111,19 @@ export async function readDatabaseTool(args, { run }) {
   if (!Number.isInteger(rows) || rows < 1 || rows > MAX_ROWS) return refuse(`rows must be a whole number from 1 to ${MAX_ROWS}`);
 
   const answer = await run('psql', [
-    '-X', '-q', '-w', '-A', '-F', '\t', '-P', 'footer=off', '-v', 'ON_ERROR_STOP=1', '-d', dsn,
+    '-X', '-q', '-w', '--csv', '-v', 'ON_ERROR_STOP=1', '-d', dsn,
     '-c', 'BEGIN READ ONLY',
     '-c', `SET LOCAL statement_timeout = ${STATEMENT_TIMEOUT_MS}`,
     '-c', statement,
     '-c', 'ROLLBACK',
   ]);
   if (!answer.ok) return answer;
-  const lines = maskCredentialColumns(answer.text).split('\n');
-  if (lines.at(-1) === '') lines.pop();
-  // The first line is the header; `rows` counts what follows it.
-  if (lines.length - 1 <= rows) return answer.text === '' ? { ...answer, text: '(no rows)' } : { ...answer, text: lines.join('\n') };
-  return { ok: true, text: [...lines.slice(0, rows + 1), `[${lines.length - 1 - rows} more rows not shown: narrow the query or raise rows]`].join('\n'), truncated: true };
+  if (answer.text === '') return { ...answer, text: '(no rows)' };
+  // An answer that ran to its end must parse whole; one the output cap cut is read up to its last whole record, still truncated.
+  const records = parseCsvRecords(answer.truncated ? wholeRecordsOf(answer.text) : answer.text);
+  const masked = records && maskCredentialColumns(records);
+  if (!masked) return refuse("Refused: psql's answer did not parse into whole rows of the header's columns, so its credential columns could not be masked");
+  const [header, ...body] = masked.map(lineOf);
+  if (body.length <= rows) return { ...answer, text: [header, ...body].join('\n') };
+  return { ok: true, text: [header, ...body.slice(0, rows), `[${body.length - rows} more rows not shown: narrow the query or raise rows]`].join('\n'), truncated: true };
 }

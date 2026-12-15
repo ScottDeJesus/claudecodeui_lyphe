@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import type { Project,PrdEditorFile } from '@/shared/types';
 import { usePrdDocument } from '@/modules/prd-editor/hooks/usePrdDocument';
@@ -9,6 +9,8 @@ import { ensurePrdExtension } from '@/modules/prd-editor/utils/fileName';
 import OverwriteConfirmModal from '@/modules/prd-editor/modals/OverwriteConfirmModal';
 import PrdEditorLoadingState from '@/modules/prd-editor/PrdEditorLoadingState';
 import PrdEditorWorkspace from '@/modules/prd-editor/PrdEditorWorkspace';
+
+const DISCARD_UNSAVED_PROMPT = 'This PRD has unsaved changes. Close the editor and discard them?';
 
 type PRDEditorProps = {
   file?: PrdEditorFile | null;
@@ -32,8 +34,10 @@ export default function PRDEditor({
 }: PRDEditorProps) {
   const [showOverwriteConfirm, setShowOverwriteConfirm] = useState<boolean>(false);
   const [overwriteFileName, setOverwriteFileName] = useState<string>('');
+  const [isGenerateTasksOpen, setIsGenerateTasksOpen] = useState<boolean>(false);
 
-  const { content, setContent, fileName, setFileName, loading, loadError } = usePrdDocument({
+  const { content, setContent, fileName, setFileName, fileExtension, loading, loadError, savedContent, markSaved } =
+    usePrdDocument({
     file,
     isNewFile,
     initialContent,
@@ -46,12 +50,18 @@ export default function PRDEditor({
     projectId: project?.projectId,
   });
 
-  const isExistingFile = useMemo(() => !isNewFile || Boolean(file?.isExisting), [file?.isExisting, isNewFile]);
+  const isExistingFile = !isNewFile || Boolean(file?.isExisting);
+  const openedFileName = isExistingFile && file?.name ? ensurePrdExtension(file.name) : null;
+  // Once saved under a name, that name is this editor's own: saving it again must not ask to overwrite itself.
+  // The saved name is kept with the opened file it belongs to, so handing this editor another file drops it.
+  const [lastSave, setLastSave] = useState<{ openedFileName: string | null; savedFileName: string } | null>(null);
+  const ownFileName =
+    lastSave && lastSave.openedFileName === openedFileName ? lastSave.savedFileName : openedFileName;
 
   const { savePrd, saving, saveSuccess } = usePrdSave({
     projectId: project?.projectId,
     existingPrds,
-    isExistingFile,
+    ownFileName,
     onAfterSave: async () => {
       await refreshExistingPrds();
       await onSave?.();
@@ -62,7 +72,7 @@ export default function PRDEditor({
     const blob = new Blob([content], { type: 'text/markdown' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
-    const downloadedFileName = ensurePrdExtension(fileName || 'prd');
+    const downloadedFileName = ensurePrdExtension(fileName || 'prd', fileExtension);
 
     anchor.href = url;
     anchor.download = downloadedFileName;
@@ -70,13 +80,14 @@ export default function PRDEditor({
     anchor.click();
     document.body.removeChild(anchor);
     URL.revokeObjectURL(url);
-  }, [content, fileName]);
+  }, [content, fileExtension, fileName]);
 
   const handleSave = useCallback(
     async (allowOverwrite = false) => {
       const result = await savePrd({
         content,
         fileName,
+        fileExtension,
         allowOverwrite,
       });
 
@@ -86,11 +97,17 @@ export default function PRDEditor({
         return;
       }
 
+      if (result.status === 'saved') {
+        setLastSave({ openedFileName, savedFileName: result.fileName });
+        markSaved(content);
+        return;
+      }
+
       if (result.status === 'failed') {
         alert(result.message);
       }
     },
-    [content, fileName, savePrd],
+    [content, fileExtension, fileName, markSaved, openedFileName, savePrd],
   );
 
   const confirmOverwrite = useCallback(async () => {
@@ -98,11 +115,20 @@ export default function PRDEditor({
     await handleSave(true);
   }, [handleSave]);
 
+  const hasUnsavedChanges = content !== savedContent;
+
+  // Closing unmounts the editor, and a new PRD lives only in its state: unsaved text is never dropped without a yes.
+  const requestClose = useCallback(() => {
+    if (hasUnsavedChanges && !window.confirm(DISCARD_UNSAVED_PROMPT)) return;
+    onClose();
+  }, [hasUnsavedChanges, onClose]);
+
   usePrdKeyboardShortcuts({
     onSave: () => {
       void handleSave();
     },
-    onClose,
+    onClose: requestClose,
+    isInnerDialogOpen: showOverwriteConfirm || isGenerateTasksOpen,
   });
 
   if (loading) {
@@ -116,6 +142,7 @@ export default function PRDEditor({
         onContentChange={setContent}
         fileName={fileName}
         onFileNameChange={setFileName}
+        fileExtension={fileExtension}
         isNewFile={isNewFile}
         saving={saving}
         saveSuccess={saveSuccess}
@@ -123,13 +150,14 @@ export default function PRDEditor({
           void handleSave();
         }}
         onDownload={handleDownload}
-        onClose={onClose}
+        onClose={requestClose}
         loadError={loadError}
+        onInnerDialogOpenChange={setIsGenerateTasksOpen}
       />
 
       <OverwriteConfirmModal
         isOpen={showOverwriteConfirm}
-        fileName={overwriteFileName || ensurePrdExtension(fileName || 'prd')}
+        fileName={overwriteFileName || ensurePrdExtension(fileName || 'prd', fileExtension)}
         saving={saving}
         onCancel={() => setShowOverwriteConfirm(false)}
         onConfirm={() => {

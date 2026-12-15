@@ -40,6 +40,8 @@ const MIME_TYPES: Record<TranscriptExportFormat, string> = {
   json: 'application/json;charset=utf-8',
 };
 
+const MAX_SLUG_LENGTH = 60;
+
 /**
  * Makes a session title safe to use as a filename.
  *
@@ -49,12 +51,20 @@ const MIME_TYPES: Record<TranscriptExportFormat, string> = {
  */
 export function toExportFileStem(sessionTitle: string, exportedAt: Date): string {
   const date = exportedAt.toISOString().slice(0, 10);
+  // Lowercase before decomposing: 'İ'.toLowerCase() yields i + U+0307, and
+  // that mark must meet the strip below; NFKD can still yield capitals
+  // ('™' -> 'TM'), hence the second lowercase after it. NFKD splits an accented letter into
+  // base + combining mark; the marks are dropped so 'Résumé' reads 'resume'
+  // instead of the dash pass turning each accent into a '-'.
   const slug = sessionTitle
+    .toLowerCase()
     .normalize('NFKD')
+    .replace(/\p{Mark}+/gu, '')
+    .toLowerCase()
     .replace(/[^\p{Letter}\p{Number}]+/gu, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60)
-    .toLowerCase();
+    .replace(/^-+/, '')
+    .slice(0, MAX_SLUG_LENGTH)
+    .replace(/-+$/, '');
 
   return slug ? `${slug}-${date}` : `conversation-${date}`;
 }

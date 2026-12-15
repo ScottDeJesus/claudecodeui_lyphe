@@ -47,6 +47,8 @@
 .places-menu[data-autopilot='heal'] .places-dial-ring,
 .places-menu[data-autopilot='scout'] .places-dial-ring { stroke: var(--pos-dot); stroke-width: 1.75; animation: places-dial-land 900ms var(--ease-lock, ease-out) both; }
 .places-menu[data-autopilot='scout'] .places-dial-ticks { animation: places-dial-turn 1100ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* - off: the autopilot's master is off. The rings go dashed and quiet: nothing starts by itself. */
+.places-menu[data-autopilot='off'] .places-dial-ring { stroke-dasharray: 2 3; opacity: 0.5; }
 @keyframes places-dial-work { 50% { stroke: var(--ink); stroke-width: 1.6; } }
 @keyframes places-dial-land { from { stroke-width: 4; opacity: 0.4; } to { stroke-width: 1.75; opacity: 1; } }
 @keyframes places-dial-turn { from { rotate: 0deg; } to { rotate: 360deg; } }

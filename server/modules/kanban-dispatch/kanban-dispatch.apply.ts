@@ -3,7 +3,7 @@ import { kanbanCardsService } from '@/modules/kanban/index.js';
 import { AppError } from '@/shared/utils.js';
 
 import { codePointLength, DISPATCHER_STDIN_CHARS_MAX } from './kanban-dispatch.board-budget.js';
-import { AS_DISPATCHER, askOnce, attachShotOnce, boardAnswer, cardOnBoard, changeCardFor, markStep, noteDecisionOnce, setSteps } from './kanban-dispatch.cards.js';
+import { AS_DISPATCHER, adviseOnce, askOnce, attachShotOnce, boardAnswer, cardOnBoard, changeCardFor, markStep, noteDecisionOnce, setSteps } from './kanban-dispatch.cards.js';
 import { readNotes, type DispatcherNote } from './kanban-dispatch.notes.js';
 import { createTicketReplacer } from './kanban-dispatch.replace.js';
 import { createTicketPlacer } from './kanban-dispatch.tickets.js';
@@ -24,6 +24,9 @@ type Stamp = Record<string, unknown> | null;
 
 /** A note whose card, or for link and close the card its payload names, is no longer on its board. */
 const GONE: Stamp = { gone: true };
+
+/** An advice note that no open question fits (answered, removed, or options that no longer line up): nothing to advise. */
+const UNMATCHED: Stamp = { unmatched: true };
 
 /** The seams the applier needs: the dispatcher command runner, the runner for a ticket's placing stamp (a longer ceiling: the stamp may sort the card with a model before it answers), and the journal. */
 export type NoteApplierDependencies = { commands: CommandDependencies; ticketStampCommands: CommandDependencies; log: (line: string) => void };
@@ -67,6 +70,8 @@ function applyNote(note: DispatcherNote, logError: (line: string) => void): Stam
     case 'question':
       askOnce(card, note);
       return null;
+    case 'advice':
+      return adviseOnce(card, note) ? null : UNMATCHED;
     case 'decision':
       noteDecisionOnce(card, note);
       return null;

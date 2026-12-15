@@ -113,7 +113,9 @@ export const browseFilesystemFolders = async (pathToBrowse: string) => {
   const data = await parseJson<BrowseFilesystemResponse>(response);
 
   if (!response.ok) {
-    throw new Error(data.error || 'Failed to browse filesystem');
+    // The status rides on the error so a caller can tell the server's refusal of a folder outside its workspace
+    // root (403) from a failure it cannot recover from.
+    throw Object.assign(new Error(data.error || 'Failed to browse filesystem'), { status: response.status });
   }
 
   return {

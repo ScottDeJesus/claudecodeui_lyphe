@@ -16,6 +16,26 @@ import express from 'express';
 import { WS_OPEN_STATE, connectedClients } from '@/modules/websocket/index.js';
 
 import type { createTaskmasterService } from './taskmaster.service.js';
+
+/** The PRD file names the editor opens and saves: one plain name ending .txt or .md, never a folder part. */
+const PRD_FILE_NAME = /^[\w\-. ]+\.(txt|md)$/;
+
+const INVALID_PRD_FILE_NAME = {
+    error: 'Invalid filename',
+    message: 'Filename must end with .txt or .md and contain only alphanumeric characters, spaces, dots, and dashes'
+};
+
+/**
+ * The absolute path of a PRD file inside docsPath, or null when the name is not a plain PRD
+ * file name or resolves outside the docs folder. The name comes from the request, and Express
+ * decodes ..%2F in a route param into ../, so it is never joined onto docsPath unchecked.
+ */
+function resolvePrdFilePath(docsPath: string, fileName: unknown): string | null {
+    if (typeof fileName !== 'string' || !PRD_FILE_NAME.test(fileName)) return null;
+    const resolvedDocsPath = path.resolve(docsPath);
+    const filePath = path.resolve(resolvedDocsPath, fileName);
+    return filePath.startsWith(resolvedDocsPath + path.sep) ? filePath : null;
+}
 // cross-spawn: drop-in spawn with Windows .cmd/PATHEXT resolution — required
 // here since task-master/npx are .cmd shims on Windows.
 
@@ -389,7 +409,7 @@ export function createTaskmasterRouter(dependencies: TaskmasterRouterDependencie
                     const filePath = path.join(docsPath, file);
                     const stats = await fsPromises.stat(filePath);
 
-                    if (stats.isFile() && (file.endsWith('.txt') || file.endsWith('.md'))) {
+                    if (stats.isFile() && (PRD_FILE_NAME.test(file))) {
                         prdFiles.push({
                             name: file,
                             path: path.relative(projectPath, filePath),
@@ -440,13 +460,6 @@ export function createTaskmasterRouter(dependencies: TaskmasterRouterDependencie
                 });
             }
 
-            // Validate filename
-            if (!fileName.match(/^[\w\-. ]+\.(txt|md)$/)) {
-                return res.status(400).json({
-                    error: 'Invalid filename',
-                    message: 'Filename must end with .txt or .md and contain only alphanumeric characters, spaces, dots, and dashes'
-                });
-            }
 
             // Resolve the project folder through the DB using the projectId param.
             const projectPath = await resolveProjectPathFromId(projectId);
@@ -458,7 +471,10 @@ export function createTaskmasterRouter(dependencies: TaskmasterRouterDependencie
             }
 
             const docsPath = path.join(projectPath, '.taskmaster', 'docs');
-            const filePath = path.join(docsPath, fileName);
+            const filePath = resolvePrdFilePath(docsPath, fileName);
+            if (!filePath) {
+                return res.status(400).json(INVALID_PRD_FILE_NAME);
+            }
 
             // Ensure docs directory exists
             try {
@@ -523,7 +539,10 @@ export function createTaskmasterRouter(dependencies: TaskmasterRouterDependencie
                 });
             }
 
-            const filePath = path.join(projectPath, '.taskmaster', 'docs', fileName);
+            const filePath = resolvePrdFilePath(path.join(projectPath, '.taskmaster', 'docs'), fileName);
+            if (!filePath) {
+                return res.status(400).json(INVALID_PRD_FILE_NAME);
+            }
 
             // Check if file exists
             try {
@@ -833,7 +852,10 @@ export function createTaskmasterRouter(dependencies: TaskmasterRouterDependencie
                 });
             }
 
-            const prdPath = path.join(projectPath, '.taskmaster', 'docs', fileName);
+            const prdPath = resolvePrdFilePath(path.join(projectPath, '.taskmaster', 'docs'), fileName);
+            if (!prdPath) {
+                return res.status(400).json(INVALID_PRD_FILE_NAME);
+            }
 
             // Check if PRD file exists
             try {
@@ -1394,7 +1416,10 @@ Description of the business problem, data sources, and expected insights.
                 console.error('Failed to create docs directory:', error);
             }
 
-            const filePath = path.join(docsDir, fileName);
+            const filePath = resolvePrdFilePath(docsDir, fileName);
+            if (!filePath) {
+                return res.status(400).json(INVALID_PRD_FILE_NAME);
+            }
 
             // Write the template content to the file
             try {

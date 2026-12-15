@@ -148,6 +148,26 @@ function movedDetail(tracked: CronJob, line: SeenCronLine): string | null {
 }
 
 /**
+ * The row's last run: the newer of what the journal saw and what the registry already knew.
+ *
+ * The journal only reaches back as far as journald's retention keeps it (about two days on this
+ * box), so a weekly job's run is routinely absent from the read. Absence is "the journal no longer
+ * knows", never "it never ran": the stored instant and its result stand. A journal instant replaces
+ * the stored one only when it is newer, so an older hit never rolls a known run back.
+ */
+function lastRunOf(
+  journalRunAt: string | undefined,
+  tracked: CronJob | undefined
+): Pick<CronJob, 'lastRunAt' | 'lastResult'> {
+  const storedRunAt = tracked?.lastRunAt ?? null;
+  const storedRun = { lastRunAt: storedRunAt, lastResult: tracked?.lastResult ?? null };
+
+  if (journalRunAt === undefined) return storedRun;
+  if (storedRunAt !== null && Date.parse(journalRunAt) <= Date.parse(storedRunAt)) return storedRun;
+  return { lastRunAt: journalRunAt, lastResult: 'invoked' };
+}
+
+/**
  * What to write, given what is tracked and what the box showed.
  *
  * `now` is the sync's own timestamp, passed in so this stays a function of its arguments; it
@@ -178,7 +198,7 @@ export function reconcile(
     matched.add(id);
 
     const tracked = trackedById.get(id);
-    const lastRunAt = invocations.get(line.command) ?? null;
+    const { lastRunAt, lastResult } = lastRunOf(invocations.get(line.command), tracked);
 
     const row: CronJob = {
       id,
@@ -196,7 +216,7 @@ export function reconcile(
       drift: 'none',
       driftDetail: null,
       lastRunAt,
-      lastResult: lastRunAt === null ? null : 'invoked',
+      lastResult,
       nextRunAt: null,
       note: line.note,
       source: line.source,

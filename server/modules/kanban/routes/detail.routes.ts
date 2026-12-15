@@ -142,6 +142,8 @@ export function createDetailRoutes(dependencies: DetailRouteDependencies): Route
           options: readOptionalStringList(body, 'options'),
           multi: readOptionalBoolean(body, 'multi'),
           otherOn: readOptionalBoolean(body, 'otherOn'),
+          recommended: readOptionalString(body, 'recommended'),
+          why: readOptionalString(body, 'why'),
         }),
       });
     })

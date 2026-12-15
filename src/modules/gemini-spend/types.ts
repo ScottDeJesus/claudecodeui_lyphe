@@ -91,14 +91,48 @@ export type MeterUsage = {
   unpriced_models: string[];
 };
 
+/** One caller of the Routes door: "person <username>", "machine <username>", "proof account" or "no request". kept counts drive times answered from the store. */
+export type RoutesCaller = { caller: string; calls: number; failures: number; kept: number; cost_usd: number; last_at: string };
+
+/** One process of the Routes door, by the name it gave itself. */
+export type RoutesProcess = { process: string; calls: number; kept: number; cost_usd: number };
+
+/**
+ * The body of GET /api/routes-usage/usage, as the connector serves it: the lane never reshapes it. A call is one request bought
+ * from Google, billable when it was answered 200 (calls less failures); kept is a drive time answered from one already bought.
+ * month is the calendar month of `to`: its billable requests, the free requests a month carries (read here as the allowance,
+ * 5,000 on the first price row) and what the month has cost. cost_usd is the sum of days[].cost_usd, at Google's list price.
+ */
+export type RoutesUsage = {
+  account_id: string;
+  range: GeminiRange;
+  from: string;
+  to: string;
+  cost_basis: string;
+  cost_usd: number;
+  calls: number;
+  failures: number;
+  kept: number;
+  month: { month: string; billable_calls: number; free_calls: number; cost_usd: number };
+  skus: { sku: string; label: string; calls: number; failures: number; cost_usd: number }[];
+  /** Every UTC day of the window, zeros included. */
+  days: { date: string; calls: number; kept: number; cost_usd: number }[];
+  callers: RoutesCaller[];
+  processes: RoutesProcess[];
+  /** The SKUs some day of the window had no price row for: those requests add no dollars. */
+  unpriced_skus: string[];
+};
+
 /** One door as the panel holds it: not read yet, answered, or its sentence. Never a guessed body. An answer carries readAt, the ISO moment it
  * landed, so a page left open can say how old its figures are. */
 export type DoorRead<Body> = { state: 'reading' } | { state: 'answered'; body: Body; readAt: string } | { state: 'failed'; sentence: string };
 
-/** What useGeminiUsage hands the panel: both doors, the switches that are out, and the three presses. */
+/** What useGeminiUsage hands the panel: the three doors, the switches that are out, and the three presses. */
 export type GeminiUsageView = {
   connector: DoorRead<ConnectorUsage>;
   meter: DoorRead<MeterUsage>;
+  /** The connector's Routes door (/api/routes-usage): read alone and answered alone, like the other two. */
+  routes: DoorRead<RoutesUsage>;
   /** The switches whose press is out, each by switchId(door, feature): held until its door reads back. */
   held: ReadonlySet<string>;
   /** The last press a door refused, in words; null once it is dismissed or the next press lands. */

@@ -7,6 +7,7 @@ import { usePlaces } from '@/modules/project-workspace/context/PlacesContext';
 import { PlacesDial } from '@/modules/project-workspace/places/PlacesDial';
 import { HEAD_PRESS } from '@/shared/constants';
 import { cn } from '@/shared/utils';
+import { useAutopilot } from '@/shared/hooks/useAutopilot';
 
 /**
  * THE MENU'S PRESS: the one way to the navigation from a page, the dial (`PlacesDial`) at the START of every head (it orders itself first in its
@@ -21,8 +22,10 @@ import { cn } from '@/shared/utils';
  * (handed to the app-switcher's `AppSwitcherLayer` by `WorkspaceFrame`).
  */
 export function PlacesMenu() {
+  // The master off is the dial's first word: nothing runs by itself, whatever is still finishing.
+  const autopilotOff = useAutopilot().picture?.master === false;
   const { t } = useTranslation();
-  const { places, waiting, menuMark, pulse, rail, showRail } = usePlaces();
+  const { places, seats, waiting, menuMark, pulse, rail, showRail } = usePlaces();
   const markId = useId();
   // While the rail stands, its own head carries this press, and no page draws a second one.
   if (rail) return null;
@@ -32,7 +35,7 @@ export function PlacesMenu() {
       type="button"
       data-places-menu=""
       data-mark={menuMark?.kind}
-      data-autopilot={pulse.landed ?? (pulse.working ? 'working' : undefined)}
+      data-autopilot={autopilotOff ? 'off' : pulse.landed ?? (pulse.working ? 'working' : undefined)}
       className={cn('places-menu order-first', HEAD_PRESS)}
       aria-label={t('places.menu')}
       aria-describedby={menuMark === null ? undefined : markId}
@@ -40,7 +43,7 @@ export function PlacesMenu() {
       aria-haspopup="menu"
       onClick={showRail}
     >
-      <PlacesDial places={places} waiting={waiting} />
+      <PlacesDial places={places} seats={seats} waiting={waiting} />
       {menuMark !== null && <span id={markId} hidden>{menuMark.words}</span>}
     </button>
   );

@@ -215,7 +215,7 @@ function SidebarProjectItem({
                       autoComplete="off"
                       onClick={(event) => event.stopPropagation()}
                       onKeyDown={(event) => {
-                        if (event.key === 'Enter') {
+                        if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                           saveProjectName();
                         }
 
@@ -358,7 +358,7 @@ function SidebarProjectItem({
                     placeholder={t('projects.projectNamePlaceholder')}
                     autoFocus
                     onKeyDown={(event) => {
-                      if (event.key === 'Enter') {
+                      if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                         saveProjectName();
                       }
                       if (event.key === 'Escape') {

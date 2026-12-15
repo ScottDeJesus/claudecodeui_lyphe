@@ -715,9 +715,18 @@ section: Cerberus wire contract — `server/shared/cerberus-types.ts` and its br
 | `CerberusWardens` | `latest` (null when no release built; `builtAt` epoch ms, while `latest.json` writes ISO text); `nodes[].behind` true when `latest` is set and the node's version is older, a null version counting as older; `running` holds every update of the running batch, ended ones included until the batch ends, empty when none |
 | `CerberusActivity` `warden` | `event` is `update_started` (batch level: `node` null, `from` null, `nodes` the batch size) or `updated`, `rolled_back`, `update_failed` (per node, no `nodes`); `to` the release |
 | `CerberusNodeView.lastHeardAt` | last frame of any kind; seeded at start from the node row's `last_heartbeat_at`. `silentSince` = that + 90 000 while silent, else null |
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/cerberus-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/cerberus-types.ts
+
+## MAN-10781 — Cerberus wire contract — `server/shared/cerberus-types.ts` and its browser — `CerberusNodeView.colocated` / `projects` / `sessions`
+section: Cerberus wire contract — `server/shared/cerberus-types.ts` and its browser mirror/002 `CerberusNodeView.colocated` / `projects` / `sessions`
+
+| type.field | meaning |
+|---|---|
 | `CerberusNodeView.colocated` / `projects` / `sessions` | `nodeSessions.isColocated(id)`; `projects: CerberusNodeProject[]` = `projectsDb.listByNode(id)` (every project row whose `node` is this one — archived and scratch-root ones too — as `{ projectId, name, path }` by path; `name` is the custom name, else the folder's name, not the sidebar's `package.json` name); `nodeSessions.lastListed(id).length` (0 until a list has been answered; it moves only when a list is). The hub: `false`, `[]`, `0` |
 | `CerberusLinkState.lastHeardAt` | seeded at start from `nodes.last_heartbeat_at` (`seedFromStore`), then the later of that and the last frame heard; null only for a node with no heartbeat on record and none heard; `silentSince` null with it |
-| `CerberusLookup.verdict` | `result` (fresh then; no row need exist at that very moment), `stale` (past what the rows vouch for, or on or after a current silence's start), `too_early` (no row at or before it), `future` |
+| `CerberusLookup.verdict` | `result` (fresh then; no row need exist at that very moment), `stale` (past what the rows vouch for, or on or after a current silence's start, or inside a warden-update pause), `too_early` (no row at or before it), `future` |
+| `CerberusLookup.staleReason` | why a `stale` moment has no result, null for every other verdict: `paused` (inside a warden-update restart pause; `status` is `paused`, as the strip's `layerWindow` draws that minute), `silent` (on or after the node's current `silentSince`), else `lapse` (the check itself sent nothing within `staleAfter`). The sheet and History's look-up card say that reason: only a lapse quotes "older than `staleAfter`", a silent node reads "nothing was heard from <node>", a pause "the warden on <node> was restarting for an update" with the paused glyph |
 | freshness rule | between two stored rows: fresh while moment ≤ (next row's `prevAt`, else the earlier row's `at`) + `staleAfter`; past the latest row: fresh while ≤ (center's in-memory last-received time for the check (`CerberusCheckMemory.lastReceivedAt`), else the row's `at`) + `staleAfter`; a boot seeds that memory with its own moment for each check that was reporting just before it (MAN-7801, Boot vouch). A stored row's own age proves nothing. Implemented in MAN-7808 |
 | `CerberusStoredStatus` | only `status` is limited to its four words; a null status is stored null; only `prev_status` spells it `not_enabled` |
 | `CerberusProbeSpec` at rest | `probes` row holds the kind's fields as JSON, `every`, `timeout`, `cadence`; the `checks` row holds `pass`, `warn`, `staleAfter`; a `checks.set` joins the two |
@@ -725,6 +734,14 @@ section: Cerberus wire contract — `server/shared/cerberus-types.ts` and its br
 | `CerberusChangedEvent` | a hint: `nodes` are ids, each `checks` entry is `<node>/<key>` split at the FIRST `/`; coalesced to one a second (update frames: at once, `updates: true`); never sent for a result that was not stored; a fix run or a diagnosis starting or ending sends one naming its check |
 | `CerberusRunOutputEvent` | a picture, not a hint: the lines center just stored for one run, in order; an open sheet appends them by `n`, every other screen ignores it |
 | `CerberusDiagStepEvent` | a picture, not a hint, and steps only: the one step center just stored for `diagId`, never coalesced with another diagnosis's; an open sheet appends it by `step.n` and drops a repeat, every other screen ignores it; a diagnosis's start and end ride `cerberus_changed`; `GET /api/cerberus/diagnoses/:id` answers every step |
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/cerberus-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/cerberus-types.ts
+
+## MAN-10782 — Cerberus wire contract — `server/shared/cerberus-types.ts` and its browser — `diag.*` frames
+section: Cerberus wire contract — `server/shared/cerberus-types.ts` and its browser mirror/003 `diag.*` frames
+
+| type.field | meaning |
+|---|---|
 | `diag.*` frames | `diag.open`, `diag.opened`, `diag.call`, `diag.result`, `diag.close` never ride the outbox and carry `seq` null both ways. A link lost mid-diagnosis fails it: center ends it `failed` on the node's link going down, or on the node's next `hello` when a new link replaced a dead one with no down edge; the warden ends its session on `link.down`, so a diagnosis is asked again, never resumed. The warden holds three read tools (`CerberusDiagTool`: `log.read`, `file.read`, `status.read`), argv-spawned, no shell, open only while that node's diagnosis is; the agent's `history_read`, `note`, `submit_diagnosis` are center's own and never cross the wire |
 | one open diagnosis per node | the warden answers EVERY `diag.open` with `diag.opened`: a receipt, never "yours is the open one". A second open on a busy node is refused on its first call: `diag.result { ok: false, text: 'Another diagnosis is open on this node' }`. A `diag.call` for any id but the open one is refused `ok: false` with a sentence for the agent. `diag.close` for any id but the open one changes nothing |
 | `diag.result` answers | every `diag.call` gets one with its `callId`, however the read ended, except a call with no `diagId`/`callId` (ignored) and a call whose diagnosis ends while it runs (killed, no answer). Center drops a result it cannot place (unknown `callId`, or after `diag.close` or failure): stores nothing, answers nothing. `text` has credential-looking values masked, capped at 64 KB |
@@ -736,7 +753,7 @@ section: Cerberus wire contract — `server/shared/cerberus-types.ts` and its br
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/cerberus-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/cerberus-types.ts
 
 ## MAN-7903 — Cerberus wire contract — `server/shared/cerberus-types.ts` and its browser — `CerberusHelloBody.active`
-section: Cerberus wire contract — `server/shared/cerberus-types.ts` and its browser mirror/002 `CerberusHelloBody.active`
+section: Cerberus wire contract — `server/shared/cerberus-types.ts` and its browser mirror/004 `CerberusHelloBody.active`
 
 | type.field | meaning |
 |---|---|
@@ -880,10 +897,11 @@ Part of the read model; entry points and the freshness rule: MAN-7808.
 | verdict | `status` | `value` | `resultAt` |
 |---|---|---|---|
 | `result` | row's word, mute that was active THEN laid over | the row's; `newest`'s for a moment at or after `memory().newest.at` when that is after the row's `at` | the `at` of the same |
-| `stale` | `unknown` | null | `at` of the row it rests on, null if none |
+| `stale` | `unknown`; `paused` when `staleReason` is `paused` | null | `at` of the row it rests on, null if none |
 | `too_early`, `future` | null | null | null |
 
 - A moment at or after a current `silentSince` answers `stale`; `status` is `paused` instead of `unknown` when a pause holds at that moment.
+- `staleReason` (`stale` only, null for every other verdict), checked in order: `paused` (a pause holds at the moment), `silent` (the moment is at or after `silentSince`), else `lapse` (the check's own `staleAfter` ran out).
 - A `result` moment reads `layerCurrent`: a pause holding at it makes `status` `paused`.
 - A retired or unknown check throws `AppError` 404, code `CERBERUS_UNKNOWN_CHECK` (`findActiveCheck`): a retired check has no staleness to judge by.
 
@@ -922,7 +940,7 @@ case "$D" in /tmp/cerberus-readmodel.*) rm -rf "$D" ;; esac
 | lookup | `result` inside a deduplicated stretch, `stale` in a gap, `too_early`, `future`, mute named; the freshness edge (`prev_at + staleAfter` is `result`, +1 ms is `stale`); a mute covers the moment before its `until` or lift, not the moment of it |
 | check sheet | siblings, 60 cells, `recent` change rows only, retired check 404 and absent from the index |
 | activity | newest first, transitions only where the word changed, mute events, a page by `before` continues exactly, early-lifted mute never reads `expired` |
-| eis1 silent | cells after `silentSince` and eis1's checks read `unknown`; lookup after `silentSince` is `stale`; hub untouched |
+| eis1 silent | cells after `silentSince` and eis1's checks read `unknown`; lookup after `silentSince` is `stale` with `staleReason` `silent`; hub untouched |
 | boundary `now` | exactly on a minute boundary still draws 30 cells |
 
 Seed through the repositories and pass a hand-built `memory` standing in for `ingest.memory`. Verdict `ALL PASS` or `N FAILED`; exit 0 or 1.

@@ -116,10 +116,20 @@ function QuestionRow({
   const answered = question.answered && !changing;
   const canAnswer = selected.length > 0 || (usingOther && other.trim().length > 0);
   const decision = [...question.selected, question.other].filter((part) => part.trim().length > 0).join(' · ');
+  const shownOptions = recommendedFirst(question.options, question.recommended);
+  // A free-text question's recommendation is an answer in words, not one of the rows.
+  const recommendedInWords = Boolean(question.recommended) && !question.options.includes(question.recommended ?? '');
 
   return (
     <li className="ast-choice" data-multi={question.multi ? 'true' : 'false'} data-question={question.id}>
       <p className="ast-choice-q">{question.text}</p>
+      {/* The why is for the reader who cannot judge the problem alone: what is wrong, and what the recommended answer does. */}
+      {question.why && <p className="-mt-1 text-sm text-muted-foreground" data-question-why="">{question.why}</p>}
+      {recommendedInWords && !answered && (
+        <p className="-mt-1 text-sm text-foreground" data-question-recommended="">
+          {t('kanban.questions.recommendedAnswer', { answer: question.recommended })}
+        </p>
+      )}
 
       {answered ? (
         <div className="flex items-start gap-2">
@@ -136,10 +146,15 @@ function QuestionRow({
 
           {!freeOnly && (
             <div className="ast-choice-list" role="group" aria-label={question.text}>
-              {question.options.map((option) => (
+              {shownOptions.map((option) => (
                 <button key={option} type="button" className="ast-choice-opt" aria-pressed={selected.includes(option)} onClick={() => choose(option)}>
                   <span className="ast-choice-opt-mark" aria-hidden="true" />
                   <span className="min-w-0 flex-1">{option}</span>
+                  {option === question.recommended && (
+                    <span className="shrink-0 self-center text-xs font-medium text-primary" data-recommended="">
+                      {t('kanban.questions.recommended')}
+                    </span>
+                  )}
                 </button>
               ))}
 
@@ -198,4 +213,10 @@ function QuestionRow({
       )}
     </li>
   );
+}
+
+/** The options with the recommended one first and the rest in the order they were asked; as asked when there is none. */
+function recommendedFirst(options: string[], recommended: string | undefined): string[] {
+  if (!recommended || !options.includes(recommended)) return options;
+  return [recommended, ...options.filter((option) => option !== recommended)];
 }

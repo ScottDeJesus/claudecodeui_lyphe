@@ -149,6 +149,7 @@ export type KanbanEventKind =
   | 'tag.removed'
   | 'question.added'
   | 'question.answered'
+  | 'question.recommended'
   | 'decision.noted'
   | 'issue.filed'
   | 'issue.resolved'
@@ -200,6 +201,13 @@ export type KanbanQuestion = {
   text: string;
   multi: boolean;
   options: string[];
+  /**
+   * The answer the asker recommends — one of `options`, spelled as there, or the answer in words when there are
+   * none. Absent on a question asked before a recommendation was owed.
+   */
+  recommended?: string;
+  /** Plain words beside the recommendation: what the problem is, and what choosing it does. */
+  why?: string;
   selected: string[];
   otherOn: boolean;
   other: string;

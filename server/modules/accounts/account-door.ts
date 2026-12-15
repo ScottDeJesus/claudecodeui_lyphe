@@ -122,6 +122,9 @@ function drainPipe(fd: number): string {
   }
 }
 
+/** No descriptor: the FIFO's read end once launchCredential's finish() has closed it. */
+const CLOSED_FD = -1;
+
 /**
  * The account in use and its token, read through the door's credential verb.
  *
@@ -143,15 +146,20 @@ export function launchCredential(): Promise<ClaudeAccountCredential> {
       return;
     }
 
+    // The read end's number, or CLOSED_FD once finish() has given it back: after a close the kernel
+    // may hand the same number to any other open, so nothing may read through it again.
+    let readFd = pipe.readFd;
+
     const finish = (answer: ClaudeAccountCredential): void => {
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
       try {
-        fs.closeSync(pipe.readFd);
+        fs.closeSync(readFd);
       } catch {
         // Already closed is the same as closed.
       }
+      readFd = CLOSED_FD;
       try {
         fs.rmSync(pipe.dir, { recursive: true, force: true });
       } catch {
@@ -189,9 +197,12 @@ export function launchCredential(): Promise<ClaudeAccountCredential> {
 
     child.on('error', () => finish(NOTHING));
     child.on('close', (code) => {
+      // Node emits 'close' after 'error' (a door that cannot be spawned) and after the timeout's
+      // SIGKILL; both have already run finish(), which closed the read end. Draining then would read
+      // whatever descriptor has since taken that number, so a settled launch reads nothing.
+      if (settled || readFd === CLOSED_FD) return;
       // The door has exited, so every byte it wrote to the pipe is in the buffer: drain once.
-      const token = drainPipe(pipe.readFd);
-      if (settled) return;
+      const token = drainPipe(readFd);
       if (code !== 0) {
         const said = redact(stderr.trim());
         console.warn(`[claude-account] credential: ${said || `exit ${code ?? 'signal'}`}`);

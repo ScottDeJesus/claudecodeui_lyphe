@@ -3,7 +3,9 @@ import path from 'path';
 
 import express from 'express';
 
+import { validateBranchName as checkBranchNameRules } from '@/shared/git-branch-name.js';
 import type { ProviderRunFunction } from '@/shared/types.js';
+import { answerUnexpectedServerError } from '@/shared/unexpected-server-error.js';
 import { AppError } from '@/shared/utils.js';
 
 import { parseGitLogWithStats } from './git-parsing.service.js';
@@ -12,11 +14,12 @@ import { spawnAsync } from './git-command.service.js';
 import {
   getCurrentBranchName,
   getRepositoryRootPath,
+  readHeadFileSize,
   repositoryHasCommits,
   resolveRepositoryFilePath,
   validateGitRepository,
 } from './git-repository.service.js';
-import { readGitFileDiff, readGitStatus } from './git-status.service.js';
+import { MAXIMUM_DIFF_FILE_BYTES, readGitFileDiff, readGitStatus } from './git-status.service.js';
 
 type GitRouterDependencies = {
   fileSystem: typeof import('node:fs/promises');
@@ -33,42 +36,75 @@ const queryClaudeSDK = dependencies.queryClaude;
 const spawnCursor = dependencies.queryCursor;
 const router = express.Router();
 const COMMIT_DIFF_CHARACTER_LIMIT = 500_000;
+// git show is stopped after this many bytes, which always hold the characters kept (UTF-8 spends at most four per character).
+const COMMIT_DIFF_BYTE_LIMIT = COMMIT_DIFF_CHARACTER_LIMIT * 4;
+// The commit-message prompt keeps only the head of the diffs, so each file's git diff is stopped once it holds that much.
+const COMMIT_MESSAGE_DIFF_CHARACTERS = 4000;
+const COMMIT_MESSAGE_DIFF_BYTES = COMMIT_MESSAGE_DIFF_CHARACTERS * 4;
+// The commit-message prompt keeps only the head of each untracked file.
+const UNTRACKED_CONTEXT_CHARACTERS = 1000;
+// UTF-8 spends at most four bytes per character, so this many bytes always holds the characters kept.
+const UNTRACKED_CONTEXT_BYTES = UNTRACKED_CONTEXT_CHARACTERS * 4;
+
+/** Reads at most byteLimit bytes from the start of a regular file, never the whole file. */
+async function readFileHead(filePath, byteLimit) {
+  const handle = await fs.open(filePath, 'r');
+  try {
+    const buffer = Buffer.alloc(byteLimit);
+    const { bytesRead } = await handle.read(buffer, 0, byteLimit, 0);
+    return buffer.toString('utf8', 0, bytesRead);
+  } finally {
+    await handle.close();
+  }
+}
+
+/** Answers 413 FILE_TOO_LARGE for a file, working or committed copy, over the diff ceiling. */
+function refuseOversizedFile(res, bytes) {
+  return res.status(413).json({
+    error: `File is ${bytes} bytes, over the ${MAXIMUM_DIFF_FILE_BYTES}-byte limit for a diff`,
+    code: 'FILE_TOO_LARGE',
+  });
+}
 
 // Input validation helpers (defense-in-depth)
 function validateCommitRef(commit) {
   // Allow hex hashes, HEAD, HEAD~N, HEAD^N, tag names, branch names
   if (!/^[a-zA-Z0-9._~^{}@\/-]+$/.test(commit)) {
-    throw new Error('Invalid commit reference');
+    throw new AppError('Invalid commit reference', { code: 'INVALID_GIT_INPUT', statusCode: 400 });
   }
   return commit;
 }
 
 function validateBranchName(branch) {
   if (!/^[a-zA-Z0-9._\/-]+$/.test(branch)) {
-    throw new Error('Invalid branch name');
+    throw new AppError('Invalid branch name', { code: 'INVALID_GIT_INPUT', statusCode: 400 });
+  }
+  const verdict = checkBranchNameRules(branch);
+  if (!verdict.valid) {
+    throw new AppError(`Invalid branch name: ${verdict.error}`, { code: 'INVALID_GIT_INPUT', statusCode: 400 });
   }
   return branch;
 }
 
 function validateRemoteName(remote) {
   if (!/^[a-zA-Z0-9._-]+$/.test(remote)) {
-    throw new Error('Invalid remote name');
+    throw new AppError('Invalid remote name', { code: 'INVALID_GIT_INPUT', statusCode: 400 });
   }
   return remote;
 }
 
 function validateProjectPath(projectPath) {
   if (!projectPath || projectPath.includes('\0')) {
-    throw new Error('Invalid project path');
+    throw new AppError('Invalid project path', { code: 'INVALID_GIT_INPUT', statusCode: 400 });
   }
   const resolved = path.resolve(projectPath);
   // Must be an absolute path after resolution
   if (!path.isAbsolute(resolved)) {
-    throw new Error('Invalid project path: must be absolute');
+    throw new AppError('Invalid project path: must be absolute', { code: 'INVALID_GIT_INPUT', statusCode: 400 });
   }
   // Block obviously dangerous paths
   if (resolved === '/' || resolved === path.sep) {
-    throw new Error('Invalid project path: root directory not allowed');
+    throw new AppError('Invalid project path: root directory not allowed', { code: 'INVALID_GIT_INPUT', statusCode: 400 });
   }
   return resolved;
 }
@@ -85,9 +121,32 @@ function validateProjectPath(projectPath) {
 async function getActualProjectPath(projectId) {
   const projectPath = await projectsDb.getProjectPathById(projectId);
   if (!projectPath) {
-    throw new Error(`Unable to resolve project path for "${projectId}"`);
+    throw new AppError(`Unable to resolve project path for "${projectId}"`, { code: 'PROJECT_NOT_FOUND', statusCode: 404 });
   }
   return validateProjectPath(projectPath);
+}
+
+// A failed git child or fs call names server paths in its message and stderr, so none of that text leaves the server.
+const GIT_FAILURE_DETAILS = 'The git command failed on the server; the server log holds the details.';
+
+/** The sentence the browser may read about a failure: a declared AppError's own, otherwise the fixed one. */
+function describeGitFailure(error) {
+  return error instanceof AppError ? error.message : GIT_FAILURE_DETAILS;
+}
+
+/** Answers a failed Git action: a declared AppError with its own status and sentence, anything else as a pathless 500 with the whole error logged. */
+function answerGitActionError(res, error, logMessage, publicMessage) {
+  if (error instanceof AppError) {
+    console.error(logMessage, error);
+    return res.status(error.statusCode).json({ error: error.message });
+  }
+  answerUnexpectedServerError(res, error, { logger: console, logMessage, publicMessage });
+}
+
+/** Read routes answer a failure inside a 200 body, which the panel shows in place of the data: same sentences, whole error logged. */
+function answerGitReadError(res, error, logMessage, publicMessage) {
+  console.error(logMessage, error);
+  res.json({ error: error instanceof AppError ? error.message : publicMessage });
 }
 
 // Get Git status for a project; parsing is isolated in git-parsing.service.ts.
@@ -116,7 +175,7 @@ router.get('/status', async (req, res) => {
     console.error('Git status error:', error);
     res.json({
       error: 'Git operation failed',
-      details: `Failed to get git status: ${error.message}`,
+      details: describeGitFailure(error),
       notGitRepository: false
     });
   }
@@ -152,7 +211,7 @@ router.post('/init', async (req, res) => {
     res.json({ success: true, output: stdout.trim() || stderr.trim() });
   } catch (error) {
     console.error('Git init error:', error);
-    res.json({ success: false, error: error.stderr?.trim() || error.message });
+    res.json({ success: false, error: describeGitFailure(error) });
   }
 });
 
@@ -170,8 +229,7 @@ router.get('/diff', async (req, res) => {
 
     res.json({ diff });
   } catch (error) {
-    console.error('Git diff error:', error);
-    res.json({ error: error.message });
+    answerGitReadError(res, error, 'Git diff error:', 'Reading the diff failed on the server');
   }
 });
 
@@ -207,7 +265,11 @@ router.get('/file-with-diff', async (req, res) => {
     let oldContent = '';
 
     if (isDeleted) {
-      // For deleted files, get content from HEAD
+      // The committed copy is the only copy; ask its size before git show prints it whole.
+      const headBytes = await readHeadFileSize(repositoryRootPath, repositoryRelativeFilePath);
+      if (headBytes !== null && headBytes > MAXIMUM_DIFF_FILE_BYTES) {
+        return refuseOversizedFile(res, headBytes);
+      }
       const { stdout: headContent } = await spawnAsync(
         'git',
         ['show', `HEAD:${repositoryRelativeFilePath}`],
@@ -221,26 +283,34 @@ router.get('/file-with-diff', async (req, res) => {
       const stats = await fs.stat(filePath);
 
       if (stats.isDirectory()) {
-        // Cannot show content for directories
         return res.status(400).json({ error: 'Cannot show diff for directories' });
       }
-
-      currentContent = await fs.readFile(filePath, 'utf-8');
+      // A FIFO or device would block the read until a writer appears.
+      if (!stats.isFile()) {
+        return res.status(400).json({ error: 'Only regular files can be shown', code: 'NOT_A_REGULAR_FILE' });
+      }
+      if (stats.size > MAXIMUM_DIFF_FILE_BYTES) {
+        return refuseOversizedFile(res, stats.size);
+      }
 
       if (!isUntracked) {
-        // Get the old content from HEAD for tracked files
-        try {
+        // A working copy under the ceiling says nothing of the committed one, which may be any size.
+        const headBytes = await readHeadFileSize(repositoryRootPath, repositoryRelativeFilePath);
+        if (headBytes !== null && headBytes > MAXIMUM_DIFF_FILE_BYTES) {
+          return refuseOversizedFile(res, headBytes);
+        }
+        // null: staged but never committed, so there is no old content.
+        if (headBytes !== null) {
           const { stdout: headContent } = await spawnAsync(
             'git',
             ['show', `HEAD:${repositoryRelativeFilePath}`],
             { cwd: repositoryRootPath },
           );
           oldContent = headContent;
-        } catch (error) {
-          // File might be newly added to git (staged but not committed)
-          oldContent = '';
         }
       }
+
+      currentContent = await fs.readFile(filePath, 'utf-8');
     }
 
     res.json({
@@ -250,8 +320,7 @@ router.get('/file-with-diff', async (req, res) => {
       isUntracked
     });
   } catch (error) {
-    console.error('Git file-with-diff error:', error);
-    res.json({ error: error.message });
+    answerGitReadError(res, error, 'Git file-with-diff error:', 'Reading the file and its diff failed on the server');
   }
 });
 
@@ -285,17 +354,16 @@ router.post('/initial-commit', async (req, res) => {
 
     res.json({ success: true, output: stdout, message: 'Initial commit created successfully' });
   } catch (error) {
-    console.error('Git initial commit error:', error);
 
     // Handle the case where there's nothing to commit
-    if (error.message.includes('nothing to commit')) {
+    if (gitFailureText(error).includes('nothing to commit')) {
       return res.status(400).json({
         error: 'Nothing to commit',
         details: 'No files found in the repository. Add some files first.'
       });
     }
 
-    res.status(500).json({ error: error.message });
+    answerGitActionError(res, error, 'Git initial commit error:', 'Creating the initial commit failed on the server');
   }
 });
 
@@ -325,8 +393,7 @@ router.post('/commit', async (req, res) => {
     
     res.json({ success: true, output: stdout });
   } catch (error) {
-    console.error('Git commit error:', error);
-    res.status(500).json({ error: error.message });
+    answerGitActionError(res, error, 'Git commit error:', 'The commit failed on the server');
   }
 });
 
@@ -351,8 +418,7 @@ router.post('/stage', async (req, res) => {
 
     res.json({ success: true });
   } catch (error) {
-    console.error('Git stage error:', error);
-    res.status(500).json({ error: error.message });
+    answerGitActionError(res, error, 'Git stage error:', 'Staging the files failed on the server');
   }
 });
 
@@ -383,8 +449,7 @@ router.post('/unstage', async (req, res) => {
 
     res.json({ success: true });
   } catch (error) {
-    console.error('Git unstage error:', error);
-    res.status(500).json({ error: error.message });
+    answerGitActionError(res, error, 'Git unstage error:', 'Unstaging the files failed on the server');
   }
 });
 
@@ -430,8 +495,7 @@ router.post('/revert-local-commit', async (req, res) => {
       output: 'Latest local commit reverted successfully. Changes were kept staged.',
     });
   } catch (error) {
-    console.error('Git revert local commit error:', error);
-    res.status(500).json({ error: error.message });
+    answerGitActionError(res, error, 'Git revert local commit error:', 'Reverting the commit failed on the server');
   }
 });
 
@@ -474,8 +538,7 @@ router.get('/branches', async (req, res) => {
 
     res.json({ branches, localBranches, remoteBranches });
   } catch (error) {
-    console.error('Git branches error:', error);
-    res.json({ error: error.message });
+    answerGitReadError(res, error, 'Git branches error:', 'Listing the branches failed on the server');
   }
 });
 
@@ -492,12 +555,11 @@ router.post('/checkout', async (req, res) => {
     
     // Checkout the branch
     validateBranchName(branch);
-    const { stdout } = await spawnAsync('git', ['checkout', branch], { cwd: projectPath });
+    const { stdout } = await spawnAsync('git', ['checkout', branch, '--'], { cwd: projectPath });
     
     res.json({ success: true, output: stdout });
   } catch (error) {
-    console.error('Git checkout error:', error);
-    res.status(500).json({ error: error.message });
+    answerGitActionError(res, error, 'Git checkout error:', 'Switching branches failed on the server');
   }
 });
 
@@ -518,8 +580,7 @@ router.post('/create-branch', async (req, res) => {
     
     res.json({ success: true, output: stdout });
   } catch (error) {
-    console.error('Git create branch error:', error);
-    res.status(500).json({ error: error.message });
+    answerGitActionError(res, error, 'Git create branch error:', 'Creating the branch failed on the server');
   }
 });
 
@@ -547,11 +608,7 @@ router.post('/delete-branch', async (req, res) => {
     });
     res.json({ success: true, output: stdout });
   } catch (error) {
-    console.error('Git delete branch error:', error);
-    if (error instanceof AppError) {
-      return res.status(error.statusCode).json({ error: error.message });
-    }
-    res.status(500).json({ error: error.message });
+    answerGitActionError(res, error, 'Git delete branch error:', 'Deleting the branch failed on the server');
   }
 });
 
@@ -597,8 +654,7 @@ router.get('/commits', async (req, res) => {
 
     res.json({ commits: parseGitLogWithStats(stdout) });
   } catch (error) {
-    console.error('Git commits error:', error);
-    res.json({ error: error.message });
+    answerGitReadError(res, error, 'Git commits error:', 'Listing the commits failed on the server');
   }
 });
 
@@ -617,20 +673,19 @@ router.get('/commit-diff', async (req, res) => {
     validateCommitRef(commit);
 
     // Get diff for the commit
-    const { stdout } = await spawnAsync(
+    const { stdout, isStdoutTruncated } = await spawnAsync(
       'git', ['show', commit],
-      { cwd: projectPath }
+      { cwd: projectPath, maxStdoutBytes: COMMIT_DIFF_BYTE_LIMIT }
     );
 
-    const isTruncated = stdout.length > COMMIT_DIFF_CHARACTER_LIMIT;
+    const isTruncated = isStdoutTruncated || stdout.length > COMMIT_DIFF_CHARACTER_LIMIT;
     const diff = isTruncated
       ? `${stdout.slice(0, COMMIT_DIFF_CHARACTER_LIMIT)}\n\n... Diff truncated to keep the UI responsive ...`
       : stdout;
 
     res.json({ diff, isTruncated });
   } catch (error) {
-    console.error('Git commit diff error:', error);
-    res.json({ error: error.message });
+    answerGitReadError(res, error, 'Git commit diff error:', 'Reading the commit failed on the server');
   }
 });
 
@@ -659,7 +714,7 @@ router.post('/generate-commit-message', async (req, res) => {
         const { repositoryRelativeFilePath } = await resolveRepositoryFilePath(projectPath, file);
         const { stdout } = await spawnAsync(
           'git', ['diff', 'HEAD', '--', repositoryRelativeFilePath],
-          { cwd: repositoryRootPath }
+          { cwd: repositoryRootPath, maxStdoutBytes: COMMIT_MESSAGE_DIFF_BYTES }
         );
         if (stdout) {
           diffContext += `\n--- ${repositoryRelativeFilePath} ---\n${stdout}`;
@@ -678,11 +733,11 @@ router.post('/generate-commit-message', async (req, res) => {
           const filePath = path.join(repositoryRootPath, repositoryRelativeFilePath);
           const stats = await fs.stat(filePath);
 
-          if (!stats.isDirectory()) {
-            const content = await fs.readFile(filePath, 'utf-8');
-            diffContext += `\n--- ${repositoryRelativeFilePath} (new file) ---\n${content.substring(0, 1000)}\n`;
-          } else {
+          if (stats.isDirectory()) {
             diffContext += `\n--- ${repositoryRelativeFilePath} (new directory) ---\n`;
+          } else if (stats.isFile()) {
+            const head = await readFileHead(filePath, UNTRACKED_CONTEXT_BYTES);
+            diffContext += `\n--- ${repositoryRelativeFilePath} (new file) ---\n${head.substring(0, UNTRACKED_CONTEXT_CHARACTERS)}\n`;
           }
         } catch (error) {
           console.error(`Error reading file ${file}:`, error);
@@ -695,8 +750,7 @@ router.post('/generate-commit-message', async (req, res) => {
 
     res.json({ message });
   } catch (error) {
-    console.error('Generate commit message error:', error);
-    res.status(500).json({ error: error.message });
+    answerGitActionError(res, error, 'Generate commit message error:', 'Generating the commit message failed on the server');
   }
 });
 
@@ -725,7 +779,7 @@ FILES CHANGED:
 ${files.map(f => `- ${f}`).join('\n')}
 
 DIFFS:
-${diffContext.substring(0, 4000)}
+${diffContext.substring(0, COMMIT_MESSAGE_DIFF_CHARACTERS)}
 
 Generate the commit message:`;
 
@@ -933,8 +987,7 @@ router.get('/remote-status', async (req, res) => {
       lastPushedAt
     });
   } catch (error) {
-    console.error('Git remote status error:', error);
-    res.json({ error: error.message });
+    answerGitReadError(res, error, 'Git remote status error:', 'Reading the remote status failed on the server');
   }
 });
 
@@ -968,13 +1021,14 @@ router.post('/fetch', async (req, res) => {
     res.json({ success: true, output: stdout || 'Fetch completed successfully', remoteName });
   } catch (error) {
     console.error('Git fetch error:', error);
+    const gitSaid = gitFailureText(error);
     res.status(500).json({ 
       error: 'Fetch failed', 
-      details: error.message.includes('Could not resolve hostname') 
+      details: gitSaid.includes('Could not resolve host') 
         ? 'Unable to connect to remote repository. Check your internet connection.'
-        : error.message.includes('fatal: \'origin\' does not appear to be a git repository')
+        : gitSaid.includes('fatal: \'origin\' does not appear to be a git repository')
         ? 'No remote repository configured. Add a remote with: git remote add origin <url>'
-        : error.message
+        : describeGitFailure(error)
     });
   }
 });
@@ -1021,23 +1075,26 @@ router.post('/pull', async (req, res) => {
 
     // Enhanced error handling for common pull scenarios
     let errorMessage = 'Pull failed';
-    let details = error.message;
+    let details = describeGitFailure(error);
+    const gitSaid = gitFailureText(error);
     
-    if (error.message.includes('CONFLICT')) {
+    if (gitSaid.includes('CONFLICT')) {
       errorMessage = 'Merge conflicts detected';
       details = 'Pull created merge conflicts. Please resolve conflicts manually in the editor, then commit the changes.';
-    } else if (error.message.includes('Please commit your changes or stash them')) {
+    } else if (gitSaid.includes('Please commit your changes or stash them')) {
       errorMessage = 'Uncommitted changes detected';  
       details = 'Please commit or stash your local changes before pulling.';
-    } else if (error.message.includes('Could not resolve hostname')) {
+    } else if (gitSaid.includes('Could not resolve host')) {
       errorMessage = 'Network error';
       details = 'Unable to connect to remote repository. Check your internet connection.';
-    } else if (error.message.includes('fatal: \'origin\' does not appear to be a git repository')) {
+    } else if (gitSaid.includes('fatal: \'origin\' does not appear to be a git repository')) {
       errorMessage = 'Remote not configured';
       details = 'No remote repository configured. Add a remote with: git remote add origin <url>';
-    } else if (error.message.includes('diverged')) {
+    } else if (/divergent branches|have diverged/i.test(gitSaid)) {
+      // git 2.27+ says "divergent branches … Need to specify how to reconcile"; older git said "have diverged".
+      // Whole phrases, because gitSaid also holds the command line, whose branch name may contain "diverge".
       errorMessage = 'Branches have diverged';
-      details = 'Your local branch and remote branch have diverged. Consider fetching first to review changes.';
+      details = 'Your local branch and the remote branch each have commits the other lacks. Reconcile them with a merge (git pull --no-rebase) or a rebase (git pull --rebase), or set pull.rebase to choose one by default.';
     }
     
     res.status(500).json({ 
@@ -1046,6 +1103,46 @@ router.post('/pull', async (req, res) => {
     });
   }
 });
+
+/**
+ * Which kind of refusal a failed `git push` is, read off git's own words, most specific first.
+ *
+ * A protected-branch refusal and a behind-the-remote one BOTH contain "rejected" — the first as
+ * `! [remote rejected] main -> main (protected branch hook declined)` after GitHub's GH006 or
+ * GitLab's "protected branches" line, the second as `! [rejected] … (fetch first|non-fast-forward)`
+ * — so a bare "rejected" test told an operator to pull when the cure was a permission or rule
+ * change. Any other `[remote rejected]` is the remote's own hook saying no, whose words git has
+ * already printed. The client's receipt makes the same split (git-delegation/runEvidence.ts).
+ */
+type PushRefusal = 'protected' | 'behind-remote' | 'remote-hook';
+
+const PUSH_REFUSAL_PATTERNS: [RegExp, PushRefusal][] = [
+  [/GH006|GH013|protected branch|repository rule violations/i, 'protected'],
+  [/\[rejected\]|non-fast-forward|fetch first|Updates were rejected/i, 'behind-remote'],
+  [/\[remote rejected\]|hook declined/i, 'remote-hook'],
+];
+
+function classifyPushRefusal(gitMessage: string): PushRefusal | null {
+  for (const [pattern, refusal] of PUSH_REFUSAL_PATTERNS) {
+    if (pattern.test(gitMessage)) return refusal;
+  }
+  return null;
+}
+
+/**
+ * What git itself said about a failed command. spawnAsync's Error message only names the command
+ * ("Command failed: git push origin main"); git's reason is on `stderr` or `stdout` — "nothing to
+ * commit" and a merge's CONFLICT lines are printed to stdout — so a test that read the message
+ * alone could never see "[rejected]", a protected branch, a hostname failure or a conflict.
+ */
+function gitFailureText(error): string {
+  const stderr = typeof error?.stderr === 'string' ? error.stderr : '';
+  const stdout = typeof error?.stdout === 'string' ? error.stdout : '';
+  return `${stderr}\n${stdout}\n${error?.message ?? ''}`;
+}
+
+const PROTECTED_BRANCH_DETAILS =
+  'The remote protects this branch and takes no direct pushes to it. Push to another branch, or ask the repository owner to change the branch rule or your access.';
 
 // Push commits to remote repository
 router.post('/push', async (req, res) => {
@@ -1089,24 +1186,28 @@ router.post('/push', async (req, res) => {
     
     // Enhanced error handling for common push scenarios
     let errorMessage = 'Push failed';
-    let details = error.message;
+    let details = describeGitFailure(error);
     
-    if (error.message.includes('rejected')) {
+    const gitSaid = gitFailureText(error);
+    const refusal = classifyPushRefusal(gitSaid);
+    if (refusal === 'protected') {
+      errorMessage = 'Push refused: protected branch';
+      details = PROTECTED_BRANCH_DETAILS;
+    } else if (refusal === 'behind-remote') {
       errorMessage = 'Push rejected';
       details = 'The remote has newer commits. Pull first to merge changes before pushing.';
-    } else if (error.message.includes('non-fast-forward')) {
-      errorMessage = 'Non-fast-forward push';
-      details = 'Your branch is behind the remote. Pull the latest changes first.';
-    } else if (error.message.includes('Could not resolve hostname')) {
+    } else if (refusal === 'remote-hook') {
+      errorMessage = 'Push refused by the remote';
+    } else if (gitSaid.includes('Could not resolve host')) {
       errorMessage = 'Network error';
       details = 'Unable to connect to remote repository. Check your internet connection.';
-    } else if (error.message.includes('fatal: \'origin\' does not appear to be a git repository')) {
+    } else if (gitSaid.includes('fatal: \'origin\' does not appear to be a git repository')) {
       errorMessage = 'Remote not configured';
       details = 'No remote repository configured. Add a remote with: git remote add origin <url>';
-    } else if (error.message.includes('Permission denied')) {
+    } else if (gitSaid.includes('Permission denied')) {
       errorMessage = 'Authentication failed';
       details = 'Permission denied. Check your credentials or SSH keys.';
-    } else if (error.message.includes('no upstream branch')) {
+    } else if (gitSaid.includes('no upstream branch')) {
       errorMessage = 'No upstream branch';
       details = 'No upstream branch configured. Use: git push --set-upstream origin <branch>';
     }
@@ -1174,18 +1275,25 @@ router.post('/publish', async (req, res) => {
     
     // Enhanced error handling for common publish scenarios
     let errorMessage = 'Publish failed';
-    let details = error.message;
+    let details = describeGitFailure(error);
     
-    if (error.message.includes('rejected')) {
+    const gitSaid = gitFailureText(error);
+    const refusal = classifyPushRefusal(gitSaid);
+    if (refusal === 'protected') {
+      errorMessage = 'Publish refused: protected branch';
+      details = PROTECTED_BRANCH_DETAILS;
+    } else if (refusal === 'behind-remote') {
       errorMessage = 'Publish rejected';
       details = 'The remote branch already exists and has different commits. Use push instead.';
-    } else if (error.message.includes('Could not resolve hostname')) {
+    } else if (refusal === 'remote-hook') {
+      errorMessage = 'Publish refused by the remote';
+    } else if (gitSaid.includes('Could not resolve host')) {
       errorMessage = 'Network error';
       details = 'Unable to connect to remote repository. Check your internet connection.';
-    } else if (error.message.includes('Permission denied')) {
+    } else if (gitSaid.includes('Permission denied')) {
       errorMessage = 'Authentication failed';
       details = 'Permission denied. Check your credentials or SSH keys.';
-    } else if (error.message.includes('fatal:') && error.message.includes('does not appear to be a git repository')) {
+    } else if (gitSaid.includes('fatal:') && gitSaid.includes('does not appear to be a git repository')) {
       errorMessage = 'Remote not configured';
       details = 'Remote repository not properly configured. Check your remote URL.';
     }
@@ -1246,8 +1354,7 @@ router.post('/discard', async (req, res) => {
     
     res.json({ success: true, message: `Changes discarded for ${repositoryRelativeFilePath}` });
   } catch (error) {
-    console.error('Git discard error:', error);
-    res.status(500).json({ error: error.message });
+    answerGitActionError(res, error, 'Git discard error:', 'Discarding the changes failed on the server');
   }
 });
 
@@ -1297,8 +1404,7 @@ router.post('/delete-untracked', async (req, res) => {
       res.json({ success: true, message: `Untracked file ${repositoryRelativeFilePath} deleted successfully` });
     }
   } catch (error) {
-    console.error('Git delete untracked error:', error);
-    res.status(500).json({ error: error.message });
+    answerGitActionError(res, error, 'Git delete untracked error:', 'Deleting the untracked file failed on the server');
   }
 });
 

@@ -870,10 +870,10 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useChatRe
 
 | file | what |
 | --- | --- |
-| `context/ChatHostContext.tsx` | `ChatHostProvider`; `useChatHost(): { placement: ChatPlacement, pipWindow: Window | null, unread: boolean, open(host?: 'window' | 'panel'), collapse, canPopOut, popOut, folded, toggleFold, reportAnchor, reportCovered }`; `useChatHostMechanics(): { node, moveTo, subscribeMove, hostWindowValue, setHomeElement, publishFacts, comeHome, anchorStore, buttonPlace, setButtonPlace }` — module-internal, not in the barrel. Both hooks throw outside the provider |
+| `context/ChatHostContext.tsx` | `ChatHostProvider`; `useChatHost(): { placement: ChatPlacement, pipWindow: Window | null, unread: boolean, open(host?: 'window' | 'panel'), collapse, canPopOut, popOut, folded, toggleFold, reportAnchor, reportCovered }`; `useChatHostMechanics(): { node, moveTo, subscribeMove, hostWindowValue, setHomeElement, publishFacts, comeHome, anchorStore, readSessionId, buttonPlace, setButtonPlace }` — `readSessionId(): string | null` reads a ref of the slot's last published session, so the context value never carries it; module-internal, not in the barrel. Both hooks throw outside the provider |
 | `hooks/useUnreadReply.ts` | `useUnreadReply({ sessionId, onScreen }): boolean`, called by the provider — MAN-7482 |
 | `ChatHostSlot.tsx` | `ChatHostSlot({ sessionId: string \| null, showing: boolean, children })`; while the chat floats, its portal wraps the chat's tree in a `display: contents` div whose pointer/mouse down capture handlers call `claimPressForKeepsOpeningRegion`, so the chat's menus drawn on `body` count as presses in the floating panel's region; docked, it records nothing |
-| `ChatHostFloating.tsx` | `ChatHostFloating({ header })` — MAN-7478 |
+| `ChatHostFloating.tsx` | `ChatHostFloating({ header, onOpenInChatPage? })` — MAN-7478 |
 | `ChatHostFab.tsx` | the floating chat's button — MAN-10247 |
 | `index.ts` | the barrel |
 
@@ -1029,7 +1029,7 @@ Three presentational components in `src/modules/chat-host/`: the floating chat's
 | file | signature |
 | --- | --- |
 | `ChatHostPanel.tsx` | `ChatHostPanel({ placement: PanelPlacement, header: ReactNode, bodyRef: Ref<HTMLDivElement>, onResize, onResizeEnd })` — the two handlers are `ResizeGrip`'s |
-| `ChatHostHeader.tsx` | `ChatHostHeader({ header: ReactNode, onCollapse: () => void, onPopOut?: () => void, moveHandle?: Pick<HTMLAttributes<HTMLDivElement>, 'onPointerDown' \| 'onClickCapture'> })` |
+| `ChatHostHeader.tsx` | `ChatHostHeader({ header: ReactNode, onCollapse: () => void, onOpenInChatPage?: () => void, onPopOut?: () => void, moveHandle?: Pick<HTMLAttributes<HTMLDivElement>, 'onPointerDown' \| 'onClickCapture'> })` |
 | `ChatHostPlaceholder.tsx` | `ChatHostPlaceholder({ placement: 'panel' \| 'window', onBringBack })` — never `'home'` |
 
 ## `ChatHostPanel` rules
@@ -1043,7 +1043,7 @@ Three presentational components in `src/modules/chat-host/`: the floating chat's
 
 ## `ChatHostHeader` rules
 
-1. One row `div[data-chat-host-header].flex.h-10`: the `header` slot, then `div[data-chat-host-acts]` holding the pop-out control (only with `onPopOut`; the panel passes it only where `canPopOut`), then the collapse control. With `moveHandle` the row wears it and adds `cursor-grab touch-none select-none`: a drag begun anywhere on it but the controls moves the pair (MAN-10247). The window passes neither.
+1. One row `div[data-chat-host-header].flex.h-10`: the `header` slot, then `div[data-chat-host-acts]` holding the open-in-chat-page control (only with `onOpenInChatPage`: `Maximize2`, `chatHost.openInChatPage`, `data-chat-host-open-page`, 44px catch under `(pointer: coarse)`; both floating hosts pass it from `ChatHostFloating`, which reads the session, collapses, and hands the session to WorkspaceFrame's route to `/session/<id>` with the Chat view forward), then the pop-out control (only with `onPopOut`; the panel passes it only where `canPopOut`), then the collapse control. With `moveHandle` the row wears it and adds `cursor-grab touch-none select-none`: a drag begun anywhere on it but the controls moves the pair (MAN-10247). The window passes neither.
 2. Collapse control: `Button` `variant="ghost" size="icon"`, `h-8 w-8`, `Minimize2`, `aria-label` and `Tooltip` = `chatHost.collapse`, a transparent `before:-inset-1` catch that makes the hit area 40px.
 3. Padding: `paddingLeft: var(--chat-host-header-left, 0.5rem)`, `paddingRight: var(--chat-host-header-right, 0.375rem)`. Custom properties inherit: the panel sets them, the picture-in-picture window sets neither and gets the fallbacks.
 4. Slot wrapper is `-mx-1 flex min-w-0 flex-1 items-center overflow-x-clip px-1`. A slot that does not truncate itself is cut at the collapse control, never over it; the 4px lane keeps a picker's focus ring (2px wide, 2px off) whole. The picker must truncate itself.
@@ -1057,7 +1057,7 @@ Three presentational components in `src/modules/chat-host/`: the floating chat's
 
 ## Words
 
-Eight keys under `chatHost` in `src/modules/i18n/locales/<lang>/common.json`, all 11 locales: `panelLabel`, `collapse`, `resize`, `panelTitle`, `panelMessage`, `windowTitle`, `windowMessage`, `bringBack`. `panelMessage` (en): "It's open over your work." — it names neither the button nor a side, because a phone stands the panel above or below the FAB.
+Nine keys under `chatHost` (`openInChatPage` in en only; the other locales fall back to it) in `src/modules/i18n/locales/<lang>/common.json`, all 11 locales: `panelLabel`, `collapse`, `resize`, `panelTitle`, `panelMessage`, `windowTitle`, `windowMessage`, `bringBack`. `panelMessage` (en): "It's open over your work." — it names neither the button nor a side, because a phone stands the panel above or below the FAB.
 
 ## Proof — `node .verify/chat-host-chrome.mjs`
 
@@ -1138,14 +1138,17 @@ The floating chat: `ChatHostFloating` draws the in-page panel and its button, `C
 
 | file | what |
 | --- | --- |
-| `src/modules/chat-host/ChatHostFloating.tsx` | `ChatHostFloating({ header: ReactNode })` in the barrel; reads `placement` and `pipWindow` only, renders the file-private `FloatingPanel` while `'panel'`, `ChatHostWindow` while `'window'` with a window open, else `null`. `FloatingPanel` draws `ChatHostPanel` inside `HeldPage held={folded}`, with `ChatHostHeader header={header} onCollapse={collapse} onPopOut={canPopOut ? popOut : undefined} moveHandle={moveHandle}`, then `ChatHostFab`. `WorkspaceFrame` mounts it beside `HeldWorkspace`, outside the hold, with `header={<FloatingChatHeader />}` (MAN-7473) |
+| `src/modules/chat-host/ChatHostFloating.tsx` | `ChatHostFloating({ header: ReactNode, onOpenInChatPage?: (sessionId: string | null) => void })` in the barrel; reads `placement`, `pipWindow`, `collapse` and `readSessionId` (stable verbs; never the anchor), renders the file-private `FloatingPanel` while `'panel'`, `ChatHostWindow` while `'window'` with a window open, else `null`. `FloatingPanel` draws `ChatHostPanel` inside `HeldPage held={folded}`, with `ChatHostHeader header={header} onCollapse={collapse} onOpenInChatPage={onOpenInChatPage} onPopOut={canPopOut ? popOut : undefined} moveHandle={moveHandle}`, then `ChatHostFab`. "Open in chat page": `ChatHostFloating` builds one press for both hosts when `onOpenInChatPage` is given — `readSessionId()`, then `collapse()`, then `onOpenInChatPage(sessionId)`, then `window.focus()`; the chat's node moves home, never remounts, so a draft and a streaming reply carry over; from the window the move home is its `pagehide`, after the press. `WorkspaceFrame` mounts it beside `HeldWorkspace`, outside the hold, with `header={<FloatingChatHeader />}` (MAN-7473) and its `openInChatPage` (closes a covering application, `setActiveTab('chat')`, then `navigate('/session/<id>')` when the id is not null) |
 | `src/modules/chat-host/hooks/useFloatingPanel.ts` | `useFloatingPanel(): { placement: PanelPlacement, bodyRef, onResize, onResizeEnd, moveHandle, fabPosition, onFabDragStart, onFabPositionChange }`; the pair's place and hold: MAN-10247 |
 | `src/modules/chat-host/hooks/usePanelViewport.ts` | `usePanelViewport(): { width, height }` |
 | `src/modules/chat-host/utils/anchorStore.ts` | `createAnchorStore(): AnchorStore` |
 | `src/modules/project-workspace/hooks/useChatDoor.ts` | `useChatDoor(): ChatDoor` |
 | `src/modules/project-workspace/hooks/useChatHotkey.ts` | `useChatHotkey(toggle: () => void, pipWindow: Window \| null): void` |
 
-## Rules
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat-host/ChatHostFloating.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat-host/hooks/useFloatingPanel.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat-host/hooks/usePanelViewport.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat-host/utils/anchorStore.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useChatDoor.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useChatHotkey.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/chat-floats-panel.mjs
+
+## MAN-10779 — chat-host floating — ChatHostFloating, useFloatingPanel, the anchor store — Rules
+section: chat-host floating — ChatHostFloating, useFloatingPanel, the anchor store, useChatDoor, useChatHotkey and the proof that floats the chat/001 Rules
 
 1. Reads are split by cost. `ChatHostFloating` reads `placement`; only `FloatingPanel` reads the anchor, the viewport and the size. A FAB drag reports the rect many times a second and re-renders the panel alone: never the workspace, and at home nothing is subscribed.
 2. Anchor store: `subscribe`, `getSnapshot(): DOMRect | null`, `set(rect | null)`. `set` with an unchanged rect (left, top, width, height equal; `null` equal `null`) keeps the old object and notifies nobody. Listeners are iterated from a copy. The provider creates one (`useState(createAnchorStore)`); `reportAnchor` is its `set`; the panel reads it with `useSyncExternalStore`.
@@ -1156,6 +1159,12 @@ The floating chat: `ChatHostFloating` draws the in-page panel and its button, `C
 7. Resize: `resizeBaseRef` holds the size DRAWN at the first delta of a gesture, never `chosenSize`. Grip on the left: width grows as `dx` goes negative; grip on the top: height grows as `dy` goes negative. The result goes through `panelPlacement`; the size that comes out is kept (`setChosenSize`) and written by `writePanelSize` once, at release, then the base clears. why: beside the FAB the panel draws narrower than asked; a base of the asked size makes the grip lag the pointer and stores a size the reader never saw.
 8. Body adoption: layout effect `moveTo(bodyRef.current, true)`, keyed on `moveTo`, no cleanup. `collapse` carries the node home while the panel is still mounted; a slot that unmounts takes the placement home and the node leaves with the panel (MAN-7464).
 9. The door: `ChatDoor { floating, unread, toggle, collapse }`, `floating = placement !== 'home'`, `unread` from `useChatHost()` (MAN-7482). `toggle` and `collapse` keep one identity for the host's life; `toggle` reads which way a press goes, and the application in front (`useCurrentApplication()`), from refs written in a layout effect after every commit. Floating: `collapse()`. Otherwise `open()` FIRST and synchronously (the window's request spends the press's activation), then, when the application in front names a `project` (`AppEntry.project`) and is not the one the chat was last routed for, `openProjectChat(app.project, 'latest')` and the application's id goes into `routedApplicationIdRef`. So the door routes ONCE PER VISIT: an effect on the current application forgets the id whenever no application is up (Close, then frame again, is a new visit). Whether the workspace is already on that project is `openProjectChat`'s own rule, so an older conversation of the same repository is never swapped for its newest. Only the door object is new when `floating` or `unread` flips.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat-host/ChatHostFloating.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat-host/hooks/useFloatingPanel.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat-host/hooks/usePanelViewport.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat-host/utils/anchorStore.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useChatDoor.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useChatHotkey.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/chat-floats-panel.mjs
+
+## MAN-10780 — chat-host floating — ChatHostFloating, useFloatingPanel, the anchor store — The hotkey: `keydown`, capture phase, on `window` and on `pipWindow` while one is open (the effect
+section: chat-host floating — ChatHostFloating, useFloatingPanel, the anchor store, useChatDoor, useChatHotkey and the proof that floats the chat/002 The hotkey: `keydown`, capture phase, on `window` and on `pipWindow` while one is open (the effect
+
 10. The hotkey: `keydown`, capture phase, on `window` and on `pipWindow` while one is open (the effect is keyed on it). Chord = Ctrl or ⌘, plus `CHAT_TOGGLE_KEY` (`'.'`, `src/shared/constants.ts`); Alt refused (AltGr reports Ctrl+Alt); `event.repeat` refused. `preventDefault()` then `toggle()` in the same keydown; `toggle` is read through a ref. Focus inside a cross-origin framed application: the keydown goes to the frame, never reaches `window`, and Ctrl+. does nothing; float from the FAB.
 11. `WorkspaceMain` reads `floating = placement !== 'home'`: `ChatGutterLayout enabled={!isMobile && !floating}`, `ChatInterface isActive={activeTab === 'chat' || floating}`.
 12. `ChatGutterLayout`'s region observer ignores a measured width of 0 only while `enabled` (`if (width === 0 && enabled) return`). A hidden chat tab measures 0 and must not tear the gutters down; a region its owner switched off (the chat floats) is off whatever it measures. why: a stale "wide" would leave the columns standing, and their claim on the pinned subagent strip with them, so the floating chat drew no strip. Gutters need a region of `MIN_REGION_PX` (`ChatGutterLayout.tsx`).
@@ -1199,7 +1208,7 @@ The picture-in-picture host of the live chat: where the browser has the Document
 | --- | --- |
 | `src/vite-env.d.ts` | declares the one member read, `Window.documentPictureInPicture?.requestWindow(options?: { width?: number; height?: number }): Promise<Window>` — TypeScript 5.9's lib.dom lacks the API. An `interface` merge, the only shape that can add to the global `Window` |
 | `src/modules/chat-host/context/ChatHostContext.tsx` | `open()` requests the window; `popOut()` (panel → window: `comeHome()` then `open()`); `collapse()` closes it; `comeHome()`; `pipWindow` in the public value |
-| `src/modules/chat-host/ChatHostWindow.tsx` | `ChatHostWindow({ pip, header })`: portals `ChatHostHeader` into the window's header container inside `HostWindowProvider value={{ hostWindow: pip, subscribeMove }}` |
+| `src/modules/chat-host/ChatHostWindow.tsx` | `ChatHostWindow({ pip, header, onOpenInChatPage? })`: passes `onOpenInChatPage` to `ChatHostHeader` and portals `ChatHostHeader` into the window's header container inside `HostWindowProvider value={{ hostWindow: pip, subscribeMove }}` |
 | `src/modules/chat-host/hooks/usePictureInPicture.ts` | `usePictureInPicture(pip): HTMLElement` — the header container; owns the mirror, the column, the move-in and the `pagehide` |
 | `src/modules/project-workspace/hooks/useChatHotkey.ts` | `useChatHotkey(toggle, pipWindow)` — also binds the window while one is open |
 
@@ -8694,7 +8703,7 @@ Both take an ABSOLUTE project path the caller already resolved (the routes: `get
 | `createGitModule` | the server entrypoint |
 | `readGitStatus(projectPath)`, `readGitFileDiff(projectPath, file)` | `git.routes.ts` (`/status`, `/diff`) and the companion's `read_git` |
 | `getRepositoryRootPath(projectPath)` | `read_git`: `git status` paths are relative to the REPOSITORY ROOT, which is not the project folder when the project is a subfolder, so the tool joins them to this root to judge a file against the deny rule on its real path |
-| `readHeadFileSize(repositoryRootPath, repositoryRelativePath)` | `read_git`: the size of a DELETED file's blob in HEAD (`git cat-file -s HEAD:<path>`, header only) before `readGitFileDiff` reads it whole; `null` when HEAD holds none (no commits, or not in HEAD) |
+| `readHeadFileSize(repositoryRootPath, repositoryRelativePath)` | `read_git`, `readGitFileDiff` and `GET /file-with-diff`: the size of a file's blob in HEAD (`git cat-file -s HEAD:<path>`, header only) before `git show HEAD:<path>` reads it; `null` when HEAD holds none (no commits, or not in HEAD) |
 
 ## `readGitStatus(projectPath)`
 - Answers `{ branch, hasCommits, modified, added, deleted, untracked, staged }` (path lists; `git status --porcelain=v1 -z` through `parseGitStatusOutput`, `git-parsing.service.ts`).
@@ -8702,15 +8711,23 @@ Both take an ABSOLUTE project path the caller already resolved (the routes: `get
 - `GET /api/git/status?project=<id>`: no `project` → 400 `{ error: 'Project id is required' }`; a repository → the report; no repository → `{ error: 'Not a git repository', details, notGitRepository: true }`; a failure → `{ error: 'Git operation failed', details: 'Failed to get git status: <message>', notGitRepository: false }` with status 200.
 
 ## `readGitFileDiff(projectPath, file)`
-- Answers the diff text, git's file headers stripped (`stripDiffHeaders`: every line of the diff, before or after the first `@@`, that opens with `diff --git`, `index `, `new file mode`, `deleted file mode`, `---` or `+++` is dropped; so a removed line whose text opens `-- ` (diff text `--- …`), a removed `---` rule and an added `++i;` (`+++i;`) are missing from the answer, for the git panel and for `read_git` alike). `file` is mapped by `resolveRepositoryFilePath` (project-relative, repository-relative or a bare name) to the repository root and the path git knows.
+- Answers the diff text, git's file headers stripped (`stripDiffHeaders`: everything from the first `@@` on is kept except file-header lines; headers are read by place through `classifyDiffLines` (MAN-9274), so a removed line whose text opens `-- ` (diff text `--- …`) or an added `++i;` (`+++i;`) inside a hunk stays in the answer, for the git panel and for `read_git` alike). `file` is mapped by `resolveRepositoryFilePath` (project-relative, repository-relative or a bare name) to the repository root and the path git knows.
 - An UNTRACKED file: its whole content as additions (`--- /dev/null`, `+++ b/<path>`, `@@ -0,0 +1,<n> @@`, each line `+`); a directory: `Directory: <path>\n(Cannot show diff for directories)`.
 - A DELETED file: HEAD's content (`git show HEAD:<path>`) as deletions.
 - Any other: `git diff -- <path>`; when empty, `git diff --cached -- <path>`.
+- Size bound `MAXIMUM_DIFF_FILE_BYTES` (5 MiB, exported from `git-status.service.ts`; `git.routes.ts` imports it):
+  | Case | Over the bound |
+  |---|---|
+  | untracked file (regular-file and size check before `fs.readFile`) | `File: <path>\n(<bytes> bytes, over the <limit>-byte limit for a diff)`, the directory answer's shape |
+  | deleted file (`readHeadFileSize` before `git show`) | same one-line note |
+  | tracked file (`git diff` and `git diff --cached`, each run with `maxStdoutBytes`) | output stops at the bound and ends `... Diff truncated at <limit> bytes ...` |
 - Throws on every failure, a directory outside any repository included (`validateGitRepository`).
 - `GET /api/git/diff?project=<id>&file=<path>`: either missing → 400 `{ error: 'Project id and file path are required' }`; else `{ diff }`; a failure → `{ error: <message> }` with status 200.
 
 ## Helpers
-- `git-command.service.ts` `spawnAsync(command, args, options)`: `cross-spawn`, no shell; resolves `{ stdout, stderr }` on exit 0, else rejects with an `Error` carrying `code`, `stdout`, `stderr` (`GitCommandFailure`).
+- `git-command.service.ts` `spawnAsync(command, args, options)`: `cross-spawn`, no shell; resolves `{ stdout, stderr, isStdoutTruncated }` on exit 0, else rejects with an `Error` carrying `code`, `stdout`, `stderr` (`GitCommandFailure`). Optional `options.maxStdoutBytes`: output past it is not kept, git is stopped and the head resolves with `isStdoutTruncated: true` (a stop is not a failure); stdout is decoded once at the end (no split multibyte characters). No limit given = unbounded.
+- Callers passing `maxStdoutBytes`: `readGitFileDiff` (`MAXIMUM_DIFF_FILE_BYTES`); `GET /api/git/commit-diff` `git show` (`COMMIT_DIFF_BYTE_LIMIT` = 4 × `COMMIT_DIFF_CHARACTER_LIMIT`; truncated flag = stop or character check); `POST /api/git/generate-commit-message` per-file `git diff HEAD` (`COMMIT_MESSAGE_DIFF_BYTES` = 4 × `COMMIT_MESSAGE_DIFF_CHARACTERS`, 4000, the prompt cut).
+- `GET /api/git/file-with-diff`: before either `git show HEAD:<path>` (tracked, deleted) it asks `readHeadFileSize`; over `MAXIMUM_DIFF_FILE_BYTES` → 413 `FILE_TOO_LARGE` (`refuseOversizedFile`, also used for the working file; the HEAD copy is checked first); `null` (not in HEAD) → `oldContent` empty.
 - `git-repository.service.ts`: `validateGitRepository` (an `AppError` coded `NOT_A_GIT_REPOSITORY` when outside any work tree), `getCurrentBranchName`, `repositoryHasCommits`, `getRepositoryRootPath`, `readHeadFileSize`, `resolveRepositoryFilePath`.
 
 ## Proof
@@ -11124,7 +11141,7 @@ The steps `answer_session` takes (MAN-9065), so an answer from her and one from 
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/station/need-readers.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/station/needs.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/station/station-needs.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-needs.mjs
 
-## MAN-9274 — DiffLines — the kit's unified-diff drawing, and splitDiffLine
+## MAN-9274 — DiffLines — the kit's unified-diff drawing, and classifyDiffLines
 
 `DiffLines({ text, className? })` — `src/shared/ui/DiffLines.tsx`, exported from the `@/shared/ui` barrel. A unified diff, one `<div>` per line of `text`, painted by the line's kind. No Verve rule: the colour is `data-tone` plus classes in the file.
 
@@ -11142,7 +11159,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/station
 
 ## kind → look
 
-| kind (`splitDiffLine`) | `data-tone` | paint |
+| kind (`classifyDiffLines`) | `data-tone` | paint |
 |---|---|---|
 | `add` | `positive` | `bg-[color:var(--tone-soft)] text-[color:var(--tone-ink)]` |
 | `remove` | `danger` | same classes as `add`; the tone swap makes the difference |
@@ -11150,17 +11167,24 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/station
 | `meta` | none | `font-semibold text-muted-foreground` |
 | `context` | none | `text-foreground` |
 
-## `splitDiffLine(line)` — `src/shared/utils.ts`
+## `classifyDiffLines(lines)` — `shared/diff-line-kinds.ts`, re-exported by `src/shared/utils.ts`
 
-Tests in order: `+++` / `---` → `meta`; `diff ` / `index ` → `meta`; `@@` → `hunk`; `+` → `add`; `-` → `remove`; else `context`. Read by `DiffLines` and by `DiffBlock`'s `+n −n` header count.
+One kind per line (`DiffLineKind`: `add` `remove` `hunk` `meta` `context`), read by place. Repo-root `shared/` so client and server import the same code.
 
-Known misreads (measured by reading the function; not fixed — the cure needs hunk-awareness and changes what the chat draws):
-- A change line whose content starts `--` or `++` reads `---` / `+++` and draws as `meta`, and is left out of the `+n −n` count.
-- `new file mode …` and `deleted file mode …` header lines draw as `context`.
+| rule | detail |
+|---|---|
+| file header | `---`/`+++` (and `diff `, `index `) are `meta` only outside a hunk, i.e. before the file's first `@@` |
+| inside a hunk | `+` → `add`, `-` → `remove`, else `context`; so `-- x` (diff text `--- x`) is a removal and `++i;` (`+++i;`) an addition |
+| hunk end, counted header | `@@ -a,b +c,d @@` closes once both sides' counts are spent; a following `\ No newline` note stays in it; an omitted count is 1 |
+| hunk end, bare `@@` | open until a line no hunk can hold (`diff --git`, …) or a `---`/`+++`/`@@` run that opens the next file's header |
+| next-file header inside an unspent hunk | a `---`,`+++`,`@@` run closes the hunk, unless the hunk is counted and has exactly one old and one new line left (`isSpentByOnePair`: a `-U0` hunk's last `--`/`++` pair) |
+| outside a hunk | tests in order: `+++`/`---` → `meta`; `diff `/`index ` → `meta`; `@@` → `hunk`; `+` → `add`; `-` → `remove`; else `context` |
 
-Fix either with its own before/after shots; a `views` consumer drawing real `git diff` output meets both.
+Readers (one rule, so a card's +/− and the diff under it agree): `DiffLines`; `DiffBlock`'s `+n −n` header count; `parseCommitFiles` (`gitPanelUtils.ts`, the History stats card; matches `git show --numstat`); `GitDiffViewer`; the server's `stripDiffHeaders` (`git-status.service.ts`).
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/shapes/DiffBlock.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/DiffLines.tsx
+Known misread: `new file mode …` and `deleted file mode …` header lines draw as `context`.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/shared/diff-line-kinds.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/shapes/DiffBlock.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/DiffLines.tsx
 
 ## MAN-9275 — Probing DiffLines — diff-lines-shots.mjs and diff-lines-compare.py: the before/after pixel harness
 
@@ -16429,7 +16453,8 @@ section: server/modules/kanban-dispatch — the board tells the dispatcher what 
 | `step` | `markStep`: sets state/note; adds the step when the text is not on the checklist |
 | `status` | `moveCard` unless already there; a real move into `done` hands the `bug.fixed` word back (`announceFixed`, MAN-10050) |
 | `tags` | `addTag` / `removeTag` |
-| `question` | `askOnce` (skips an unanswered same-text question) |
+| `question` | `askOnce` (skips an unanswered same-text question); the note's `recommended` and `why` (absent = `''`) go into the new question |
+| `advice` | `adviseOnce` (`kanban-dispatch.cards.ts`): advice on every open board question that carries the walk's text (as asked, or as a plain-words pass reworded it, `(As the walk asked it: …)`) and has none, through `kanbanQuestionsService.recommendQuestion` (MAN-10030); the walk's recommended option maps by index onto the board's option (same option count required; free-text advice stays as written); stamps `{ unmatched: true }` when no open question fits |
 | `decision` | `noteDecisionOnce` |
 | `text` | exactly one of `plan`, `closing_remarks`, `changelog` (one line, at most 300 characters) via `updateCard` |
 | `shot` | `attachShotOnce` via `addAttachmentFromPath(..., filename)`; skips a name already attached |
@@ -16689,7 +16714,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/analytics/AnalyticsP
 
 ## MAN-10115 — The R&D place — the panel, its views, dialogs and settings sheet: where each piece lives, the contracts the fill feeds
 
-The R&D place: a panel of candidates (things the scout found) in five views (Waiting, Spiking, Verdicts, Adopted, Rejected; one word each), an Opening for the open one, one dialog (Reject) and a settings sheet. Composed from the kit (`src/shared/ui`) and `AgentLaunchChoice` (MAN-7420); no component kind of its own. The tab's root is `RndPlace`, with three faces: Scout (this panel), Arete's station and the Housekeeping station (MAN-10458); the rest of this row is Scout's face. Shape types: `src/shared/rnd-types.ts` (`RndPicture`, `RndCandidate`, `RndWord`, `RndSettings`, `RndSource`, `RndScoutsRun`, `RndSourceScout`, `RndRanker`, `RndScoutOut`, `RndScoutLast`, `RndStanding`, `RndSchedule`, `RndFrequency`, `RndWeekday`, `RndScheduleChange`).
+The R&D place: a panel of candidates (things the scout found) in six views (Waiting, Spiking, Unsettled, Verdicts, Adopted, Rejected; one word each; Unsettled holds a spike's unsettled verdict, its Opening offering Spike again and Reject), an Opening for the open one, one dialog (Reject) and a settings sheet. Composed from the kit (`src/shared/ui`) and `AgentLaunchChoice` (MAN-7420); no component kind of its own. The tab's root is `RndPlace`, with three faces: Scout (this panel), Arete's station and the Housekeeping station (MAN-10458); the rest of this row is Scout's face. Shape types: `src/shared/rnd-types.ts` (`RndPicture`, `RndCandidate`, `RndWord`, `RndSettings`, `RndSource`, `RndScoutsRun`, `RndSourceScout`, `RndRanker`, `RndScoutOut`, `RndScoutLast`, `RndStanding`, `RndSchedule`, `RndFrequency`, `RndWeekday`, `RndScheduleChange`).
 
 ## where each piece lives — `src/modules/rnd/`
 | file | role |
@@ -16708,7 +16733,7 @@ The R&D place: a panel of candidates (things the scout found) in five views (Wai
 | `en/common.json` | the `rnd` block (with `rnd.faces`) and `tabs.rnd`; English only, other languages fall back |
 
 ## on the dial
-`'rnd'` is an `AppTab` and a `PlaceId`. `SCREEN_PLACES` and the places list (PlacesContext.tsx) put it first on the outer ring, before Cerberus; the rail's plans run carries it (FlaskConical, `tabs.rnd` "R&D"); it is in `VALID_TABS` and `PLACE_VIEWS`; `WorkspaceMain` renders `RndTab` ungated, in a Suspense, with the open project's path. `places/PlacesDial.tsx`'s outer ring holds nine slots (`SLOT`): rnd 0, cerberus 1, analytics 2, inbox 3, api 4, universe 5, schedules 6, accounts 7, settings 8; the faces of a group share their lead's slot (rules with cerberus on 1, insights with analytics on 2). `OUTER_BEARINGS` are 0, 40, 80, 120, 160, 200, 240, 280, 320 (lit half-width `DIAL_HERE_HALF.outer` 12).
+`'rnd'` is an `AppTab` and a `PlaceId`. `SCREEN_PLACES` and the places list (PlacesContext.tsx) put it first on the outer ring, before Cerberus; the rail's plans run carries it (FlaskConical, `tabs.rnd` "R&D"); it is in `VALID_TABS` and `PLACE_VIEWS`; `WorkspaceMain` renders `RndTab` ungated, in a Suspense, with the open project's path. `places/PlacesDial.tsx` keeps no slot table: `standsOf` gives every seat a dial is handed (`seats`: its places, and the seats left empty for a place that is not there now, as the last chat or Kaylee Station put away) a bearing of its own, each ring's seats in the list's order, the first at the top and the rest evenly round the circle, so a place coming or going moves no other place's angle; on the rail a group's screens are one mark with one bearing (`railPlaces`), and a waiting screen's bead stands on that mark (`railWaiting`). The lit half-width is `DIAL_HERE_HALF.outer` 12, and never more than `DIAL_HERE_SHARE` of a sector.
 
 ## contracts the fill feeds
 - `busy`: `'scout'`, `'settings'` or a candidate's name.
@@ -16836,35 +16861,36 @@ One short sentence on `gemini-3.8-flash-lite-tts` (INV-9908's probe rule) over a
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-usage-read.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-wire.ts
 
-## MAN-10233 — gemini-spend — the API tab's Gemini view: seam, layout, rules, fake states
+## MAN-10233 — gemini-spend — the API tab's Gemini view: seam, layout, rules
 
-`src/modules/gemini-spend/`: the API tab's Gemini view (`ApiPanel` sub-tab id `gemini`, MAN-470). Live: the hook reads both doors (rules: INV-11944).
+`src/modules/gemini-spend/`: the API tab's Gemini view (`ApiPanel` sub-tab id `gemini`, MAN-470). Live: the hook reads all three doors (rules: INV-11944). They are the connector's Gemini count, CloudCLI's own meter, and the connector's Google Routes count through the routes-usage lane (MAN-10774). Try again in any door-down state re-reads the doors (`refresh`).
 
 ## Seam
 | Piece | State |
 |---|---|
 | `useGeminiUsage(range): GeminiUsageView` (`useGeminiUsage.ts`) | live; its doc comment is its contract |
-| Doors it reads | `GET /api/gemini-usage/usage` (connector through the lane MAN-10235, `ConnectorUsage`) and `GET /api/gemini-meter/usage` (CloudCLI's own, `MeterUsage`), via `api.geminiUsage` / `api.geminiMeter`, each a `DoorRead`: `reading` / `answered` (+`readAt`) / `failed` (+`sentence`) |
+| Doors it reads | `GET /api/gemini-usage/usage` (connector through the lane MAN-10235, `ConnectorUsage`) and `GET /api/gemini-meter/usage` (CloudCLI's own, `MeterUsage`), and `GET /api/routes-usage/usage` (connector through the lane MAN-10774, `RoutesUsage`, checked by `isRoutesUsage`), via `api.geminiUsage` / `api.geminiMeter` / `api.routesUsage`, each a `DoorRead`: `reading` / `answered` (+`readAt`) / `failed` (+`sentence`) |
 | Presses | `PUT /api/gemini-meter/switches/:feature` for CloudCLI's three, `PUT /api/gemini-usage/switches/:feature` for the rest |
 | Re-read triggers | mount, range change, page visible, after a press; no interval (INV: events, never a clock) |
-| `GeminiUsageView` (`types.ts`) | both doors, `refresh`, `pressFailure`, `dismissPressFailure`, `setSwitch`, held switch ids |
+| `GeminiUsageView` (`types.ts`) | all three doors, `refresh`, `pressFailure`, `dismissPressFailure`, `setSwitch`, held switch ids |
 | `GeminiRange` | `today` \| `7d` \| `30d`; the panel opens on 7d |
 
 
 ## Layout (`GeminiUsagePanel.tsx`, top to bottom)
 1. `SegmentedControl` window.
-2. `GeminiTotal`: `Readout` (lg) total + `cost_basis` as served (both doors must send a sentence), three series Readouts, one line on what unmeasured and unpriced do to the dollars.
-3. `GeminiDays`: TWO `DayBars` plots by UTC day (MAN-10037), each on its own scale: the connector's (Features above the rule, Builds and sessions below) and CloudCLI's, whose legend reads `api.gemini.days.peakOwn` ("Its own scale."). Folded day table (local state, no FILL). `today` draws no plot (`days.length < 2`).
+2. `GeminiTotal`: `Readout` (lg) total + `cost_basis` as served (both doors must send a sentence), three series Readouts and a fourth, Google Routes (`data-gemini-series="routes"`: the window's `cost_usd`, "<calls> calls, <kept> kept" under it, never added into the total, and set apart from the three so it is not read as a part of it: a hairline and a row of its own under 56rem, a left rule from 56rem, and the line `api.gemini.routes.apart` under it), one line on what unmeasured and unpriced do to the dollars. One row of five from a 56rem panel; under that the total, the three series two to a row, then Google Routes on a row of its own. With both Gemini doors down the large figure is the unknown dash and reads `api.gemini.routes.geminiDown` beside it.
+3. `GeminiDays`: THREE `DayBars` plots by UTC day (MAN-10037), each on its own scale (the third is Google Routes', `data-gemini-plot="routes"`, its legend reading `peakOwn` under another plot; the folded table gains a Routes column): the connector's (Features above the rule, Builds and sessions below) and CloudCLI's, whose legend reads `api.gemini.days.peakOwn` ("Its own scale."). Folded day table (local state, no FILL). `today` draws no plot (`days.length < 2`).
 4. `GeminiProjectSection` per project (Restorly with a Badge and a sentence when its master reads off, shadow-connector, CloudCLI): `GeminiFeatureRow` = label, marks, calls, tokens, dollars, `Switch`.
 5. `GeminiBudgets` (Builds and sessions, no switch); `GeminiKeys` (By key, by process, never-counted mark).
-6. `GeminiDoorDown`: `Banner` with Try again in the dead door's place; the total says it is short, missing series read the unknown dash.
+6. `GeminiDoorDown`: `Banner` with Try again in the dead door's place; the total says it is short, missing series read the unknown dash. All three doors down is the one empty state (`data-gemini-both-down`), one sentence a door; one or two down never hide the rest.
+7. `GeminiRoutesSection` (`data-gemini-section="routes"`), after CloudCLI's section: the window's dollars at the rule's end; one line for the calendar month (`data-gemini-routes-month`: billable requests against the free ones, the month's dollars); "Who asked", a `GeminiRow` a caller, named in words by `callerOf` (`geminiFigures.ts`) and `api.gemini.routes.caller.*`, the door's own string only for a caller the view does not know (kept and last asked as detail, a warn `Badge` when any request failed, calls and dollars in the shared cells); "From which process" under them; `EmptyState` "No calls" for a window nothing asked in; a line for `unpriced_skus`, each by its `skus[].label`; what a call and a kept drive time are, and `cost_basis` as served. Its door down is `GeminiDoorDown` in the same place. The rest of `skus[]` is not drawn.
 
 ## Rules
 - The `role="status"` region stays mounted; a refused press renders inside it as `data-gemini-press-failed`.
 - `keysOf` (`geminiFigures.ts`): a key both doors list is one row, counts summed, both holders named.
 - `failures` and `last_at` are in the row types and not drawn.
-- Only `en/common.json` carries the words (`api.subtabs.gemini`, `api.gemini`).
-- Open: DayBars cannot take a third series or a shared ceiling, so the two plots stand on two scales (ticket 361). On change, `GeminiDays.tsx` is the one place to edit and `api.gemini.days.peakOwn` goes.
+- Only `en/common.json` carries the words (`api.subtabs.gemini`, `api.gemini`; every Google Routes word under `api.gemini.routes`).
+- Open: DayBars cannot take a third series or a shared ceiling, so the plots stand each on its own scale (ticket 361). On change, `GeminiDays.tsx` is the one place to edit and `api.gemini.days.peakOwn` goes.
 - Open: on a phone the day table's fourth column sits behind the `DataTable` shade, one swipe away.
 
 ## The Claude-login group
@@ -17502,6 +17528,8 @@ Surface: `AtWorkPanel` (header count), `AtWorkFloor`, `AtWorkList`, `AtWorkOpeni
 - `landedToday` per place: Bugs from the board's dashboard fixes, finished roadmap phases, done heals, scout back. None of these are waiting cards.
 - Undo for "chat awaiting an answer stays": filter chats out of the roster when `run.awaitingInput || awaiting.has(run.sessionId)`.
 
+AUTOPILOT SWITCHES (AtWorkSwitches, over the floor): the master and the seven routines (bug hunters, bug fixers, test suite, R&D scouts, optimizations, housekeeping, heals), each with its own switch, running count and next run, read through the shared `useAutopilot` (GET /api/autopilot, server/modules/autopilot → `~/.claude/scripts/autopilot --json`), re-read on `autopilot_changed` and the routines' own frames and when the roster's size moves — never on a clock, never optimistic. Master off: the routines show their kept value at half strength and the line says `Autopilot is off — N still finishing`. WorkspaceMain draws one quiet line (AutopilotOffNote) over Bugs, Test Suite, R&D, Optimizations, Housekeeping and Heal when its routine will not start by itself; the rail's and head menu's dial read `off` (dashed rings) while the master is off.
+
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/AtWorkFloor.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/AtWorkList.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/AtWorkOpening.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/AtWorkPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/hooks/useAtWorkRoster.ts
 
 ## MAN-10597 — useProjectsState — the projects list after a failed read: unconfirmed mark, one re-read per unseen project
@@ -17793,3 +17821,53 @@ Each view reads on its first show and on its Refresh (Bulletin compare also on a
 The last view takes the face with it: `src/modules/proving-views` and `server/modules/proving-views` (and its mount in `server/index.ts`), the strip's four places, the rest of `cerberus.provingViews`, this row and MAN-10636, and the Proving lines of INV-8633, MAN-8918 and MAN-7867.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/ProvingBadge.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/ProvingTrouble.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/ProvingViews.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/proving-views/RefreshButton.tsx
+
+## MAN-10774 — The routes-usage lane — /api/routes-usage forwarded to shadow-connector
+
+`server/modules/routes-usage/`: the lane to shadow-connector's `/api/routes-usage`. It reads what Google Routes cost the account by day, caller and process, and how many drive times were answered from ones already bought. It is the gemini-usage lane's twin (MAN-10235). Rules: INV-8633 (the lanes' secret, allowlist and pass-through).
+
+| Piece | Home |
+|---|---|
+| Factory | `createRoutesUsageModule()` in `routes-usage.module.ts`, re-exported by `index.ts`; reads `SHADOW_CONNECTOR_URL` / `SHADOW_CONNECTOR_ENV_FILE` and passes them to `createShadowConnectorLane` with label `routes-usage` |
+| Routes | `createRoutesUsageRouter` in `routes-usage.routes.ts`: `createLaneRouter` over the ALLOWLIST below, upstream prefix `/api/routes-usage`, no passed headers |
+| Mount | `server/index.ts`, beside the gemini-usage lane: `app.use('/api/routes-usage', authenticateToken, routesUsage.router)` |
+| Browser caller | `api.routesUsage.usage(range)` in `src/shared/api.ts`, read by `useGeminiUsage` as its third door (MAN-10233) |
+
+## ALLOWLIST
+| Row | Checks | Upstream |
+|---|---|---|
+| `GET /usage` | query `range`: `today`, `7d` or `30d` (else the lane's 422) | the connector's Routes usage body (`api/routes_usage.py`), passed whole |
+
+The surface is read-only, so the allowlist has one row. Any other method and path gets the lane's own 404 (`not a route of the routes-usage lane`), and nothing leaves the server. The timeout is 30 s. A connector refusal passes through with its status: 422, 409 when no account is named and the house holds several, or 404.
+
+## Proof
+Signed in, the API tab's Gemini sub-tab draws the Google Routes figure and section from this lane, from the connector's real count (calls, kept, dollars). `GET /api/routes-usage/nothing` answers the lane's 404.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/routes-usage/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/routes-usage/routes-usage.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/routes-usage/routes-usage.routes.ts
+
+## MAN-10793 — autopilot — CloudCLI: /api/autopilot, useAutopilot, At work switches, the off note and the dial
+
+autopilot — CloudCLI: `/api/autopilot`, `useAutopilot`, At work switches, the off note and the dial
+
+## Server — `server/modules/autopilot/`
+Mounted in `server/index.ts` at `/api/autopilot` behind `authenticateToken`. Decides nothing: every call runs the house door `~/.claude/scripts/autopilot` (`AUTOPILOT_BIN` overrides) through `runDispatcherCommand`.
+| route | body | does |
+|---|---|---|
+| `GET /api/autopilot` | — | `autopilot show --json` → `{master, stillRunning, routines[{key,name,on,effective,running,next}]}` |
+| `PUT /api/autopilot/master` | `{on: boolean}` | sets the master, answers a fresh reading |
+| `PUT /api/autopilot/routines/:key` | `{on: boolean}` | sets one routine's own switch, answers a fresh reading |
+Keys: `bug-hunters`, `bug-fixers`, `test-suite`, `rnd-scouts`, `optimizations`, `housekeeping`, `heals` (`AUTOPILOT_ROUTINE_KEYS`).
+Refused 400 (bad body, unknown key, the house's `REFUSED autopilot` line) · 502 (door never answered) · 500 otherwise. A write sends WS frame `autopilot_changed` to all.
+Timeouts: read 30 s, write 120 s (a calendar routine's write goes through the dispatcher's crontab door).
+
+## Client
+- `src/shared/hooks/useAutopilot.ts`: `{picture, pending, error, setMaster, setRoutine}`. Re-reads on frames `autopilot_changed`, `heal_changed`, `arete_state`, `housekeeping_state`, `rnd_state`, `test_suite_changed`, `kanban_event`. Never moves ahead of the server.
+- `api.autopilot` and types `AutopilotPicture`, `AutopilotRoutine`, `AutopilotRoutineKey` in `src/shared/api.ts` / `types.ts`.
+- `src/modules/at-work/AtWorkSwitches.tsx` (drawn only inside `AtWorkPanel`): master + seven routines, each with running count and next run. Master off: routines show their own value dimmed under "Autopilot is off — N still finishing".
+- `src/modules/project-workspace/AutopilotOffNote.tsx`: one quiet line over Bugs, Test Suite, R&D, Optimizations, Housekeeping and Heal when that routine will not start by itself; passes `count` so i18next picks the plural.
+- The dial on `places/PlacesRail.tsx` and `PlacesMenu.tsx` goes dashed ("off") when the master is off (`places.css`).
+- Locale words: `atWork.autopilot.*` and top-level `autopilotNote.*` in `locales/en/common.json`.
+The at-work module's own reads stay `api.kanban.dashboard`, `api.settings.cpuLoad`, `api.settings.cpuLimit`; the autopilot read lives in the shared hook.
+House side: see the row "autopilot — the master switch".
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/autopilot/autopilot.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/autopilot/autopilot.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/autopilot/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/AtWorkSwitches.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/AutopilotOffNote.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/PlacesMenu.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/places/PlacesRail.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/hooks/useAutopilot.ts

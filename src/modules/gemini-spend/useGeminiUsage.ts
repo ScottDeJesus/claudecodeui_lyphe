@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { switchId } from '@/modules/gemini-spend/geminiFigures';
-import type { ConnectorUsage, DoorRead, FeatureRow, GeminiDoor, GeminiRange, GeminiUsageView, MeterUsage } from '@/modules/gemini-spend/types';
+import type { ConnectorUsage, DoorRead, FeatureRow, GeminiDoor, GeminiRange, GeminiUsageView, MeterUsage, RoutesUsage } from '@/modules/gemini-spend/types';
 import { api, errorMessage } from '@/shared/api';
 
 /** A door's answer once read: its body, or the sentence the panel draws in that door's place. */
@@ -13,25 +13,27 @@ type SwitchAnswer = { feature: string; enabled: boolean };
 const READING = { state: 'reading' } as const;
 
 /**
- * Both doors of the Gemini spend view, for one window.
+ * The three doors of the Gemini spend view, for one window.
  *
- * It reads GET /api/gemini-usage/usage and GET /api/gemini-meter/usage when the panel mounts, when the range changes,
+ * It reads GET /api/gemini-usage/usage, GET /api/gemini-meter/usage and GET /api/routes-usage/usage (Google Routes) when the
+ * panel mounts, when the range changes,
  * when the page becomes visible and after a press, with no interval. A range the panel has no answer for yet is state
- * 'reading' at both doors, so the last window's figures never stand under the new window's name; a re-read on the
+ * 'reading' at every door, so the last window's figures never stand under the new window's name; a re-read on the
  * page's events keeps the last answer drawn until the new one lands. Each answer carries readAt, the ISO moment it
- * landed. A door that did not answer is state 'failed' with its sentence, and the other still draws. setSwitch sends the
+ * landed. A door that did not answer is state 'failed' with its sentence, and the others still draw. setSwitch sends the
  * PUT to the feature's own door, keeps switchId(door, feature) in held while it is out and then draws what the door read
  * back; a refused press is pressFailure, in words.
  */
 export function useGeminiUsage(range: GeminiRange): GeminiUsageView {
   const [connector, setConnector] = useState<DoorRead<ConnectorUsage>>(READING);
   const [meter, setMeter] = useState<DoorRead<MeterUsage>>(READING);
+  const [routes, setRoutes] = useState<DoorRead<RoutesUsage>>(READING);
   const [held, setHeld] = useState<ReadonlySet<string>>(() => new Set());
   const [pressFailure, setPressFailure] = useState<GeminiUsageView['pressFailure']>(null);
   const rangeRef = useRef(range);
   const doorsRef = useRef({ connector, meter });
   // Each read takes a turn per door; an answer whose turn has passed (a newer window, a newer press) is dropped.
-  const turns = useRef({ connector: 0, meter: 0 });
+  const turns = useRef({ connector: 0, meter: 0, routes: 0 });
 
   useEffect(() => {
     doorsRef.current = { connector, meter };
@@ -40,11 +42,15 @@ export function useGeminiUsage(range: GeminiRange): GeminiUsageView {
   const read = useCallback((window: GeminiRange) => {
     const connectorTurn = ++turns.current.connector;
     const meterTurn = ++turns.current.meter;
+    const routesTurn = ++turns.current.routes;
     void askDoor(() => api.geminiUsage.usage(window), isConnectorUsage).then((answer) => {
       if (turns.current.connector === connectorTurn) setConnector(drawn(answer));
     });
     void askDoor(() => api.geminiMeter.usage(window), isMeterUsage).then((answer) => {
       if (turns.current.meter === meterTurn) setMeter(drawn(answer));
+    });
+    void askDoor(() => api.routesUsage.usage(window), isRoutesUsage).then((answer) => {
+      if (turns.current.routes === routesTurn) setRoutes(drawn(answer));
     });
   }, []);
 
@@ -52,6 +58,7 @@ export function useGeminiUsage(range: GeminiRange): GeminiUsageView {
     rangeRef.current = range;
     setConnector(READING);
     setMeter(READING);
+    setRoutes(READING);
     read(range);
   }, [range, read]);
 
@@ -90,7 +97,7 @@ export function useGeminiUsage(range: GeminiRange): GeminiUsageView {
   const dismissPressFailure = useCallback(() => setPressFailure(null), []);
   const refresh = useCallback(() => read(rangeRef.current), [read]);
 
-  return { connector, meter, held, pressFailure, setSwitch, dismissPressFailure, refresh };
+  return { connector, meter, routes, held, pressFailure, setSwitch, dismissPressFailure, refresh };
 }
 
 /** One request to one door, never thrown: a refusal, a fault of the lane and a dead network all come back as a sentence. */
@@ -143,6 +150,22 @@ function isConnectorUsage(value: unknown): value is ConnectorUsage {
 
 function isMeterUsage(value: unknown): value is MeterUsage {
   return isRecord(value) && Array.isArray(value.features) && Array.isArray(value.keys) && Array.isArray(value.days) && (typeof value.cost_usd === 'number' || value.cost_usd === null);
+}
+
+function isRoutesUsage(value: unknown): value is RoutesUsage {
+  return (
+    isRecord(value) &&
+    isRecord(value.month) &&
+    Array.isArray(value.days) &&
+    Array.isArray(value.callers) &&
+    Array.isArray(value.processes) &&
+    Array.isArray(value.skus) &&
+    Array.isArray(value.unpriced_skus) &&
+    typeof value.cost_usd === 'number' &&
+    typeof value.calls === 'number' &&
+    typeof value.kept === 'number' &&
+    typeof value.failures === 'number'
+  );
 }
 
 function isSwitchAnswer(value: unknown): value is SwitchAnswer {

@@ -8,6 +8,9 @@ import { layerCurrent, pausedAt, toMuteView } from './overlays.js';
 import { staleAfterSecondsOf } from './series.js';
 import { shownRow } from './status-rules.js';
 
+/** Why a `stale` answer has no result. */
+type CerberusStaleReason = NonNullable<CerberusLookup['staleReason']>;
+
 /**
  * "Look up a moment": what one check was at the asked moment, honestly.
  *
@@ -21,11 +24,13 @@ import { shownRow } from './status-rules.js';
  * in a keep-alive (`memory().newest`; empty after a boot, when the stored row answers until the
  * check's next result).
  *
- * What each verdict puts in `status`: `result` the word; `stale` `unknown` (an answer exists — "no
+ * What each verdict puts in `status`: `result` the word; `stale` `unknown`, or `paused` inside a warden-update pause (an answer exists — "no
  * result"); `too_early` and `future` null (there is nothing to say). `value` is the sentence of the
  * result `resultAt` names, for `result` only: a stale moment shows no old words, though `resultAt`
  * still says which row went stale. A moment on or after a current silence's start is `stale` too,
  * for the same reason the fleet's cells there read `unknown`: nothing from that node is being heard.
+ * `staleReason` names which of the three made a moment `stale`: `paused` (inside a warden-update
+ * restart pause, `status` `paused`), `silent` (on or after the current silence's start) or `lapse`.
  */
 
 /**
@@ -44,6 +49,7 @@ export function lookupOfCheck(check: CerberusActiveCheckRow, at: number, inputs:
     value: null,
     resultAt: null,
     mute: null,
+    staleReason: null,
     ...fields,
   });
 
@@ -63,8 +69,10 @@ export function lookupOfCheck(check: CerberusActiveCheckRow, at: number, inputs:
 
   if (verdict === 'too_early') return answer({ verdict, status: null, mute });
   if (verdict === 'stale' || silent || row === null) {
-    const word: CerberusStatus = pausedAt(overlay.pauses, at) ? 'paused' : 'unknown';
-    return answer({ verdict: 'stale', status: word, resultAt: row?.at ?? null, mute });
+    // A pause is named first: the node is silent through a warden restart, and the strip draws `paused`.
+    const staleReason: CerberusStaleReason = pausedAt(overlay.pauses, at) ? 'paused' : silent ? 'silent' : 'lapse';
+    const word: CerberusStatus = staleReason === 'paused' ? 'paused' : 'unknown';
+    return answer({ verdict: 'stale', staleReason, status: word, resultAt: row?.at ?? null, mute });
   }
   const status: CerberusStatus = layerCurrent(shownRow(row), at, muteRow ? [muteRow] : [], overlay);
   // The sheet reads "From the result recorded <resultAt>", so a newer unstored result answers whole.

@@ -532,8 +532,8 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/index.css, /home/lyphe/.clau
 - `now`: given, every time the sentence prints (`lookup.at`, `resultAt`, `check.at`) goes through `stampOf(ms, now)` (MAN-7871), so a moment on another local day carries its date ("At 2026-10-02 17:52:10 it was …") and a time alone always means today. History passes it; the sheet looks up today only and passes none. why: History keeps an answer on screen while it reads another date, and that answer must not pass for the new date's.
 - `SentenceRow({ status, sentence, meta, size? })`: the glyph-then-sentence row every answer draws, exported for the prompts History puts in the answer's place (pick a date, choose a check, a retired check).
 - The sentence column is the stable `aria-live="polite"` region; `LookupSentence` alone is no live region, so History wraps it in one.
-- `verdict` → sentence: `result` → `lookup.was` / `wasNoValue` (the value's trailing full stops dropped); `future` → `lookup.future` + `futureMeta` (`check.at`); `too_early` → `lookup.tooEarly`; `stale` → `lookup.stale` (`staleAfter` through `stretchKey`, MAN-7871: the largest exact unit).
-- Glyph status: only `result` has its own; the other three show `unknown`, under `lookup.unknownMeta` ("not the same as passing").
+- `verdict` → sentence: `result` → `lookup.was` / `wasNoValue` (the value's trailing full stops dropped); `future` → `lookup.future` + `futureMeta` (`check.at`); `too_early` → `lookup.tooEarly`; `stale` → by `lookup.staleReason` (`staleAnswerOf`; a missing one reads `paused` when `status` is `paused`, else `lapse`): `lapse` → `lookup.stale` (`staleAfter` through `stretchKey`, MAN-7871: the largest exact unit), `silent` → `lookup.staleSilent` (`node`), `paused` → `lookup.stalePaused` (`node`).
+- Glyph status: `result` has its own; a `stale` `paused` answer shows `paused`, under `lookup.pausedMeta`; `future` shows `unknown` under `lookup.futureMeta`; `too_early`, `lapse` and `silent` show `unknown`, under `lookup.unknownMeta` ("not the same as passing").
 - Meta (`result` only, when `resultAt` is set): `lookup.meta`/`metaMuted` from a warden, `metaHub`/`metaHubMuted` when `check.origin === 'self'`; `Muted` forms when `lookup.mute` covered the moment.
 
 ## `RecordedResults({ rows, emptyText? })`
@@ -814,7 +814,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/cerberus/fleet/NodeP
 - Summary line: the passing number is drawn on its own (it counts up), then `header.summary.of_*`; the parts are joined with ` · ` in code.
 - Mute helper: `time.liftsAt` or `time.liftsTomorrow`, then `. `, then `mute.keepsRunning`.
 - An enroll ask that gets no command is said in a warn banner inside the dialog, never a toast: `enroll.notListening` for center's 409 `CERBERUS_NOT_LISTENING` and for an overview whose gateway is not listening; `errors.unreachable` for no answer; else `errors.writeFailed` over the server's own sentence. A 409 `CERBERUS_NAME_TAKEN` is the name field's `enroll.nameTaken`.
-- `lookup.stale` takes `{{staleAfter}}` as a formatted span: `staleAfter` is per check.
+- `lookup.stale` (a lapse only) takes `{{staleAfter}}` as a formatted span: `staleAfter` is per check. A silent or paused moment says `lookup.staleSilent` / `lookup.stalePaused` and quotes no span.
 - `time.secondsAgo minutesAgo hoursAgo daysAgo seconds minutes hours minutesLeft` are plain keys with `{{count}}` (the abbreviation follows the number): no `_one`/`_other`.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/common.json
@@ -873,6 +873,7 @@ A `_one`/`_other` key resolves only when the call passes `count`.
 | `lookup.wasNoValue` | `time`, `word` |
 | `lookup.futureMeta`, `lookup.metaHub` | `time` |
 | `lookup.stale` | `staleAfter` |
+| `lookup.staleSilent`, `lookup.stalePaused` | `node` |
 | `lookup.meta` | `time`, `node` |
 | `lookup.metaMuted` | `time`, `node`, `reason` |
 | `lookup.metaHubMuted` | `time`, `reason` |

@@ -14,7 +14,8 @@ export type NoteBody =
   | { kind: 'step'; text: string; state: NoteStepState; note: string }
   | { kind: 'status'; status: KanbanStatus }
   | { kind: 'tags'; add: string[]; remove: string[] }
-  | { kind: 'question'; text: string; options: string[]; free: boolean }
+  | { kind: 'question'; text: string; options: string[]; free: boolean; recommended: string; why: string }
+  | { kind: 'advice'; text: string; options: string[]; recommended: string; why: string }
   | { kind: 'decision'; question: string; choice: string }
   | { kind: 'text'; field: 'plan' | 'closingRemarks' | 'changelog'; value: string }
   | { kind: 'shot'; path: string; name: string }
@@ -104,8 +105,30 @@ function readQuestion(payload: Payload): PayloadReading {
   const text = requiredText(payload, 'text');
   const options = texts(payload, 'options', isText);
   const free = flag(payload, 'free');
-  if (!text.ok || !options.ok || !free.ok) return firstReason(text, options, free);
-  return { kind: 'question', text: text.value, options: options.value, free: free.value };
+  // The walk's advice: absent on a question asked before it was owed, which then reads as ''.
+  const recommended = textField(payload, 'recommended', '');
+  const why = textField(payload, 'why', '');
+  if (!text.ok || !options.ok || !free.ok || !recommended.ok || !why.ok) {
+    return firstReason(text, options, free, recommended, why);
+  }
+  return {
+    kind: 'question',
+    text: text.value,
+    options: options.value,
+    free: free.value,
+    recommended: recommended.value,
+    why: why.value,
+  };
+}
+
+/** Advice for a question asked without it, in the walk's own words and options; the board finds the question it fits. */
+function readAdvice(payload: Payload): PayloadReading {
+  const text = requiredText(payload, 'text');
+  const options = texts(payload, 'options', isText);
+  const recommended = requiredText(payload, 'recommended');
+  const why = requiredText(payload, 'why');
+  if (!text.ok || !options.ok || !recommended.ok || !why.ok) return firstReason(text, options, recommended, why);
+  return { kind: 'advice', text: text.value, options: options.value, recommended: recommended.value, why: why.value };
 }
 
 /** A choice the walk took for the operator and states, recorded on the card with the question it answers. */
@@ -211,6 +234,7 @@ const BODY_READERS: Record<string, BodyReader> = {
   status: readStatus,
   tags: readTags,
   question: readQuestion,
+  advice: readAdvice,
   decision: readDecision,
   text: readText,
   shot: readShot,

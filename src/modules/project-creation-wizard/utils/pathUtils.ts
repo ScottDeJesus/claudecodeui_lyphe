@@ -19,7 +19,13 @@ export const getSuggestionRootPath = (inputPath: string): string => {
     return `${trimmedPath.slice(0, 2)}\\`;
   }
 
-  return lastSeparatorIndex > 0 ? trimmedPath.slice(0, lastSeparatorIndex) : '~';
+  // A bare word has no folder of its own to browse, so it browses home; a path
+  // whose only separator is the leading one ("/opt") lives in the root folder.
+  if (lastSeparatorIndex < 0) {
+    return '~';
+  }
+
+  return lastSeparatorIndex === 0 ? '/' : trimmedPath.slice(0, lastSeparatorIndex);
 };
 
 // Handles root edge cases for Unix-like and Windows paths.

@@ -90,6 +90,7 @@ import { createSessionPanelModule } from './modules/session-panel/index.js';
 import { createNotesModule } from './modules/notes/index.js';
 import { createGeminiMeterModule } from './modules/gemini-meter/index.js';
 import { createGeminiUsageModule } from './modules/gemini-usage/index.js';
+import { createRoutesUsageModule } from './modules/routes-usage/index.js';
 import { createCerberusModule, createDiagnosisMcpRouter } from './modules/cerberus/index.js';
 import { createCompanionModule } from './modules/companion/index.js';
 import { startLeanStoreCleanup } from './modules/self-hosted/index.js';
@@ -115,6 +116,7 @@ import { createRoadmapModule } from './modules/roadmap/index.js';
 import { createRndModule } from './modules/rnd/rnd.module.js';
 import { createTestSuiteModule } from './modules/test-suite/index.js';
 import { createAreteModule } from './modules/arete/arete.module.js';
+import { createAutopilotRouter } from './modules/autopilot/index.js';
 import { createUniverseModule } from './modules/universe/index.js';
 import { fileTreeRoutes } from './modules/file-tree/index.js';
 import { worktreesRoutes } from './modules/worktrees/index.js';
@@ -452,6 +454,9 @@ const arete = createAreteModule(dispatcherStoreWatch, 'arete');
 app.use('/api/arete', authenticateToken, arete.router);
 const housekeeping = createAreteModule(dispatcherStoreWatch, 'housekeeping');
 app.use('/api/housekeeping', authenticateToken, housekeeping.router);
+// Autopilot — the master switch and one switch per self-running routine, read and set through the house's `autopilot` door
+// (protected); a write sends `autopilot_changed`.
+app.use('/api/autopilot', authenticateToken, createAutopilotRouter());
 
 // The board and the dispatcher, joined (protected): the board tells the dispatcher what a person did to a card of a
 // self-running board (`dispatcher card told`), and applies the notes the dispatcher's card walks owe the board, poked by
@@ -511,6 +516,11 @@ app.use('/api/proving-views', authenticateToken, provingViews.router);
 // same reason: that surface is internal-caller gated and the browser never holds the secret. Two rows: the read and the switch.
 const geminiUsage = createGeminiUsageModule();
 app.use('/api/gemini-usage', authenticateToken, geminiUsage.router);
+
+// Google Routes usage — shadow-connector's `/api/routes-usage`, what Routes cost the account by day, caller and process,
+// forwarded over loopback (protected), the gemini-usage lane's twin. One row: the read.
+const routesUsage = createRoutesUsageModule();
+app.use('/api/routes-usage', authenticateToken, routesUsage.router);
 
 // Upload runs — shadow-connector's `/api/upload-agent-runs`, what each upload run did and the feed that tells
 // of it as it happens, forwarded over loopback (protected). The same one hop as the two lanes above, for the

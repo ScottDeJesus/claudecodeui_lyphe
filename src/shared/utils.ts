@@ -456,9 +456,17 @@ const ROADMAP_LINE_BREAK = /[\n\r\v\f\u001c-\u001e\u0085\u2028\u2029]/;
  * (title, goal, project name) and `BlockDialog` (the reason).
  */
 export function roadmapTextBreak(text: string, max: number, oneLine: boolean): 'line' | 'text' | null {
-  const broken = [...text].length > max || text.includes('\0') || (oneLine && ROADMAP_LINE_BREAK.test(text));
-  if (!broken) return null;
-  return oneLine ? 'line' : 'text';
+  if (characterCount(text) > max || text.includes('\0')) return 'text';
+  if (oneLine && ROADMAP_LINE_BREAK.test(text)) return 'line';
+  return null;
+}
+
+/**
+ * Characters as a person counts them and as the server's text checks count them: code points, so one
+ * emoji or CJK-extension letter is one, not the two UTF-16 units `.length` reports.
+ */
+export function characterCount(text: string): number {
+  return [...text].length;
 }
 
 // ---------------------------
@@ -783,18 +791,13 @@ export function isBlockedAsMixedContent(address: string, pageProtocol: string): 
 //----------------- A UNIFIED DIFF'S LINES ------------
 
 /**
- * Which kind of diff line this is: `meta`, `hunk`, `add`, `remove` or `context`. `+++`/`---` are tested first, or a header
- * reads as a change. Read by `DiffLines` (the kit's drawing of a diff) and by the chat's `DiffBlock`, whose header counts the
- * added and removed lines.
+ * The kind of each line of a unified diff (`meta`, `hunk`, `add`, `remove`, `context`), a `---`/`+++` line a header only
+ * before its file's first `@@`. Read by `DiffLines` (the kit's drawing of a diff), the chat's `DiffBlock`, whose header
+ * counts the added and removed lines, and the git panel's diff view and commit stats. The rule lives in the repo's root
+ * `shared/` so the server's per-file diff reads lines the same way.
  */
-export function splitDiffLine(line: string): 'add' | 'remove' | 'hunk' | 'meta' | 'context' {
-  if (line.startsWith('+++') || line.startsWith('---')) return 'meta';
-  if (line.startsWith('diff ') || line.startsWith('index ')) return 'meta';
-  if (line.startsWith('@@')) return 'hunk';
-  if (line.startsWith('+')) return 'add';
-  if (line.startsWith('-')) return 'remove';
-  return 'context';
-}
+// oxlint-disable-next-line no-restricted-imports
+export { classifyDiffLines, type DiffLineKind } from '../../shared/diff-line-kinds';
 
 // ---------------------------
 

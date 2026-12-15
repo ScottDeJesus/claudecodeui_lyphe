@@ -79,6 +79,7 @@
           "server/shared/local-commands.ts",
           "server/shared/claude-transcript-rows.ts",
           "server/shared/child-env.ts",
+          "server/shared/git-token-env.ts",
           "server/shared/hidden-project-paths.ts",
           "server/shared/mcp-command.ts",
           "server/shared/polled-lane.service.ts",
@@ -128,6 +129,9 @@
           "server/shared/api-compression.ts",
           "server/shared/project-display-name.ts",
           "server/shared/prompt-cache-types.ts",
+          "server/shared/git-branch-name.ts",
+          "server/shared/unexpected-server-error.ts",
+          "server/shared/dispatcher-roadmap-fingerprint.service.ts",
           "server/shared/spawn-helper/*.{js,ts}"
         ],
         "mode": "file"

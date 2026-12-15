@@ -170,7 +170,7 @@ export default function SidebarSimpleListRow({
           placeholder={t('simpleList.renamePlaceholder')}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') saveRename();
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) saveRename();
             else if (event.key === 'Escape') setIsEditing(false);
           }}
           autoFocus

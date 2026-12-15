@@ -150,7 +150,7 @@ export default function SidebarSimpleFolderRow({
           placeholder={t('simpleList.folderNamePlaceholder')}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') saveRename();
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) saveRename();
             else if (event.key === 'Escape') setIsEditing(false);
           }}
           onFocus={(event) => {

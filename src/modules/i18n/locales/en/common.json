@@ -665,6 +665,39 @@
         "title": "On the Claude login",
         "note": "These callers run on the operator's Claude subscription: their calls and tokens are counted here, never priced.",
         "unpriced": "Counted, not priced"
+      },
+      "routes": {
+        "title": "Google Routes",
+        "seriesNote": "{{calls}}, {{kept}} kept",
+        "apart": "Billed apart, not in the Gemini total",
+        "caller": {
+          "person": "{{name}}",
+          "machine": "{{name}}, a machine account",
+          "proof": "The proof account",
+          "none": "Background work, outside any request"
+        },
+        "geminiDown": "Neither Gemini door answered",
+        "month": "{{month}}: {{requests}} against {{free}} free",
+        "monthCost": "{{usd}} for the month",
+        "request": "{{requests}} billable request",
+        "requests": "{{requests}} billable requests",
+        "callers": "Who asked",
+        "processes": "From which process",
+        "kept": "{{kept}} kept",
+        "keptLast": "{{kept}} kept · last asked {{when}}",
+        "failures": "{{failures}} failed",
+        "empty": "No calls",
+        "emptyNote": "No drive time was bought from Google or answered from a kept one in this window.",
+        "what": "A call is a drive time bought from Google. Kept is a drive time answered from one already bought, at no charge.",
+        "unpriced": "No list price covers {{skus}} on some days of this window, so those requests add no dollars.",
+        "doorDown": "The Routes door did not answer, so Google Routes spend, who asked and from which process are missing here.",
+        "days": {
+          "plot": "Estimated Google Routes spend per UTC day, {{days}} days",
+          "part": "Google Routes {{usd}}",
+          "column": "Routes",
+          "quietBoth": "No Gemini call and no Google Routes request was counted in this window.",
+          "quietAlone": "No Google Routes request was counted in this window."
+        }
       }
     }
   },
@@ -934,6 +967,7 @@
       "counted": "{{view}} {{n}}",
       "waiting": "Waiting",
       "spiking": "Spiking",
+      "unsettled": "Unsettled",
       "verdicts": "Verdicts",
       "adopted": "Adopted",
       "rejected": "Rejected"
@@ -941,6 +975,7 @@
     "word": {
       "waiting": "Waiting",
       "spiking": "Spiking",
+      "unsettled": "Unsettled",
       "proved": "Proved",
       "placing": "Placing",
       "adopted": "Adopted",
@@ -964,6 +999,10 @@
       "spiking": {
         "title": "No spike is out",
         "message": "Press Spike on a waiting candidate to try it in a chat."
+      },
+      "unsettled": {
+        "title": "Nothing unsettled",
+        "message": "A spike that could not answer yes or no lands here, with its evidence, ready to spike again or reject."
       },
       "verdicts": {
         "title": "No verdicts yet",
@@ -1483,7 +1522,9 @@
       "answer": "Answer",
       "change": "Change",
       "cancel": "Cancel",
-      "answeredBlank": "Answered"
+      "answeredBlank": "Answered",
+      "recommended": "Recommended",
+      "recommendedAnswer": "Recommended: {{answer}}"
     },
     "checklist": {
       "title": "Checklist",
@@ -2786,8 +2827,8 @@
     "minAgo": "{{count}} min ago",
     "hoursAgo": "{{count}} hours ago",
     "daysAgo": "{{count}} days ago",
-    "newFile": "New File (Cmd+N)",
-    "newFolder": "New Folder (Cmd+Shift+N)",
+    "newFile": "New File",
+    "newFolder": "New Folder",
     "refresh": "Refresh",
     "collapseAll": "Collapse All",
     "showIgnored": "Show files ignored by .gitignore",
@@ -2971,7 +3012,35 @@
     "notWaiting": "Already started — it was no longer waiting for CPU",
     "refused": "Not started"
   },
+  "autopilotNote": {
+    "own_one": "{{names}} is switched off and will not start by itself.",
+    "own_other": "{{names}} are switched off and will not start by themselves.",
+    "master_one": "Autopilot is off — {{names}} will not start by itself.",
+    "master_other": "Autopilot is off — {{names}} will not start by themselves.",
+    "where": "Turn it on at At work"
+  },
   "atWork": {
+    "autopilot": {
+      "master": "Autopilot",
+      "on": "Runs by itself",
+      "off_one": "Autopilot is off — {{count}} still finishing",
+      "off_other": "Autopilot is off — {{count}} still finishing",
+      "routines": "What runs by itself",
+      "running_one": "{{count}} running",
+      "running_other": "{{count}} running",
+      "noNext": "no schedule",
+      "next": "next {{when}}",
+      "held": "Held by the master switch",
+      "names": {
+        "bug-hunters": "Bug hunters",
+        "bug-fixers": "Bug fixers",
+        "test-suite": "Test suite",
+        "rnd-scouts": "R&D scouts",
+        "optimizations": "Optimizations",
+        "housekeeping": "Housekeeping",
+        "heals": "Heals"
+      }
+    },
     "counts": {
       "working_one": "{{count}} at work",
       "working_other": "{{count}} at work",
@@ -3375,7 +3444,10 @@
       "futureMeta": "Cerberus only knows what it has seen. The latest is {{time}}.",
       "tooEarly": "No result recorded that early.",
       "stale": "No result then — the last one was older than {{staleAfter}}.",
+      "staleSilent": "No result then — nothing was heard from {{node}}.",
+      "stalePaused": "No result then — the warden on {{node}} was restarting for an update.",
       "unknownMeta": "Unknown — not the same as passing.",
+      "pausedMeta": "Paused for an update — not the same as passing.",
       "meta": "From the result recorded {{time}} by the warden on {{node}}",
       "metaMuted": "From the result recorded {{time}} by the warden on {{node}} · muted then: {{reason}}",
       "metaHub": "From the result recorded {{time}} by Cerberus on this server",
@@ -4861,7 +4933,9 @@
           "pressedAt": "The upload was pressed on {{when}}.",
           "pressedAtEnded": "The upload was pressed on {{when}}. The press ended:",
           "revokedAt": "Taken back on {{when}}:",
-          "expires": "It stands until {{when}}."
+          "expires": "It stands until {{when}}.",
+          "expired": "Lapsed",
+          "expiredAt": "It lapsed on {{when}} without a press, so the press will refuse it."
         },
         "friction": {
           "title": "The agent's own friction",
@@ -6015,6 +6089,7 @@
     "fold": "Fold the chat down to its core",
     "unfold": "Bring the chat back",
     "collapse": "Collapse chat",
+    "openInChatPage": "Open in chat page",
     "resize": "Resize chat",
     "panelTitle": "Chat is in the floating panel",
     "panelMessage": "It's open over your work.",

@@ -174,7 +174,7 @@ export function DrawerChecklist({ detail, writes, walk, onReadStage }: DrawerChe
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') void add();
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) void add();
           }}
           placeholder={t('kanban.checklist.addPlaceholder')}
           aria-label={t('kanban.checklist.add')}
@@ -258,7 +258,7 @@ function ChecklistRow({
               value={note}
               onChange={(event) => setNote(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') void saveNote();
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) void saveNote();
               }}
               placeholder={t('kanban.checklist.notePlaceholder')}
               aria-label={t('kanban.checklist.note')}

@@ -18,6 +18,10 @@ const CALLBACK_URL = `${CALLBACK_PROTOCOL}://auth/callback`;
 const CLOUDCLI_CONTROL_PLANE_URL = process.env.CLOUDCLI_CONTROL_PLANE_URL || 'https://cloudcli.ai';
 const REMOTE_START_TIMEOUT_MS = 30000;
 const AUTH_CALLBACK_TTL_MS = 10 * 60 * 1000;
+// The only schemes a page may hand the OS. openExternalUrl is the one way out of the sandboxed
+// content views, and any other scheme (file:, smb:, ms-msdt:, search-ms:, a registered app's)
+// would let model- or repo-supplied content launch a local handler.
+const EXTERNAL_URL_SCHEMES = new Set(['http:', 'https:', 'mailto:']);
 
 const tabs = new TabsController();
 
@@ -138,7 +142,21 @@ async function openExternalUrl(url) {
     return;
   }
 
-  await shell.openExternal(url);
+  // The OS is handed the parsed href, never the raw string: parsing strips tabs and newlines and
+  // lowercases the scheme, so the raw string may not be the one the scheme check judged.
+  let parsed = null;
+  try {
+    parsed = new URL(String(url));
+  } catch {
+    parsed = null;
+  }
+  const scheme = parsed?.protocol ?? null;
+  if (!EXTERNAL_URL_SCHEMES.has(scheme)) {
+    console.warn('[desktop] refused to open external URL with scheme', scheme ?? '(unparseable)');
+    throw new Error(`Refused to open a link with the ${scheme ?? 'unrecognised'} scheme: only http, https and mailto links open outside the app.`);
+  }
+
+  await shell.openExternal(parsed.href);
 }
 
 async function showError(title, error) {

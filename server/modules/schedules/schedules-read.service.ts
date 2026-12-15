@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import {
   cronJobsDb,
   scheduledMessagesDb,
@@ -96,12 +94,15 @@ function nameText(command: string): string {
 }
 
 /**
- * The row's id, derived the way the contract declares every registry id: kind, origin, and the
- * first twelve hex digits of the command's SHA-1.
+ * A prompt row's id: kind, origin, and its own `scheduled_messages` id.
+ *
+ * Not the command hash a cron row is keyed by (`schedules-reconcile.ts`): a crontab line IS its
+ * command, but a prompt is its row, and one user may schedule the same text twice — or two long
+ * prompts that agree in the 120 characters a command is cut to. A text hash gave those one id, so
+ * the panel got duplicate keys and opened the first row's detail for the second.
  */
-function jobId(kind: CronJob['kind'], origin: CronJob['origin'], command: string): string {
-  const digest = createHash('sha1').update(command).digest('hex').slice(0, 12);
-  return `${kind}:${origin}:${digest}`;
+function promptJobId(message: ScheduledMessageRow): string {
+  return `scheduled-prompt:user:${message.id}`;
 }
 
 /**
@@ -138,7 +139,7 @@ function toPromptJob(message: ScheduledMessageRow, userId: number): CronJob {
   const command = commandText(message.content);
 
   return {
-    id: jobId('scheduled-prompt', 'user', command),
+    id: promptJobId(message),
     kind: 'scheduled-prompt',
     name: nameText(command),
     purpose: null,

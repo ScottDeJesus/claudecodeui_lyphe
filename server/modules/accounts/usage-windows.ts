@@ -250,9 +250,10 @@ export function resetEpoch(value: unknown): number | null {
  * ⚠ `rolled` IS THE SERVER'S FACT, NOT A FIGURE. It says exactly what is known: the reading describes a block
  * that is over. This function writes no 0 % — the percent stays the closed window's, and nothing is filed from it
  * (`pacer-door.ts` refuses a rolled window). What the panel draws for it is the client's own rule
- * (`windowPastReset`, `src/modules/accounts/utils/usageWindows.ts`): the window that began at the reset, 0 % used,
- * because a figure moves only when something uses the account (operator, 2026-11-03). A weekly window's reset steps
- * forward in whole weeks; any other window states none, since its next boundary is never knowable from this one.
+ * (`windowPastReset`, `src/modules/accounts/utils/usageWindows.ts`): the window that began at the reset, its figure
+ * unknown (`null`, drawn "—") until a reading of the new window arrives — drawing 0 % would claim nothing used the
+ * account since, which nothing knows (operator, 2026-11-24). A weekly window's reset steps forward in whole weeks;
+ * any other window states none, since its next boundary is never knowable from this one.
  *
  * Pure, and applied at SERVE time rather than at parse time: the same cached reading is correct
  * before its reset and rolled after it, without being re-read.

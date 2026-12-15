@@ -35,6 +35,7 @@ type UseShellConnectionResult = {
   closeSocket: () => void;
   connectToShell: (options?: { forceRestart?: boolean }) => void;
   disconnectFromShell: (options?: { suppressAutoConnect?: boolean }) => void;
+  resetConnectionState: () => void;
 };
 
 export function useShellConnection({
@@ -135,13 +136,22 @@ export function useShellConnection({
 
         const socket = new WebSocket(wsUrl);
         wsRef.current = socket;
+        // close() is asynchronous: a replaced socket's events arrive after the next one was
+        // dialled, and must not touch the state that now belongs to it.
+        const isCurrentSocket = () => wsRef.current === socket;
 
         socket.onopen = () => {
+          if (!isCurrentSocket()) {
+            return;
+          }
           setIsConnected(true);
           setIsConnecting(false);
           connectingRef.current = false;
 
           window.setTimeout(() => {
+            if (!isCurrentSocket()) {
+              return;
+            }
             const currentTerminal = terminalRef.current;
             const currentFitAddon = fitAddonRef.current;
             const currentProject = selectedProjectRef.current;
@@ -172,11 +182,17 @@ export function useShellConnection({
         };
 
         socket.onmessage = (event) => {
+          if (!isCurrentSocket()) {
+            return;
+          }
           const rawPayload = typeof event.data === 'string' ? event.data : String(event.data ?? '');
           handleSocketMessage(rawPayload);
         };
 
         socket.onclose = () => {
+          if (!isCurrentSocket()) {
+            return;
+          }
           setIsConnected(false);
           setIsConnecting(false);
           connectingRef.current = false;
@@ -184,6 +200,9 @@ export function useShellConnection({
         };
 
         socket.onerror = () => {
+          if (!isCurrentSocket()) {
+            return;
+          }
           setIsConnected(false);
           setIsConnecting(false);
           connectingRef.current = false;
@@ -223,6 +242,15 @@ export function useShellConnection({
     connectWebSocket(true);
   }, [connectWebSocket, isConnected, isConnecting, isInitialized]);
 
+  // Ends the connection's state once its socket is closed. closeSocket detaches the socket's handlers,
+  // so no late onclose will do it; every path that closes the socket calls this instead.
+  const resetConnectionState = useCallback(() => {
+    setIsConnected(false);
+    setIsConnecting(false);
+    connectingRef.current = false;
+    forceRestartOnInitRef.current = false;
+  }, []);
+
   const disconnectFromShell = useCallback((options?: { suppressAutoConnect?: boolean }) => {
     if (options?.suppressAutoConnect) {
       suppressAutoConnectRef.current = true;
@@ -230,11 +258,8 @@ export function useShellConnection({
 
     closeSocket();
     clearTerminalScreen();
-    setIsConnected(false);
-    setIsConnecting(false);
-    connectingRef.current = false;
-    forceRestartOnInitRef.current = false;
-  }, [clearTerminalScreen, closeSocket]);
+    resetConnectionState();
+  }, [clearTerminalScreen, closeSocket, resetConnectionState]);
 
   useEffect(() => {
     if (
@@ -256,5 +281,6 @@ export function useShellConnection({
     closeSocket,
     connectToShell,
     disconnectFromShell,
+    resetConnectionState,
   };
 }

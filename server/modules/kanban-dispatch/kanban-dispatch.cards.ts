@@ -189,7 +189,7 @@ export function noteDecisionOnce(card: KanbanCardDetail, decision: NoteDecision)
  */
 export function askOnce(
   card: KanbanCardDetail,
-  question: { text: string; options: string[]; free: boolean }
+  question: { text: string; options: string[]; free: boolean; recommended: string; why: string }
 ): void {
   const text = question.text.trim();
   const open = liveCard(card.id).questions.some(
@@ -198,9 +198,59 @@ export function askOnce(
   if (open) return;
   kanbanQuestionsService.addQuestion(
     card.id,
-    { text, options: question.options, otherOn: question.free },
+    { text, options: question.options, otherOn: question.free, recommended: question.recommended, why: question.why },
     AS_DISPATCHER
   );
+}
+
+/**
+ * How a plain-words pass ends a question it rewords: `<plain>\n\n(As the walk asked it: <walk's text>)`. Mirrors
+ * `plain_words.asked_as`.
+ */
+const ASKED_AS_OPEN = '(As the walk asked it: ';
+
+/** An advice note in the walk's own words, as `readAdvice` reads it. */
+type WalkAdvice = { text: string; options: string[]; recommended: string; why: string };
+
+/**
+ * Puts the walk's advice on every open question it fits, at most once each. Returns true when one carries advice
+ * now, from this pass or an earlier one. Returns false when no open question fits it: the question was answered or
+ * removed, or its options no longer line up. There is nothing left to advise.
+ */
+export function adviseOnce(card: KanbanCardDetail, advice: WalkAdvice): boolean {
+  const text = advice.text.trim();
+  // The board can hold one walk question twice (asked again before the first was answered): each copy gets the advice.
+  const open = liveCard(card.id).questions.filter((entry) => !entry.answered && asksWalkText(entry.text, text));
+  let fitted = false;
+  for (const question of open) {
+    if (question.recommended) {
+      fitted = true;
+      continue;
+    }
+    const recommended = shownRecommendation(advice, question.options);
+    if (recommended === null) continue;
+    kanbanQuestionsService.recommendQuestion(question.id, { recommended, why: advice.why }, AS_DISPATCHER);
+    fitted = true;
+  }
+  return fitted;
+}
+
+/** True when the board's question is the walk's text, as asked or as a plain-words pass reworded it. */
+function asksWalkText(shown: string, walkText: string): boolean {
+  const trimmed = shown.trim();
+  return trimmed === walkText || trimmed.endsWith(`${ASKED_AS_OPEN}${walkText})`);
+}
+
+/**
+ * The recommendation as the board shows it. A plain-words pass rewords a question's options in the same number and
+ * order (`plain_asks._recommended_as` relies on the same rule), so the walk's option index names the board's option.
+ * Free-text advice stays as written. Returns null when the counts differ and the index names nothing.
+ */
+function shownRecommendation(advice: WalkAdvice, shownOptions: string[]): string | null {
+  const index = advice.options.indexOf(advice.recommended);
+  if (index < 0) return advice.recommended;
+  if (shownOptions.length !== advice.options.length) return null;
+  return shownOptions[index] ?? null;
 }
 
 /**

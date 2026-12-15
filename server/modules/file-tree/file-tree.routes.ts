@@ -1,7 +1,7 @@
 import express from 'express';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-import { createRouteHandler } from '@/modules/file-tree/file-tree-route-handler.js';
+import { answerUnexpectedError, createRouteHandler } from '@/modules/file-tree/file-tree-route-handler.js';
 import type {
   FileTreeListingServices,
   FileTreeLogger,
@@ -249,8 +249,7 @@ export function createFileTreeRouter(
           return;
         }
 
-        const message = error instanceof Error ? error.message : String(error);
-        response.status(500).json({ error: message });
+        answerUnexpectedError(response, error, logger);
       });
     },
   );

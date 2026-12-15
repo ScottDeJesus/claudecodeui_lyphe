@@ -19,6 +19,7 @@ shared_max = 25
 "server" = "server/tsconfig.json"
 
 [areas]
+desktop = "the Electron desktop app's main-process code under electron/, read from disk and its functions run by a .mjs case in node's vm with electron's shell, the deep-link handler and console stood in for, nothing opened, nothing written"
 client = "the browser app's code with no screen (src/shared/), imported by a .ts case under node with the browser globals it reads stubbed"
 server = "the API of the running server"
 shell = "the app frame in a browser"
@@ -49,5 +50,11 @@ face = "the browser face's own source under src/modules/ (its screens' imports a
 connector = "shadow-connector (/opt/shadow-connector) as CloudCLI's Proving views stand on it: its served dashboard and JSON routes read over loopback, its tree read from disk, nothing written"
 release = "the repo's release script (release.sh), a scratch copy run with bash as a child process in a scratch folder holding the .env the case wrote, with npx stood in for on PATH (lib/release_rig.mjs): nothing published, nothing written outside scratch"
 repo = "the repo's own git index and .gitignore as git ls-files and git check-ignore --no-index read them, nothing run, nothing written"
+hooks = "the browser app's React hooks under src/modules/, transpiled from disk by a .mjs case with the repo's typescript into its scratch folder and run under node on a stand-in React, WebSocket and window, nothing served, nothing written outside scratch"
 probekit = "scripts/apps-probe-env.sh, the probe-server boot every .verify shell probe sources, sourced by a .mjs case in bash from a scratch mirror of the repo whose node_modules/.bin/tsx is a stand-in on a free port of its own, with the .verify scripts that call it read from disk and the live auth.db only read, nothing live written"
 lean = "the lean-context service (rust/lean-context): its release binary run as a child process by a .mjs case on a free loopback port over a scratch store folder, against a recording loopback upstream the case starts and closes (lib/lean_context_rig.mjs) and its MCP tools at /c/{chat}/mcp spoken to over JSON-RPC (lib/lean_mcp.mjs), nothing of the box's :8099 service or ~/.cloudcli/lean touched"
+chatutils = "the chat module's pure helpers under src/modules/chat/utils/ (the export filename and kin), imported by a .ts case under node and called on made-up inputs, nothing run, nothing written"
+chatrender = "chat's tool-result content renderers under src/modules/chat/tools/ContentRenderers/, built from disk with the repo's esbuild (its typescript when esbuild is absent) and drawn with React 18.3.1's UMD build on a fresh page of the checks browser under a made-up origin (lib/task_list_content.mjs), at 1440x900 and 390x844, nothing written"
+docpreview = "the Files tab's document views under src/modules/document-preview/ (SheetPreview), built from disk with the repo's esbuild, SheetJS bundled in and the frame's @/shared/ui and DocumentPreview context stood in for, and drawn with React 18.3.1's UMD build on a fresh page of the checks browser under a made-up origin (lib/sheet_preview.mjs), at 1440x900 and 390x844, the workbooks made in memory with the repo's xlsx, nothing written"
+gitdiff = "the diff readers of the git panel and the chat (git-panel's parseCommitFiles and GitDiffViewer, the server's readGitFileDiff, the shared classifyDiffLines through DiffLines), bundled from disk with tsx's esbuild into the case's scratch folder and run under node — components drawn with react-dom/server — over a scratch git repo the case makes, nothing written outside scratch"
+browserprobes = "the hand-driven browser probes' choice of browser binary: scripts/apps-ui-probe.mjs, design-login-probe.mjs, kanban-ui-probe.mjs and universe-browser.mjs (with any resolver they import) and ArchPulse's scripts/cdp_lib.mjs and probe_*.mjs, read from disk and universe-browser.mjs imported in a child node for its SHELL, no browser started, nothing written"

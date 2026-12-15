@@ -112,7 +112,7 @@ function describeFailure(state: Extract<GitDelegationState, { phase: 'finished' 
     case 'rejected':
       return 'The push was rejected — origin/main has moved. Pull and merge, then press again.';
     case 'protected':
-      return 'main is protected on origin — the push was refused.';
+      return 'The remote protects this branch and refused the push — it needs a branch-rule or access change, not a pull.';
     case 'no-upstream':
       return 'This branch has no upstream to push to.';
     case 'conflict':

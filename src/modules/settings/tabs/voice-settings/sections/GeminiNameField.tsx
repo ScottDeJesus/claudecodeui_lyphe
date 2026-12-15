@@ -83,7 +83,7 @@ export function GeminiNameField({ label, help, invalid, stored, placeholder, sha
       {...{ [`data-gemini-${hook}-field`]: '' }}
       onChange={(event) => setWords(event.target.value)}
       onBlur={commit}
-      onKeyDown={(event) => { if (event.key === 'Enter') commit(); }}
+      onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) commit(); }}
     />
   );
   const description = refused ? (

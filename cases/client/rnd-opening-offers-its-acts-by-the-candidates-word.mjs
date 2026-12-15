@@ -1,4 +1,5 @@
-// A candidate's acts go by its word (rnd-area phase 5, interface G): waiting has Spike and Reject; spiking has Open chat,
+// A candidate's acts go by its word (rnd-area phase 5, interface G): waiting has Spike and Reject; unsettled has Spike again
+// and Reject; spiking has Open chat,
 // Spike again and Reject; proved has Adopt, Spike again and Reject; rejected has Bring back; an adopted one has none, being the
 // roadmap's now. Each act is a Button marked data-rnd-act; the shared ones (Reject, Spike again) are named once and placed by
 // reference. The English words file says the six labels as the design does.
@@ -19,6 +20,7 @@ const FILE = path.join(REPO, "src/modules/rnd/CandidateOpening.tsx");
 const EN = "src/modules/i18n/locales/en/common.json" === "" ? null : path.join(REPO, "src/modules/i18n/locales/en/common.json");
 const WANT = {
   waiting: ["spike", "reject"],
+  unsettled: ["spike-again", "reject"],
   spiking: ["open-chat", "spike-again", "reject"],
   proved: ["adopt", "spike-again", "reject"],
   rejected: ["reopen"],
@@ -76,5 +78,5 @@ runCase(async () => {
     }
   }
   if (wrong.length > 0) return broken(wrong.join("; "));
-  return held("waiting: Spike, Reject; spiking: Open chat, Spike again, Reject; proved: Adopt, Spike again, Reject; rejected: Bring back; adopted: none" + (EN ? "; the six labels read so in English" : ""));
+  return held("waiting: Spike, Reject; unsettled: Spike again, Reject; spiking: Open chat, Spike again, Reject; proved: Adopt, Spike again, Reject; rejected: Bring back; adopted: none" + (EN ? "; the six labels read so in English" : ""));
 });

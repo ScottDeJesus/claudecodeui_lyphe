@@ -1,9 +1,7 @@
 import { useMemo } from 'react';
 
 import type { Tone } from '@/shared/types';
-import { cn, splitDiffLine } from '@/shared/utils';
-
-type DiffLineKind = ReturnType<typeof splitDiffLine>;
+import { classifyDiffLines, cn, type DiffLineKind } from '@/shared/utils';
 
 /**
  * The tone each kind of line wears, as `data-tone`. Colour is the token swap tokens.css makes for
@@ -49,7 +47,11 @@ const BLOCK_CLASSES = 'w-max min-w-full font-mono text-md-code leading-relaxed';
  * merge over them, so a caller sets spacing, not the face.
  */
 export function DiffLines({ text, className }: { text: string; className?: string }) {
-  const lines = useMemo(() => text.split('\n').map((line) => ({ text: line, kind: splitDiffLine(line) })), [text]);
+  const lines = useMemo(() => {
+    const texts = text.split('\n');
+    const kinds = classifyDiffLines(texts);
+    return texts.map((line, index) => ({ text: line, kind: kinds[index] }));
+  }, [text]);
 
   return (
     <div className={className ? `${BLOCK_CLASSES} ${className}` : BLOCK_CLASSES}>

@@ -4,7 +4,7 @@ import { CheckIcon, CopyIcon } from 'lucide-react';
 
 import { useHostWindow } from '@/shared/context/HostWindowContext';
 import { DiffLines } from '@/shared/ui';
-import { copyTextToClipboard, splitDiffLine } from '@/shared/utils';
+import { classifyDiffLines, copyTextToClipboard } from '@/shared/utils';
 import { ShapeFrame } from '@/modules/chat/transcript/shapes/ShapeFrame';
 import { useShapeInteractive } from '@/modules/chat/transcript/shapes/useShapeCollapse';
 
@@ -46,7 +46,7 @@ export function DiffBlock({ raw, collapseKey }: DiffBlockProps) {
     return () => hostWindow.clearTimeout(timer);
   }, [copied, hostWindow]);
 
-  const kinds = useMemo(() => raw.split('\n').map(splitDiffLine), [raw]);
+  const kinds = useMemo(() => classifyDiffLines(raw.split('\n')), [raw]);
   const added = kinds.filter((kind) => kind === 'add').length;
   const removed = kinds.filter((kind) => kind === 'remove').length;
 

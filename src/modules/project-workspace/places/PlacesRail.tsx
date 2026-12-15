@@ -8,6 +8,8 @@ import { useTranslation } from 'react-i18next';
 import { CompanionCore, useCompanion } from '@/modules/companion';
 import { useUiPreferences } from '@/shared/context/UiPreferencesContext';
 import { PlacesDial } from '@/modules/project-workspace/places/PlacesDial';
+import type { DialSeat } from '@/modules/project-workspace/places/PlacesDial';
+import { useAutopilot } from '@/shared/hooks/useAutopilot';
 import type { AutopilotPulse, Place } from '@/shared/types';
 import { Tooltip } from '@/shared/ui';
 
@@ -18,12 +20,14 @@ const RAIL_CORE_SIZE = 56;
 const RAIL_LEAVE_MS = 200;
 
 /** What the dial's light says, where the locale has no words under `places.autopilot.<light>`. */
-const LIGHT_WORDS = { working: 'Autopilot is working', bug: 'Autopilot fixed a bug', heal: 'A heal landed', scout: 'The scout is back' } as const;
+const LIGHT_WORDS = { off: 'Autopilot is off', working: 'Autopilot is working', bug: 'Autopilot fixed a bug', heal: 'A heal landed', scout: 'The scout is back' } as const;
 
 type PlacesRailProps = {
   /** Every place the navigation leads to, in the navigation's order. */
   places: Place[];
-  /** The places away from here with something waiting: the beads on the dial at the rail's head. */
+  /** Every seat on the dial at the rail's head, in that order: `places`, and the seats left empty for a place that is not there now. */
+  seats: DialSeat[];
+  /** What waits away from here, each as the mark this rail draws it under (a group's screens as their one mark): the beads on the dial at the rail's head. */
   waiting: Place[];
   /**
    * Whether Kaylee's core stands at the rail's foot. Not on the pages that draw that core themselves (the sessions home, Kaylee's station,
@@ -78,7 +82,7 @@ type PlacesRailProps = {
  * Drawn by this module's `PlacesProvider`, once for every page, while the reader's `placesRail` is on: standing at a desk, and on a
  * phone while its drawer is out.
  */
-export function PlacesRail({ places, waiting, corePlaced, acts, pulse, onFold, drawer = false, onHide, folded = false, names = false, onNames }: PlacesRailProps) {
+export function PlacesRail({ places, seats, waiting, corePlaced, acts, pulse, onFold, drawer = false, onHide, folded = false, names = false, onNames }: PlacesRailProps) {
   // Whether each mark's name is written beside it: always in a phone's drawer, by choice at a desk.
   const worded = drawer || names;
 
@@ -103,6 +107,7 @@ export function PlacesRail({ places, waiting, corePlaced, acts, pulse, onFold, d
   // Kaylee Station put away (Settings, Appearance): no button for the panel and no core at the rail's foot, nor a place kept for one.
   const { hideKayleeStation } = useUiPreferences();
   const companionName = picture?.settings.name ?? t('companion.defaultName');
+  const autopilotOff = useAutopilot().picture?.master === false;
 
   // A layout effect, so the pages have moved over in the commit that draws the rail and it is never painted over one.
   // A drawer lies over the page and moves nothing.
@@ -174,7 +179,8 @@ export function PlacesRail({ places, waiting, corePlaced, acts, pulse, onFold, d
   const namesWords = names ? t('places.rail.hideNames', { defaultValue: 'Hide names' }) : t('places.rail.showNames', { defaultValue: 'Show names' });
   const foldWords = folded ? t('places.rail.show', { defaultValue: 'Show the navigation' }) : hideWords;
   // What Autopilot is doing, said after the press's own words: the dial shows it, and a reader of the screen hears it.
-  const light = pulse?.landed ?? (pulse?.working ? 'working' : null);
+  // The master off is the dial's first word: nothing runs by itself, whatever is still finishing.
+  const light = autopilotOff ? 'off' : pulse?.landed ?? (pulse?.working ? 'working' : null);
   const lightWords = light === null ? null : t('places.autopilot.' + light, { defaultValue: LIGHT_WORDS[light] });
   const headWords = lightWords === null ? foldWords : `${foldWords} · ${lightWords}`;
 
@@ -194,7 +200,7 @@ export function PlacesRail({ places, waiting, corePlaced, acts, pulse, onFold, d
     >
       <Tooltip position="right" showOnFocus content={headWords}>
         <button ref={headRef} type="button" className="places-menu places-rail-fold" data-places-rail-head="" data-autopilot={light ?? undefined} aria-expanded={!folded} aria-label={headWords} onClick={drawer ? hide : onFold}>
-          <PlacesDial places={places} waiting={waiting} />
+          <PlacesDial places={places} seats={seats} waiting={waiting} />
         </button>
       </Tooltip>
       {!bare && (

@@ -86,7 +86,11 @@ CREATE TABLE IF NOT EXISTS kanban_questions (
     sort_order INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
     answered_at TEXT NULL,
-    legacy_id TEXT NULL UNIQUE
+    legacy_id TEXT NULL UNIQUE,
+    -- The answer the asker recommends (one of options, or the answer in words) and why, in plain words; '' on a
+    -- question asked before a recommendation was owed. Added to older databases by migrations-kanban-question-advice.ts.
+    recommended TEXT NOT NULL DEFAULT '',
+    why TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS kanban_issues (

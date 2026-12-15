@@ -625,10 +625,11 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-dismiss-done.mjs
 `boundaries/include` covers every `server/**/*.ts`, but a file directly in `server/shared/` is a known element only when `.oxlintrc.json` names it: `types`, `interfaces`, `index.ts` and the `backend-shared-utils` `pattern` array hold the list. A file outside it is an unknown element; every importer errors `boundaries(no-unknown)`.
 
 - symptom: `npx oxlint server/` reports `error boundaries(no-unknown): Dependencies to unknown elements are not allowed` on the import line of each importer, not on the new file.
-- fix: add the file's path to the `backend-shared-utils` `pattern` array in the same change that creates it. `server/shared/roadmap-types.ts`, `dispatcher-command.ts`, `document-fields.ts`, `api-compression.ts` and `project-display-name.ts` are listed this way.
+- fix: add the file's path to the `backend-shared-utils` `pattern` array in the same change that creates it. `server/shared/roadmap-types.ts`, `dispatcher-command.ts`, `document-fields.ts`, `api-compression.ts`, `project-display-name.ts`, `git-branch-name.ts`, `unexpected-server-error.ts` and `dispatcher-roadmap-fingerprint.service.ts` are listed this way.
 - a folder under `server/shared/` is the same: add a glob to the `backend-shared-utils` `pattern` array (`"server/shared/spawn-helper/*.{js,ts}"` covers `index.ts` and its siblings, imports between them included).
 - measured 2026-10-03: `server/shared/roadmap-types.ts` removed from a copy of the config → `server/modules/roadmap/roadmap-write.service.ts:1:46: error boundaries(no-unknown)`, exit 1; with the entry, exit 0.
 - measured 2026-12-01: `server/shared/project-display-name.ts` unlisted → `boundaries(no-unknown)` errors in `projects-with-sessions-fetch.service.ts` and `session-upsert-broadcast.service.ts`; the pre-commit oxlint hook exited non-zero and the automatic save was refused. `api-compression.ts` was unlisted too, with no importer across the boundary yet, so it had not failed.
+- measured 2026-12-14: `git-branch-name.ts` and `unexpected-server-error.ts` unlisted → `boundaries(no-unknown)` on their imports in `git.routes.ts`, `agent.routes.ts` and `file-tree-route-handler.ts`; lint-staged failed, the pre-commit hook refused the save, and the `[SIGKILL]` lines were lint-staged stopping its second oxlint task after the first failed. `dispatcher-roadmap-fingerprint.service.ts` was unlisted too. With all three listed, `npx oxlint server | grep -c no-unknown` → 0.
 - check the whole directory: compare every top-level `server/shared/*.ts` against the `backend-shared-utils` `pattern` array (`index.ts`, `types.ts`, `interfaces.ts` and `utils.ts` have their own elements).
 - measure with the scratch copy beside `.oxlintrc.json` and remove it by its literal name: 2026-10-03, the same copy under a `mktemp -d` directory exited 0 with and without the entry.
 - frontend counterpart: INV-5890.
@@ -7725,13 +7726,13 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/cl
 
 ## INV-8633 — The lanes to shadow-connector read the secret from its env file at call time and copy it nowhere; an allowlist is the only door
 
-Rules for the lanes to shadow-connector — `server/modules/affected-areas/` (manual: MAN-8559), `server/modules/carrier-bulletins/` (manual: MAN-8909) and `server/modules/upload-runs/` (manual: MAN-9897) and `server/modules/gemini-usage/` (manual: MAN-10235) and `server/modules/proving-views/` (manual: MAN-10636; three lanes, bulletin-compare, codex-review and shadow-scoreboard, on one module) and `server/modules/scheduling-report/` (manual: MAN-9996; it points at the eis backend `:8004`, not `:8001`) — the forwarder they share, `server/shared/shadow-connector-lane.ts` (manual: MAN-8863) with its event-stream sibling and its wire (`shadow-connector-lane-stream.ts`, `shadow-connector-lane-wire.ts`; manual: MAN-9896), and the allowlist router beside it, `server/shared/shadow-connector-lane-router.ts` (manual: MAN-8908):
+Rules for the lanes to shadow-connector — `server/modules/affected-areas/` (manual: MAN-8559), `server/modules/carrier-bulletins/` (manual: MAN-8909) and `server/modules/upload-runs/` (manual: MAN-9897) and `server/modules/gemini-usage/` (manual: MAN-10235) and `server/modules/routes-usage/` (manual: MAN-10774) and `server/modules/proving-views/` (manual: MAN-10636; three lanes, bulletin-compare, codex-review and shadow-scoreboard, on one module) and `server/modules/scheduling-report/` (manual: MAN-9996; it points at the eis backend `:8004`, not `:8001`) — the forwarder they share, `server/shared/shadow-connector-lane.ts` (manual: MAN-8863) with its event-stream sibling and its wire (`shadow-connector-lane-stream.ts`, `shadow-connector-lane-wire.ts`; manual: MAN-9896), and the allowlist router beside it, `server/shared/shadow-connector-lane-router.ts` (manual: MAN-8908):
 
 1. `EIS_INTERNAL_SECRET` is read in `server/shared/shadow-connector-lane.ts` and nowhere else, and is never written to `process.env`, this server's `.env`, a log line or an error message. why: a copy drifts on rotation, and the agent sessions this server spawns inherit its environment. A lane imports the forwarder; it does not parse the env file itself.
 2. `describeFailure` uses only an error's NAME and its cause's CODE, never its message. why: a transport error can quote the request, and the request carries the secret.
-3. Only a lane's own module (`affected-areas.module.ts`, `carrier-bulletins.module.ts`, `upload-runs.module.ts`, `gemini-usage.module.ts`, `proving-views.module.ts` (the one reader for its three lanes, labelled `proving-bulletin-compare`, `proving-codex-review` and `proving-shadow-scoreboard`); `scheduling-report.module.ts` for `EIS_BACKEND_URL` / `EIS_BACKEND_ENV_FILE`) reads `SHADOW_CONNECTOR_URL` / `SHADOW_CONNECTOR_ENV_FILE` for its lane, and passes the values to `createShadowConnectorLane` with its own distinct `label`. why: a scratch engine or an empty env file is proven by setting the variable before `createAffectedAreasModule()` / `createCarrierBulletinsModule()` / `createUploadRunsModule()`; a shared label would make two lanes' journal lines indistinguishable.
+3. Only a lane's own module (`affected-areas.module.ts`, `carrier-bulletins.module.ts`, `upload-runs.module.ts`, `gemini-usage.module.ts`, `routes-usage.module.ts`, `proving-views.module.ts` (the one reader for its three lanes, labelled `proving-bulletin-compare`, `proving-codex-review` and `proving-shadow-scoreboard`); `scheduling-report.module.ts` for `EIS_BACKEND_URL` / `EIS_BACKEND_ENV_FILE`) reads `SHADOW_CONNECTOR_URL` / `SHADOW_CONNECTOR_ENV_FILE` for its lane, and passes the values to `createShadowConnectorLane` with its own distinct `label`. why: a scratch engine or an empty env file is proven by setting the variable before `createAffectedAreasModule()` / `createCarrierBulletinsModule()` / `createUploadRunsModule()`; a shared label would make two lanes' journal lines indistinguishable.
 4. A new engine route reaches the browser only as a row of its lane's `ALLOWLIST` with its id rules, query rules and body kind, answered by `createLaneRouter`. why: an unlisted path is the lane's own 404 and a bad id a 422 before any byte leaves; the lane never forwards a caller-invented path or query key. The bulletins lane's table is GET rows only, because its surface is read-only (INV-9382 in shadow-connector).
-5. The lane never reshapes an upstream body: status and JSON pass through whole; only lane faults carry `{ error }`. An upstream response header travels only when the lane names it (`passHeaders`); the Tours lane names none, the bulletins lane `x-left-out` and `cache-control`, the upload-runs and gemini-usage lanes none; of the proving lanes, bulletin-compare and codex-review `cache-control` (the engine stamps no-store) and shadow-scoreboard none. An image is relayed only if its bytes begin with the lane's format signature as well as carrying its Content-Type.
+5. The lane never reshapes an upstream body: status and JSON pass through whole; only lane faults carry `{ error }`. An upstream response header travels only when the lane names it (`passHeaders`); the Tours lane names none, the bulletins lane `x-left-out` and `cache-control`, the upload-runs, gemini-usage and routes-usage lanes none; of the proving lanes, bulletin-compare and codex-review `cache-control` (the engine stamps no-store) and shadow-scoreboard none. An image is relayed only if its bytes begin with the lane's format signature as well as carrying its Content-Type.
 6. `fetch` keeps `redirect: 'manual'`. why: the secret header must not follow a `Location`.
 7. A lane's routes do not copy the router's loop, its tails or its fault-to-status map: a lane that needs different behaviour changes `LaneRouterDefinition`. why: two copies of the checks drift, and a check that is weaker in one lane is an id the engine sees.
 8. The Gemini budget a lane carries is the REQUEST's, from the router's `relayBudgetOf` (MAN-8863, "The budget carried"), and never `process.env`. why: the server's own environment is no one's budget, and the agent sessions it spawns inherit it; a lane that read it would spend under the server's name.
@@ -7739,7 +7740,7 @@ Rules for the lanes to shadow-connector — `server/modules/affected-areas/` (ma
 
 Trap: a unit that exports `EIS_INTERNAL_SECRET` in its own environment overrides `.env` for the engine (`main.py` calls `load_dotenv()` with its default `override=False`, so the process environment wins) but not for the lanes, which read only the file: the two then disagree and every forward is the engine's 403. Read from the code 2026-10-17; not reproduced.
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/affected-areas/affected-areas.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/affected-areas/affected-areas.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/carrier-bulletins/carrier-bulletins.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/carrier-bulletins/carrier-bulletins.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/gemini-usage/gemini-usage.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/gemini-usage/gemini-usage.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/bulletin-compare.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/codex-review.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/proving-views.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/shadow-scoreboard.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/upload-runs/upload-runs.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/upload-runs/upload-runs.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/gemini-budget-relay.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane-router.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane-stream.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane-wire.ts
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/affected-areas/affected-areas.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/affected-areas/affected-areas.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/carrier-bulletins/carrier-bulletins.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/carrier-bulletins/carrier-bulletins.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/gemini-usage/gemini-usage.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/gemini-usage/gemini-usage.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/bulletin-compare.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/codex-review.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/proving-views.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/proving-views/shadow-scoreboard.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/routes-usage/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/routes-usage/routes-usage.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/routes-usage/routes-usage.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/upload-runs/upload-runs.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/upload-runs/upload-runs.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/gemini-budget-relay.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane-router.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane-stream.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane-wire.ts
 
 ## INV-8644 — probe — LOW — The gallery tag is 3.55:1 over a white photo, and neither the sheet nor the report says so
 
@@ -14184,43 +14185,6 @@ Detail: MAN-9174 (protocol), MAN-9171 (the check), MAN-9204 (the words it reads)
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/companion-pending.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/
 
-## INV-10100 — probe — MAN-9175 says `stripDiffHeaders` strips "everything before the first `@@`"; it also drops body lines of the diff
-
-MAN-9175 says `stripDiffHeaders` strips "everything before the first `@@`"; it also drops body lines of the diff
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-W=$(dirname "$0")
-cat > "$W/p.mjs" <<'JS'
-import fs from 'node:fs';
-import { execFileSync } from 'node:child_process';
-const dir = process.argv[2];
-const src = fs.readFileSync('server/modules/git/git-status.service.ts', 'utf8');
-const m = /function stripDiffHeaders\(diff: string\): string \{[\s\S]*?\n\}\n/.exec(src);
-if (!m) { console.log('stripDiffHeaders: not in git-status.service.ts'); process.exit(0); }
-const fn = new Function(m[0].replace('(diff: string): string', '(diff)').replace('const filteredLines: string[] = []', 'const filteredLines = []') + '; return stripDiffHeaders;')();
-fs.writeFileSync(dir + '/a.sql', 'keep\n-- sql comment\nkeep\n');
-fs.writeFileSync(dir + '/b.sql', 'keep\nkeep\n++i;\n');
-let raw = '';
-try { execFileSync('git', ['diff', '--no-index', '--', 'a.sql', 'b.sql'], { cwd: dir, encoding: 'utf8' }); } catch (e) { raw = e.stdout; }
-const body = (t) => t.split('\n').filter((l) => /^[-+]/.test(l) && !/^(---|\+\+\+) [ab]\//.test(l));
-console.log('git diff changed lines:', JSON.stringify(body(raw)));
-console.log('after stripDiffHeaders:', JSON.stringify(body(fn(raw))));
-JS
-node "$W/p.mjs" "$W"
-echo -n 'MAN-9175 says: '; ~/.claude/scripts/docstore get MAN-9175 --text | grep -o 'stripDiffHeaders`: [^)]*' | head -1
-EOF
-bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -f "$D/p.sh" "$D/p.mjs" "$D/a.sql" "$D/b.sql"; rmdir "$D";; esac
-# expect: git diff changed lines ["--- sql comment","+++i;"] and after stripDiffHeaders [] while MAN-9175 still says "everything before the first `@@`"
-```
-
-measured 2026-10-28 by chain chain-kaylee--eyes--docs-20261028-180050-140e, finding M1, MEDIUM
-probe-key: 8d50457de54a2d27fb0aaa5221fc1705ae421a3c
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/git/git-command.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/git/git-repository.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/git/git-status.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/git/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/git-status-service.mjs
-
 ## INV-10102 — probe — MAN-9174: "`open` and `close_followup` have none and quote the line bare" holds for a refusal only
 
 MAN-9174: "`open` and `close_followup` have none and quote the line bare" holds for a refusal only
@@ -19639,21 +19603,6 @@ probe-key: b0105c021132dcc4e5172a9d0d0fcff30f2eee94
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/voice-settings/sections/VocabularyEntryRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/vocabulary-rename-focus.mjs
 
-## INV-10688 — probe — LOW — no check in the kit tells the read-drop guard from its absence
-
-LOW — no check in the kit tells the read-drop guard from its absence
-
-```probe
-bash /home/lyphe/.claude/state/pipeline-reviews/vocab-rename-tab/athena-probes/kit_drop_guard.sh
-echo "[probe exit $?]"
-# expect: the second line reads fewer than 31 checks once scenario 4 delivers a stale read after the answer; today `guard REMOVED, read inside the save: 31/31 checks passed` (the third line, a copy that does deliver it late, reads 30/31). Self-restoring (`list put back: yes`). About 100 s.
-```
-
-measured 2026-11-03 by chain chain-vocab-rename-tab-20261103-114829-8ed0, finding L2, LOW
-probe-key: 02112d8d8aea65679f9dd669a9df8aca2601008c
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/voice-settings/sections/VocabularyEntryRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/vocabulary-rename-focus.mjs
-
 ## INV-10689 — probe — LOW — the kit is governed by no row
 
 LOW — the kit is governed by no row
@@ -19666,21 +19615,6 @@ echo "[probe exit $?]"
 
 measured 2026-11-03 by chain chain-vocab-rename-tab-20261103-114829-8ed0, finding L3, LOW
 probe-key: c557348fdafdd004241b06dea7970144753f8cbc
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/voice-settings/sections/VocabularyEntryRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/vocabulary-rename-focus.mjs
-
-## INV-10690 — probe — LOW — the MAN-9453 rewrite dropped where the first ids come from
-
-LOW — the MAN-9453 rewrite dropped where the first ids come from
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe && echo "names the first read: $(docstore get MAN-9453 --text | grep -c -i 'first read\|when the list is read') | still says ids come only from an add: $(docstore get MAN-9453 --text | grep -c 'makes an id when a word is added (`rowFor`) and keeps')"
-echo "[probe exit $?]"
-# expect: `names the first read: 1 | still says ids come only from an add: 0`; today `0 | 1`
-```
-
-measured 2026-11-03 by chain chain-vocab-rename-tab-20261103-114829-8ed0, finding L4, LOW
-probe-key: 50429ce787b7d1b43de212c3f21e46a0b457cb32
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/voice-settings/sections/VocabularyEntryRow.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/vocabulary-rename-focus.mjs
 
@@ -19715,25 +19649,6 @@ bash "$D/p.sh" "$D"
 
 measured 2026-11-03 by chain chain-app-three-fixes-20261103-104054-19c7, finding H1, HIGH
 probe-key: 00d2e2ca69c901745844ccf1dcc7d80a87466765
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useChatSessionState.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/console.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/prefs-pin.mjs
-
-## INV-10695 — probe — the cured token-usage 404 is still forgiven in nine harnesses (healed means deleted)
-
-the cured token-usage 404 is still forgiven in nine harnesses (healed means deleted)
-
-```probe
-D=$(mktemp -d /tmp/athena-grep.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe/.verify || exit 1
-grep -lE "token-usage.{0,60}404|404.{0,60}token-usage|token-usage 404|token-usage.{0,30}(is known|noise)" *.mjs lib/*.mjs || echo none
-EOF
-bash "$D/p.sh"
-# expect: cured = `none`; standing defect = nine file names (companion-lands-page, kaylee-presence-whole, kaylee-whole, palette-claude-code-group, probe-follow-glide, probe-followups-widget, the two upstream-1376-*, whole-check)
-```
-
-measured 2026-11-03 by chain chain-app-three-fixes-20261103-104054-19c7, finding M1, MEDIUM
-probe-key: eee1536343b8b1315d01a4eb038e03cf1968ac9b
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useChatSessionState.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/console.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/prefs-pin.mjs
 
@@ -19815,27 +19730,6 @@ echo "[probe exit $?]"
 
 measured 2026-11-03 by chain chain-first-turn-no-conversation-20261103-143500-de1f, finding L1, LOW
 probe-key: 524d64ebf0f18aba041df2365899af22a6113926
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/migrations.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-resumable-session.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-first-turn-resume.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-first-turn-resume.sh
-
-## INV-10701 — probe — MAN-341 says nothing writes the column but a run's announcement and the Codex detach; the same row now draws, and the next paragraph describes, a Claude detach
-
-MAN-341 says nothing writes the column but a run's announcement and the Codex detach; the same row now draws, and the next paragraph describes, a Claude detach
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-echo "MAN-341 lines saying 'nothing writes the column but': $(~/.claude/scripts/docstore get MAN-341 --text | grep -c 'nothing writes the column but')"
-echo "MAN-341 lines drawing the Claude detach (Mapped --> Pending): $(~/.claude/scripts/docstore get MAN-341 --text | grep -c 'Claude runtime finds no transcript behind the id and detaches')"
-EOF
-bash "$D/p.sh"
-cd /tmp; case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-echo "[probe exit $?]"
-# expect: `1` then `1` while the row contradicts itself; cured when the first line reads 0
-```
-
-measured 2026-11-03 by chain chain-first-turn-no-conversation-20261103-143500-de1f, finding L2, LOW
-probe-key: 36616b28fb2e5c933274b71961dbdd6cc81e2288
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/migrations.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/list/claude/claude-resumable-session.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-first-turn-resume.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-first-turn-resume.sh
 
@@ -20238,28 +20132,6 @@ probe-key: bcd50591d0ca17e113b7ed62fb7cc3df7c7b425a
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/dispatcher.routes.ts, /home/lyphe/.claude/hooks/dispatcher/store.py, /home/lyphe/.claude/hooks/dispatcher/store_roadmap.py, /opt/shadow-connector/core/gemini_budget/attribution.py
 
-## INV-10774 — probe — LOW — the stamp's three names are spelled in two languages and no case compares them
-
-LOW — the stamp's three names are spelled in two languages and no case compares them
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-grep -h "FRONT_STAMP = " /home/lyphe/.claude/claudecodeui_lyphe/server/shared/gemini-budget-relay.ts /opt/shadow-connector/core/gemini_budget/attribution.py | cut -c1-150
-cd /opt/eis-app/cases
-echo "stamp arms in the lockstep case and its child: $(cat relays/cloudclis-relay-rule-is-production-off-the-box-its-clean-header-on-it-else-null-as-the-backend.mjs lib/relay_rule_child.mjs | grep -c -i 'fronted\|forwarded\|tailscale-headers-info')"
-EOF
-bash "$D/p.sh"
-cd /tmp; case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-echo "[probe exit $?]"
-# expect: today the two lists name the same three headers and `stamp arms … : 0`; cured when the count is 1 or more (the lists still equal)
-```
-
-measured 2026-11-03 by chain chain-usage-limits--gemini-feature-id--cloudcli-relays-20261103-181107-75fb, finding L1, LOW
-probe-key: 91269d010384b46193362cb564f11ebbcaacb71e
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/shared/gemini-budget-relay.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane-router.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/shadow-connector-lane.ts, /opt/shadow-connector/core/gemini_budget/attribution.py
-
 ## INV-10775 — probe — LOW — the split left MAN-9524 a sentence-cut title over rules 5–7 with no heading, and six rows cite a section it now holds elsewhere
 
 LOW — the split left MAN-9524 a sentence-cut title over rules 5–7 with no heading, and six rows cite a section it now holds elsewhere
@@ -20527,32 +20399,6 @@ measured 2026-11-04 by chain chain-dark-poller-auto-diagnosis--prompt-20261104-1
 probe-key: 78eb15aa2d9bc834a793e1ae05d942a35336bd7f
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/cerberus-diagnosis-agent.mjs
-
-## INV-10792 — probe — the journal lead names the check's "since" when the check has none
-
-the journal lead names the check's "since" when the check has none
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-D="$1"
-cat > "$D/p.mts" <<'EOT'
-import { leadLines } from '@/modules/cerberus/diagnosis/diagnosis-leads.js';
-import { buildDiagnosisSystemPrompt } from '@/modules/cerberus/diagnosis/diagnosis-prompt.js';
-const check: any = { node: 'eis1', key: 'shadow-connector/poller', service: 'shadow-connector', id: 'poller', label: 'WorkCenter poller', status: 'failing', stored: 'failing', value: null, since: null };
-const leads = leadLines(check, [], true);
-const p = buildDiagnosisSystemPrompt({ check, node: 'eis1', nodeToolsOpen: true, changes: [], measures: [], reported: null, leads, fixes: [], now: Date.now(), maxTurns: 24, readBudget: 16 });
-console.log(p.split('\n').filter((l) => l.startsWith('  since:') || l.includes('the journal: log_read')).join('\n'));
-EOT
-cd /home/lyphe/.claude/claudecodeui_lyphe && cloudcli-tsx "$D/p.mts" 2>&1 | grep -v 'Migrated legacy\|^  from:\|^  to:\|^}\|Cerberus store' || echo none
-EOF
-bash "$D/p.sh" "$D"; cd /tmp && case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-```
-
-measured 2026-11-04 by chain chain-dark-poller-auto-diagnosis--prompt-20261104-101031-7e0e, finding L3, LOW
-probe-key: 130eec5c84076f3d9e4d29a2b11d800eb99c01b7
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/diagnosis/diagnosis-leads.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/diagnosis/diagnosis-prompt.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/diagnosis/diagnosis-reported.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/cerberus/diagnosis/diagnosis.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/cerberus-diagnosis-agent.mjs
 
 ## INV-10793 — probe — five pinned probes of `cerberus-diagnoses.db.ts` now crash: `insert` is called without `by` (INV-7132, 7133, 7134, 7135, 7136)
 
@@ -20854,26 +20700,6 @@ probe-key: 6fadaca203b4cfbc3e207439c9cd37be9f191b4d
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/lint-plugins/stable-context.js, /home/lyphe/.claude/claudecodeui_lyphe/.oxlintrc.json, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/context/stableContext.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/ws-context-identity-replay.mjs
 
-## INV-10860 — probe — `stopAll` aborts the sentence still streaming the instant her turn ends, so a short turn is cut on its first sentence
-
-`stopAll` aborts the sentence still streaming the instant her turn ends, so a short turn is cut on its first sentence
-
-```probe
-D=$(mktemp -d /tmp/athena-probe-XXXXXX)
-cat > "$D/p.sh" <<'EOF'
-set -u
-F=/home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/companion.service.ts
-sed -n '/async stopAll(/,/^    },/p' "$F" | grep -n -E 'finishTurn|speechCache\.end\(\)|interrupt\(|close\(|\.done|unfinished|settled' || echo none
-EOF
-bash "$D/p.sh"
-# expect: `speechCache.end()` is listed directly after `finishTurn(` with no wait on unfinished entries (`.done` / `unfinished` / `settled`) between them while the defect stands; cured when such a wait sits between the two lines, or `speechCache.end()` is gone from `stopAll`.
-```
-
-measured 2026-11-04 by chain chain-dev-restart-turn-survives-20261104-161217-2c88, finding H1, HIGH
-probe-key: 8ca1d07cdd42948c5be430cc16d14f3af2d123d3
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/deploy/dev-supervisor/child.mjs, /home/lyphe/.claude/claudecodeui_lyphe/deploy/dev-supervisor/README.md, /home/lyphe/.claude/claudecodeui_lyphe/server/http-drain.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-restart-turn.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-restart-turn.mjs
-
 ## INV-10861 — probe — a second `finishTurn` overwrites the first waiter's wake-up, and the first prints a false "did not finish" line
 
 a second `finishTurn` overwrites the first waiter's wake-up, and the first prints a false "did not finish" line
@@ -20929,20 +20755,6 @@ bash "$D/p.sh"
 
 measured 2026-11-04 by chain chain-dev-restart-turn-survives-20261104-161217-2c88, finding L2, LOW
 probe-key: 5df23041910b97c38f628d9d82c35a6f34c5d103
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/deploy/dev-supervisor/child.mjs, /home/lyphe/.claude/claudecodeui_lyphe/deploy/dev-supervisor/README.md, /home/lyphe/.claude/claudecodeui_lyphe/server/http-drain.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-restart-turn.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-restart-turn.mjs
-
-## INV-10863 — probe — the bound's own comment says the supervisor stops children "one by one"; it stops them together
-
-the bound's own comment says the supervisor stops children "one by one"; it stops them together
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe && { grep -n "Promise.all(\[...children\]" deploy/dev-supervisor/supervisor.mjs || echo none; grep -n -E "child by child|one by one" deploy/dev-supervisor/child.mjs server/modules/companion/session/INVARIANTS.md | cut -c1-120 || echo none; }
-# expect: the first line shows the supervisor stopping its children in one Promise.all; the next lines show the "child by child" / "one by one" wording while the defect stands; no such lines once cured.
-```
-
-measured 2026-11-04 by chain chain-dev-restart-turn-survives-20261104-161217-2c88, finding L3, LOW
-probe-key: 2b4b4dea77e7e7ed0f82ff7d6e0e0b79df2a764d
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/deploy/dev-supervisor/child.mjs, /home/lyphe/.claude/claudecodeui_lyphe/deploy/dev-supervisor/README.md, /home/lyphe/.claude/claudecodeui_lyphe/server/http-drain.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/companion-restart-turn.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-restart-turn.mjs
 
@@ -22727,15 +22539,15 @@ case "$D" in /tmp/athena-probe.??????) rm -rf -- "$D";; esac
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/warden/src/diag-guard.mjs, /home/lyphe/.claude/claudecodeui_lyphe/warden/src/diag-reads.mjs
 
-## INV-11944 — gemini-spend — the view reads its doors on events only, one door down never hides the other, a press goes to its own door
+## INV-11944 — gemini-spend — the view reads its doors on events only, one door down never hides the others, a press goes to its own door
 
 Rules for `src/modules/gemini-spend/useGeminiUsage.ts` (manual: MAN-10233):
 
-1. The doors are read on the page's events only — mount, a range change, `visibilitychange` to visible, after a press, and Try again — never on an interval. why: the house is told, never asks on a clock; a spend view open all day would otherwise poll two doors forever.
-2. Each door is read alone and answered alone: a door that did not answer is `failed` with its own sentence (the door's `error`, the connector's `detail`, else `Request failed (<status>)`), and the other still draws. why: the connector down must never hide CloudCLI's own spend, or the reverse.
-3. A range change sets both doors to `reading`; a re-read on any other event keeps the last answer drawn. Each read takes a turn per door and an answer whose turn has passed is dropped. why: the last window's figures must never stand under the new window's name.
+1. The doors are read on the page's events only — mount, a range change, `visibilitychange` to visible, after a press, and Try again — never on an interval. why: the house is told, never asks on a clock; a spend view open all day would otherwise poll three doors forever.
+2. Each door is read alone and answered alone: a door that did not answer is `failed` with its own sentence (the door's `error`, the connector's `detail`, else `Request failed (<status>)`), and the others still draw. The third door is the connector's Google Routes count (`GET /api/routes-usage/usage`, lane MAN-10774). It is read on the same events, with its own turn and its own sentence. why: the connector down must never hide CloudCLI's own spend, or the reverse, and the Routes door down never hides Gemini's.
+3. A range change sets every door to `reading`; a re-read on any other event keeps the last answer drawn. Each read takes a turn per door and an answer whose turn has passed is dropped. why: the last window's figures must never stand under the new window's name.
 4. A press goes to the feature's OWN door — CloudCLI's three features to `/api/gemini-meter`, every other to `/api/gemini-usage` — holds `switchId(door, feature)` while out, draws the state the door read back (never the state pressed), then re-reads. A refused press is `pressFailure` in words.
-5. A body is checked once where it enters (`isConnectorUsage`, `isMeterUsage`, `isSwitchAnswer`); a body of another shape is the door's sentence, never a guessed figure. `MeterUsage.cost_usd` (total and each day) is `number | null`: a null is unpriced spend, adds 0 and draws the unknown dash, and never reads as a door down.
+5. A body is checked once where it enters (`isConnectorUsage`, `isMeterUsage`, `isRoutesUsage`, `isSwitchAnswer`); a body of another shape is the door's sentence, never a guessed figure. `MeterUsage.cost_usd` (total and each day) is `number | null`: a null is unpriced spend, adds 0 and draws the unknown dash, and never reads as a door down.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/gemini-spend/GeminiUsagePanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/gemini-spend/useGeminiUsage.ts
 
@@ -22996,3 +22808,34 @@ measured 2026-12-11 by chain chain-card-b-157-c-2428-20261211-074202-53f8, findi
 probe-key: e5fcdac529ff1b35cb945ed439f2932f1234efdd
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/cases/modules/a-transcript-replaced-by-a-symlink-is-never-published-by-the-feed.ts, /home/lyphe/.claude/claudecodeui_lyphe/cases/modules/a-transcript-seen-at-the-first-scan-publishes-nothing-and-its-first-change-carries-the-seen-size.ts, /home/lyphe/.claude/claudecodeui_lyphe/cases/modules/a-write-the-watcher-dropped-reaches-the-feed-through-one-unrefed-settle-deadline-and-no-interval.ts, /home/lyphe/.claude/claudecodeui_lyphe/cases/modules/the-sessions-watcher-publishes-subagent-writes-and-old-transcript-changes-but-not-its-first-scan.ts, /home/lyphe/.claude/claudecodeui_lyphe/package-lock.json, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/provider-root-watcher.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/sessions-watcher.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/providers/services/transcript-feed.service.ts
+
+## INV-12196 — probe — `recommend` reports RECOMMENDED when the board has no open question it fits; the stores then disagree for good
+
+`recommend` reports RECOMMENDED when the board has no open question it fits; the stores then disagree for good
+
+```probe
+D=$(mktemp -d) && cat > "$D/p.sh" <<'EOF'
+cd /home/lyphe/.claude/hooks || exit 1
+python3 -m dispatcher card waiting-questions --json > /tmp/athena-probe-wq.$$.json
+python3 - /tmp/athena-probe-wq.$$.json <<'PY'
+import json, sqlite3, sys
+w = json.load(open(sys.argv[1]))
+a = sqlite3.connect("file:/home/lyphe/.cloudcli/auth.db?mode=ro", uri=True)
+none, several = [], []
+for q in w:
+    t = q["text"].strip()
+    m = [r for r in a.execute("select id,text from kanban_questions where card_id=? and answered=0", (q["card"],))
+         if r[1].strip() == t or r[1].strip().endswith("(As the walk asked it: " + t + ")")]
+    if not m: none.append(q["card"])
+    if len(m) > 1: several.append((q["card"], [r[0] for r in m]))
+print("listed", len(w), "| no-open-board-question", none or "none", "| several-open-board-questions", several or "none")
+PY
+EOF
+bash "$D/p.sh"
+# expect: no-open-board-question none and several-open-board-questions none (while the defects stand: ['c-1582'] and [('c-1056', ['q-318', 'q-411'])])
+```
+
+measured 2026-12-14 by chain chain-a-waiting-question-takes-a-recommendation-20261214-100317-bb02, finding L1, LOW
+probe-key: 540edfa9f906ff11569a7b9226b9a5d4db984306
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/repositories/kanban-questions.db.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.apply.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.cards.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.notes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban/kanban-questions.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/kanban-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/kanban-types.ts, /home/lyphe/.claude/hooks/dispatcher/card_notes.py, /home/lyphe/.claude/hooks/dispatcher/cmd/card.py, /home/lyphe/.claude/hooks/dispatcher/cmd/card_recommend_act.py, /home/lyphe/.claude/hooks/dispatcher/store_cards.py

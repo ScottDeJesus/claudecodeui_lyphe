@@ -9,6 +9,7 @@ import { createProject } from '@/modules/projects/services/project-management.se
 import type { WorkspacePathValidationResult } from '@/shared/types.js';
 import { AppError, validateWorkspacePath } from '@/shared/utils.js';
 import { userFacingEnv } from '@/shared/child-env.js';
+import { githubTokenGitEnv } from '@/shared/git-token-env.js';
 
 type CloneProjectInput = {
   workspacePath: string;
@@ -45,7 +46,7 @@ type CloneProjectDependencies = {
     tokenId: number,
     userId: number,
   ) => Promise<{ github_token: string } | null>;
-  spawnGitClone: (cloneUrl: string, clonePath: string) => GitCloneProcess;
+  spawnGitClone: (cloneUrl: string, clonePath: string, githubToken: string | null) => GitCloneProcess;
   registerProject: (projectPath: string, customName: string) => Promise<{ project: Record<string, unknown> }>;
   logError: (message: string, error: unknown) => void;
 };
@@ -75,6 +76,19 @@ function sanitizeGitError(message: string, token: string | null): string {
 
   const escapedToken = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return message.replace(new RegExp(escapedToken, 'g'), '***');
+}
+
+// SSH URLs (git@host:path, ssh://git@host/...) carry a user by design and are left alone.
+function carriesHttpCredentials(githubUrl: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(githubUrl);
+  } catch {
+    return false;
+  }
+
+  const isHttp = url.protocol === 'https:' || url.protocol === 'http:';
+  return isHttp && (url.username !== '' || url.password !== '');
 }
 
 function resolveCloneFailureMessage(lastError: string, sanitizedError: string): string {
@@ -127,12 +141,13 @@ const defaultDependencies: CloneProjectDependencies = {
       | null;
     return tokenRow;
   },
-  spawnGitClone: (cloneUrl: string, clonePath: string): GitCloneProcess =>
+  spawnGitClone: (cloneUrl: string, clonePath: string, githubToken: string | null): GitCloneProcess =>
     spawn('git', ['clone', '--progress', '--', cloneUrl, clonePath], {
       stdio: ['ignore', 'pipe', 'pipe'],
       env: {
         ...userFacingEnv(),
         GIT_TERMINAL_PROMPT: '0',
+        ...(githubToken ? githubTokenGitEnv(githubToken) : {}),
       },
     }) as unknown as GitCloneProcess,
   registerProject: async (
@@ -172,6 +187,14 @@ export async function startCloneProject(
 
   if (normalizedGithubUrl.startsWith('-')) {
     throw new AppError('Invalid githubUrl', {
+      code: 'INVALID_GITHUB_URL',
+      statusCode: 400,
+    });
+  }
+
+  if (carriesHttpCredentials(normalizedGithubUrl)) {
+    // git would save pasted credentials as remote.origin.url in <clone>/.git/config.
+    throw new AppError('Invalid githubUrl: remove the credentials from the URL and choose a token instead', {
       code: 'INVALID_GITHUB_URL',
       statusCode: 400,
     });
@@ -226,20 +249,10 @@ export async function startCloneProject(
     );
   }
 
-  let cloneUrl = normalizedGithubUrl;
-  if (githubToken) {
-    try {
-      const url = new URL(normalizedGithubUrl);
-      url.username = githubToken;
-      url.password = '';
-      cloneUrl = url.toString();
-    } catch {
-      // SSH URLs cannot be represented by URL constructor and are used as-is.
-    }
-  }
-
+  // The URL reaches git as given: git stores it as remote.origin.url, so the token
+  // travels in the environment only (see git-token-env.ts). SSH URLs ignore it.
   handlers.onProgress(`Cloning into '${repoName}'...`);
-  const gitProcess = dependencies.spawnGitClone(cloneUrl, clonePath);
+  const gitProcess = dependencies.spawnGitClone(normalizedGithubUrl, clonePath, githubToken);
   let lastError = '';
 
   gitProcess.stdout?.on('data', (data: Buffer | string) => {

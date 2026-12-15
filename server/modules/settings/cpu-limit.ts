@@ -1,6 +1,8 @@
 import os from 'node:os';
 import path from 'node:path';
 
+import { broadcastToAll } from '@/modules/websocket/index.js';
+import type { CpuLimitChangedEvent } from '@/shared/types.js';
 import { AppError, expandHome, readFlagWord } from '@/shared/utils.js';
 
 import { writeFlagText } from './deepseek-flash-switch.js';
@@ -139,6 +141,10 @@ export async function getCpuLoadState(): Promise<CpuLoad> {
  *
  * Used by `settings.service.ts` (`setCpuLimit`, behind `PUT /cpu-limit`). No dispatcher kick rides on it: nothing is held in the
  * dispatcher for the CPU — an agent already waiting re-reads this file at its next check.
+ *
+ * A write the file took is told to every open socket as one `cpu_limit_changed` hint, so the At work bench and the Settings row
+ * (another tab's included) read the line on it rather than on a clock. A refused value tells no one; a write to the flag from
+ * outside the app (a CLI) is not announced.
  */
 export async function setCpuLimitState(percentInput: unknown): Promise<CpuLimit> {
   if (percentInput !== null && (typeof percentInput !== 'number' || !isCpuLimitPercent(percentInput))) {
@@ -148,5 +154,8 @@ export async function setCpuLimitState(percentInput: unknown): Promise<CpuLimit>
     });
   }
   await writeFlagText(cpuLimitFlagPath(), `${percentInput === null ? OFF_WORD : percentInput}\n`);
-  return readCpuLimit();
+  const written = await readCpuLimit();
+  const hint: CpuLimitChangedEvent = { kind: 'cpu_limit_changed', at: Date.now() };
+  broadcastToAll(hint);
+  return written;
 }

@@ -14,7 +14,8 @@
 // a content hash in its name, so it is cached for a year and never revalidated — whichever server
 // answers it; everything else (the document, the manifest, the service worker) keeps `no-cache`, so
 // a rebuild is seen on the next load. A request this does not match falls through to Vite's own
-// static server and proxy.
+// static server and proxy — except a request under `/assets/` for a file the served build does not
+// hold, which is answered 404 (`no-store`) so an aged-out chunk never reaches Vite's SPA fallback.
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -55,6 +56,18 @@ function acceptsBrotli(header) {
       const q = params.find((p) => p.startsWith('q='))
       return (name === 'br' || name === '*') && !(q && !(Number(q.slice(2)) > 0))
     })
+}
+
+// True when `pathname` names a regular file inside `root`; a path that climbs out of it is never one.
+function isFileIn(root, pathname) {
+  const file = path.join(root, pathname)
+  if (!file.startsWith(root + path.sep)) return false
+  try {
+    return fs.statSync(file).isFile()
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return false
+    throw error
+  }
 }
 
 // The watcher rebuilds dozens of times a day and nearly every hashed asset comes out unchanged:
@@ -152,6 +165,16 @@ export default function precompressedAssets() {
           return next()
         }
         if (PROXIED.test(pathname)) return next()
+
+        // A hashed name the served build does not hold is an aged-out chunk a stale tab still asks for.
+        // Handed on, Vite's SPA fallback would answer it with the app's page and a 200: a module import
+        // fails on that as a MIME error with no way to say "reload", and a cache keeps it as a success.
+        if (pathname.startsWith('/assets/') && !isFileIn(root, pathname)) {
+          res.statusCode = 404
+          res.setHeader('Cache-Control', 'no-store')
+          res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+          return res.end(req.method === 'HEAD' ? undefined : 'Not found')
+        }
 
         // Hashed names never change content: a year's cache, whichever server ends up answering.
         if (pathname.startsWith('/assets/')) {

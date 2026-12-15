@@ -256,8 +256,8 @@ export function claudeAccountFakes(nowMs: number): Record<FakeClaudeAccountsStat
       last_switch: switchedByHand(nowSeconds),
     }),
 
-    // A reading taken before the week's reset: the week draws as the one that began at that reset (0%) and names the
-    // next reset.
+    // A reading taken before the week's reset: the week draws as the one that began at that reset, its figure unknown
+    // ("—") until a reading of the new week arrives, and names the next reset.
     'past-reset': picture({
       accounts: pair(nowMs, {}, { reading: reading(nowMs, 0.97, 8 * DAY_SECONDS * 1000) }),
       chosen: chosenByHand(nowSeconds),

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { callsKey, countWords, readWords, usdWords } from '@/modules/gemini-spend/geminiFigures';
-import type { ConnectorUsage, GeminiRange, MeterUsage } from '@/modules/gemini-spend/types';
+import type { ConnectorUsage, GeminiRange, MeterUsage, RoutesUsage } from '@/modules/gemini-spend/types';
 import { Readout } from '@/shared/ui';
 
 type GeminiTotalProps = {
@@ -11,6 +11,8 @@ type GeminiTotalProps = {
   connector: ConnectorUsage | null;
   /** CloudCLI's meter's answer, or null when that door did not answer. */
   meter: MeterUsage | null;
+  /** The Routes door's answer, or null when that door did not answer. Its dollars are never part of the large figure. */
+  routes: RoutesUsage | null;
   /** When the figures were read: the older of the answers drawn. Null while no door has answered. */
   readAt: string | null;
 };
@@ -24,15 +26,22 @@ type GeminiTotalProps = {
  * Beside it, the three series the total is made of — features (Restorly and shadow-connector), builds and sessions,
  * CloudCLI — each with its calls. A series whose door did not answer is the unknown dash, never $0.00.
  *
+ * After the three, Google Routes: another vendor's bill, read at its own door and never added into the large figure, with
+ * its calls and its kept drive times under it. It stands apart from the three, so it is never read as a part of the total:
+ * under a hairline on a row of its own on a narrow panel, behind a rule on a wide one, with one line that says so. With both Gemini doors down the large figure is the unknown dash too, and
+ * the words beside it say so.
+ *
  * Under them, only when a row carries the mark, one line each for what unmeasured and unpriced do to these dollars.
  */
-export function GeminiTotal({ range, connector, meter, readAt }: GeminiTotalProps) {
+export function GeminiTotal({ range, connector, meter, routes, readAt }: GeminiTotalProps) {
   const { t } = useTranslation();
   const unknownLabel = t('api.gemini.unknown');
   const callsWords = (calls: number) => t(callsKey(calls), { calls: countWords(calls) });
 
   const total = (connector?.total_usd ?? 0) + (meter?.cost_usd ?? 0);
+  const geminiDown = connector === null && meter === null;
   const missing = connector === null ? 'connector' : meter === null ? 'meter' : null;
+  const short = geminiDown ? t('api.gemini.routes.geminiDown') : missing === null ? null : t('api.gemini.total.missing.' + missing);
   const basis = Array.from(new Set([connector?.cost_basis, meter?.cost_basis].filter((words): words is string => Boolean(words)))).join(' ');
   const featureCalls = connector ? connector.projects.reduce((sum, project) => sum + project.calls, 0) : 0;
   const budgetCalls = connector ? connector.budgets.reduce((sum, budget) => sum + budget.calls, 0) : 0;
@@ -46,7 +55,7 @@ export function GeminiTotal({ range, connector, meter, readAt }: GeminiTotalProp
       <>
         {basis}
         {read !== null && (
-          <span className="block" data-gemini-read-at>
+          <span className={basis === '' ? undefined : 'block'} data-gemini-read-at>
             {t('api.gemini.total.readAt', { when: read })}
           </span>
         )}
@@ -55,14 +64,14 @@ export function GeminiTotal({ range, connector, meter, readAt }: GeminiTotalProp
 
   return (
     <section className="flex min-w-0 flex-col gap-4" data-gemini-section="total">
-      <div className="grid min-w-0 grid-cols-2 items-start gap-x-6 gap-y-6 [@container(min-width:48rem)]:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
-        <div className="col-span-2 min-w-0 [@container(min-width:48rem)]:col-span-1" data-gemini-total>
+      <div className="grid min-w-0 grid-cols-2 items-start gap-x-6 gap-y-6 [@container(min-width:56rem)]:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]">
+        <div className="col-span-2 min-w-0 [@container(min-width:56rem)]:col-span-1" data-gemini-total>
           <Readout
             size="lg"
             label={t('api.gemini.total.label.' + range)}
-            value={usdWords(total)}
+            value={geminiDown ? null : usdWords(total)}
             note={note}
-            change={missing === null ? undefined : { words: t('api.gemini.total.missing.' + missing), tone: 'warn' }}
+            change={short === null ? undefined : { words: short, tone: 'warn' }}
             unknownLabel={unknownLabel}
           />
         </div>
@@ -84,6 +93,20 @@ export function GeminiTotal({ range, connector, meter, readAt }: GeminiTotalProp
           note={meter ? callsWords(meter.calls) : noAnswer}
           unknownLabel={unknownLabel}
         />
+        <div
+          className="col-span-2 flex min-w-0 flex-col gap-1 border-t border-border pt-4 [@container(min-width:56rem)]:col-span-1 [@container(min-width:56rem)]:border-t-0 [@container(min-width:56rem)]:border-l [@container(min-width:56rem)]:pt-0 [@container(min-width:56rem)]:pl-6"
+          data-gemini-series="routes"
+        >
+          <Readout
+            label={t('api.gemini.routes.title')}
+            value={routes ? usdWords(routes.cost_usd) : null}
+            note={routes ? t('api.gemini.routes.seriesNote', { calls: callsWords(routes.calls), kept: countWords(routes.kept) }) : noAnswer}
+            unknownLabel={unknownLabel}
+          />
+          <span className="text-xs text-muted-foreground" data-gemini-routes-apart>
+            {t('api.gemini.routes.apart')}
+          </span>
+        </div>
       </div>
       {(unmeasured > 0 || unpriced.length > 0) && (
         <p className="text-xs text-muted-foreground" data-gemini-marks-note>

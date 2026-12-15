@@ -244,6 +244,7 @@ export type GatewayEventKind =
   | 'memory_changed'
   | 'accounts_changed'
   | 'drafts_changed'
+  | 'cpu_limit_changed'
   | 'claude_updates_changed'
   | 'cli_version_changed'
   | 'heal_changed'
@@ -395,6 +396,7 @@ export type ServerHintKind =
   | 'memory_changed'
   | 'accounts_changed'
   | 'drafts_changed'
+  | 'cpu_limit_changed'
   | 'claude_updates_changed'
   | 'cli_version_changed'
   | 'heal_changed'
@@ -409,6 +411,8 @@ export type MemoryChangedEvent = ServerHintEvent<'memory_changed'>;
 export type AccountsChangedEvent = ServerHintEvent<'accounts_changed'>;
 /** A queued draft was appended, cleared, claimed, restored or deleted. */
 export type DraftsChangedEvent = ServerHintEvent<'drafts_changed'>;
+/** The CPU line was written through `PUT /api/settings/cpu-limit`. */
+export type CpuLimitChangedEvent = ServerHintEvent<'cpu_limit_changed'>;
 /** The Claude update job or its stored check was written. */
 export type ClaudeUpdatesChangedEvent = ServerHintEvent<'claude_updates_changed'>;
 /** The installed CLI version, or the runs still on an older one, moved. */
