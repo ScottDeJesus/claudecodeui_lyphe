@@ -4,6 +4,7 @@ import {
   QwenColabOfflineError,
   qwenColabModel,
   qwenColabSummarizeEnv,
+  readQwenColabServedWindow,
 } from '@/modules/self-hosted/index.js';
 import { summarizerStatus } from '@/modules/settings/index.js';
 import type { AnyRecord } from '@/shared/types.js';
@@ -38,5 +39,6 @@ async function chooseQwen(): Promise<SummarizerChoice> {
     if (error instanceof QwenColabOfflineError) return { ready: false, why: error.message };
     throw error;
   }
+  await readQwenColabServedWindow();
   return { ready: true, statusLine: `Compacting privately with ${qwenColabModel()}…`, verbEnv: qwenColabSummarizeEnv() };
 }

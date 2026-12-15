@@ -6,7 +6,7 @@
 
 | file | holds |
 |---|---|
-| `qwen-colab-endpoint.ts` | the Qwen row's endpoint, model, window and thinking levels; `qwenColabLaunchEnv`; `assertQwenColabAnswers`; `QwenColabOfflineError` |
+| `qwen-colab-endpoint.ts` | the Qwen row's endpoint, model, window and thinking levels; `qwenColabLaunchEnv`; `readQwenColabServedWindow`; `assertQwenColabAnswers`; `QwenColabOfflineError` |
 | `lean-context.ts` | the service's address and contract: `LEAN_CONTEXT_URL`, `leanBaseUrl`, `leanMcpServer`, `LEAN_MCP_SERVER_NAME`, `LEAN_TOOL_NAMES`, `isLeanLaunch`, `assertLeanAnswers`, `LeanContextOfflineError`, `deleteLeanStore` |
 | `lean-store-cleanup.ts` | `startLeanStoreCleanup`: a deleted chat's store goes with it |
 
@@ -32,6 +32,11 @@ A Qwen chat whose row holds `sessions.lean_context = 1` (written on every send: 
 - `startLeanStoreCleanup()` subscribes to `onSessionsDeleted` (`database/repositories/session-deletion.ts`). `server/index.ts` starts it once at boot, right after Kaylee's module, whose deleted-chat feed rides the same announcement. Nothing polls or sweeps.
 - Each deleted id runs `deleteLeanStore(id)` unawaited: the announcement is synchronous, inside the delete. A rejected promise is logged `[lean-context] The lean store of deleted chat <id> could not be deleted:` with the error.
 - `deleteLeanStore(chatId)`: an id outside the pattern touches nothing. Otherwise `DELETE <LEAN_CONTEXT_URL>/c/<chatId>` (3 s): the service closes the store and removes its files, 204 also with no store; any other non-2xx answer throws. A refused or broken connection means no service runs and none holds the store, so it unlinks `~/.cloudcli/lean/<chatId>.sqlite`, `-wal` and `-shm` itself, a missing file being no error: only those three named files, never a directory. A service silent past 3 s is busy and still holds the files: the call rejects and leaves them to it, and the cleanup logs the rejection.
+
+## The window
+`qwenColabContextWindow()` feeds `CLAUDE_CODE_AUTO_COMPACT_WINDOW` (`qwenColabLaunchEnv`) and `SUMMARIZE_CALL_TOKENS` (half of it, `qwenColabSummarizeEnv`). In order: `QWEN_COLAB_CONTEXT_WINDOW` when it is a positive whole number (the override, read at each launch); else the window the endpoint last reported; else 131072.
+- The served window: `readQwenColabServedWindow()` (exported through `index.ts`) does `GET <qwenColabBaseUrl()>/v1/models` within 3 s, one try, and keeps `data[0].meta.n_ctx` in a module-level value when it is a positive whole number. A failed, slow or odd answer keeps what was there and never throws or refuses a launch: the `/health` pre-flight still decides that.
+- Once per launch, before the env it feeds is made: `resolveSdkOptions` (`claude-runtime.provider.js`) awaits it for a Qwen spawn (its `readsServedWindow` argument, which a join leaves off: the running CLI keeps its env) before `mapCliOptionsToSDK`, and `chooseQwen` (`compaction-summarizer.ts`) before `qwenColabSummarizeEnv()`. The env builders stay synchronous and read the kept value.
 
 ## Probing
 Import `lean-context.ts` and `qwen-colab-endpoint.ts` directly through `cloudcli-tsx` (neither touches the database) to read a Lean env, the MCP server and the pre-flight's line. A live proof: `POST /api/providers/sessions`, a `chat.send` over `/ws` with `options: { model: 'qwen-colab', leanContext: true }`, then `/proc/<pid>/environ` of its CLI, or the refusal line when nothing answers on :8099; a chat deleted through `DELETE /api/providers/sessions/<id>?force=true` takes its touched store files with it.

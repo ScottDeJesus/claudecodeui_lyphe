@@ -65,6 +65,7 @@ import {
   qwenColabEffortOf,
   qwenColabLaunchEnv,
   qwenColabModel,
+  readQwenColabServedWindow,
 } from '@/modules/self-hosted/index.js';
 import { sessionsDb } from '@/modules/database/index.js';
 
@@ -889,7 +890,7 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
  * `heldCodeMode` is the Code Mode launch a JOIN's process was born with: a join launches nothing, so it never asks the
  * house (whose answer is a launch write: it re-baselines the bridge's `tools changed:` notice) and keeps its process's mode.
  */
-async function resolveSdkOptions(options, context, providerSessionId = context.resolveProviderSessionId(options.sessionId), heldCodeMode = null) {
+async function resolveSdkOptions(options, context, providerSessionId = context.resolveProviderSessionId(options.sessionId), heldCodeMode = null, readsServedWindow = false) {
   const { sessionId } = options;
   const resolvedModel = await context.resolveResumeModel(sessionId, options.model);
   let effortModels = CLAUDE_FALLBACK_MODELS;
@@ -900,6 +901,9 @@ async function resolveSdkOptions(options, context, providerSessionId = context.r
   }
   const launchModel = resolvedModel || options.model;
   const leanChatId = leanChatIdOf(sessionId, launchModel);
+  // The Qwen env sets the CLI's compaction window from what the endpoint serves: read once per launch (a spawn), before the env is made. A join
+  // keeps the env its running CLI was started with, so it reads nothing. Never refuses.
+  if (readsServedWindow && launchModel === QWEN_COLAB_MODEL_VALUE) await readQwenColabServedWindow();
   const sdkOptions = mapCliOptionsToSDK({
     ...options,
     providerSessionId,
@@ -1506,7 +1510,7 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
       // recorded off is never asked again; one recorded on is asked for the launch a join reuses, but where its sets
       // go is decided by the mode its CLI was launched in, whatever that answer says.
       const recordedCodeMode = reattach?.profile ? reattach.profile.codeMode === true : null;
-      const resolved = await resolveSdkOptions(options, context, providerSessionId, recordedCodeMode === false ? { on: false } : null);
+      const resolved = await resolveSdkOptions(options, context, providerSessionId, recordedCodeMode === false ? { on: false } : null, true);
       sdkOptions = resolved.sdkOptions;
       codeModeLaunch = resolved.codeModeLaunch;
       if ((recordedCodeMode ?? resolved.codeMode) && sessionId) {

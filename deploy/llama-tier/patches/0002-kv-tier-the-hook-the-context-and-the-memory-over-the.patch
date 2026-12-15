@@ -1,0 +1,1204 @@
+From c9065a6f6e8028ab5b0701f32d1bc3f76a647d40 Mon Sep 17 00:00:00 2001
+From: llama-tier <llama-tier@localhost>
+Date: Tue, 15 Dec 2026 07:00:00 +0000
+Subject: [PATCH 2/3] kv-tier: the hook, the context and the memory over the
+ store
+
+src/llama-kv-tier.{h,cpp} hold the hook between llama.cpp and the store. The context opens the store when the memory is
+made and refuses what the tier cannot serve (n_seq_max other than 1, a non-unified cache, flash attention off, K or V
+not f16, a model with no qwen4exp QSA layers, a pool under the floor), commits each step with its time and logs
+"kv-tier: <stats line>" every 256 committed tokens, at clear and at close.
+
+The hybrid memory builds its attention cache on the host (the indexer cache and the recurrent state stay offloaded);
+the QSA layers' K and V are [n_embd_gqa, kvt_rows, 1] tensors in one buffer over the store's pool. The step's new cells
+take ring rows in apply(), which set_input_k_idxs and set_input_v_idxs write. seq_rm of a suffix truncates the store,
+clear clears it; seq_cp, seq_add, seq_div and a full state write or read are refused naming the tier, a partial state
+passes as upstream.
+---
+ src/llama-context.cpp           |  35 ++++
+ src/llama-context.h             |   4 +
+ src/llama-kv-cache.cpp          | 147 +++++++++++++-
+ src/llama-kv-cache.h            |  21 +-
+ src/llama-kv-tier-off.h         |  45 +++++
+ src/llama-kv-tier.cpp           | 339 ++++++++++++++++++++++++++++++++
+ src/llama-kv-tier.h             | 139 +++++++++++++
+ src/llama-memory-hybrid-idx.cpp |  33 +++-
+ src/llama-memory-hybrid-idx.h   |   4 +-
+ src/llama-memory-hybrid.cpp     |  10 +-
+ src/llama-memory-hybrid.h       |   4 +-
+ src/llama-memory.h              |   4 +
+ src/llama-model.cpp             |   3 +-
+ 13 files changed, 771 insertions(+), 17 deletions(-)
+ create mode 100644 src/llama-kv-tier-off.h
+ create mode 100644 src/llama-kv-tier.cpp
+ create mode 100644 src/llama-kv-tier.h
+
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index 40f04b4..51b8dab 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -574,6 +574,20 @@ llama_context::llama_context(
+             /*.no_alloc  =*/ model.no_alloc(),
+         };
+ 
++        if (!cparams.kv_tier_dir.empty() && !model.no_alloc()) {
++            if (cparams.ctx_type == LLAMA_CONTEXT_TYPE_DEFAULT) {
++                kv_tier = llama_kv_tier::open(model, cparams, params.type_k, params.type_v);
++            } else {
++                LLAMA_LOG_WARN("%s: kv-tier: only the main context of a model uses the tier\n", __func__);
++            }
++        }
++        params_mem.kv_tier = kv_tier.get();
++
++        // the tiered cache has no dense path: the probes of the fused ops attend through row lists as well
++        if (kv_tier) {
++            cparams.fused_kv_rows = true;
++        }
++
+         memory.reset(model.create_memory(params_mem, cparams));
+     }
+ 
+@@ -723,6 +737,11 @@ void llama_context::resolve_fused_ops(const llama_memory_context_i * mctx, uint3
+             // but is still wrong for cases like --no-kv-offload.
+             ggml_backend_dev_t device_layer = model.dev_layer(node.il);
+ 
++            // the tiered cache is host memory, so the attention over it runs on the CPU whichever device holds the layer
++            if (kv_tier && node.tensor->op == GGML_OP_FLASH_ATTN_EXT) {
++                device_layer = kv_tier->attn_device();
++            }
++
+             if (device_fused != device_layer) {
+                 LLAMA_LOG_WARN("%s: layer %d is assigned to device %s but %s "
+                         "is assigned to device %s (usually due to missing support)\n",
+@@ -875,6 +894,10 @@ void llama_context::sched_reserve() {
+ 
+     resolve_fused_ops(mctx.get(), n_seqs);
+ 
++    if (kv_tier) {
++        kv_tier->require_row_lists(cparams);
++    }
++
+     // reserve worst-case graph
+     int n_splits_pp        = -1;
+     int n_nodes_pp         = -1;
+@@ -1938,6 +1961,8 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+         //LLAMA_LOG_INFO("graph set inputs time: %.3f ms\n", (ggml_time_us() - t_start_us)/1000.0);
+     }
+ 
++    const int64_t t_compute_us = ggml_time_us();
++
+     const auto status = graph_compute(res->get_gf(), ubatch.n_tokens > 1);
+     if (status != GGML_STATUS_SUCCESS) {
+         LLAMA_LOG_ERROR("%s: failed to compute graph, compute status: %d\n", __func__, status);
+@@ -1945,6 +1970,16 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+         return nullptr;
+     }
+ 
++    // the step's K and V rows are written: the store writes behind the blocks it completed, and books the step's
++    // time to the lookahead mode it ran in, which needs the whole step done
++    if (kv_tier && mctx) {
++        ggml_backend_sched_synchronize(sched.get());
++        if (!kv_tier->commit(ubatch.n_tokens, ggml_time_us() - t_compute_us)) {
++            ret = GGML_STATUS_FAILED;
++            return nullptr;
++        }
++    }
++
+     ret = GGML_STATUS_SUCCESS;
+ 
+     return res;
+diff --git a/src/llama-context.h b/src/llama-context.h
+index b036d46..64fe0e6 100644
+--- a/src/llama-context.h
++++ b/src/llama-context.h
+@@ -6,6 +6,7 @@
+ #include "llama-graph.h"
+ #include "llama-adapter.h"
+ #include "llama-impl.h"
++#include "llama-kv-tier.h"
+ #include "llama-memory.h"
+ #include "llama-moe-cache.h"
+ 
+@@ -346,6 +347,9 @@ private:
+ 
+     llama_cross cross; // TODO: tmp for handling cross-attention - need something better probably
+ 
++    // the SSD context store behind the QSA cache of memory, declared first so that it outlives what points into it
++    std::unique_ptr<llama_kv_tier> kv_tier;
++
+     llama_memory_ptr memory;
+     llama_moe_cache_ptr moe_cache;
+ 
+diff --git a/src/llama-kv-cache.cpp b/src/llama-kv-cache.cpp
+index 7acee23..65161d4 100644
+--- a/src/llama-kv-cache.cpp
++++ b/src/llama-kv-cache.cpp
+@@ -1,4 +1,5 @@
+ #include "llama-kv-cache.h"
++#include "llama-kv-tier.h"
+ 
+ #include "llama-impl.h"
+ #include "llama-io.h"
+@@ -80,7 +81,8 @@ llama_kv_cache::llama_kv_cache(
+     const  layer_reuse_cb & reuse,
+     const  layer_share_cb & share,
+                const char * name_tag,
+-                     bool   is_indexer) :
++                     bool   is_indexer,
++            llama_kv_tier * kv_tier) :
+     model(model), hparams(hparams), v_trans(v_trans),
+     n_seq_max(n_seq_max), n_stream(unified ? 1 : n_seq_max), n_swa(n_swa), is_indexer(is_indexer),
+     attn_rot_bufs(no_alloc), swa_type(swa_type), ctxs_bufs(no_alloc),
+@@ -132,6 +134,25 @@ llama_kv_cache::llama_kv_cache(
+         return it->second.get();
+     };
+ 
++    // the K and V of the tiered layers live in the store's pool, in a buffer and a context of their own
++    tier = kv_tier;
++    ggml_context_ptr      tier_ctx;
++    ggml_backend_buffer_ptr tier_buf_ptr;
++    if (tier) {
++        ggml_init_params params = {
++            /*.mem_size   =*/ size_t(2u*(1 + n_stream)*n_layer*ggml_tensor_overhead()),
++            /*.mem_buffer =*/ NULL,
++            /*.no_alloc   =*/ true,
++        };
++
++        tier_ctx.reset(ggml_init(params));
++        if (!tier_ctx) {
++            throw std::runtime_error("failed to create ggml context for the tiered kv cache");
++        }
++
++        tier_buf_ptr = tier->make_pool_buffer();
++    }
++
+     GGML_ASSERT(n_stream == 1 || n_stream == n_seq_max);
+ 
+     v_heads.resize(n_stream);
+@@ -222,7 +243,12 @@ llama_kv_cache::llama_kv_cache(
+ 
+         LLAMA_LOG_DEBUG("%s: layer %3d: dev = %s\n", __func__, il, dev_name);
+ 
+-        ggml_context * ctx = ctx_for_buft(buft);
++        // a tiered layer's K and V hold the rows of the store's pool, not one row per cell
++        const int32_t tier_layer = tier ? tier->layer_of(il) : -1;
++        const bool    is_tiered  = tier_layer >= 0;
++        const int64_t n_rows     = is_tiered ? tier->n_rows() : kv_size;
++
++        ggml_context * ctx = is_tiered ? tier_ctx.get() : ctx_for_buft(buft);
+         if (!ctx) {
+             throw std::runtime_error("failed to create ggml context for kv cache");
+         }
+@@ -230,18 +256,30 @@ llama_kv_cache::llama_kv_cache(
+         const bool has_k = true;
+         const bool has_v = !is_mla;
+ 
+-        ggml_tensor * k = has_k ? ggml_new_tensor_3d(ctx, type_k, n_embd_k_gqa, kv_size, n_stream) : nullptr;
+-        ggml_tensor * v = has_v ? ggml_new_tensor_3d(ctx, type_v, n_embd_v_gqa, kv_size, n_stream) : nullptr;
++        GGML_ASSERT(!is_tiered || (has_v && !v_trans && n_stream == 1));
++
++        ggml_tensor * k = has_k ? ggml_new_tensor_3d(ctx, type_k, n_embd_k_gqa, n_rows, n_stream) : nullptr;
++        ggml_tensor * v = has_v ? ggml_new_tensor_3d(ctx, type_v, n_embd_v_gqa, n_rows, n_stream) : nullptr;
+ 
+         has_k && ggml_format_name(k, "cache_%sk_l%d", name_tag, il);
+         has_v && ggml_format_name(v, "cache_%sv_l%d", name_tag, il);
+ 
++        if (is_tiered) {
++            ggml_backend_tensor_alloc(tier_buf_ptr.get(), k, tier->pool_k(tier_layer));
++            ggml_backend_tensor_alloc(tier_buf_ptr.get(), v, tier->pool_v(tier_layer));
++        }
++
+         std::vector<ggml_tensor *> k_stream;
+         std::vector<ggml_tensor *> v_stream;
+ 
+         for (uint32_t s = 0; s < n_stream; ++s) {
+-            k_stream.push_back(has_k ? ggml_view_2d(ctx, k, n_embd_k_gqa, kv_size, k->nb[1], s*k->nb[2]) : nullptr);
+-            v_stream.push_back(has_v ? ggml_view_2d(ctx, v, n_embd_v_gqa, kv_size, v->nb[1], s*v->nb[2]) : nullptr);
++            k_stream.push_back(has_k ? ggml_view_2d(ctx, k, n_embd_k_gqa, n_rows, k->nb[1], s*k->nb[2]) : nullptr);
++            v_stream.push_back(has_v ? ggml_view_2d(ctx, v, n_embd_v_gqa, n_rows, v->nb[1], s*v->nb[2]) : nullptr);
++
++            if (is_tiered) {
++                ggml_backend_view_init(k_stream.back());
++                ggml_backend_view_init(v_stream.back());
++            }
+         }
+ 
+         map_layer_ids[il] = layers.size();
+@@ -280,6 +318,15 @@ llama_kv_cache::llama_kv_cache(
+         LLAMA_LOG_INFO("%s: %10s KV buffer size = %8.2f MiB\n", __func__, ggml_backend_buffer_name(buf), ggml_backend_buffer_get_size(buf)/1024.0/1024.0);
+     }
+ 
++    if (tier_buf_ptr) {
++        tier_buf = tier_buf_ptr.get();
++
++        LLAMA_LOG_INFO("%s: %10s KV buffer size = %8.2f MiB (the pool of the SSD context store)\n", __func__,
++                ggml_backend_buffer_name(tier_buf), ggml_backend_buffer_get_size(tier_buf)/1024.0/1024.0);
++
++        ctxs_bufs.bufs.emplace_back(std::move(tier_ctx), std::move(tier_buf_ptr));
++    }
++
+     {
+         const size_t memory_size_k = size_k_bytes();
+         const size_t memory_size_v = size_v_bytes();
+@@ -427,8 +474,17 @@ void llama_kv_cache::clear(bool data) {
+         v_heads[s] = 0;
+     }
+ 
++    if (tier) {
++        tier->clear();
++    }
++
+     if (data) {
+         for (auto & [_, buf] : ctxs_bufs) {
++            // the pool is the store's, which forgets its rows in clear()
++            if (buf.get() == tier_buf) {
++                continue;
++            }
++
+             ggml_backend_buffer_clear(buf.get(), 0);
+         }
+     }
+@@ -451,6 +507,12 @@ bool llama_kv_cache::seq_rm(llama_seq_id seq_id, llama_pos p0, llama_pos p1) {
+         p1 = std::numeric_limits<llama_pos>::max();
+     }
+ 
++    // the store drops cells from the end only
++    int32_t tier_cell0 = -1;
++    if (tier && !tier->allows_seq_rm(v_cells[0], seq_id, p0, p1, tier_cell0)) {
++        return false;
++    }
++
+     if (seq_id >= 0) {
+         auto & cells = v_cells[seq_to_stream[seq_id]];
+         auto & head  = v_heads[seq_to_stream[seq_id]];
+@@ -488,6 +550,35 @@ bool llama_kv_cache::seq_rm(llama_seq_id seq_id, llama_pos p0, llama_pos p1) {
+         }
+     }
+ 
++    if (tier_cell0 >= 0) {
++        tier->truncate(tier_cell0);
++    }
++
++    return true;
++}
++
++bool llama_kv_cache::tier_allows_seq_rm(llama_seq_id seq_id, llama_pos p0, llama_pos p1) const {
++    if (!tier) {
++        return true;
++    }
++
++    int32_t cell0 = -1;
++    return tier->allows_seq_rm(v_cells[0], seq_id, std::max<llama_pos>(p0, 0),
++            p1 < 0 ? std::numeric_limits<llama_pos>::max() : p1, cell0);
++}
++
++bool llama_kv_cache::tier_begin(const slot_info & sinfo) {
++    if (!tier) {
++        return true;
++    }
++
++    try {
++        tier->begin(std::vector<uint32_t>(sinfo.idxs[0].begin(), sinfo.idxs[0].end()));
++    } catch (const std::exception & err) {
++        LLAMA_LOG_ERROR("%s: %s\n", __func__, err.what());
++        return false;
++    }
++
+     return true;
+ }
+ 
+@@ -1242,6 +1333,11 @@ void llama_kv_cache::apply_ubatch(const slot_info & sinfo, const llama_ubatch &
+ }
+ 
+ bool llama_kv_cache::get_can_shift() const {
++    // a shift would move cells the tier keeps in a file
++    if (tier) {
++        return false;
++    }
++
+     // Step35 uses per-layer RoPE dims; K-shift assumes a single global n_rot.
+     if (model.arch == LLM_ARCH_STEP35) {
+         return false;
+@@ -1427,9 +1523,15 @@ ggml_tensor * llama_kv_cache::get_k(ggml_context * ctx, int32_t il, uint32_t n_k
+ 
+     auto * k = layers[ikv].k;
+ 
+-    const uint64_t kv_size      = get_size();
++    // a tiered layer's K spans the rows of the store's pool, whatever n_kv is
++    const bool     is_tiered    = tier && tier->layer_of(il) >= 0;
++    const uint64_t kv_size      = is_tiered ? k->ne[1] : get_size();
+     const uint64_t n_embd_k_gqa = k->ne[0];
+ 
++    if (is_tiered) {
++        n_kv = kv_size;
++    }
++
+     assert(n_embd_k_gqa == hparams.n_embd_k_gqa(il));
+ 
+     const uint32_t ns = sinfo.s1 - sinfo.s0 + 1;
+@@ -1447,9 +1549,14 @@ ggml_tensor * llama_kv_cache::get_v(ggml_context * ctx, int32_t il, uint32_t n_k
+ 
+     auto * v = layers[ikv].v;
+ 
+-    const uint64_t kv_size      = get_size();
++    const bool     is_tiered    = tier && tier->layer_of(il) >= 0;
++    const uint64_t kv_size      = is_tiered ? v->ne[1] : get_size();
+     const uint64_t n_embd_v_gqa = v->ne[0];
+ 
++    if (is_tiered) {
++        n_kv = kv_size;
++    }
++
+     // [TAG_V_CACHE_VARIABLE]
+     assert(n_embd_v_gqa >= hparams.n_embd_v_gqa(il));
+ 
+@@ -1636,6 +1743,15 @@ void llama_kv_cache::set_input_k_idxs(ggml_tensor * dst, const llama_ubatch * ub
+     GGML_ASSERT(ggml_backend_buffer_is_host(dst->buffer));
+     int64_t * data = (int64_t *) dst->data;
+ 
++    // the tiered cache is written at the ring rows the store gave this step, see tier_begin
++    if (tier) {
++        const auto & rows = tier->step_rows();
++        GGML_ASSERT(rows.size() == n_tokens);
++
++        std::copy(rows.begin(), rows.end(), data);
++        return;
++    }
++
+     for (uint32_t s = 0; s < sinfo.n_stream(); ++s) {
+         const int64_t offs = sinfo.strm[s]*get_size();
+ 
+@@ -1652,6 +1768,14 @@ void llama_kv_cache::set_input_v_idxs(ggml_tensor * dst, const llama_ubatch * ub
+     GGML_ASSERT(ggml_backend_buffer_is_host(dst->buffer));
+     int64_t * data = (int64_t *) dst->data;
+ 
++    if (tier) {
++        const auto & rows = tier->step_rows();
++        GGML_ASSERT(rows.size() == n_tokens);
++
++        std::copy(rows.begin(), rows.end(), data);
++        return;
++    }
++
+     if (!v_trans) {
+         for (uint32_t s = 0; s < sinfo.n_stream(); ++s) {
+             const int64_t offs = sinfo.strm[s]*get_size();
+@@ -3188,6 +3312,9 @@ bool llama_kv_cache_context::apply() {
+     }
+ 
+     kv->apply_ubatch(sinfos[i_cur], ubatches[i_cur]);
++    if (!kv->tier_begin(sinfos[i_cur])) {
++        return false;
++    }
+     n_kv      = kv->get_n_kv(sinfos[i_cur]);
+     n_kv_rows = kv->get_n_kv_rows(ubatches[i_cur]);
+ 
+@@ -3212,6 +3339,10 @@ uint32_t llama_kv_cache_context::get_n_kv_rows() const {
+     return n_kv_rows;
+ }
+ 
++llama_kv_tier * llama_kv_cache_context::get_tier() const {
++    return kv->get_tier();
++}
++
+ ggml_type llama_kv_cache_context::type_k() const {
+     return kv->type_k();
+ }
+diff --git a/src/llama-kv-cache.h b/src/llama-kv-cache.h
+index bf14ad6..56df304 100644
+--- a/src/llama-kv-cache.h
++++ b/src/llama-kv-cache.h
+@@ -17,6 +17,8 @@ struct llama_context;
+ // llama_kv_cache
+ //
+ 
++class llama_kv_tier;
++
+ class llama_kv_cache : public llama_memory_i {
+ public:
+     struct stream_copy_info {
+@@ -116,7 +118,9 @@ public:
+         // a model can hold more than one cache, so the tensor names have to stay unique
+                  const char *   name_tag = "",
+         // lightning indexer keys are rotated with the indexer RoPE parameters
+-                       bool   is_indexer = false);
++                       bool   is_indexer = false,
++        // the SSD context store behind the QSA layers' K and V, see llama-kv-tier.h
++              llama_kv_tier * kv_tier = nullptr);
+ 
+     ~llama_kv_cache() = default;
+ 
+@@ -158,6 +162,15 @@ public:
+     //
+ 
+     uint32_t get_size()     const;
++
++    // the SSD context store, null without one: the K and V of its layers are rows of its pool, not cells
++    llama_kv_tier * get_tier() const { return tier; }
++
++    // the step's new cells take ring rows of the store, written by set_input_k_idxs and set_input_v_idxs
++    bool tier_begin(const slot_info & sinfo);
++
++    // false unless the cells that removing positions [p0, p1) frees are a suffix, which is all the store can drop
++    bool tier_allows_seq_rm(llama_seq_id seq_id, llama_pos p0, llama_pos p1) const;
+     uint32_t get_n_seq_max() const;
+     uint32_t get_n_stream() const;
+ 
+@@ -332,6 +345,10 @@ private:
+     // ggml contexts for the KV cache along with the allocated backend buffers:
+     llama_memory_bufs ctxs_bufs;
+ 
++    // the SSD context store: the K and V of its layers sit in its pool, in the buffer tier_buf of ctxs_bufs
++    llama_kv_tier *       tier     = nullptr;
++    ggml_backend_buffer_t tier_buf = nullptr;
++
+     // the current index from where we start searching for a free slot in the ring buffer of KV cells (see find_slot())
+     // note: this is not part of the KV state and it's only used to speed-up the find_slot() method
+     std::vector<uint32_t> v_heads;
+@@ -432,6 +449,8 @@ public:
+     uint32_t get_n_kv() const;
+     uint32_t get_n_kv_rows() const;
+ 
++    llama_kv_tier * get_tier() const;
++
+     ggml_type type_k() const;
+     ggml_type type_v() const;
+ 
+diff --git a/src/llama-kv-tier-off.h b/src/llama-kv-tier-off.h
+new file mode 100644
+index 0000000..0d6186d
+--- /dev/null
++++ b/src/llama-kv-tier-off.h
+@@ -0,0 +1,45 @@
++#pragma once
++
++// Stands in for kv_tier.h in a build without LLAMA_KV_TIER: no store can be opened, so nothing else is ever reached.
++
++#include <cerrno>
++#include <cstddef>
++#include <cstdint>
++#include <cstdio>
++
++typedef struct kvt_store kvt_store;
++typedef struct kvt_config {
++    const char * dir;
++    const char * name;
++    uint32_t n_layers;
++    uint32_t row_bytes_k;
++    uint32_t row_bytes_v;
++    uint32_t cells_per_block;
++    uint32_t n_cells;
++    uint32_t n_ring;
++    uint32_t n_slots;
++    uint32_t cut_blocks_max;
++    uint32_t hint_blocks_max;
++    uint32_t queue_depth;
++    uint32_t lookahead;
++} kvt_config;
++
++static inline kvt_store * kvt_open(const kvt_config *, char * err, size_t err_len) {
++    snprintf(err, err_len, "this build has no SSD context store (configure with -DLLAMA_KV_TIER=ON -DKV_TIER_LIB=...)");
++    return nullptr;
++}
++static inline void         kvt_close(kvt_store *) {}
++static inline void *       kvt_pool_base(kvt_store *, size_t *) { return nullptr; }
++static inline void *       kvt_pool_k(kvt_store *, uint32_t) { return nullptr; }
++static inline void *       kvt_pool_v(kvt_store *, uint32_t) { return nullptr; }
++static inline int32_t      kvt_rows(const kvt_store *) { return 0; }
++static inline int          kvt_begin(kvt_store *, const int32_t *, uint32_t, int32_t *) { return -ENOSYS; }
++static inline int          kvt_map(kvt_store *, uint32_t, const int32_t *, uint32_t, int32_t *) { return -ENOSYS; }
++static inline int          kvt_hint(kvt_store *, uint32_t, const int32_t *, uint32_t) { return -ENOSYS; }
++static inline int          kvt_commit(kvt_store *, uint64_t) { return -ENOSYS; }
++static inline int          kvt_truncate(kvt_store *, int32_t) { return -ENOSYS; }
++static inline int          kvt_clear(kvt_store *) { return -ENOSYS; }
++static inline int          kvt_lookahead_active(const kvt_store *) { return 0; }
++static inline uint32_t     kvt_chunk_groups(const kvt_store *, uint32_t n_groups) { return n_groups; }
++static inline int          kvt_stats_json(const kvt_store *, char *, size_t) { return -ENOSYS; }
++static inline const char * kvt_last_error(const kvt_store *) { return "no SSD context store in this build"; }
+diff --git a/src/llama-kv-tier.cpp b/src/llama-kv-tier.cpp
+new file mode 100644
+index 0000000..67b98b9
+--- /dev/null
++++ b/src/llama-kv-tier.cpp
+@@ -0,0 +1,339 @@
++#include "llama-kv-tier.h"
++
++#ifdef LLAMA_KV_TIER
++#include "kv_tier.h"
++#else
++#include "llama-kv-tier-off.h"
++#endif
++
++#include "llama-cparams.h"
++#include "llama-impl.h"
++#include "llama-kv-cells.h"
++#include "llama-model.h"
++
++#include <algorithm>
++#include <cctype>
++#include <stdexcept>
++#include <string>
++
++namespace {
++
++// a store block is one 4 KiB page of K and one of V: four cells of a 1 KiB row
++constexpr uint32_t CELLS_PER_BLOCK = 4;
++
++// the most tokens one row list serves, see sel_group() in models/qwen4exp.cpp
++constexpr uint32_t TOKENS_PER_LIST_MAX = 8;
++
++constexpr uint32_t HINT_BLOCKS_MAX = 512;
++constexpr uint32_t QUEUE_DEPTH     = 128;
++
++// QSA layer L hints the blocks of QSA layer L + 4, the layer spacing of qwen4exp's hybrid pattern
++constexpr int32_t LOOKAHEAD_DISTANCE_LAYERS = 4;
++
++// a stats line is logged every this many committed tokens
++constexpr uint64_t STATS_EVERY_TOKENS = 256;
++constexpr size_t   STATS_BUFFER_BYTES = 16384;
++constexpr size_t   ERROR_BUFFER_BYTES = 512;
++
++constexpr uint64_t BYTES_PER_MIB = 1024ull*1024ull;
++
++// the name becomes a file name in the store's folder
++std::string file_name_stem(const std::string & name) {
++    std::string stem;
++    for (const char c : name) {
++        stem += (std::isalnum((unsigned char) c) || c == '.' || c == '-' || c == '_') ? c : '_';
++    }
++    return stem.empty() ? "llama" : stem;
++}
++
++void refuse_unsupported(const llama_model & model, const llama_cparams & cparams, ggml_type type_k, ggml_type type_v) {
++    if (model.arch != LLM_ARCH_QWEN4EXP || model.hparams.indexer_kpool == 0) {
++        throw std::runtime_error("kv-tier: the model has no qwen4exp QSA attention layers");
++    }
++    if (cparams.n_seq_max != 1) {
++        throw std::runtime_error(format("kv-tier: the tier holds one sequence, n_seq_max is %u", cparams.n_seq_max));
++    }
++    if (!cparams.kv_unified) {
++        throw std::runtime_error("kv-tier: the tier needs a unified KV cache (--kv-unified)");
++    }
++    if (!cparams.flash_attn) {
++        throw std::runtime_error("kv-tier: the tier needs flash attention (--flash-attn on)");
++    }
++    if (type_k != GGML_TYPE_F16 || type_v != GGML_TYPE_F16) {
++        throw std::runtime_error(format("kv-tier: the tier holds an f16 K and V cache, not %s and %s",
++                ggml_type_name(type_k), ggml_type_name(type_v)));
++    }
++    if (model.hparams.indexer_kpool != CELLS_PER_BLOCK) {
++        throw std::runtime_error(format("kv-tier: the store's block is %u cells, the model pools %u",
++                CELLS_PER_BLOCK, model.hparams.indexer_kpool));
++    }
++}
++
++} // namespace
++
++std::unique_ptr<llama_kv_tier> llama_kv_tier::open(
++        const llama_model   & model,
++        const llama_cparams & cparams,
++                  ggml_type   type_k,
++                  ggml_type   type_v) {
++    refuse_unsupported(model, cparams, type_k, type_v);
++
++    const llama_hparams & hparams = model.hparams;
++
++    std::unique_ptr<llama_kv_tier> tier(new llama_kv_tier());
++    tier->layer_of_il.assign(hparams.n_layer_all, -1);
++
++    // the layers of the attention cache, in graph order
++    for (uint32_t il = 0; il < hparams.n_layer(); ++il) {
++        if (hparams.is_recr(il) || !hparams.has_kv(il)) {
++            continue;
++        }
++        if (hparams.dsv4_compress_ratios[il] == 0) {
++            throw std::runtime_error(format("kv-tier: attention layer %u is not a QSA layer, the tier holds QSA layers only", il));
++        }
++        tier->layer_of_il[il] = tier->il_of_layer.size();
++        tier->il_of_layer.push_back(il);
++    }
++    if (tier->il_of_layer.empty()) {
++        throw std::runtime_error("kv-tier: the model has no qwen4exp QSA attention layers");
++    }
++
++    const uint32_t n_layers    = tier->il_of_layer.size();
++    const uint32_t row_bytes_k = ggml_row_size(type_k, hparams.n_embd_k_gqa(tier->il_of_layer[0]));
++    const uint32_t row_bytes_v = ggml_row_size(type_v, hparams.n_embd_v_gqa(tier->il_of_layer[0]));
++    for (const int32_t il : tier->il_of_layer) {
++        if (ggml_row_size(type_k, hparams.n_embd_k_gqa(il)) != row_bytes_k || ggml_row_size(type_v, hparams.n_embd_v_gqa(il)) != row_bytes_v) {
++            throw std::runtime_error(format("kv-tier: layer %d has K and V rows of another size than layer %d", il, tier->il_of_layer[0]));
++        }
++    }
++
++    const uint64_t slot_bytes = (uint64_t) CELLS_PER_BLOCK*(row_bytes_k + row_bytes_v);
++    const uint64_t pool_bytes = (uint64_t) cparams.kv_tier_pool_mib*BYTES_PER_MIB;
++
++    const std::string name = file_name_stem(cparams.kv_tier_name);
++
++    kvt_config cfg = {};
++    cfg.dir             = cparams.kv_tier_dir.c_str();
++    cfg.name            = name.c_str();
++    cfg.n_layers        = n_layers;
++    cfg.row_bytes_k     = row_bytes_k;
++    cfg.row_bytes_v     = row_bytes_v;
++    cfg.cells_per_block = CELLS_PER_BLOCK;
++    cfg.n_cells         = cparams.n_ctx_seq;
++    cfg.n_ring          = 2*(cparams.n_ubatch/CELLS_PER_BLOCK + 2);
++    cfg.n_slots         = pool_bytes/(n_layers*slot_bytes);
++    cfg.cut_blocks_max  = TOKENS_PER_LIST_MAX*(hparams.indexer_top_k/CELLS_PER_BLOCK + 1);
++    cfg.hint_blocks_max = HINT_BLOCKS_MAX;
++    cfg.queue_depth     = QUEUE_DEPTH;
++    cfg.lookahead       = cparams.kv_tier_lookahead;
++
++    char err[ERROR_BUFFER_BYTES] = {};
++    tier->store = kvt_open(&cfg, err, sizeof(err));
++    if (!tier->store) {
++        throw std::runtime_error(format("kv-tier: cannot open the store in %s: %s", cparams.kv_tier_dir.c_str(), err));
++    }
++
++    tier->rows             = kvt_rows(tier->store);
++    tier->pool_base        = kvt_pool_base(tier->store, &tier->pool_bytes);
++    tier->max_tensor_bytes = (size_t) tier->rows*std::max(row_bytes_k, row_bytes_v);
++    tier->cpu_dev          = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU);
++    if (!tier->cpu_dev) {
++        throw std::runtime_error("kv-tier: no CPU device to hold the pool");
++    }
++
++    tier->cut_refs.resize(2*n_layers);
++    for (uint32_t layer = 0; layer < n_layers; ++layer) {
++        const int32_t il_next    = tier->il_of_layer[layer] + LOOKAHEAD_DISTANCE_LAYERS;
++        const int32_t layer_next = il_next < (int32_t) tier->layer_of_il.size() ? tier->layer_of_il[il_next] : -1;
++
++        tier->cut_refs[2*layer]     = { tier->store, layer, -1 };
++        tier->cut_refs[2*layer + 1] = { tier->store, layer, layer_next };
++    }
++
++    LLAMA_LOG_INFO("%s: kv-tier: %u layers, %.0f MiB pool, %d rows of %u B K and %u B V per layer, ring of %u slots, file %s/%s.kvt\n",
++            __func__, n_layers, tier->pool_bytes/(double) BYTES_PER_MIB, tier->rows, row_bytes_k, row_bytes_v,
++            cfg.n_ring, cparams.kv_tier_dir.c_str(), name.c_str());
++
++    return tier;
++}
++
++llama_kv_tier::~llama_kv_tier() {
++    if (store) {
++        log_stats();
++        kvt_close(store);
++    }
++}
++
++//
++// the context
++//
++
++bool llama_kv_tier::commit(uint32_t n_tokens, uint64_t step_us) {
++    if (kvt_commit(store, step_us) < 0) {
++        LLAMA_LOG_ERROR("%s: kv-tier: commit of a step of %u tokens failed: %s\n", __func__, n_tokens, kvt_last_error(store));
++        return false;
++    }
++
++    n_committed += n_tokens;
++    if (n_committed/STATS_EVERY_TOKENS != n_logged/STATS_EVERY_TOKENS) {
++        n_logged = n_committed;
++        log_stats();
++    }
++
++    return true;
++}
++
++void llama_kv_tier::require_row_lists(const llama_cparams & cparams) const {
++    if (!cparams.flash_attn || !cparams.fused_kv_rows || !cparams.fused_top_k_mask) {
++        throw std::runtime_error(format("kv-tier: the tier needs flash attention over row lists, and the context resolved "
++                "flash_attn = %d, row lists = %d, fused top-k mask = %d", cparams.flash_attn, cparams.fused_kv_rows, cparams.fused_top_k_mask));
++    }
++}
++
++void llama_kv_tier::log_stats() const {
++    char stats[STATS_BUFFER_BYTES];
++    if (kvt_stats_json(store, stats, sizeof(stats)) < 0) {
++        LLAMA_LOG_WARN("%s: kv-tier: no stats line: %s\n", __func__, kvt_last_error(store));
++        return;
++    }
++
++    // WARN, not INFO: the tools' default verbosity drops llama-side INFO lines, and the unit and the window read this line
++    // from a log that was started without -v.
++    LLAMA_LOG_WARN("kv-tier: %s\n", stats);
++}
++
++//
++// the memory
++//
++
++int32_t llama_kv_tier::layer_of(int32_t il) const {
++    return il >= 0 && il < (int32_t) layer_of_il.size() ? layer_of_il[il] : -1;
++}
++
++void * llama_kv_tier::pool_k(int32_t layer) const {
++    return kvt_pool_k(store, layer);
++}
++
++void * llama_kv_tier::pool_v(int32_t layer) const {
++    return kvt_pool_v(store, layer);
++}
++
++ggml_backend_buffer_ptr llama_kv_tier::make_pool_buffer() const {
++    ggml_backend_buffer_t buf = ggml_backend_dev_buffer_from_host_ptr(cpu_dev, pool_base, pool_bytes, max_tensor_bytes);
++    if (!buf) {
++        throw std::runtime_error("kv-tier: the CPU device cannot make a buffer over the pool");
++    }
++
++    return ggml_backend_buffer_ptr(buf);
++}
++
++void llama_kv_tier::begin(const std::vector<uint32_t> & cells) {
++    const std::vector<int32_t> cells_i32(cells.begin(), cells.end());
++
++    rows_of_step.resize(cells.size());
++    if (kvt_begin(store, cells_i32.data(), cells_i32.size(), rows_of_step.data()) < 0) {
++        throw std::runtime_error(format("kv-tier: no ring rows for %zu cells from cell %d: %s",
++                cells.size(), cells_i32.empty() ? -1 : cells_i32[0], kvt_last_error(store)));
++    }
++}
++
++bool llama_kv_tier::allows_seq_rm(const llama_kv_cells & cells, llama_seq_id seq_id, llama_pos p0, llama_pos p1, int32_t & cell0) const {
++    cell0 = -1;
++
++    for (uint32_t i = cells.used_min(); i < cells.used_max_p1(); ++i) {
++        if (cells.is_empty(i)) {
++            continue;
++        }
++
++        const bool is_freed = cells.pos_in(i, p0, p1) && (seq_id < 0 || cells.seq_has(i, seq_id));
++        if (is_freed && cell0 < 0) {
++            cell0 = i;
++        }
++        if (!is_freed && cell0 >= 0) {
++            LLAMA_LOG_ERROR("%s: kv-tier: the removal of positions [%d, %d) frees cell %d but keeps cell %u: the tier drops cells from the end only\n",
++                    __func__, p0, p1, cell0, i);
++            return false;
++        }
++    }
++
++    return true;
++}
++
++void llama_kv_tier::truncate(int32_t cell0) {
++    if (kvt_truncate(store, cell0) < 0) {
++        GGML_ABORT("kv-tier: truncate from cell %d failed: %s", cell0, kvt_last_error(store));
++    }
++}
++
++void llama_kv_tier::clear() {
++    log_stats();
++
++    if (kvt_clear(store) < 0) {
++        GGML_ABORT("kv-tier: clear failed: %s", kvt_last_error(store));
++    }
++}
++
++//
++// the graph
++//
++
++bool llama_kv_tier::lookahead_active(uint32_t n_tokens) const {
++    return n_tokens == 1 && kvt_lookahead_active(store) != 0;
++}
++
++int32_t llama_kv_tier::lookahead_il(int32_t il) const {
++    if (layer_of(il) < 0) {
++        return -1;
++    }
++
++    const int32_t il_next = il + LOOKAHEAD_DISTANCE_LAYERS;
++    return layer_of(il_next) >= 0 ? il_next : -1;
++}
++
++uint32_t llama_kv_tier::chunk_groups(uint32_t n_groups) const {
++    return kvt_chunk_groups(store, n_groups);
++}
++
++ggml_tensor * llama_kv_tier::build_cut(ggml_context * ctx, ggml_tensor * rows_view, ggml_tensor * after, ggml_tensor * predicted, int32_t il) {
++    const int32_t layer = layer_of(il);
++    GGML_ASSERT(layer >= 0);
++    GGML_ASSERT(rows_view->type == GGML_TYPE_I32 && ggml_is_contiguous(rows_view));
++
++    const bool has_hint = predicted != nullptr;
++    GGML_ASSERT(!has_hint || lookahead_il(il) >= 0);
++
++    // the sources are at fixed places for cut_op: the row list, what it follows, the prediction
++    ggml_tensor * args[3] = { rows_view, after ? after : rows_view, has_hint ? predicted : rows_view };
++
++    ggml_tensor * res = ggml_custom_4d(ctx, GGML_TYPE_I32, rows_view->ne[0], rows_view->ne[1], rows_view->ne[2], rows_view->ne[3],
++            args, 3, cut_op, 1, &cut_refs[2*layer + (has_hint ? 1 : 0)]);
++    ggml_set_name(res, "kv_tier_cut");
++
++    return res;
++}
++
++// runs on the CPU between the card's jobs: the card never waits on the SSD, only this op does
++void llama_kv_tier::cut_op(ggml_tensor * dst, int ith, int nth, void * userdata) {
++    GGML_UNUSED(nth);
++
++    if (ith != 0) {
++        return;
++    }
++
++    const auto * ref = static_cast<const cut_ref *>(userdata);
++
++    const ggml_tensor * rows_view = dst->src[0];
++    GGML_ASSERT(ggml_is_contiguous(rows_view));
++
++    if (ref->hint_layer >= 0) {
++        const ggml_tensor * predicted = dst->src[2];
++        if (kvt_hint(ref->store, ref->hint_layer, static_cast<const int32_t *>(predicted->data), ggml_nelements(predicted)) < 0) {
++            GGML_ABORT("kv-tier: hint for layer %d failed: %s", ref->hint_layer, kvt_last_error(ref->store));
++        }
++    }
++
++    if (kvt_map(ref->store, ref->layer, static_cast<const int32_t *>(rows_view->data), ggml_nelements(rows_view),
++                static_cast<int32_t *>(dst->data)) < 0) {
++        GGML_ABORT("kv-tier: map of layer %u failed: %s", ref->layer, kvt_last_error(ref->store));
++    }
++}
+diff --git a/src/llama-kv-tier.h b/src/llama-kv-tier.h
+new file mode 100644
+index 0000000..d108941
+--- /dev/null
++++ b/src/llama-kv-tier.h
+@@ -0,0 +1,139 @@
++#pragma once
++
++#include "llama.h"
++
++#include "ggml.h"
++#include "ggml-backend.h"
++#include "ggml-cpp.h"
++
++#include <cstdint>
++#include <memory>
++#include <vector>
++
++struct kvt_store; // rust/kv-tier/include/kv_tier.h
++struct llama_model;
++struct llama_cparams;
++class  llama_kv_cells;
++
++//
++// llama_kv_tier
++//
++
++// The hook between llama.cpp and the SSD context store of rust/kv-tier (include/kv_tier.h).
++//
++// With --kv-tier-dir the K and V of the QSA layers of qwen4exp live in a pool of host memory that the store fills from,
++// and writes behind to, a file on an SSD. The pool holds a window of rows, not the n_ctx cells: a step's new cells take
++// ring rows (begin), and each QSA layer's attention reads the rows its row lists name after the cut has made their
++// blocks resident (build_cut). This class owns the store and answers for it to the context, the memory and the graph.
++class llama_kv_tier {
++public:
++    // Opens the store for the context. Throws std::runtime_error with a plain message when the tier cannot serve
++    // this context or model.
++    static std::unique_ptr<llama_kv_tier> open(
++            const llama_model   & model,
++            const llama_cparams & cparams,
++                      ggml_type   type_k,
++                      ggml_type   type_v);
++
++    ~llama_kv_tier();
++
++    llama_kv_tier(const llama_kv_tier &) = delete;
++    llama_kv_tier & operator=(const llama_kv_tier &) = delete;
++
++    //
++    // the context
++    //
++
++    // The step's compute is done: the store writes completed ring blocks behind. False when the store refuses.
++    bool commit(uint32_t n_tokens, uint64_t step_us);
++
++    // Throws unless flash attention over row lists survived the context's resolution of its fused ops.
++    void require_row_lists(const llama_cparams & cparams) const;
++
++    // The device the tiered attention runs on: the pool is host memory, so the CPU, whatever device holds the layer.
++    ggml_backend_dev_t attn_device() const { return cpu_dev; }
++
++    // Logs "kv-tier: <stats line>".
++    void log_stats() const;
++
++    //
++    // the memory
++    //
++
++    // The tier layer of attention layer il, -1 for a layer the tier does not hold.
++    int32_t layer_of(int32_t il) const;
++
++    // Rows of every tiered K and V tensor.
++    int64_t n_rows() const { return rows; }
++
++    void * pool_k(int32_t layer) const;
++    void * pool_v(int32_t layer) const;
++
++    // A buffer over the store's pool, for the K and V tensors of the tiered layers to live in. Freeing it leaves the pool.
++    ggml_backend_buffer_ptr make_pool_buffer() const;
++
++    // The step's new cells get ring rows, the same in every layer. Throws when the store refuses.
++    void begin(const std::vector<uint32_t> & cells);
++    const std::vector<int32_t> & step_rows() const { return rows_of_step; }
++
++    // A removal of positions [p0, p1) of seq_id (-1: any) is allowed when the cells it frees are a suffix of the used
++    // cells: the store drops cells from the end only. cell0 is the lowest cell it frees, -1 when it frees none.
++    bool allows_seq_rm(const llama_kv_cells & cells, llama_seq_id seq_id, llama_pos p0, llama_pos p1, int32_t & cell0) const;
++
++    // Cells >= cell0 are gone.
++    void truncate(int32_t cell0);
++
++    // Every cell is gone.
++    void clear();
++
++    //
++    // the graph
++    //
++
++    // Whether this step's graph builds the lookahead: one-token steps, while the store says so.
++    bool lookahead_active(uint32_t n_tokens) const;
++
++    // The tiered attention layer that layer il's lookahead predicts for, -1 when it has none.
++    int32_t lookahead_il(int32_t il) const;
++
++    // Row-list groups one cut can always hold, 1..n_groups.
++    uint32_t chunk_groups(uint32_t n_groups) const;
++
++    // The cut of attention layer il: maps the row list rows_view [n_res, n_chunk] of cells to pool rows, after hinting
++    // predicted (the lookahead layer's row list, may be null) to the store. after is a tensor of the graph that has to
++    // be computed before the cut, for order only (may be null).
++    ggml_tensor * build_cut(ggml_context * ctx, ggml_tensor * rows_view, ggml_tensor * after, ggml_tensor * predicted, int32_t il);
++
++private:
++    llama_kv_tier() = default;
++
++    // what a cut op finds in its userdata: stable for the life of the tier, the graphs outlive a build
++    struct cut_ref {
++        kvt_store * store;
++        uint32_t    layer;
++        int32_t     hint_layer; // -1 without a lookahead
++    };
++
++    static void cut_op(ggml_tensor * dst, int ith, int nth, void * userdata);
++
++    kvt_store * store = nullptr;
++
++    std::vector<int32_t> layer_of_il; // [n_layer_all], -1 for a layer the tier does not hold
++    std::vector<int32_t> il_of_layer; // [n_layers]
++
++    int32_t rows = 0;
++
++    void * pool_base        = nullptr;
++    size_t pool_bytes       = 0;
++    size_t max_tensor_bytes = 0;
++
++    ggml_backend_dev_t cpu_dev = nullptr;
++
++    std::vector<int32_t> rows_of_step;
++
++    // [layer*2 + has_hint]
++    std::vector<cut_ref> cut_refs;
++
++    uint64_t n_committed = 0;
++    uint64_t n_logged    = 0; // committed tokens at the last stats line
++};
+diff --git a/src/llama-memory-hybrid-idx.cpp b/src/llama-memory-hybrid-idx.cpp
+index 3866d59..3e3825d 100644
+--- a/src/llama-memory-hybrid-idx.cpp
++++ b/src/llama-memory-hybrid-idx.cpp
+@@ -39,14 +39,15 @@ llama_memory_hybrid_idx::llama_memory_hybrid_idx(
+                             /* layer filters */
+     const layer_filter_cb & filter_attn,
+     const layer_filter_cb & filter_recr,
+-    const layer_filter_cb & filter_idx) :
++    const layer_filter_cb & filter_idx,
++              llama_kv_tier * kv_tier) :
+     llama_memory_hybrid(
+         model,
+         no_alloc,
+         type_k, type_v, v_trans, kv_size, n_swa, swa_type,
+         type_r, type_s, rs_size,
+         n_seq_max, n_rs_seq, rs_replay, offload, unified,
+-        filter_attn, filter_recr),
++        filter_attn, filter_recr, kv_tier),
+     hparams_idx(model.hparams),
+     mem_idx(filter_idx == nullptr ? nullptr : [&] {
+         // MQA with a single key head of indexer_head_size, as llama_kv_cache_dsa shapes its own
+@@ -180,7 +181,20 @@ llama_pos llama_memory_hybrid_idx::mem_idx_stale_pos(llama_seq_id seq_id, llama_
+     return p0;
+ }
+ 
++// the tier holds one sequence's cells as rows of a pool over a file, dropped from the end only: whatever copies, moves
++// or rescales cells would have to rewrite the file
++static void tier_refuse(const llama_kv_cache * attn, const char * op) {
++    if (attn->get_tier()) {
++        GGML_ABORT("kv-tier: %s is not supported with the SSD context store: it holds one sequence and drops cells from the end only", op);
++    }
++}
++
+ bool llama_memory_hybrid_idx::seq_rm(llama_seq_id seq_id, llama_pos p0, llama_pos p1) {
++    // ask the tier before anything is removed anywhere, the three caches must stay alike
++    if (!get_mem_attn()->tier_allows_seq_rm(seq_id, p0, p1)) {
++        return false;
++    }
++
+     // same order as llama_memory_hybrid::seq_rm: the recurrent cache can refuse, so try it first
+     if (!get_mem_recr()->seq_rm(seq_id, p0, p1)) {
+         return false;
+@@ -197,6 +211,8 @@ bool llama_memory_hybrid_idx::seq_rm(llama_seq_id seq_id, llama_pos p0, llama_po
+ 
+ void llama_memory_hybrid_idx::seq_cp(llama_seq_id seq_id_src, llama_seq_id seq_id_dst, llama_pos p0, llama_pos p1) {
+     // only whole sequences are copied: the recurrent state ignores the range, and a shared cell holds a single pool grouping
++    tier_refuse(get_mem_attn(), "seq_cp");
++
+     GGML_ASSERT(p0 <= 0 && p1 < 0 && "partial seq_cp is not supported");
+ 
+     llama_memory_hybrid::seq_cp(seq_id_src, seq_id_dst, p0, p1);
+@@ -220,6 +236,8 @@ void llama_memory_hybrid_idx::seq_keep(llama_seq_id seq_id) {
+ }
+ 
+ void llama_memory_hybrid_idx::seq_add(llama_seq_id seq_id, llama_pos p0, llama_pos p1, llama_pos shift) {
++    tier_refuse(get_mem_attn(), "seq_add");
++
+     llama_memory_hybrid::seq_add(seq_id, p0, p1, shift);
+ 
+     if (mem_idx) {
+@@ -231,6 +249,8 @@ void llama_memory_hybrid_idx::seq_add(llama_seq_id seq_id, llama_pos p0, llama_p
+ }
+ 
+ void llama_memory_hybrid_idx::seq_div(llama_seq_id seq_id, llama_pos p0, llama_pos p1, int d) {
++    tier_refuse(get_mem_attn(), "seq_div");
++
+     llama_memory_hybrid::seq_div(seq_id, p0, p1, d);
+ 
+     if (mem_idx) {
+@@ -252,6 +272,11 @@ std::map<ggml_backend_buffer_type_t, size_t> llama_memory_hybrid_idx::memory_bre
+ }
+ 
+ void llama_memory_hybrid_idx::state_write(llama_io_write_i & io, llama_seq_id seq_id, llama_state_seq_flags flags) const {
++    // a partial state (what context checkpoints keep) holds no attention cells and passes
++    if (get_mem_attn()->get_tier() && !(flags & LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY)) {
++        throw std::runtime_error("kv-tier: a full state is not supported with the SSD context store, only a partial state");
++    }
++
+     llama_memory_hybrid::state_write(io, seq_id, flags);
+ 
+     // [TAG_HYBRID_IDX_STATE] the indexer section goes last, so it is a pure suffix: an old reader stops early instead of misparsing it
+@@ -264,6 +289,10 @@ void llama_memory_hybrid_idx::state_read(llama_io_read_i & io, llama_seq_id seq_
+     // note: repeats llama_memory_hybrid::state_read
+     // the indexer needs the attention cache's cells, and a half-failed restore must leave all three caches alike
+ 
++    if (get_mem_attn()->get_tier() && !(flags & LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY)) {
++        throw std::runtime_error("kv-tier: a full state is not supported with the SSD context store, only a partial state");
++    }
++
+     // [TAG_HYBRID_IDX_SINFO]
+     // the indexer restore adopts the attention cache's layout instead of searching for cells of its own
+     // two find_slot calls agree only while both caches see the same occupancy, which a restore cannot promise
+diff --git a/src/llama-memory-hybrid-idx.h b/src/llama-memory-hybrid-idx.h
+index ebd082a..8a81efd 100644
+--- a/src/llama-memory-hybrid-idx.h
++++ b/src/llama-memory-hybrid-idx.h
+@@ -40,7 +40,9 @@ public:
+     const layer_filter_cb & filter_attn,
+     const layer_filter_cb & filter_recr,
+                             /* the indexer cache exists only if this is given */
+-    const layer_filter_cb & filter_idx);
++    const layer_filter_cb & filter_idx,
++                            /* the SSD context store behind the attention cache */
++              llama_kv_tier * kv_tier = nullptr);
+ 
+     // Defined out of line because kpool_layout is incomplete here.
+     ~llama_memory_hybrid_idx();
+diff --git a/src/llama-memory-hybrid.cpp b/src/llama-memory-hybrid.cpp
+index a93e256..118cb92 100644
+--- a/src/llama-memory-hybrid.cpp
++++ b/src/llama-memory-hybrid.cpp
+@@ -30,7 +30,8 @@ llama_memory_hybrid::llama_memory_hybrid(
+                      bool   unified,
+                             /* layer filters */
+     const layer_filter_cb & filter_attn,
+-    const layer_filter_cb & filter_recr) :
++    const layer_filter_cb & filter_recr,
++              llama_kv_tier * kv_tier) :
+     hparams(model.hparams),
+     mem_attn(new llama_kv_cache(
+         model,
+@@ -39,7 +40,7 @@ llama_memory_hybrid::llama_memory_hybrid(
+         type_k,
+         type_v,
+         v_trans,
+-        offload,
++        offload && kv_tier == nullptr, // the tiered cache is host memory, the recurrent state below stays offloaded
+         unified,
+         kv_size,
+         n_seq_max,
+@@ -50,7 +51,10 @@ llama_memory_hybrid::llama_memory_hybrid(
+             [&](int32_t il) { return !hparams.is_recr(il); }
+             : filter_attn,
+         nullptr,
+-        nullptr
++        nullptr,
++        "",
++        false,
++        kv_tier
+     )),
+     mem_recr(new llama_memory_recurrent(
+         model,
+diff --git a/src/llama-memory-hybrid.h b/src/llama-memory-hybrid.h
+index b4df21f..19999f7 100644
+--- a/src/llama-memory-hybrid.h
++++ b/src/llama-memory-hybrid.h
+@@ -40,7 +40,9 @@ public:
+                      bool   unified,
+                             /* layer filters */
+     const layer_filter_cb & filter_attn = nullptr,
+-    const layer_filter_cb & filter_recr = nullptr);
++    const layer_filter_cb & filter_recr = nullptr,
++                            /* the SSD context store behind the attention cache, which then lives on the host */
++              llama_kv_tier * kv_tier     = nullptr);
+ 
+     ~llama_memory_hybrid() = default;
+ 
+diff --git a/src/llama-memory.h b/src/llama-memory.h
+index 37d01ed..a15b4a8 100644
+--- a/src/llama-memory.h
++++ b/src/llama-memory.h
+@@ -11,6 +11,7 @@
+ struct llama_ubatch;
+ 
+ class llama_batch_allocr;
++class llama_kv_tier;
+ 
+ class llama_io_write_i;
+ class llama_io_read_i;
+@@ -29,6 +30,9 @@ struct llama_memory_params {
+ 
+     // only simulate the memory allocations
+     bool no_alloc;
++
++    // the SSD context store behind the QSA layers' K and V, see llama-kv-tier.h
++    llama_kv_tier * kv_tier = nullptr;
+ };
+ 
+ // the tensor contexts and backend buffers of a memory instance
+diff --git a/src/llama-model.cpp b/src/llama-model.cpp
+index f2a21cd..203ec80 100644
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -3552,7 +3552,8 @@ llama_memory_i * llama_model::create_memory(const llama_memory_params & params,
+                             /* unified           */ cparams.kv_unified,
+                             /* filter_attn       */ std::move(filter_attn),
+                             /* filter_recr       */ std::move(filter_recr),
+-                            /* filter_idx        */ std::move(filter_idx));
++                            /* filter_idx        */ std::move(filter_idx),
++                            /* kv_tier           */ params.kv_tier);
+                     } else {
+                         res = new llama_memory_hybrid(
+                             /* model             */ *this,
+-- 
+2.53.0
+

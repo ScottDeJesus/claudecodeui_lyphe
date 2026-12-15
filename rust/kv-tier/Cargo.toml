@@ -1,0 +1,18 @@
+[package]
+name = "kv_tier"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "kv_tier"
+crate-type = ["staticlib", "rlib"]
+
+[workspace]
+
+[dependencies]
+io-uring = "=0.7.17"
+libc = "=0.2.191"
+# kvt-window's only: the HTTP door to llama-server (no TLS, loopback) and its JSON. The library never uses them.
+ureq = { version = "=3.5.0", default-features = false }
+serde_json = "=1.0.154"

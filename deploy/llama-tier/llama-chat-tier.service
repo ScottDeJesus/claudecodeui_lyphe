@@ -1,0 +1,67 @@
+[Unit]
+Description=llama.cpp chat server on the tiered build (Qwen4 at 524,288 tokens, K/V on the SSD tier; memory-guarded)
+# The tier build takes llama-chat's place on the Radeon, never beside it: Conflicts= makes starting either one stop the
+# other, and After= orders that stop before the start (systemd orders a stop ahead of a start only between units
+# that carry an ordering), so the card memory of the one is back before the other loads. Two copies of Qwen4 do not
+# fit this box. Installed by deploy/llama-tier/build.sh; never enabled, never started by the build.
+#   sudo systemctl start llama-chat-tier   stops llama-chat, then loads the tier build
+#   sudo systemctl start llama-chat        stops the tier build, then loads llama-chat
+Conflicts=llama-chat.service
+After=network-online.target llama-chat.service
+Wants=network-online.target
+StartLimitIntervalSec=900
+StartLimitBurst=2
+
+[Service]
+Type=simple
+User=lyphe
+Group=lyphe
+# Both groups, or Vulkan falls back to llvmpipe with no error (llama-chat.service says why).
+SupplementaryGroups=video render
+# ggml dlopen()s its backends relative to this directory.
+WorkingDirectory=/opt/llama.cpp-b13313-kvtier
+Environment="LD_LIBRARY_PATH=/opt/llama.cpp-b13313-kvtier"
+Environment="HOME=/home/lyphe"
+# The same two switches as llama-chat (its base unit and fa-sparse-off.conf). The sparse flash-attention gather
+# is still re-tested before dropping the second: at b13313 it gates only attention without row lists, which
+# qwen4exp no longer uses.
+Environment="GGML_VK_DISABLE_GDN_CHUNKED=1"
+Environment="GGML_VK_FA_SPARSE_DISABLE=1"
+# The -ub rule: the largest of 512, 256, 128 whose predicted card memory at 524,288 tokens stays at least
+# 256 MiB under llama-chat's card memory at 131,072 (INV-1057: the Radeon is lent a fixed amount, and llama-chat
+# already fills it). All figures MiB.
+#   llama-chat at 131,072, -ub 512 (its startup journal): model 10893.37 + attention K/V 2560.00 + index K/V 640.00
+#     + recurrent state 63.09 + compute 367.27 = 14523.73. Ceiling for the tier build: 14523.73 - 256 = 14267.73.
+#   The tier build at 524,288 carries the same model (10893.37) and recurrent state (63.09), the index at 524,288
+#     (4 x 640.00 = 2560.00, 5 KiB a token) and no attention K/V on the card (the pool is host memory): fixed 13516.46.
+#   Its buffers: llama-chat's compute buffer, which follows -ub, plus the QSA buffers of the stand-in at the same
+#     -ub (514.28 / 257.38 / 128.93 at 512 / 256 / 128; flat in depth, 8,192 to 65,536 measured, MAN-753),
+#     counted in full against the card although the QSA attention runs on the CPU, so the rule errs on the safe side:
+#     -ub 512: 367.27 + 514.28 = 881.55 -> total 14398.01, 125.72 under llama-chat   (under 256: refused)
+#     -ub 256: 183.64 + 257.38 = 441.02 -> total 13957.48, 566.25 under llama-chat   (chosen)
+#     -ub 128:  91.82 + 128.93 = 220.75 -> total 13737.21, 786.52 under llama-chat
+# Re-derive the table when the model, llama-chat's -ub or the context changes.
+# --kv-unified: the tier refuses a non-unified cache, and --parallel 1 leaves it non-unified (the first window met that refusal).
+# --kv-tier-lookahead is the mode that measured faster at the deepest step the window reached (MAN-749).
+ExecStart=/opt/llama.cpp-b13313-kvtier/llama-server \
+  --model /home/data/llama/models/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-abliterated-00001-of-00002.gguf \
+  --alias qwen4-35b-a3b-abliterated \
+  -ngl 99 -dev Vulkan0 --threads 8 --n-cpu-moe 10 --no-host \
+  -ot per_layer_token_embd=CPU --load-mode mmap --lazy-mode on --no-repack \
+  --ctx-size 524288 -ub 256 --parallel 1 --flash-attn on --jinja \
+  --cache-ram 0 --ctx-checkpoints 16 --checkpoint-min-step 1024 \
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --chat-template-kwargs "{\"reasoning_effort\":\"off\",\"enable_thinking\":null}" \
+  --reasoning-budget -1 --reasoning-budget-message "Okay, I have thought enough. Time to answer." \
+  --webui-config-file /home/data/llama/webui-settings.json --host 127.0.0.1 --port 8090 \
+  --kv-unified --kv-tier-dir /home/data/llama/kv-tier --kv-tier-pool-mib 400 --kv-tier-lookahead off
+# Fails the start when the loaded model leaves under 4 GB available (MAN-434).
+ExecStartPost=/usr/local/bin/llama-chat-headroom
+OOMScoreAdjust=1000
+TimeoutStartSec=360
+# A lost Vulkan device ends the process (the patch set aborts on it), so a restart recovers it.
+Restart=on-failure
+RestartSec=5
+
+[Install]
+# Present so the unit reads "disabled" rather than "static"; it is never enabled, so a reboot leaves it off.
+WantedBy=multi-user.target

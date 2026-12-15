@@ -1,0 +1,265 @@
+From 185e4b620b2e14b9b3846942bb46a0448f34eaf8 Mon Sep 17 00:00:00 2001
+From: llama-tier <llama-tier@localhost>
+Date: Tue, 15 Dec 2026 07:00:00 +0000
+Subject: [PATCH 1/3] kv-tier: the flags, the context parameters, the CMake
+ option and the Vulkan device-lost abort
+
+The SSD context store (rust/kv-tier of the CloudCLI repo) is switched on by --kv-tier-dir DIR (LLAMA_ARG_KV_TIER_DIR);
+--kv-tier-pool-mib N (LLAMA_ARG_KV_TIER_POOL_MIB, default 400) sizes its pool and --kv-tier-lookahead off|on|ab
+(LLAMA_ARG_KV_TIER_LOOKAHEAD, default off) picks the lookahead mode. The flags travel in common_params, in
+llama_context_params and into llama_cparams. Without --kv-tier-dir nothing changes. llama-completion takes -kvu,
+which the tier needs and a one-sequence tool had no way to set.
+
+CMake: option LLAMA_KV_TIER (OFF by default) and KV_TIER_LIB, the static library libkv_tier.a, which libllama links
+with its system libraries.
+
+ggml-vulkan: a vk::DeviceLostError ends the process through GGML_ABORT, naming it, so that the supervisor restarts it:
+a lost device otherwise leaves a server that answers ErrorDeviceLost forever.
+---
+ common/arg.cpp                       | 34 +++++++++++++++++++++++++++-
+ common/common.cpp                    |  5 ++++
+ common/common.h                      |  5 ++++
+ ggml/src/ggml-vulkan/ggml-vulkan.cpp |  8 +++----
+ include/llama.h                      |  6 +++++
+ src/CMakeLists.txt                   | 25 ++++++++++++++++++++
+ src/llama-context.cpp                |  9 ++++++++
+ src/llama-cparams.h                  |  7 ++++++
+ 8 files changed, 94 insertions(+), 5 deletions(-)
+
+diff --git a/common/arg.cpp b/common/arg.cpp
+index 84c4138..0fd498b 100644
+--- a/common/arg.cpp
++++ b/common/arg.cpp
+@@ -1719,7 +1719,7 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
+         [](common_params & params, bool value) {
+             params.kv_unified = value;
+         }
+-    ).set_env("LLAMA_ARG_KV_UNIFIED").set_examples({LLAMA_EXAMPLE_SERVER, LLAMA_EXAMPLE_PERPLEXITY, LLAMA_EXAMPLE_BATCHED, LLAMA_EXAMPLE_BENCH, LLAMA_EXAMPLE_PARALLEL, LLAMA_EXAMPLE_SPECULATIVE}));
++    ).set_env("LLAMA_ARG_KV_UNIFIED").set_examples({LLAMA_EXAMPLE_SERVER, LLAMA_EXAMPLE_PERPLEXITY, LLAMA_EXAMPLE_BATCHED, LLAMA_EXAMPLE_BENCH, LLAMA_EXAMPLE_PARALLEL, LLAMA_EXAMPLE_SPECULATIVE, LLAMA_EXAMPLE_COMPLETION}));
+     add_opt(common_arg(
+         {"--cache-idle-slots"},
+         {"--no-cache-idle-slots"},
+@@ -2414,6 +2414,38 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
+             params.no_kv_offload = !value;
+         }
+     ).set_env("LLAMA_ARG_KV_OFFLOAD"));
++    add_opt(common_arg(
++        {"--kv-tier-dir"}, "DIR",
++        "folder of the SSD context store (kv-tier build, qwen4exp): the K and V of the QSA layers live in a pool of host memory over a file there (default: off)",
++        [](common_params & params, const std::string & value) {
++            params.kv_tier_dir = value;
++        }
++    ).set_env("LLAMA_ARG_KV_TIER_DIR"));
++    add_opt(common_arg(
++        {"--kv-tier-pool-mib"}, "N",
++        string_format("host memory of the SSD context store's pool, in MiB (default: %u)", params.kv_tier_pool_mib),
++        [](common_params & params, int value) {
++            if (value <= 0) {
++                throw std::invalid_argument("--kv-tier-pool-mib must be a positive number of MiB");
++            }
++            params.kv_tier_pool_mib = value;
++        }
++    ).set_env("LLAMA_ARG_KV_TIER_POOL_MIB"));
++    add_opt(common_arg(
++        {"--kv-tier-lookahead"}, "off|on|ab",
++        "whether the SSD context store reads a layer's blocks ahead of its attention: off, on, or ab (alternate every 32 tokens, to measure) (default: off)",
++        [](common_params & params, const std::string & value) {
++            if (value == "off") {
++                params.kv_tier_lookahead = 0;
++            } else if (value == "on") {
++                params.kv_tier_lookahead = 1;
++            } else if (value == "ab") {
++                params.kv_tier_lookahead = 2;
++            } else {
++                throw std::invalid_argument("--kv-tier-lookahead takes off, on or ab");
++            }
++        }
++    ).set_env("LLAMA_ARG_KV_TIER_LOOKAHEAD"));
+     add_opt(common_arg(
+         {"--repack"},
+         {"-nr", "--no-repack"},
+diff --git a/common/common.cpp b/common/common.cpp
+index 5cd1fcb..184cef7 100644
+--- a/common/common.cpp
++++ b/common/common.cpp
+@@ -1778,6 +1778,11 @@ struct llama_context_params common_context_params_to_llama(const common_params &
+     cparams.swa_full          = params.swa_full;
+     cparams.kv_unified        = params.kv_unified;
+ 
++    cparams.kv_tier_dir       = params.kv_tier_dir.empty()   ? nullptr : params.kv_tier_dir.c_str();
++    cparams.kv_tier_name      = params.model_alias.empty()   ? nullptr : params.model_alias.begin()->c_str();
++    cparams.kv_tier_pool_mib  = params.kv_tier_pool_mib;
++    cparams.kv_tier_lookahead = params.kv_tier_lookahead;
++
+     cparams.type_k = params.cache_type_k;
+     cparams.type_v = params.cache_type_v;
+ 
+diff --git a/common/common.h b/common/common.h
+index 84b507d..4c77819 100644
+--- a/common/common.h
++++ b/common/common.h
+@@ -610,6 +610,11 @@ struct common_params {
+     bool verbose_prompt    = false; // print prompt tokens before generation
+     bool display_prompt    = true;  // print prompt before generation
+     bool no_kv_offload     = false; // disable KV offloading
++
++    // the SSD context store of the kv-tier build (qwen4exp), off without a folder
++    std::string kv_tier_dir;
++    uint32_t    kv_tier_pool_mib  = 400; // host memory of the pool
++    uint32_t    kv_tier_lookahead = 0;   // 0 off, 1 on, 2 ab
+     bool warmup            = true;  // warmup run
+     bool check_tensors     = false; // validate tensor data
+     bool no_op_offload     = false; // globally disable offload host tensor operations to device
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+index d724483..397078c 100644
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -387,7 +387,7 @@ void ggml_vk_wait_for_fence(ggml_backend_vk_context * ctx) {
+         } catch (vk::DeviceLostError &) {
+             ggml_vk_print_device_lost_info(ctx->device);
+             GGML_LOG_ERROR("ggml_vulkan: getFenceStatus at %s:%d\n", __FILE__, __LINE__);
+-            throw;
++            GGML_ABORT("ggml_vulkan: vk::DeviceLostError: the device was lost, ending the process so that it can be restarted");
+         }
+         if (result == vk::Result::eSuccess) {
+             break;
+@@ -16840,7 +16840,7 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
+                 GGML_LOG_ERROR("ggml_vulkan: device lost on %s waiting for submission (nodes %d to %d):\n",
+                         ctx->device->name.c_str(), start, end);
+                 ggml_vk_print_node_list(cgraph, start, end);
+-                throw;
++                GGML_ABORT("ggml_vulkan: vk::DeviceLostError: the device was lost, ending the process so that it can be restarted");
+             }
+             ctx->device->device.resetFences({ ctx->fence });
+             ctx->submit_pending = false;
+@@ -19076,7 +19076,7 @@ void vk_queue_handle_synchronized::submit(vk::ArrayProxy<const vk::SubmitInfo> s
+         if (auto dev = device.lock()) {
+             ggml_vk_print_device_lost_info(dev);
+         }
+-        throw;
++        GGML_ABORT("ggml_vulkan: vk::DeviceLostError: the device was lost, ending the process so that it can be restarted");
+     }
+ }
+ 
+@@ -19092,7 +19092,7 @@ void vk_queue_handle_unsynchronized::submit(vk::ArrayProxy<const vk::SubmitInfo>
+         if (auto dev = device.lock()) {
+             ggml_vk_print_device_lost_info(dev);
+         }
+-        throw;
++        GGML_ABORT("ggml_vulkan: vk::DeviceLostError: the device was lost, ending the process so that it can be restarted");
+     }
+ }
+ 
+diff --git a/include/llama.h b/include/llama.h
+index 3fb2bb3..b378038 100644
+--- a/include/llama.h
++++ b/include/llama.h
+@@ -437,6 +437,12 @@ extern "C" {
+         // a source/target/parent context
+         // can be utilized in various ways, for example by sharing results or llama_memory between 2 contexts
+         struct llama_context * ctx_other;
++
++        // the SSD context store of the kv-tier build (qwen4exp), see deploy/llama-tier in CloudCLI
++        const char * kv_tier_dir;        // folder of the backing file, NULL = no tier
++        const char * kv_tier_name;       // stem of the backing file name, NULL = "llama"
++        uint32_t     kv_tier_pool_mib;   // host memory of the pool
++        uint32_t     kv_tier_lookahead;  // 0 off, 1 on, 2 ab (alternate every 32 committed tokens)
+     };
+ 
+     struct llama_model_tensor_override {
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 426c487..e1a0f0a 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -27,6 +27,7 @@ set(LLAMA_CORE_SOURCES
+     llama-kv-cache-dsa-iswa.cpp
+     llama-kv-cache-msa.cpp
+     llama-kv-cache-dsv4.cpp
++    llama-kv-tier.cpp
+     llama-memory.cpp
+     llama-moe-cache.cpp
+     llama-memory-hybrid.cpp
+@@ -72,6 +73,30 @@ target_compile_features   (llama PRIVATE cxx_std_17) # don't bump
+ find_package(Threads REQUIRED)
+ target_link_libraries(llama PUBLIC ggml PRIVATE Threads::Threads)
+ 
++# the SSD context store (rust/kv-tier of the CloudCLI repo, built to a static library). Without the option llama-kv-tier.cpp
++# compiles against stubs that refuse to open a store.
++option(LLAMA_KV_TIER "llama: link the SSD context store (--kv-tier-dir)" OFF)
++set(KV_TIER_LIB "" CACHE FILEPATH "llama: libkv_tier.a, the static library of the SSD context store")
++
++if (LLAMA_KV_TIER)
++    if (NOT KV_TIER_LIB OR NOT EXISTS "${KV_TIER_LIB}")
++        message(FATAL_ERROR "LLAMA_KV_TIER needs KV_TIER_LIB, the libkv_tier.a built from rust/kv-tier (got '${KV_TIER_LIB}')")
++    endif()
++
++    # <crate>/target/release/libkv_tier.a, and the C header at <crate>/include/kv_tier.h
++    get_filename_component(KV_TIER_LIB_DIR "${KV_TIER_LIB}" DIRECTORY)
++    get_filename_component(KV_TIER_INCLUDE_DIR "${KV_TIER_LIB_DIR}/../../include" ABSOLUTE)
++    if (NOT EXISTS "${KV_TIER_INCLUDE_DIR}/kv_tier.h")
++        message(FATAL_ERROR "LLAMA_KV_TIER: no kv_tier.h in ${KV_TIER_INCLUDE_DIR}, next to the crate of ${KV_TIER_LIB}")
++    endif()
++
++    target_compile_definitions(llama PRIVATE LLAMA_KV_TIER)
++    target_include_directories(llama PRIVATE "${KV_TIER_INCLUDE_DIR}")
++    # the system libraries of a Rust static library (rustc --print native-static-libs); its own symbols stay out of libllama's interface
++    target_link_libraries(llama PRIVATE "${KV_TIER_LIB}" ${CMAKE_DL_LIBS} m rt util gcc_s)
++    target_link_options(llama PRIVATE "LINKER:--exclude-libs,libkv_tier.a")
++endif()
++
+ if (BUILD_SHARED_LIBS)
+     set_target_properties(llama PROPERTIES POSITION_INDEPENDENT_CODE ON)
+     target_compile_definitions(llama PRIVATE LLAMA_BUILD)
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index bed8b22..40f04b4 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -397,6 +397,11 @@ llama_context::llama_context(
+     cparams.moe_cache_size      = params.moe_cache_size;
+     cparams.moe_cache_cpu_share = params.moe_cache_cpu_share;
+ 
++    cparams.kv_tier_dir       = params.kv_tier_dir  ? params.kv_tier_dir  : "";
++    cparams.kv_tier_name      = params.kv_tier_name ? params.kv_tier_name : "llama";
++    cparams.kv_tier_pool_mib  = params.kv_tier_pool_mib;
++    cparams.kv_tier_lookahead = params.kv_tier_lookahead;
++
+     // resolved after flash attention, see resolve_fused_ops()
+     {
+         cparams.fused_kv_rows = false;
+@@ -4556,6 +4561,10 @@ llama_context_params llama_context_default_params() {
+         /*.sampler                     =*/ nullptr,
+         /*.n_sampler                   =*/ 0,
+         /*.ctx_other                   =*/ nullptr,
++        /*.kv_tier_dir                 =*/ nullptr,
++        /*.kv_tier_name                =*/ nullptr,
++        /*.kv_tier_pool_mib            =*/ 400,
++        /*.kv_tier_lookahead           =*/ 0,
+     };
+ 
+     return result;
+diff --git a/src/llama-cparams.h b/src/llama-cparams.h
+index 096c3d8..f0bbed6 100644
+--- a/src/llama-cparams.h
++++ b/src/llama-cparams.h
+@@ -3,6 +3,7 @@
+ #include "llama.h"
+ 
+ #include <cstdint>
++#include <string>
+ #include <vector>
+ 
+ #define LLAMA_MAX_SEQ 256
+@@ -76,4 +77,10 @@ struct llama_cparams {
+ 
+     // context whose h_nextn device buffer holds the state rows of a batch, see llama_set_ctx_state_src()
+     llama_context * ctx_state_src;
++
++    // the SSD context store, see llama-kv-tier.h: no tier unless kv_tier_dir is set
++    std::string kv_tier_dir;
++    std::string kv_tier_name;
++    uint32_t    kv_tier_pool_mib;
++    uint32_t    kv_tier_lookahead; // 0 off, 1 on, 2 ab
+ };
+-- 
+2.53.0
+

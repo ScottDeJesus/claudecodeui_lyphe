@@ -15,6 +15,7 @@ export {
   qwenColabLaunchEnv,
   qwenColabModel,
   qwenColabSummarizeEnv,
+  readQwenColabServedWindow,
 } from './qwen-colab-endpoint.js';
 export {
   assertLeanAnswers,

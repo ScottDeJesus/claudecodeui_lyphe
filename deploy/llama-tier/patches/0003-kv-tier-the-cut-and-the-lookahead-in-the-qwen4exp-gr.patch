@@ -1,0 +1,344 @@
+From fae6b98b78ecf5efa13d96f027b2f617d18f32a3 Mon Sep 17 00:00:00 2001
+From: llama-tier <llama-tier@localhost>
+Date: Tue, 15 Dec 2026 07:00:00 +0000
+Subject: [PATCH 3/3] kv-tier: the cut and the lookahead in the qwen4exp graph
+
+With the tier, the flash attention of a QSA layer over row lists runs per chunk of row-list groups the store can hold
+at once. Each chunk's list goes through the cut, a CPU custom op that hints the lookahead layer's predicted list, maps
+its own to pool rows and ends the process with the store's error when it fails; chunks follow each other through the
+previous chunk's attention output and are joined in slice order.
+
+The lookahead (one-token steps while the store says so): QSA layer L also builds layer L+4's indexer scoring and top-k
+on L+4's hyper-connection mix of L's residual input and L+4's pooled keys, and hands the list to L's cut. Nothing else of
+L+4 changes. The graph's reuse check includes the lookahead state.
+---
+ src/models/models.h          | 34 ++++++++++++++-
+ src/models/qwen4exp-tier.cpp | 65 ++++++++++++++++++++++++++++
+ src/models/qwen4exp.cpp      | 83 +++++++++++++++++++++++++++++++++---
+ 3 files changed, 174 insertions(+), 8 deletions(-)
+ create mode 100644 src/models/qwen4exp-tier.cpp
+
+diff --git a/src/models/models.h b/src/models/models.h
+index 4c05b7d..f55d2ab 100644
+--- a/src/models/models.h
++++ b/src/models/models.h
+@@ -3152,6 +3152,8 @@ struct llama_model_clef_omni : public llama_model_qwen3vlmoe {
+     std::unique_ptr<llm_graph_context> build_arch_graph(const llm_graph_params & params) const override;
+ };
+ 
++class llama_kv_tier;
++
+ struct llama_model_qwen4exp : public llama_model_base {
+     llama_model_qwen4exp(const struct llama_model_params & params) : llama_model_base(params) {}
+ 
+@@ -3193,13 +3195,15 @@ struct llama_model_qwen4exp : public llama_model_base {
+                     ggml_tensor * inject,
+                             int   il);
+ 
++        // predicted_rows: the row list of the lookahead layer for the SSD context store, see build_qsa_lookahead
+         ggml_tensor * build_layer_attn(
+               llm_graph_input_attn_kv * inp_attn,
+   const llama_memory_hybrid_idx_context * mctx_hyb,
+           llm_graph_input_kpool * inp_kpool,
+                     ggml_tensor * cur,
+                     ggml_tensor * inp_pos,
+-                            int   il);
++                            int   il,
++                    ggml_tensor * predicted_rows = nullptr);
+ 
+         // dense self-attention over the cells the QSA mask keeps, or over the per-token lists of sel_rows
+         ggml_tensor * build_attn_qsa(
+@@ -3210,9 +3214,33 @@ struct llama_model_qwen4exp : public llama_model_base {
+                     ggml_tensor * sel,
+                     ggml_tensor * sel_rows,
+                         int64_t   n_sel,
++                          float   kq_scale,
++                            int   il,
++                    ggml_tensor * predicted_rows = nullptr);
++
++        // build_attn_qsa over the SSD context store: the row lists go through the cut in chunks of slices that the
++        // store can hold at once, one flash attention per chunk, the outputs joined in slice order (qwen4exp-tier.cpp)
++        ggml_tensor * build_attn_qsa_tier(
++                  llama_kv_tier * tier,
++                    ggml_tensor * q,
++                    ggml_tensor * k,
++                    ggml_tensor * v,
++                    ggml_tensor * sel,
++                    ggml_tensor * sel_rows,
++                    ggml_tensor * predicted_rows,
++                        int64_t   n_group,
+                           float   kq_scale,
+                             int   il);
+ 
++        // the lookahead: the row list [n_res, 1] that the next QSA layer is predicted to attend to, scored from this
++        // layer's residual input, so that the store reads its blocks before that layer asks. null without a lookahead
++        ggml_tensor * build_qsa_lookahead(
++  const llama_memory_hybrid_idx_context * mctx_hyb,
++          llm_graph_input_kpool * inp_kpool,
++                    ggml_tensor * res_hc,
++                    ggml_tensor * inp_pos,
++                            int   il);
++
+         // the QSA layers share one set of k-pool inputs, see llama_memory_hybrid_idx
+         llm_graph_input_kpool * build_inp_kpool(const llama_memory_hybrid_idx_context * mctx_hyb);
+ 
+@@ -3236,13 +3264,15 @@ struct llama_model_qwen4exp : public llama_model_base {
+                     ggml_tensor * inp_pos,
+                             int   il);
+ 
++        // rows_only: stop at the row lists sel_rows, build and return no mask (the lookahead)
+         ggml_tensor * build_qsa_mask(
+           llm_graph_input_kpool * inp_kpool,
+                     ggml_tensor * pooled,
+                     ggml_tensor * cur,
+                     ggml_tensor * inp_pos,
+                     ggml_tensor ** sel_rows,
+-                            int   il);
++                            int   il,
++                           bool   rows_only = false);
+ 
+         ggml_tensor * build_layer_attn_linear(
+              llm_graph_input_rs * inp,
+diff --git a/src/models/qwen4exp-tier.cpp b/src/models/qwen4exp-tier.cpp
+new file mode 100644
+index 0000000..1355454
+--- /dev/null
++++ b/src/models/qwen4exp-tier.cpp
+@@ -0,0 +1,65 @@
++#include "models.h"
++
++#include "llama-kv-tier.h"
++
++#include <algorithm>
++#include <vector>
++
++// The attention of a QSA layer over the SSD context store. K and V are the store's pool, so a row list names cells that
++// the store has to make resident first: the cut (llama_kv_tier::build_cut) turns a chunk of row lists into pool rows,
++// reading what is missing from the SSD, and the flash attention over that chunk reads the rows through it.
++//
++// A chunk holds as many row-list slices as the store can keep resident at once (its worst case is one list's picks
++// of every block), a one-token step being one chunk. The next chunk's cut follows the previous chunk's attention, which
++// has to be done reading before the store may reuse the slots it read.
++ggml_tensor * llama_model_qwen4exp::graph::build_attn_qsa_tier(
++        llama_kv_tier * tier,
++        ggml_tensor *   q,
++        ggml_tensor *   k,
++        ggml_tensor *   v,
++        ggml_tensor *   sel,
++        ggml_tensor *   sel_rows,
++        ggml_tensor *   predicted_rows,
++        int64_t         n_group,
++        float           kq_scale,
++        int             il) {
++    const int64_t n_slices  = sel_rows->ne[1];
++    const int64_t per_chunk = tier->chunk_groups(n_slices);
++
++    std::vector<ggml_tensor *> parts;
++    ggml_tensor * previous = nullptr;
++
++    for (int64_t slice0 = 0; slice0 < n_slices; slice0 += per_chunk) {
++        const int64_t n_chunk = std::min(per_chunk, n_slices - slice0);
++
++        ggml_tensor * lists = ggml_view_2d(ctx0, sel_rows, sel_rows->ne[0], n_chunk, sel_rows->nb[1], slice0*sel_rows->nb[1]);
++
++        // the lookahead's hint goes with the first cut of the layer
++        ggml_tensor * kv_rows = tier->build_cut(ctx0, lists, previous, slice0 == 0 ? predicted_rows : nullptr, il);
++        cb(kv_rows, "kv_rows_tier", il);
++
++        ggml_tensor * mask_chunk = ggml_view_4d(ctx0, sel, sel->ne[0], sel->ne[1], sel->ne[2], n_chunk,
++                sel->nb[1], sel->nb[2], sel->nb[3], slice0*sel->nb[3]);
++        ggml_tensor * q_chunk = ggml_view_3d(ctx0, q, q->ne[0], q->ne[1], n_chunk*n_group,
++                q->nb[1], q->nb[2], slice0*n_group*q->nb[2]);
++
++        ggml_tensor * part = build_attn_mha(q_chunk, k, v, mask_chunk, kv_rows, nullptr, nullptr, nullptr, nullptr, 0, kq_scale, il);
++
++        parts.push_back(part);
++        previous = part;
++    }
++
++    // joined in slice order, pairwise: a chain of concats would copy the first chunks once per chunk
++    while (parts.size() > 1) {
++        std::vector<ggml_tensor *> joined;
++        for (size_t i = 0; i + 1 < parts.size(); i += 2) {
++            joined.push_back(ggml_concat(ctx0, parts[i], parts[i + 1], 1));
++        }
++        if (parts.size() % 2 == 1) {
++            joined.push_back(parts.back());
++        }
++        parts = std::move(joined);
++    }
++
++    return parts[0];
++}
+diff --git a/src/models/qwen4exp.cpp b/src/models/qwen4exp.cpp
+index f8b5b05..5b2dcdb 100644
+--- a/src/models/qwen4exp.cpp
++++ b/src/models/qwen4exp.cpp
+@@ -1,4 +1,6 @@
+ #include "models.h"
++
++#include "llama-kv-tier.h"
+ #include "llama-impl.h"
+ #include "llama-memory-hybrid-idx.h"
+ #include "llama-memory-recurrent.h"
+@@ -536,7 +538,8 @@ llama_model_qwen4exp::graph::graph(const llm_graph_params & params) :
+         if (hparams.is_recr(il)) {
+             cur = build_layer_attn_linear(inp->get_recr(), cur, il);
+         } else {
+-            cur = build_layer_attn(inp->get_attn(), mctx_hyb, inp_kpool, cur, inp_pos, il);
++            ggml_tensor * predicted_rows = build_qsa_lookahead(mctx_hyb, inp_kpool, res_hc, inp_pos, il);
++            cur = build_layer_attn(inp->get_attn(), mctx_hyb, inp_kpool, cur, inp_pos, il, predicted_rows);
+         }
+ 
+         if (il == n_layer - 1 && crop_before_nextn(inp_out_ids)) {
+@@ -824,6 +827,10 @@ public:
+         res &= n_new             == mctx->get_n_kpool_new();
+         res &= n_group           == sel_group(params.cparams, params.ubatch);
+ 
++        // the lookahead nodes of the SSD context store come and go with the store's mode
++        const llama_kv_tier * tier = mctx->get_attn()->get_tier();
++        res &= lookahead         == (tier != nullptr && tier->lookahead_active(params.ubatch.n_tokens));
++
+         return res;
+     }
+ 
+@@ -863,6 +870,8 @@ public:
+     uint32_t n_sel = 0;
+     uint32_t n_kv  = 0;
+     uint32_t n_group = 0; // see sel_group
++
++    bool lookahead = false; // the graph was built with the lookahead of the SSD context store
+ };
+ 
+ llama_model_qwen4exp::llm_graph_input_kpool * llama_model_qwen4exp::graph::build_inp_kpool(const llama_memory_hybrid_idx_context * mctx_hyb) {
+@@ -896,6 +905,9 @@ llama_model_qwen4exp::llm_graph_input_kpool * llama_model_qwen4exp::graph::build
+     inp->n_sel = kpool*std::min<uint32_t>(n_pool, hparams.indexer_top_k / kpool) + kpool - 1;
+     inp->n_group = llm_graph_input_kpool::sel_group(cparams, ubatch);
+ 
++    const llama_kv_tier * tier = mctx_hyb->get_attn()->get_tier();
++    inp->lookahead = tier != nullptr && tier->lookahead_active(n_tokens);
++
+     inp->new_pool_idxs = ggml_new_tensor_2d(ctx0, GGML_TYPE_I32, kpool, inp->n_new);
+     ggml_set_input(inp->new_pool_idxs);
+     // one view for all layers: each view of a host input is a separate upload
+@@ -1078,7 +1090,10 @@ ggml_tensor * llama_model_qwen4exp::graph::build_qsa_mask(
+         ggml_tensor *           cur,
+         ggml_tensor *           inp_pos,
+         ggml_tensor **          sel_rows,
+-        int                     il) {
++        int                     il,
++        bool                    rows_only) {
++    GGML_ASSERT(!rows_only || inp_kpool->n_group > 0);
++
+     const int64_t idx_dim = hparams.indexer_head_size;
+     const int64_t n_idx_h = hparams.indexer_n_head;
+     const int64_t kpool   = inp_kpool->kpool;
+@@ -1116,6 +1131,10 @@ ggml_tensor * llama_model_qwen4exp::graph::build_qsa_mask(
+                 inp_kpool->n_kv, n_res, n_group, GGML_TYPE_I32); // [n_res, n_groups]
+         cb(*sel_rows, "indexer_sel_rows", il);
+ 
++        if (rows_only) {
++            return nullptr;
++        }
++
+         ggml_tensor * sel = qsa_top_k_rows(ctx0, top_k, score, inp_kpool->pool_idxs, inp_kpool->tail_idxs,
+                 inp_kpool->n_kv, n_res, n_group, type_mask); // [n_res, n_groups*n_group]
+         cb(sel, "indexer_sel", il);
+@@ -1201,7 +1220,8 @@ ggml_tensor * llama_model_qwen4exp::graph::build_attn_qsa(
+         ggml_tensor *             sel_rows,
+         int64_t                   n_sel,
+         float                     kq_scale,
+-        int                       il) {
++        int                       il,
++        ggml_tensor *             predicted_rows) {
+     // rotate q/k/v before they reach a quantized cache, as the dense path does. the indexer
+     // has already scored with its own query in build_qsa_sel, so the selection is unaffected.
+     if (inp->self_k_rot[il]) {
+@@ -1250,7 +1270,12 @@ ggml_tensor * llama_model_qwen4exp::graph::build_attn_qsa(
+         q = ggml_pad(ctx0, q, 0, 0, n_group*sel_rows->ne[1] - n_tokens, 0);
+         cb(q, "q_qsa", il);
+ 
+-        cur = build_attn_mha(q, k, v, sel, sel_rows, nullptr, nullptr, nullptr, nullptr, 0, kq_scale, il);
++        if (llama_kv_tier * tier = mctx_cur->get_tier()) {
++            // the cells of the lists are the store's to make resident: each chunk of lists goes through the cut first
++            cur = build_attn_qsa_tier(tier, q, k, v, sel, sel_rows, predicted_rows, n_group, kq_scale, il);
++        } else {
++            cur = build_attn_mha(q, k, v, sel, sel_rows, nullptr, nullptr, nullptr, nullptr, 0, kq_scale, il);
++        }
+         cur = ggml_view_2d(ctx0, cur, cur->ne[0], n_tokens, cur->nb[1], 0);
+     } else {
+         // the selection replaces the kq_mask: split it into the streams of the K view
+@@ -1277,7 +1302,8 @@ ggml_tensor * llama_model_qwen4exp::graph::build_layer_attn(
+         llm_graph_input_kpool *   inp_kpool,
+         ggml_tensor *             cur,
+         ggml_tensor *             inp_pos,
+-        int                       il) {
++        int                       il,
++        ggml_tensor *             predicted_rows) {
+     const int64_t n_embd_head = hparams.n_embd_head_v();
+     GGML_ASSERT(n_embd_head == hparams.n_embd_head_k());
+ 
+@@ -1339,7 +1365,7 @@ ggml_tensor * llama_model_qwen4exp::graph::build_layer_attn(
+         Vcur = ggml_pad(ctx0, Vcur, 0, 0, n_kv_pad, 0);
+         cur = build_attn_mha(Qcur, Kcur, Vcur, sel, nullptr, nullptr, nullptr, nullptr, nullptr, 0, kq_scale, il);
+     } else if (sel) {
+-        cur = build_attn_qsa(inp, Qcur, Kcur, Vcur, sel, sel_rows, inp_kpool->n_sel, kq_scale, il);
++        cur = build_attn_qsa(inp, Qcur, Kcur, Vcur, sel, sel_rows, inp_kpool->n_sel, kq_scale, il, predicted_rows);
+     } else {
+         cur = build_attn(inp,
+                     nullptr, nullptr,
+@@ -1359,6 +1385,51 @@ ggml_tensor * llama_model_qwen4exp::graph::build_layer_attn(
+     return cur;
+ }
+ 
++// The lookahead of the SSD context store, after the papers' speculation: the residual stream changes slowly from layer to
++// layer, so the next QSA layer's indexer, run on this layer's input, picks nearly the blocks it will pick itself.
++// It scores the pooled keys that layer holds now, with its own norm and projections, and returns the row list of its
++// top blocks and tail. The store reads those blocks while this layer and the ones between compute; nothing of the next
++// layer's own graph changes, it still picks for itself from its own input.
++ggml_tensor * llama_model_qwen4exp::graph::build_qsa_lookahead(
++        const llama_memory_hybrid_idx_context * mctx_hyb,
++        llm_graph_input_kpool *                 inp_kpool,
++        ggml_tensor *                           res_hc,
++        ggml_tensor *                           inp_pos,
++        int                                     il) {
++    llama_kv_tier * tier = mctx_hyb->get_attn()->get_tier();
++    if (!tier || !inp_kpool || !tier->lookahead_active(n_tokens)) {
++        return nullptr;
++    }
++
++    const int il_next = tier->lookahead_il(il);
++    if (il_next < 0) {
++        return nullptr;
++    }
++
++    const auto & next = model.layers[il_next];
++
++    hc_mix next_mix = build_hc_mix(res_hc,
++            next.hc_attn_norm,
++            next.hc_attn_down,
++            next.hc_attn_up,
++            next.hc_attn_inject,
++            next.hc_attn_down_inject,
++            il_next);
++
++    const int64_t idx_dim = hparams.indexer_head_size;
++
++    // the pooled keys as earlier steps left them: this step's own block is not in yet
++    auto kpool_cache = mctx_hyb->get_kpool_access(ctx0, il_next, idx_dim);
++    ggml_tensor * pooled = kpool_cache.gather_pooled(inp_kpool->pool_cells);
++    pooled = ggml_reshape_3d(ctx0, pooled, idx_dim, 1, inp_kpool->pool_cells->ne[0]);
++
++    ggml_tensor * rows = nullptr;
++    build_qsa_mask(inp_kpool, pooled, next_mix.cur, inp_pos, &rows, il_next, /* rows_only */ true);
++    cb(rows, "indexer_sel_rows_lookahead", il_next);
++
++    return rows;
++}
++
+ ggml_tensor * llama_model_qwen4exp::graph::build_layer_attn_linear(
+         llm_graph_input_rs * inp,
+         ggml_tensor *        cur,
+-- 
+2.53.0
+

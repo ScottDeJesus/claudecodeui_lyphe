@@ -22,6 +22,8 @@ const DEFAULT_BASE_URL = 'http://127.0.0.1:8091';
 const DEFAULT_MODEL = 'qwen4-35b-a3b';
 /** The served model's context window in tokens (llama-server's `--ctx-size`), told to the CLI so its reading and the house's compaction measure against it. */
 const DEFAULT_CONTEXT_WINDOW = 131072;
+/** The served window is one read of `/v1/models` per launch, bounded like the `/health` pre-flight. */
+const MODELS_TIMEOUT_MS = 3_000;
 /** llama-server checks no key, but the CLI will not start against an endpoint with no token. Also how a Qwen launch is told apart. */
 const PLACEHOLDER_AUTH_TOKEN = 'qwen-colab-needs-no-key';
 const HEALTH_TIMEOUT_MS = 3_000;
@@ -75,10 +77,39 @@ export function qwenColabModel(): string {
   return process.env.QWEN_COLAB_MODEL?.trim() || DEFAULT_MODEL;
 }
 
-/** The served model's context window: `QWEN_COLAB_CONTEXT_WINDOW` when it is a positive whole number, else the default. */
+/** The window the endpoint last reported (`readQwenColabServedWindow`); null until one read has succeeded. Kept across failed reads. */
+let servedContextWindow: number | null = null;
+
+/**
+ * The served model's context window: `QWEN_COLAB_CONTEXT_WINDOW` when it is a positive whole number, else the window the
+ * endpoint last reported, else the default.
+ */
 export function qwenColabContextWindow(): number {
   const fromEnv = Number(process.env.QWEN_COLAB_CONTEXT_WINDOW?.trim());
-  return Number.isInteger(fromEnv) && fromEnv > 0 ? fromEnv : DEFAULT_CONTEXT_WINDOW;
+  if (Number.isInteger(fromEnv) && fromEnv > 0) return fromEnv;
+  return servedContextWindow ?? DEFAULT_CONTEXT_WINDOW;
+}
+
+/**
+ * Reads the endpoint's window once: `GET /v1/models` within three seconds, keeping `data[0].meta.n_ctx` when it is a positive
+ * whole number. Called once per launch, before the launch env and the summarize env are made. One try; a failed or odd answer
+ * keeps what was there and never refuses a launch (the `/health` pre-flight decides that), so it never throws.
+ */
+export async function readQwenColabServedWindow(): Promise<void> {
+  try {
+    const response = await fetch(`${qwenColabBaseUrl()}/v1/models`, { signal: AbortSignal.timeout(MODELS_TIMEOUT_MS) });
+    if (!response.ok) return;
+    const nCtx = servedWindowOf(await response.json());
+    if (nCtx !== null) servedContextWindow = nCtx;
+  } catch {
+    // Offline, slow or not JSON: the previous window stands. A launch against a dead endpoint is refused by the pre-flight, not here.
+  }
+}
+
+/** `data[0].meta.n_ctx` of a `/v1/models` body when it is a positive whole number, else null. */
+function servedWindowOf(body: unknown): number | null {
+  const nCtx = (body as { data?: Array<{ meta?: { n_ctx?: unknown } } | null> } | null)?.data?.[0]?.meta?.n_ctx;
+  return typeof nCtx === 'number' && Number.isInteger(nCtx) && nCtx > 0 ? nCtx : null;
 }
 
 /** A chat's effort choice as a Qwen level: the level itself, else the default (none chosen, or a level only Claude takes). */
