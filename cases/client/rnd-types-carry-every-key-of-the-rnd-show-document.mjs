@@ -33,7 +33,7 @@ const KEYS = [
   ["candidates.placing", ["state", "at", "why"]],
 ];
 const WORDS = [
-  ["candidates.word", ["adopted", "proved", "rejected", "spiking", "waiting"]],
+  ["candidates.word", ["adopted", "proved", "rejected", "spiking", "unsettled", "waiting"]],
   ["candidates.verdict.word", ["no", "unsettled", "yes"]],
   ["scout.out.trigger", ["now", "weekly"]],
   ["scout.last.outcome", ["done", "failed", "lost"]],
@@ -100,7 +100,7 @@ runCase(async () => {
     const viaAlias = ts.isTypeReferenceNode(standing) && alias.has(standing.typeName.getText(sf)) ? recordWords(alias.get(standing.typeName.getText(sf))) : null;
     standingKeys = direct || viaAlias || [...keysOf(standing)];
   }
-  if ([...new Set(standingKeys)].sort().join(",") !== "adopted,proved,rejected,spiking,waiting") wrong.push("standing is keyed by [" + standingKeys.join(",") + "]");
+  if ([...new Set(standingKeys)].sort().join(",") !== "adopted,proved,rejected,spiking,unsettled,waiting") wrong.push("standing is keyed by [" + standingKeys.join(",") + "]");
   if (wrong.length > 0) return broken(wrong.slice(0, 8).join("; "));
-  return held("RndPicture carries every key of interface C, the standing is keyed by the five words, and the four closed word lists are exact");
+  return held("RndPicture carries every key of interface C, the standing is keyed by the six words, and the four closed word lists are exact");
 });

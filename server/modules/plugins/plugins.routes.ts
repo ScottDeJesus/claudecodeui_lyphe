@@ -42,6 +42,11 @@ export function createPluginsRouter(service: ReturnType<typeof createPluginsServ
       const headers: Record<string, string> = {
         'content-type': String(req.headers['content-type'] ?? 'application/json'),
       };
+      // The framing the client chose (length or chunked) is what lets the plugin read the body to its true end.
+      for (const framing of ['content-length', 'transfer-encoding'] as const) {
+        const value = req.headers[framing];
+        if (value !== undefined) headers[framing] = value;
+      }
       for (const [key, value] of Object.entries(secrets)) {
         headers[`x-plugin-secret-${key.toLowerCase()}`] = String(value);
       }
@@ -52,13 +57,13 @@ export function createPluginsRouter(service: ReturnType<typeof createPluginsServ
         res.writeHead(proxyResponse.statusCode ?? 502, proxyResponse.headers);
         proxyResponse.pipe(res);
       });
-      proxyRequest.on('error', next);
-      if (req.headers['content-length'] && req.body !== undefined) {
-        const body = JSON.stringify(req.body);
-        proxyRequest.setHeader('content-length', Buffer.byteLength(body));
-        proxyRequest.write(body);
-      }
-      proxyRequest.end();
+      // A client that left mid-upload is no one to answer: its destroyed proxy request is not an error for the handler.
+      let isClientGone = false;
+      proxyRequest.on('error', (error) => { if (!isClientGone) next(error); });
+      res.on('close', () => { if (!res.writableEnded) { isClientGone = true; proxyRequest.destroy(); } });
+      req.on('error', () => { isClientGone = true; proxyRequest.destroy(); });
+      // The body parsers skip this route (plugin-rpc-path.ts), so the stream is the client's own bytes.
+      req.pipe(proxyRequest);
     } catch (error) { next(error); }
   });
   router.delete('/:name', respond((req) => service.uninstall(routeParameter(req.params.name))));

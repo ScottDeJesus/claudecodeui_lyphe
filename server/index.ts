@@ -59,6 +59,7 @@ import { userRoutes, tellDraftsChanged } from './modules/user/index.js';
 import {
     getPluginPort,
     pluginsRoutes,
+    skipForPluginRpc,
     startEnabledPluginServers,
     stopAllPlugins,
 } from './modules/plugins/index.js';
@@ -203,7 +204,7 @@ app.use(cors({ exposedHeaders: ['X-Refreshed-Token', 'X-Auth-Error'] }));
 // Where a page that did not draw says why (the inline boot reporter in index.html). PUBLIC, and above the body parsers and the
 // API-key check on purpose: that page holds no session and no key to show, and its own 16 kB parser stands in for the 50 MB one below.
 app.use('/api/boot-report', createBootReportModule());
-app.use(express.json({
+app.use(skipForPluginRpc(express.json({
     limit: '50mb',
     type: (req) => {
         // Skip multipart/form-data requests (for file uploads like images)
@@ -213,8 +214,9 @@ app.use(express.json({
         }
         return contentType.includes('json');
     }
-}));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+})));
+// Plugin rpc bodies are forwarded as the client sent them, so neither parser may consume them (modules/plugins/plugin-rpc-path.ts).
+app.use(skipForPluginRpc(express.urlencoded({ limit: '50mb', extended: true })));
 
 // Public health check endpoint (no authentication required)
 app.get('/health', (req, res) => {

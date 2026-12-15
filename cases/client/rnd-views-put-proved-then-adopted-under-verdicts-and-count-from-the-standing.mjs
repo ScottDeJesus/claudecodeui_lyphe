@@ -1,5 +1,5 @@
-// The place's five views (rnd-area phase 5, interface G): a SegmentedControl of Waiting (waiting), Spiking (spiking), Verdicts
-// (proved), Adopted (adopted) and Rejected (rejected), with their counts. rndWords.ts says it once: RND_VIEWS is the order, rowsOf a
+// The place's six views (rnd-area phase 5, interface G; Unsettled added since): a SegmentedControl of Waiting (waiting), Spiking
+// (spiking), Unsettled (unsettled), Verdicts (proved), Adopted (adopted) and Rejected (rejected), with their counts. rndWords.ts says it once: RND_VIEWS is the order, rowsOf a
 // view's rows in the picture's own order (newest first), countOf a view's count read from the picture's standing at the view's
 // word (Verdicts reads standing.proved, Adopted reads standing.adopted), never counted from the rows the client holds.
 //
@@ -47,13 +47,13 @@ runCase(async () => {
     generated_at: "2026-11-21T00:00:00Z",
     settings: { web_search: true, weekly: null, sources: [] },
     scout: { out: null, last: null },
-    standing: { waiting: 7, spiking: 1, proved: 6, adopted: 3, rejected: 4 },
-    candidates: [cand("a", "adopted"), cand("b", "proved"), cand("c", "waiting"), cand("d", "proved"), cand("e", "rejected"), cand("f", "spiking"), cand("g", "adopted")],
+    standing: { waiting: 7, spiking: 1, unsettled: 2, proved: 6, adopted: 3, rejected: 4 },
+    candidates: [cand("a", "adopted"), cand("b", "proved"), cand("c", "waiting"), cand("d", "proved"), cand("e", "rejected"), cand("f", "spiking"), cand("g", "adopted"), cand("h", "unsettled")],
   };
   const wrong = [];
-  if (RND_VIEWS.join(",") !== "waiting,spiking,verdicts,adopted,rejected") wrong.push("the views are " + RND_VIEWS.join(","));
-  const rows = { waiting: "c", spiking: "f", verdicts: "b,d", adopted: "a,g", rejected: "e" };
-  const counts = { waiting: 7, spiking: 1, verdicts: 6, adopted: 3, rejected: 4 };
+  if (RND_VIEWS.join(",") !== "waiting,spiking,unsettled,verdicts,adopted,rejected") wrong.push("the views are " + RND_VIEWS.join(","));
+  const rows = { waiting: "c", spiking: "f", unsettled: "h", verdicts: "b,d", adopted: "a,g", rejected: "e" };
+  const counts = { waiting: 7, spiking: 1, unsettled: 2, verdicts: 6, adopted: 3, rejected: 4 };
   for (const view of Object.keys(rows)) {
     const got = rowsOf(picture, view).map((c) => c.name).join(",");
     if (got !== rows[view]) wrong.push(view + " holds [" + got + "], not [" + rows[view] + "]");
@@ -61,5 +61,5 @@ runCase(async () => {
     if (n !== counts[view]) wrong.push(view + " counts " + n + ", not " + counts[view] + " from the standing");
   }
   if (wrong.length > 0) return broken(wrong.join("; "));
-  return held("views waiting, spiking, verdicts, adopted, rejected; verdicts holds b,d (proved); adopted holds a,g; counts 7, 1, 6, 3, 4 from the standing");
+  return held("views waiting, spiking, unsettled, verdicts, adopted, rejected; unsettled holds h; verdicts holds b,d (proved); adopted holds a,g; counts 7, 1, 2, 6, 3, 4 from the standing");
 });

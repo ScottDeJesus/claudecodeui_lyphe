@@ -7,3 +7,4 @@ export { startEnabledPluginServers } from './plugin-process.service.js';
 export { stopAllPlugins } from './plugin-process.service.js';
 // getPluginPort: used by WebSocket setup in the server entrypoint to proxy plugin connections.
 export { getPluginPort } from './plugin-process.service.js';
+export { skipForPluginRpc } from './plugin-rpc-path.js';
