@@ -44,24 +44,32 @@ export function BeforeAfter({ data, collapseKey }: BeforeAfterProps) {
               <div className="mb-1.5 flex flex-wrap items-baseline gap-1.5">
                 <span
                   data-shape-label
-                  className="text-md-body font-semibold uppercase tracking-wide text-muted-foreground"
+                  className="min-w-0 text-md-body font-semibold tracking-wide [overflow-wrap:anywhere] text-muted-foreground uppercase"
                 >
                   {data.headers[labelColumn]}
                 </span>
-                <span className="text-md-body font-semibold text-foreground">{row[labelColumn]}</span>
+                <span className="min-w-0 text-md-body font-semibold [overflow-wrap:anywhere] text-foreground">
+                  {row[labelColumn]}
+                </span>
               </div>
             )}
+            {/* A path, a URL or an endpoint is one unbroken word, and a grid item is never narrower
+                than its longest word unless `min-w-0` lets it be. So each card may shrink to its
+                column and each value breaks anywhere: the whole string is read inside its card,
+                wrapped and never cut. */}
             <div className="grid gap-2 sm:grid-cols-2">
-              <Card className="p-3">
+              <Card className="min-w-0 p-3">
                 <div
                   data-shape-label
                   className="text-md-body font-semibold uppercase tracking-wide text-muted-foreground"
                 >
                   {data.headers[beforeColumn]}
                 </div>
-                <div className="mt-0.5 text-md-body text-muted-foreground">{row[beforeColumn]}</div>
+                <div className="mt-0.5 text-md-body [overflow-wrap:anywhere] text-muted-foreground">
+                  {row[beforeColumn]}
+                </div>
               </Card>
-              <Card className="p-3">
+              <Card className="min-w-0 p-3">
                 {/* The arrow is the second channel: the pair reads left-to-right on a wide screen
                     and top-to-bottom on a phone, where only the arrow still says which way it ran. */}
                 <div
@@ -71,7 +79,7 @@ export function BeforeAfter({ data, collapseKey }: BeforeAfterProps) {
                   <ArrowRightIcon aria-hidden="true" className="h-3 w-3 flex-none" />
                   {data.headers[afterColumn]}
                 </div>
-                <div className="mt-0.5 text-md-body text-foreground">{row[afterColumn]}</div>
+                <div className="mt-0.5 text-md-body [overflow-wrap:anywhere] text-foreground">{row[afterColumn]}</div>
               </Card>
             </div>
           </div>

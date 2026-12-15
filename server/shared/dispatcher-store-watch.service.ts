@@ -1,7 +1,8 @@
 import os from 'node:os';
 import path from 'node:path';
 
-import { createVersionGate, type BoardReading, type GateReading, type VersionGate } from './dispatcher-board-gate.service.js';
+import { createVersionGate, type GateReading, type VersionGate } from './dispatcher-board-gate.service.js';
+import { boardMoved, lanesToPoke, sameLaneStamps, STORE_LANES, type LaneStamps } from './dispatcher-lane-stamps.service.js';
 import { watchDirectory, type DirectoryWatch } from './directory-watch.service.js';
 import { dispatcherHome } from './dispatcher-command.js';
 
@@ -25,8 +26,10 @@ import { dispatcherHome } from './dispatcher-command.js';
  * THE OTHER LANES' INPUTS. Their documents are still built by commands (`dispatcher roadmap show --json`,
  * `rnd show --json`), so what they read was measured with strace, not assumed:
  *
- *   roadmap + rnd      `dispatcher.db`, `dispatcher.db-wal`    the store: every commit writes the WAL. Asked of the
- *                                                                 board counter first (`dispatcher-board-gate.service.ts`):
+ *   roadmap + rnd,     `dispatcher.db`, `dispatcher.db-wal`    the store: every commit writes the WAL. Asked of the
+ *   arete, housekeeping                                           lane counters first (`dispatcher-board-gate.service.ts`,
+ *                                                                 `dispatcher-lane-stamps.service.ts`: each lane its own,
+ *                                                                 the roadmap's gate when the board counter moved):
  *                                                                 a case run, which no board picture reads, pokes nobody,
  *                                                                 so the roadmap's case standing follows its backstop
  *   cases              `dispatcher.db`, `dispatcher.db-wal`    every commit, poked directly beside the gate: a case run is
@@ -36,8 +39,7 @@ import { dispatcherHome } from './dispatcher-command.js';
  *                                                                 out); the roadmap reads the lock when a phase has stalled
  *   accounts           `claude_account/{accounts,chosen}.json` which payer is in use, told to every tab
  *
- * THE ROADMAP ASKS ITS OWN GATE. The keeper's index, the daemon's lock and socket, and a store write the board gate let
- * through do not poke the roadmap directly: they ask a second gate (`createVersionGate` over `dispatcher
+ * THE ROADMAP ASKS ITS OWN GATE. The keeper's index, the daemon's lock and socket, and a store write that moved the board counter do not poke the roadmap directly: they ask a second gate (`createVersionGate` over `dispatcher
  * roadmap-fingerprint`: the board counter, the lock and socket stamps, each walking phase's chain id, record mtime and
  * liveness), which pokes only when that line moved, so a keeper run that changed nothing the roadmap reads costs one cheap
  * verb and not a 0.7 s `roadmap show`. Unknown counts as moved; a blind watch's re-arm and the backstop stay ungated.
@@ -72,8 +74,8 @@ export type DispatcherStoreWatch = {
 
 export type DispatcherStoreWatchDependencies = {
   logError: (message: string) => void;
-  /** One reading of the dispatcher's board counter (`createBoardVersionReader`): what a write to the store's database is asked before it pokes. */
-  readBoardVersion: () => Promise<BoardReading>;
+  /** One reading of the board counter and each store lane's counter (`createLaneStampsReader`): what a write to the store's database is asked before it pokes. */
+  readLaneStamps: () => Promise<GateReading<LaneStamps>>;
   /**
    * One reading of the roadmap fingerprint (`createRoadmapFingerprintReader`): what the roadmap's pokes are asked first.
    * Absent in a composition that predates it (older probes): the roadmap is then poked ungated, as before the gate.
@@ -98,12 +100,6 @@ const SETTLE_MS = 300;
 const KEPT_LANES: readonly StoreWatchLane[] = ['status'];
 /** The roadmap lane alone: what the roadmap gate pokes when its fingerprint moved. */
 const ROADMAP_LANE: readonly StoreWatchLane[] = ['roadmap'];
-/**
- * Every lane but the roadmap (which asks its own gate when this one lets a write through) whose document a command reads from the store: the R&D lane (`rnd show --json`) and Arete's two
- * lines (`arete show --json`, `housekeeping show --json`). The R&D and Arete pictures read no daemon lock, so only a store write the board gate lets through
- * and a re-armed watch poke them.
- */
-const STORE_LANES: readonly StoreWatchLane[] = ['rnd', 'arete', 'housekeeping'];
 /** Every lane a blind watch may have missed a write for. */
 const REARM_LANES: readonly StoreWatchLane[] = ['status', 'roadmap', 'rnd', 'arete', 'housekeeping', 'cases'];
 /** The door's account files: the accounts module tells every tab. */
@@ -135,7 +131,7 @@ function overrideOr(env: NodeJS.ProcessEnv, name: string, fallback: string): str
 }
 
 export function createDispatcherStoreWatch(dependencies: DispatcherStoreWatchDependencies): DispatcherStoreWatch {
-  const { logError, readBoardVersion, readRoadmapFingerprint } = dependencies;
+  const { logError, readLaneStamps, readRoadmapFingerprint } = dependencies;
   const env = dependencies.env ?? process.env;
 
   // Where the dispatcher's own code looks (`store.home()`, `plan_runner.state.state_root`): the store
@@ -256,11 +252,13 @@ export function createDispatcherStoreWatch(dependencies: DispatcherStoreWatchDep
               logError: (message) => logError(`[dispatcher store watch] ${message}`),
             });
       gate = createVersionGate({
-        subject: 'board counter',
-        read: readBoardVersion,
-        onMoved: () => {
-          mark(quickly(STORE_LANES));
-          askRoadmap();
+        subject: 'lane counters',
+        read: readLaneStamps,
+        same: sameLaneStamps,
+        onMoved: (now, before) => {
+          const lanes = lanesToPoke(now, before);
+          if (lanes.length > 0) mark(quickly(lanes));
+          if (boardMoved(now, before)) askRoadmap();
         },
         minGapMs: SETTLE_MS,
         logError: (message) => logError(`[dispatcher store watch] ${message}`),

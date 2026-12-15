@@ -7,20 +7,22 @@ import {
 } from './dispatcher-command.js';
 
 /**
- * The board counter, and the gate the store watch asks before it pokes the dispatcher's lanes for a write to the
- * store's database.
+ * The gate the store watch asks before it pokes the dispatcher's lanes for a write to the store's database, and the
+ * reader every gate verb is read through.
  *
  * WHY. A write to `dispatcher.db` used to poke both lanes, and a poke costs a whole re-read of the board:
  * `status --json` (about 3 s of CPU and 10 MB) and the roadmap's reads (about 1.2 s). Most writes are case runs
  * (on 2026-11-11 the store took 7,217 `case_runs` rows and 452 rows in every other table together), and no board
  * screen's picture moves for one. The dispatcher keeps one number for the tables the board is drawn from,
- * `meta.board_version`: SQLite triggers move it on every write to them and on none to `intents`, `case_runs` or
- * `case_triage` (`hooks/dispatcher/store_board.py`), and `dispatcher board-version` prints it. This gate runs that
- * verb first and lets a poke through only when the number moved since the last poke it let through.
+ * `meta.board_version`, and one per store lane (`rnd`, `arete`, `housekeeping`) for the tables that lane's show reads: SQLite
+ * triggers move them on every write to those tables and on none to `intents`, `case_runs` or `case_triage`
+ * (`hooks/dispatcher/store_board.py`, `store_lanes.py`), and `dispatcher lane-fingerprints` prints them
+ * (`dispatcher-lane-stamps.service.ts`). This gate runs its verb first and lets a poke through only when the reading moved
+ * since the last poke it let through; what moved is told to `onMoved`, which decides which lanes to poke.
  *
  * UNKNOWN COUNTS AS MOVED. Every case where the gate cannot tell pokes, exactly as the watch did before it existed:
  * the first check after the gate is made, a verb that fails, times out or prints anything but one whole number, and
- * a number that went backwards (a store rebuilt from a copy). The gate may be too eager; it is never blind.
+ * a reading that went backwards (a store rebuilt from a copy). The gate may be too eager; it is never blind.
  *
  * WHEN IT ASKS. The first write after a quiet spell is asked about once its commit's events have gathered
  * (`GATHER_MS`). While writes keep coming, checks start at least `minGapMs` after the last one ended, however many
@@ -29,18 +31,15 @@ import {
  * more check follows. Writes that arrive while a check is only waiting its turn are one check with them: it reads
  * the counter after all of them.
  *
- * The gate decides nothing about which lanes to poke or when: `onMoved` is the watch's own poke, which waits out
+ * The gate decides nothing about which lanes to poke or when: `onMoved` is the watch's own decision, whose poke waits out
  * the watch's settle window like any other and so joins a poke another source already has waiting (a daemon
  * settling a walk writes the store and the chain record in one breath: one read, not two). The gate reads no file and
  * opens no socket; the verb is the only way it learns anything, which keeps the chat server out of the dispatcher's
  * store (`dispatcher-command.ts`).
  */
 
-/** The dispatcher verb that prints the board counter (`hooks/dispatcher/cmd/board_version.py`). */
-const BOARD_VERSION_VERB = 'board-version';
-
 /**
- * How long one gate verb (`board-version`, `roadmap-fingerprint`) may take. The verb is the dispatcher's own start-up and one row read, about 0.05 s CPU (measured 2026-12-02: the verb index loads only its own module);
+ * How long one gate verb (`lane-fingerprints`, `roadmap-fingerprint`) may take. The verb is the dispatcher's own start-up and one row read, about 0.05 s CPU (measured 2026-12-02: the verb index loads only its own module);
  * this is a bound on a wedged one, short enough that a check which never answers delays the pokes it gates by
  * seconds and not by the lanes' backstop. A check past it is killed with SIGKILL, not asked to stop: the gate stays
  * shut for as long as a check is out, so a child that ignored SIGTERM must not be waited on until it chose to die.
@@ -54,9 +53,6 @@ const GATE_VERB_TIMEOUT_MS = 5000;
  */
 const GATHER_MS = 50;
 
-/** The verb's whole answer: one decimal count. Anything else is no answer, never a guess at a number. */
-const COUNT_PATTERN = /^\d+$/;
-
 /** How much of a failed verb's own words a log line carries. */
 const WHY_CHARS = 120;
 
@@ -65,7 +61,6 @@ const WHY_CHARS = 120;
  * Consumed by this file's gate and by the store watch's composition in `server/index.ts`.
  */
 export type GateReading<T> = { ok: true; version: T } | { ok: false; why: string };
-export type BoardReading = GateReading<number>;
 
 /** A dispatcher verb a gate reads: its name, how its printed answer becomes a value (null: no answer), and that shape in words. */
 export type VerbAnswer<T> = { verb: string; parse: (printed: string) => T | null; shape: string };
@@ -96,19 +91,9 @@ function readingOf<T>(answer: VerbAnswer<T>, result: DispatcherCommandResult): G
   return { ok: true, version };
 }
 
-/** The board counter's answer: one whole decimal count, never a guess at a number. */
-const BOARD_VERSION: VerbAnswer<number> = {
-  verb: BOARD_VERSION_VERB,
-  shape: 'a count',
-  parse: (printed) => {
-    const version = COUNT_PATTERN.test(printed) ? Number(printed) : Number.NaN;
-    return Number.isSafeInteger(version) ? version : null;
-  },
-};
-
 /**
  * A reader for any gate verb: one run per call, never throwing, killed with SIGKILL past `GATE_VERB_TIMEOUT_MS`.
- * Consumed by `createBoardVersionReader` and `dispatcher-roadmap-fingerprint.service.ts`.
+ * Consumed by `dispatcher-lane-stamps.service.ts` and `dispatcher-roadmap-fingerprint.service.ts`.
  */
 export function createDispatcherVerbReader<T>(
   answer: VerbAnswer<T>,
@@ -122,25 +107,18 @@ export function createDispatcherVerbReader<T>(
   return async () => readingOf(answer, await runDispatcherCommand([answer.verb], dependencies));
 }
 
-/**
- * The reader the gate asks: one `dispatcher board-version` per call, never throwing. `commands` is the lane's
- * composition (the binary and the child environment); the timeout is this reading's own.
- * Consumed by `server/index.ts`, which hands it to the store watch.
- */
-export function createBoardVersionReader(commands: {
-  bin: string;
-  env: NodeJS.ProcessEnv;
-}): () => Promise<BoardReading> {
-  return createDispatcherVerbReader(BOARD_VERSION, commands);
-}
-
 type VersionGateDependencies<T> = {
   /** What the gate's value is, for its log lines ("board counter", "roadmap fingerprint"). */
   subject: string;
   /** One reading of the counter; a rejection is read as no answer. */
   read: () => Promise<GateReading<T>>;
-  /** Called when the counter moved since the last time the gate called it, or could not be read. */
-  onMoved: () => void;
+  /**
+   * Called when the reading moved since the last time the gate called it, or could not be read. `now` is the new reading
+   * (null: it could not be read) and `before` the one it is compared with (null: there was none, the gate's first look).
+   */
+  onMoved: (now: T | null, before: T | null) => void;
+  /** Whether two readings are the same; `===` unless the value is a record. */
+  same?: (a: T, b: T) => boolean;
   /** The least time from the end of one check to the start of the next: a stream of writes is checked about twice a second and no faster. */
   minGapMs: number;
   /** Said once per distinct sentence, for the life of the gate. */
@@ -164,6 +142,7 @@ export type VersionGate = {
  */
 export function createVersionGate<T>(dependencies: VersionGateDependencies<T>): VersionGate {
   const { subject, read, onMoved, minGapMs, logError } = dependencies;
+  const same = dependencies.same ?? ((a: T, b: T): boolean => a === b);
 
   /** The counter as of the last poke let through; `null` is unknown, which reads as moved. */
   let lastPoked: T | null = null;
@@ -212,14 +191,15 @@ export function createVersionGate<T>(dependencies: VersionGateDependencies<T>): 
     lastCheckEndedAt = performance.now();
     if (stopped) return;
 
+    const before = lastPoked;
     if (!reading.ok) {
       sayOnce(`${subject} unreadable, so the lanes are poked: ${reading.why}`);
       lastPoked = null;
-      onMoved();
-    } else if (reading.version !== lastPoked) {
-      // `!==` and not `>`: a counter that went backwards is a different store, and moved just the same.
+      onMoved(null, before);
+    } else if (before === null || !same(reading.version, before)) {
+      // Different, not greater: a counter that went backwards is a different store, and moved just the same.
       lastPoked = reading.version;
-      onMoved();
+      onMoved(reading.version, before);
     }
     if (writtenDuringCheck) schedule();
   };

@@ -42,7 +42,7 @@ runCase(async (t: any) => {
   const errors: string[] = [];
   const watch = createDispatcherStoreWatch({
     logError: (message: string) => errors.push(message),
-    readBoardVersion: async () => ({ ok: true, version: 7 }),
+    readLaneStamps: async () => ({ ok: true, version: { board: 7, rnd: 7, arete: 7, housekeeping: 7 } }),
     readRoadmapFingerprint: async () => { fpReads += 1; return fp === null ? { ok: false, error: "unknown" } : { ok: true, version: fp, value: fp, fingerprint: fp }; },
     env,
   } as any);

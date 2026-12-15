@@ -10,15 +10,25 @@ import type { AutopilotPicture, AutopilotRoutine, AutopilotRoutineKey } from '@/
  */
 const AUTOPILOT_FRAMES = ['autopilot_changed', 'heal_changed', 'arete_state', 'housekeeping_state', 'rnd_state', 'test_suite_changed', 'kanban_event'] as const;
 
+/**
+ * Where the read stands. `reading`: no read has answered yet, or one a person asked for (`reread`) is out. `failed`: the last read
+ * brought no picture (a refusal, no answer at all, or a body that is no picture). `ready`: the last read brought one.
+ */
+export type AutopilotReadStatus = 'reading' | 'failed' | 'ready';
+
 type AutopilotReading = {
-  /** The server's last answer; null until one arrives. Never moved ahead of the server. */
+  /** The server's last picture; null until one arrives. Never moved ahead of the server. A read that fails leaves it as it was. */
   picture: AutopilotPicture | null;
+  /** Where the read stands, so a read still out, a read that failed and a read that answered are three different drawings. */
+  status: AutopilotReadStatus;
   /** The switch a write is out for (`master` or a routine), so it waits; null when none is. */
   pending: 'master' | AutopilotRoutineKey | null;
   /** The last write's refusal, in the house's own words; null once a write lands. */
   error: string | null;
   setMaster: (on: boolean) => Promise<void>;
   setRoutine: (key: AutopilotRoutineKey, on: boolean) => Promise<void>;
+  /** Read again now, because a person asked: `status` says `reading` until that read answers. */
+  reread: () => void;
 };
 
 function isRoutine(value: unknown): value is AutopilotRoutine {
@@ -37,6 +47,11 @@ function pictureOf(body: unknown): AutopilotPicture | null {
  * moves (At work hands it the roster's size, so a running count follows the floor) — never on a clock. Reads that land while one is
  * out are folded into one more. Nothing is optimistic: a switch shows what the server answered, a write's answer included.
  *
+ * A read that brings no picture is said, never swallowed: `status` turns `failed` (with one more read already asked for, only once
+ * that one fails too) and the picture stays what it was: the rail's dial and the quiet lines go on reading it, and the At work group
+ * keeps its switches and says the last read failed (with no picture yet, it says the switches could not be read). `reread` reads
+ * again when a person asks.
+ *
  * Used by the at-work module's switch group and by project-workspace's rail, head menu and quiet line over each Autopilot face.
  */
 export function useAutopilot(refreshKey: unknown = null): AutopilotReading {
@@ -46,6 +61,8 @@ export function useAutopilot(refreshKey: unknown = null): AutopilotReading {
   const [pending, setPending] = useState<'master' | AutopilotRoutineKey | null>(null);
   // The last refusal's words. Essential: a refused write leaves the switch as it was, and says why.
   const [error, setError] = useState<string | null>(null);
+  // Where the read stands. Essential: a read still out and a read that failed both hold no picture, and are drawn differently.
+  const [status, setStatus] = useState<AutopilotReadStatus>('reading');
   const reading = useRef<'idle' | 'out' | 'again'>('idle');
   const mounted = useRef(true);
 
@@ -57,10 +74,17 @@ export function useAutopilot(refreshKey: unknown = null): AutopilotReading {
     reading.current = 'out';
     void api.settings.autopilot().then((response) => (response.ok ? response.json() : null)).catch(() => null).then((body: unknown) => {
       const found = pictureOf(body);
-      if (mounted.current && found !== null) setPicture(found);
       const again = reading.current === 'again';
       reading.current = 'idle';
-      if (again && mounted.current) read();
+      if (!mounted.current) return;
+      if (found !== null) {
+        setPicture(found);
+        setStatus('ready');
+      } else if (!again) {
+        // No picture, and no further read asked for: the read failed. With one more already asked for, that one's answer says.
+        setStatus('failed');
+      }
+      if (again) read();
     });
   }, []);
 
@@ -82,6 +106,7 @@ export function useAutopilot(refreshKey: unknown = null): AutopilotReading {
       if (!mounted.current) return;
       if (found !== null) {
         setPicture(found);
+        setStatus('ready');
         setError(null);
       } else {
         setError((body as { error?: string } | null)?.error ?? `The switch was not moved (${response.status})`);
@@ -95,5 +120,9 @@ export function useAutopilot(refreshKey: unknown = null): AutopilotReading {
 
   const setMaster = useCallback((on: boolean) => write('master', () => api.settings.saveAutopilotMaster({ on })), [write]);
   const setRoutine = useCallback((key: AutopilotRoutineKey, on: boolean) => write(key, () => api.settings.saveAutopilotRoutine(key, { on })), [write]);
-  return { picture, pending, error, setMaster, setRoutine };
+  const reread = useCallback(() => {
+    setStatus('reading');
+    read();
+  }, [read]);
+  return { picture, status, pending, error, setMaster, setRoutine, reread };
 }

@@ -36,7 +36,7 @@ runCase(async (t: any) => {
   const { createDispatcherStoreWatch } = await import(WATCH);
   const errors: string[] = [];
   // The board gate is asked only about a write to the store's database, which this case never makes.
-  const watch = createDispatcherStoreWatch({ logError: (m: string) => errors.push(m), readBoardVersion: () => new Promise(() => {}), env });
+  const watch = createDispatcherStoreWatch({ logError: (m: string) => errors.push(m), readLaneStamps: () => new Promise(() => {}), env });
   const counts: Record<string, number> = {};
   for (const lane of LANES) {
     counts[lane] = 0;

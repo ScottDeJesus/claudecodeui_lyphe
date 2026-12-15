@@ -58,6 +58,8 @@ type AtWorkFloorProps = {
   agents: readonly AtWorkAgent[];
   /** What each place has landed today, where a record says; a place with none drawn has no tally. */
   landedToday: Partial<Record<AtWorkPlace, number>>;
+  /** The places whose landed-today count could not be read: said in words by the place's name, never drawn as none. */
+  landedUnread: readonly AtWorkPlace[];
   /** The agent whose opening is up, by id. */
   openId: string | null;
   onOpen: (id: string) => void;
@@ -70,7 +72,8 @@ type AtWorkFloorProps = {
  * its model's material and in the form of what it is doing. A core that writes reaches its tendril out, one that reads opens toward
  * what it reads, one that thinks holds its facets, one that waits on you turns its dish up; the helpers a chat has out go round its
  * foot, each in its own model's colour; a core that lands speaks, a green ripple runs across its pad, its word rises, and it sinks into
- * the floor. Each place's name is written in front of its pad, with a green bar for each thing it landed today.
+ * the floor. Each place's name is written in front of its pad, with a green bar for each thing it landed today; a place whose count
+ * could not be read says so in words by its name.
  *
  * Kaylee stands in a place of Kaylee's own as the companion's core (`CompanionCore`), and a line arcs over the floor from Kaylee to the
  * chat being read or drafted for while that chat is on the floor too: dashes while Kaylee works on it, the accent while the draft waits.
@@ -80,7 +83,7 @@ type AtWorkFloorProps = {
  *
  * Used by this module's `AtWorkPanel`, the floor face of At work.
  */
-export function AtWorkFloor({ agents, landedToday, openId, onOpen, onShowAll }: AtWorkFloorProps) {
+export function AtWorkFloor({ agents, landedToday, landedUnread, openId, onOpen, onShowAll }: AtWorkFloorProps) {
   const { t } = useTranslation();
   const gridRef = useRef<HTMLDivElement>(null);
   // The stage the grid, the places and Kaylee's line stand on: as tall as the floor, or taller where the places need more room (it scrolls).
@@ -189,6 +192,7 @@ export function AtWorkFloor({ agents, landedToday, openId, onOpen, onShowAll }: 
               ? kaylee?.title ?? t('companion.defaultName', { defaultValue: 'Kaylee' })
               : t(`atWork.places.${place}`, { defaultValue: AT_WORK_PLACE_WORDS[place] });
             const count = landedToday[place];
+            const unread = landedUnread.includes(place);
             const kayleePlace = place === 'kaylee';
             const seatCount = Math.max(1, seats.length);
             const seatWidth = placeWidth <= 0 ? 160 : Math.min(kayleePlace ? 240 : 210, (placeWidth - 12 * (seatCount - 1) - (more > 0 ? 44 : 0)) / seatCount);
@@ -200,7 +204,9 @@ export function AtWorkFloor({ agents, landedToday, openId, onOpen, onShowAll }: 
                 key={place}
                 className="at-work-place"
                 role="group"
-                aria-label={count === undefined || count === 0 ? name : t('atWork.placeLanded', { defaultValue: '{{place}} · {{count}} landed today', place: name, count })}
+                aria-label={unread
+                  ? t('atWork.placeUnread', { defaultValue: '{{place}} · landed today could not be read', place: name })
+                  : count === undefined || count === 0 ? name : t('atWork.placeLanded', { defaultValue: '{{place}} · {{count}} landed today', place: name, count })}
                 data-at-work-place={place}
                 data-at-work-agents={list.length}
               >
@@ -241,6 +247,11 @@ export function AtWorkFloor({ agents, landedToday, openId, onOpen, onShowAll }: 
                     <span className="at-work-tally" aria-hidden="true">
                       {Array.from({ length: Math.min(count, 12) }, (_, index) => <span key={index} className="at-work-bar" />)}
                       {count > 12 && <span className="font-mono text-[10.5px] text-[var(--pos-ink)]">+{count - 12}</span>}
+                    </span>
+                  )}
+                  {unread && (
+                    <span className="font-mono text-[10px] leading-[14px] text-muted-foreground uppercase" data-at-work-unread={place}>
+                      {t('atWork.landedUnread', { defaultValue: 'landed not read' })}
                     </span>
                   )}
                 </div>

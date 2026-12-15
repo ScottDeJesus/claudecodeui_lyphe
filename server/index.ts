@@ -107,7 +107,7 @@ import { createUploadRunsModule } from './modules/upload-runs/index.js';
 import { createSchedulingReportModule } from './modules/scheduling-report/index.js';
 import { createDispatcherModule } from './modules/dispatcher/index.js';
 import { sessionlessEnv } from './shared/child-env.js';
-import { createBoardVersionReader } from './shared/dispatcher-board-gate.service.js';
+import { createLaneStampsReader } from './shared/dispatcher-lane-stamps.service.js';
 import { createRoadmapFingerprintReader } from './shared/dispatcher-roadmap-fingerprint.service.js';
 import { dispatcherBin } from './shared/dispatcher-command.js';
 import { createDispatcherStoreWatch } from './shared/dispatcher-store-watch.service.js';
@@ -425,7 +425,7 @@ app.use('/api/deepseek', authenticateToken, createDeepseekModule());
 // pokes, so the watch is handed the way to ask: the dispatcher's own verb, run as the lanes run theirs.
 const dispatcherStoreWatch = createDispatcherStoreWatch({
   logError: (message) => console.error(message),
-  readBoardVersion: createBoardVersionReader({ bin: dispatcherBin(), env: sessionlessEnv() }),
+  readLaneStamps: createLaneStampsReader({ bin: dispatcherBin(), env: sessionlessEnv() }),
   readRoadmapFingerprint: createRoadmapFingerprintReader({ bin: dispatcherBin(), env: sessionlessEnv() }),
 });
 // The follow-ups doors and the providers' permission registrar are handed in, not imported by the dispatcher module: each import
