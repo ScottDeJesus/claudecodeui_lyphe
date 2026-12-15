@@ -15650,23 +15650,6 @@ probe-key: fd96c94a69045bd359397fe1317b867b63bb0528
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/dispatcher.module.ts
 
-## INV-10340 — probe — (MEDIUM) — MAN-9274 still names `splitDiffLine`'s old home and points at the history of the move; the report says no row does
-
-(MEDIUM) — MAN-9274 still names `splitDiffLine`'s old home and points at the history of the move; the report says no row does
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-docstore get MAN-9274 --text | grep -c -E 'detect\.ts|Proof of the move' || true
-EOF
-bash "$D/p.sh"; rm -f "$D/p.sh"; rmdir "$D"
-```
-
-measured 2026-10-30 by chain chain-kaylee-station--cards--docs-20261030-084553-7a57, finding M1, MEDIUM
-probe-key: df62b5d54bc44989d9214b1cb35ac3094d947ca2
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/shapes/DiffBlock.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/DiffLines.tsx
-
 ## INV-10341 — probe — (LOW) — `.verify/lib/companion-card-checks.mjs` is governed by no row; MAN-9061 names it but does not govern it
 
 (LOW) — `.verify/lib/companion-card-checks.mjs` is governed by no row; MAN-9061 names it but does not govern it
@@ -20932,22 +20915,6 @@ echo "[probe exit $?]"
 
 measured 2026-11-05 by chain chain-plan-hold-20261105-154133-b881, finding L1, LOW
 probe-key: 71560dec9e0c4657af100673dc8872c608211d00
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/hold-release-board.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/hold-release-scratch.py, /home/lyphe/.claude/claudecodeui_lyphe/.verify/hold-release-wire.ts, /home/lyphe/.claude/hooks/intent_lock.py
-
-## INV-10960 — probe — LOW — "no index can drift again" holds in the product code, not in the proofs and probes that still read the three by position or by count
-
-LOW — "no index can drift again" holds in the product code, not in the proofs and probes that still read the three by position or by count
-
-```probe
-cd /home/lyphe/.claude/claudecodeui_lyphe && timeout 200 node .verify/probe-card-ask-machinery.mjs 2>&1 | grep -E "FAIL|PASS every|FAILED"
-bash /home/lyphe/.claude/state/pipeline-reviews/approve-queues-hide-holds/athena-probes/parked_deck.sh 2>&1 | tail -1
-echo "[probe exit $?]"
-# expect: today `[FAIL] lockOptions reads Queue, Hide and Rework by position 0, 1 and 2…`, `1 FAILED …` and `ValueError: too many values to unpack (expected 3)`; cured: neither line, and parked_deck.sh printing its own `hide ez.arc -> …` answer
-```
-
-measured 2026-11-05 by chain chain-plan-hold-20261105-154133-b881, finding L3, LOW
-probe-key: caa221732618b9d0a926c1bae37776eb8fb602cd
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/hold-release-board.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/hold-release-scratch.py, /home/lyphe/.claude/claudecodeui_lyphe/.verify/hold-release-wire.ts, /home/lyphe/.claude/hooks/intent_lock.py
 

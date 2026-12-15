@@ -8,6 +8,7 @@ import { AppError } from '@/shared/utils.js';
 import {
   countChangedFiles,
   findWorktreeEntryByPath,
+  isWorktreeFolderGone,
   listWorktreePorcelainEntries,
 } from '@/modules/worktrees/services/worktree-git.service.js';
 
@@ -35,7 +36,15 @@ export async function removeWorktree(
     });
   }
 
-  if (!input.force) {
+  // A folder gone from disk has no uncommitted work to lose, and status cannot run there.
+  if (!input.force && entry.isPrunable && !isWorktreeFolderGone(entry)) {
+    throw new AppError(
+      'Worktree is no longer linked to git but its folder still exists — check it for work, then delete the folder or run "git worktree prune"',
+      { code: 'WORKTREE_PRUNABLE_FOLDER_PRESENT', statusCode: 409 },
+    );
+  }
+
+  if (!input.force && !isWorktreeFolderGone(entry)) {
     const changedFileCount = await countChangedFiles(entry.path, runGit);
     if (changedFileCount > 0) {
       throw new AppError(

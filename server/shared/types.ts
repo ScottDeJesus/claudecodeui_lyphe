@@ -1610,6 +1610,8 @@ export type WorktreeDescriptor = {
   isCurrent: boolean;
   isLocked: boolean;
   isDetached: boolean;
+  /** True when git flags the worktree prunable or its folder is gone; status and log are skipped for it. */
+  isPrunable: boolean;
   changedFileCount: number;
   ahead: number;
   behind: number;

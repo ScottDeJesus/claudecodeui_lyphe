@@ -19,6 +19,7 @@ shared_max = 25
 "server" = "server/tsconfig.json"
 
 [areas]
+sandbox = "the sandbox launch of CloudCLI (docker/shared/start-cloudcli.sh, server/modules/cli/sandbox.service.ts, docker/README.md): the scripts and launch commands run in a shell over stand-in pgrep and cloudcli and real node processes holding the package bin's command line (lib/sandbox_rig.mjs), nothing written outside scratch"
 desktop = "the Electron desktop app's main-process code under electron/, read from disk and its functions run by a .mjs case in node's vm with electron's shell, the deep-link handler and console stood in for, nothing opened, nothing written"
 client = "the browser app's code with no screen (src/shared/), imported by a .ts case under node with the browser globals it reads stubbed"
 server = "the API of the running server"

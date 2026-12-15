@@ -9,6 +9,7 @@ import { AppError } from '@/shared/utils.js';
 import {
   countChangedFiles,
   findWorktreeEntryByPath,
+  isWorktreeFolderMissing,
   listWorktreePorcelainEntries,
 } from '@/modules/worktrees/services/worktree-git.service.js';
 
@@ -63,6 +64,13 @@ export async function mergeWorktree(
     throw new AppError('The main worktree is on a detached HEAD — cannot determine merge target', {
       code: 'WORKTREE_TARGET_DETACHED',
       statusCode: 400,
+    });
+  }
+
+  if (isWorktreeFolderMissing(entry)) {
+    throw new AppError('Worktree folder is missing on disk — remove the worktree instead of merging it', {
+      code: 'WORKTREE_SOURCE_MISSING',
+      statusCode: 409,
     });
   }
 

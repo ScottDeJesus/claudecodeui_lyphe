@@ -99,7 +99,7 @@ sbx exec my-project bash -c 'echo "export SERVER_PORT=8080" >> /etc/sandbox-pers
 Restart CloudCLI for changes to take effect:
 
 ```bash
-sbx exec my-project bash -c 'pkill -f "server/index.js"'
+sbx exec my-project bash -c 'pkill -f "(/[c]loudcli|modules/cli/cli\.js) start"'
 sbx exec -d my-project cloudcli start --port 3001
 ```
 

@@ -36,6 +36,15 @@ const SANDBOX_SECRETS: Record<string, string> = {
   codex: 'openai',
 };
 
+// Starts CloudCLI in the sandbox unless it is already running, and appends to the log so a
+// launch that loses the port race cannot wipe the running server's output. The server runs in
+// the package bin's own process. Its command line ends in <bin dir>/cloudcli plus the start
+// argument when started through the npm-global symlink, and in modules/cli/cli.js plus the start
+// argument when the file is run directly; the pattern matches both. The [c] keeps it from
+// matching this bash -c command line itself, which holds the launch words.
+const CLOUDCLI_LAUNCH_COMMAND =
+  'pgrep -f "(/[c]loudcli|modules/cli/cli\\.js) start" > /dev/null || nohup cloudcli start --port 3001 >> /tmp/cloudcli-ui.log 2>&1 & disown';
+
 function parseSandboxArguments(argumentsList: string[], homeDirectory: string): SandboxOptions {
   const parsedOptions: Omit<SandboxOptions, 'subcommand' | 'template'> & {
     subcommand: SandboxOptions['subcommand'] | null;
@@ -285,7 +294,7 @@ export function createSandboxCommandService(
             sandboxName,
             'bash',
             '-c',
-            'nohup cloudcli start --port 3001 > /tmp/cloudcli-ui.log 2>&1 & disown',
+            CLOUDCLI_LAUNCH_COMMAND,
           ]);
           if (!publishSandboxPort(options, dependencies)) {
             return 1;
@@ -387,7 +396,7 @@ export function createSandboxCommandService(
             sandboxName,
             'bash',
             '-c',
-            'nohup cloudcli start --port 3001 > /tmp/cloudcli-ui.log 2>&1 & disown',
+            CLOUDCLI_LAUNCH_COMMAND,
           ]);
           if (!publishSandboxPort(options, dependencies)) {
             return 1;
