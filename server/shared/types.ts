@@ -2115,6 +2115,8 @@ export type FileTreeServiceDependencies = {
 export type FileTreeServices = {
   browseWorkspace(inputPath: string | null): Promise<{
     path: string;
+    /** The resolved workspace root: the top folder a browse may show, so a client offers no way up from it. */
+    root: string;
     suggestions: Array<{ path: string; name: string; type: 'directory' }>;
   }>;
   createWorkspaceFolder(folderPath: string): Promise<{ success: true; path: string }>;

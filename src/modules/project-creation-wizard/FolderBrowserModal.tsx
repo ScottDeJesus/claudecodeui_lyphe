@@ -15,9 +15,10 @@ type FolderBrowserModalProps = {
   onFolderSelected: (folderPath: string, advanceToConfirm: boolean) => void;
 };
 
-/** A folder the server has read: the path it resolved and the folders inside it. */
+/** A folder the server has read: the path it resolved, the top folder the server allows (null when its answer names none) and the folders inside it. */
 type FolderListing = {
   path: string;
+  root: string | null;
   folders: FolderSuggestion[];
 };
 
@@ -50,7 +51,7 @@ export default function FolderBrowserModal({
 
     try {
       const result = await browseFilesystemFolders(pathToLoad);
-      setListing({ path: result.path, folders: result.suggestions });
+      setListing({ path: result.path, root: result.root, folders: result.suggestions });
     } catch (loadError) {
       // The server's own text (an errno, a path) never reaches the screen. Its status tells a refusal (403: outside
       // the folders it may open) from a read that may work on a second try.
@@ -119,7 +120,8 @@ export default function FolderBrowserModal({
     }
   };
 
-  const parentPath = listing ? getParentPath(listing.path) : null;
+  // No '..' at the top folder the server allows: it refuses the folder above, so the row there could only fail.
+  const parentPath = listing ? getParentPath(listing.path, listing.root) : null;
   // Nothing read and nothing failed is the instant before the first read starts: it reads as loading, never as empty.
   const reading = loadingFolders || (!listing && !failedRead);
 
