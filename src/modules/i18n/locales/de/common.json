@@ -275,7 +275,8 @@
       "next": "Weiter",
       "createProject": "Projekt erstellen",
       "creating": "Wird erstellt...",
-      "cloning": "Wird geklont..."
+      "cloning": "Wird geklont...",
+      "browseFolders": "Ordner durchsuchen"
     },
     "errors": {
       "selectType": "Bitte wähl aus, ob du einen vorhandenen Arbeitsbereich hast oder einen neuen erstellen möchtest",

@@ -28,7 +28,7 @@ export default function WizardFooter({
 
   return (
     <div className="flex items-center justify-between border-t border-border p-6">
-      <Button variant="outline" onClick={step === 1 ? onClose : onBack} disabled={isCreating}>
+      <Button variant="outline" className="finger:min-h-11" onClick={step === 1 ? onClose : onBack} disabled={isCreating}>
         {step === 1 ? (
           t('projectWizard.buttons.cancel')
         ) : (
@@ -39,7 +39,7 @@ export default function WizardFooter({
         )}
       </Button>
 
-      <Button onClick={step === 2 ? onCreate : onNext} disabled={isCreating}>
+      <Button className="finger:min-h-11" onClick={step === 2 ? onCreate : onNext} disabled={isCreating}>
         {isCreating ? (
           <>
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />

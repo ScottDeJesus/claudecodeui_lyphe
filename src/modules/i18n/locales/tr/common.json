@@ -275,7 +275,8 @@
       "next": "İleri",
       "createProject": "Projeyi Oluştur",
       "creating": "Oluşturuluyor...",
-      "cloning": "Klonlanıyor..."
+      "cloning": "Klonlanıyor...",
+      "browseFolders": "Klasörlere göz at"
     },
     "errors": {
       "selectType": "Lütfen mevcut çalışma alanın olduğunu mu yoksa yeni oluşturmak mı istediğini seç",

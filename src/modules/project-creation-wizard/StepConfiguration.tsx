@@ -75,7 +75,7 @@ export default function StepConfiguration({
           value={githubUrl}
           onChange={(event) => onGithubUrlChange(event.target.value)}
           placeholder="https://github.com/username/repository"
-          className="w-full"
+          className="w-full finger:min-h-11"
           disabled={isCreating}
         />
         <p className="mt-1 text-xs text-muted-foreground">

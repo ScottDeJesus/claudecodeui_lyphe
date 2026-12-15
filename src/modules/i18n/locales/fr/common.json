@@ -276,7 +276,8 @@
       "next": "Suivant",
       "createProject": "Créer le projet",
       "creating": "Création...",
-      "cloning": "Clonage..."
+      "cloning": "Clonage...",
+      "browseFolders": "Parcourir les dossiers"
     },
     "errors": {
       "selectType": "Veuillez indiquer si vous avez un espace de travail existant ou si vous souhaitez en créer un nouveau",

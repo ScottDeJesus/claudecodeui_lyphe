@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { FocusEvent, KeyboardEvent } from 'react';
 import { FolderOpen } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import { Button, Input } from '@/shared/ui';
 import { browseFilesystemFolders } from '@/modules/project-creation-wizard/utils/workspaceApi';
@@ -44,6 +45,7 @@ export default function WorkspacePathField({
   onChange,
   onAdvanceToConfirm,
 }: WorkspacePathFieldProps) {
+  const { t } = useTranslation();
   const [pathSuggestions, setPathSuggestions] = useState<FolderSuggestion[]>([]);
   const [showPathDropdown, setShowPathDropdown] = useState(false);
   const [showFolderBrowser, setShowFolderBrowser] = useState(false);
@@ -162,7 +164,7 @@ export default function WorkspacePathField({
             value={value}
             onChange={(event) => onChange(event.target.value)}
             placeholder="/path/to/project/workspace"
-            className="w-full"
+            className="w-full finger:min-h-11"
             disabled={disabled}
             role="combobox"
             aria-autocomplete="list"
@@ -200,8 +202,9 @@ export default function WorkspacePathField({
           type="button"
           variant="outline"
           onClick={() => setShowFolderBrowser(true)}
-          className="px-3"
-          title="Browse folders"
+          className="px-3 finger:min-h-11 finger:min-w-11"
+          title={t('projectWizard.buttons.browseFolders')}
+          aria-label={t('projectWizard.buttons.browseFolders')}
           disabled={disabled}
         >
           <FolderOpen className="h-4 w-4" />
