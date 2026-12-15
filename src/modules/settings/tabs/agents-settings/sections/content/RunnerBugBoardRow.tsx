@@ -1,6 +1,7 @@
 import { Hourglass, RefreshCw, Tags } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import type { NotSaved } from '@/modules/settings/hooks/notSaved';
 import {
   BUG_BOARD_AGE_DAYS_MAX,
   BUG_BOARD_AGE_DAYS_MIN,
@@ -8,6 +9,8 @@ import {
   BUG_BOARD_THRESHOLD_MIN,
   useBugBoardSettings,
 } from '@/modules/settings/hooks/useBugBoardSettings';
+import { useNotSavedWords } from '@/modules/settings/hooks/useNotSavedWords';
+import NotSavedLine from '@/modules/settings/tabs/agents-settings/sections/content/NotSavedLine';
 import { Button, Field, Input, Select, SettingRow } from '@/shared/ui';
 
 /** The confidence field's id: its label's `htmlFor`, and the handle a verify script reads the number by. */
@@ -25,6 +28,17 @@ function Retry({ onRetry }: { onRetry: () => void }) {
       <RefreshCw aria-hidden="true" />
       <span className="finger:hidden">{label}</span>
     </Button>
+  );
+}
+
+/** What a row with no number to draw says: why, in words, and under them the line of a write that did not land. */
+function unknownWords(sentence: string, problem: NotSaved | null) {
+  if (problem === null) return sentence;
+  return (
+    <>
+      <p>{sentence}</p>
+      <NotSavedLine problem={problem} />
+    </>
   );
 }
 
@@ -48,6 +62,9 @@ function Retry({ onRetry }: { onRetry: () => void }) {
  *
  * BOTH CONTROLS ARE THE CPU LIMIT'S WIDTH (`w-44`), so they end on one edge with it, and on a phone drop under their sentence together.
  *
+ * A WRITE THE DISPATCHER REFUSED SAYS SO TOO, in the dispatcher's own sentence under the control it was made on: the confidence's in the
+ * field's amber line, the days' in `NotSavedLine` under the dropdown. Each number keeps its own line until its next write.
+ *
  * NO NUMBER IS NOT THE DEFAULT. Until a read answers, each row says so in words and its slot holds the retry. Neither control is ever
  * `disabled` while a write is in flight (Chromium blurs a control the instant one lands): `aria-busy` tells assistive tech instead.
  *
@@ -60,8 +77,11 @@ export default function RunnerBugBoardRow() {
   const { t } = useTranslation('settings');
 
   // ── The wires: one read of both numbers, and its acts. Everything below them is composition. ──
-  const { threshold, ageDays, unreadable, saving, thresholdText, thresholdOutOfBounds, setAgeDays, typeThreshold, leaveThreshold, refresh } =
-    useBugBoardSettings();
+  const {
+    threshold, ageDays, unreadable, saving, thresholdText, thresholdOutOfBounds, thresholdNotSaved, ageDaysNotSaved,
+    setAgeDays, typeThreshold, leaveThreshold, refresh,
+  } = useBugBoardSettings();
+  const notSavedWords = useNotSavedWords();
   const onRetry = (): void => void refresh();
 
   const thresholdLabel = t('agents.bugBoard.threshold.label', { defaultValue: 'Sort confidence' });
@@ -90,7 +110,7 @@ export default function RunnerBugBoardRow() {
         icon={<Tags className="h-4 w-4" />}
         label={thresholdLabel}
         description={threshold === null
-          ? unknownSentence
+          ? unknownWords(unknownSentence, thresholdNotSaved)
           : (
             <p id={THRESHOLD_ABOUT_ID}>
               {t('agents.bugBoard.threshold.description', {
@@ -110,7 +130,7 @@ export default function RunnerBugBoardRow() {
               htmlFor={THRESHOLD_FIELD_ID}
               error={thresholdOutOfBounds
                 ? t('agents.bugBoard.threshold.outOfBounds', { ...bounds, defaultValue: 'Not saved: use {{min}} to {{max}}.' })
-                : undefined}
+                : thresholdNotSaved === null ? undefined : notSavedWords(thresholdNotSaved)}
             >
               <Input
                 id={THRESHOLD_FIELD_ID}
@@ -142,7 +162,7 @@ export default function RunnerBugBoardRow() {
         icon={<Hourglass className="h-4 w-4" />}
         label={ageDaysLabel}
         description={ageDays === null
-          ? ageDaysUnknown
+          ? unknownWords(ageDaysUnknown, ageDaysNotSaved)
           : ageDays === 0
             ? t('agents.bugBoard.ageDays.descriptionOff', {
                 defaultValue: 'Off: a card waiting in To Do is taken at the priority it shows, however long it has waited, so a low card can wait behind every new high one. Takes effect at the next card.',
@@ -163,6 +183,7 @@ export default function RunnerBugBoardRow() {
               onChange={(next) => void setAgeDays(Number(next))}
               ariaLabel={t('agents.bugBoard.ageDays.selectLabel', { defaultValue: 'Days before a waiting board card moves up a priority' })}
             />
+            <NotSavedLine problem={ageDaysNotSaved} />
           </div>
         )}
       </SettingRow>

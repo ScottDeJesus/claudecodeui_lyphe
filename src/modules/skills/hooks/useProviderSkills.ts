@@ -263,7 +263,10 @@ export function useProviderSkills({ selectedProvider, currentProjects }: UseProv
     setIsLoadingProjectScopes(false);
     setLoadError(null);
 
-    let nextSkills = cachedEntry && !options.force ? cachedEntry.skills : [];
+    // Built only from this load's fresh fetches: seeding from an expired entry would
+    // keep skills deleted on disk alive, since mergeSkills never removes anything.
+    // The expired entry above is only the placeholder shown while loading.
+    let nextSkills: ProviderSkill[] = [];
     let firstError: string | null = null;
 
     try {
@@ -286,7 +289,11 @@ export function useProviderSkills({ selectedProvider, currentProjects }: UseProv
 
     if (projectTargets.length === 0) {
       const finalSkills = sortSkills(nextSkills);
-      skillsCache.set(cacheKey, { skills: finalSkills, updatedAt: Date.now() });
+      // A failed or partial load is never cached: a fresh entry would replay the
+      // incomplete list with the error cleared until the TTL expires.
+      if (firstError === null) {
+        skillsCache.set(cacheKey, { skills: finalSkills, updatedAt: Date.now() });
+      }
       setSkills(finalSkills);
       setLoadError(firstError);
       return;
@@ -313,7 +320,11 @@ export function useProviderSkills({ selectedProvider, currentProjects }: UseProv
     }
 
     const finalSkills = sortSkills(nextSkills);
-    skillsCache.set(cacheKey, { skills: finalSkills, updatedAt: Date.now() });
+    // A failed or partial load is never cached: a fresh entry would replay the
+    // incomplete list with the error cleared until the TTL expires.
+    if (firstError === null) {
+      skillsCache.set(cacheKey, { skills: finalSkills, updatedAt: Date.now() });
+    }
     setSkills(finalSkills);
     setLoadError(firstError);
     setIsLoadingProjectScopes(false);

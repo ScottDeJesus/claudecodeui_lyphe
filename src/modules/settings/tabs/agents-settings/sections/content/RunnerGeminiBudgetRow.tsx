@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useGeminiPlanCap } from '@/modules/settings/hooks/useGeminiPlanCap';
+import { useNotSavedWords } from '@/modules/settings/hooks/useNotSavedWords';
+import NotSavedLine from '@/modules/settings/tabs/agents-settings/sections/content/NotSavedLine';
 import { Button, Field, Input, SettingRow } from '@/shared/ui';
 
 /** The field's id: its label's `htmlFor`, and the handle a verify script reads the amount by. */
@@ -39,6 +41,9 @@ function dollars(usd: number): string {
  * row does not have would be a default the file may not hold. Zero is the cap every call has already met,
  * the one amount whose meaning reads backwards, so while it holds the row says so in the warn tone.
  *
+ * A WRITE THE SERVER REFUSED IS SAID UNDER THE FIELD, in the kit's own amber line and the server's own sentence: the field snaps back
+ * to the amount the file holds, and a snap-back with no words reads as a save that worked.
+ *
  * It wears `Gem`, for Gemini; no other row on this card uses that shape.
  *
  * Used by `RunnerModelContent`, which draws it directly under `RunnerParkAtPeakRow`.
@@ -50,7 +55,8 @@ export default function RunnerGeminiBudgetRow() {
   // GET /api/settings/gemini-plan-cap's amount (`null` until a read succeeds), whether the last read failed,
   // whether a write is in flight, and the two acts: `save` writes an amount and settles once the file's
   // truth is drawn, `refresh` asks again.
-  const { usd, unreadable, saving, save, refresh } = useGeminiPlanCap();
+  const { usd, unreadable, saving, notSaved, save, refresh } = useGeminiPlanCap();
+  const notSavedWords = useNotSavedWords();
 
   // What the operator has typed and not yet left: a draft, never the cap. `null` draws the saved amount, so a
   // read landing mid-type cannot overwrite the typing, and dropping the draft is how the field snaps back.
@@ -84,11 +90,18 @@ export default function RunnerGeminiBudgetRow() {
       icon={<Gem className="h-4 w-4" />}
       label={label}
       description={unknown
-        ? unreadable
-          ? t('agents.runnerGeminiBudget.unreadable', {
-              defaultValue: 'The cap could not be read from the server, so its amount is unknown — this is not the $5.00 default. It is retried whenever this page regains focus.',
-            })
-          : t('status.loading', { ns: 'common', defaultValue: 'Loading...' })
+        ? (
+          <>
+            <p>
+              {unreadable
+                ? t('agents.runnerGeminiBudget.unreadable', {
+                    defaultValue: 'The cap could not be read from the server, so its amount is unknown — this is not the $5.00 default. It is retried whenever this page regains focus.',
+                  })
+                : t('status.loading', { ns: 'common', defaultValue: 'Loading...' })}
+            </p>
+            <NotSavedLine problem={notSaved} />
+          </>
+        )
         : (
           <div id={ABOUT_ID}>
             <p>
@@ -131,7 +144,11 @@ export default function RunnerGeminiBudgetRow() {
         // field width (`w-44`, as the CPU limit's and the board rows'): at `w-32` the field stayed beside its
         // sentence on a phone and squeezed it into a column of 22 characters (measured at 390 px).
         <div aria-busy={saving} className="w-44">
-          <Field label={t('agents.runnerGeminiBudget.field', { defaultValue: 'USD per plan' })} htmlFor={FIELD_ID}>
+          <Field
+            label={t('agents.runnerGeminiBudget.field', { defaultValue: 'USD per plan' })}
+            htmlFor={FIELD_ID}
+            error={notSaved === null ? undefined : notSavedWords(notSaved)}
+          >
             <Input
               id={FIELD_ID}
               type="number"

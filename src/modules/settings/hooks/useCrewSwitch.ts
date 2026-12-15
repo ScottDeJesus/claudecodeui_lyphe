@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { type NotSaved, type Written, writeSetting } from '@/modules/settings/hooks/notSaved';
 import { api } from '@/shared/api';
 
 /** The dispatcher's two words for who picks a phase's crew: Odysseus, the planner, or the pipeline file. Sent and drawn as they are. */
@@ -49,17 +50,18 @@ async function readCrew(): Promise<CrewReading | null> {
   }
 }
 
-/** The write, returning what the dispatcher read back after it, or `null` if it failed. */
-async function writeCrew(next: CrewBy): Promise<CrewReading | null> {
-  try {
-    const response = await api.settings.savePipelineCrew({ by: next });
-    // A refused write is no reading: the row must not keep the word it asked for over a switch that never took it.
-    if (!response.ok) return null;
-    return readingOf(await response.json());
-  } catch (error) {
-    console.error('Error saving who picks the crew:', error);
-    return null;
-  }
+/**
+ * The write: what the dispatcher read back after it, or why it did not land. A refused write is no reading: the row must not keep the
+ * word it asked for over a switch that never took it.
+ */
+function writeCrew(next: CrewBy): Promise<Written<CrewReading>> {
+  return writeSetting(() => api.settings.savePipelineCrew({ by: next }), readingOf);
+}
+
+/** One read, handed to `apply` unless `isStale` says a write has overtaken it; outside the hook so the mount effect sets no state itself. */
+async function load(isStale: () => boolean, apply: (truth: CrewReading | null) => void): Promise<void> {
+  const truth = await readCrew();
+  if (!isStale()) apply(truth);
 }
 
 type CrewSwitch = {
@@ -71,6 +73,8 @@ type CrewSwitch = {
   unreadable: boolean;
   /** True while a write is in flight. */
   saving: boolean;
+  /** The last write that did not land, with the dispatcher's own sentence for it; `null` once a write lands or the next pick is made. */
+  notSaved: NotSaved | null;
   /** Set the word. A pick while a write is in flight is folded into the next write rather than dropped. */
   setBy: (next: CrewBy) => Promise<void>;
   /** Ask the server again — the way out of an unreadable switch. */
@@ -92,6 +96,8 @@ export function useCrewSwitch(): CrewSwitch {
   const [unreadable, setUnreadable] = useState(false);
   // Held while a write is in flight; the row marks its dropdown busy from it for assistive tech.
   const [saving, setSaving] = useState(false);
+  // The last write that did not land, so the row says so under its dropdown rather than snap back in silence.
+  const [notSaved, setNotSaved] = useState<NotSaved | null>(null);
   /** Whether a write loop is running — a ref, because the picks that fold into it must see it at once. */
   const writing = useRef(false);
   /** The newest word a pick asked for while a write was in flight; the loop in `setBy` writes it next. */
@@ -99,14 +105,17 @@ export function useCrewSwitch(): CrewSwitch {
   /** Bumped by every write, so a read that started before it can tell it is stale. */
   const generation = useRef(0);
 
-  const refresh = useCallback(async () => {
-    if (writing.current) return;
-    const asked = generation.current;
-    const truth = await readCrew();
-    if (generation.current !== asked || writing.current) return;
+  /** What a read does to the row: a reading replaces it, no answer says the switch is unknown. */
+  const apply = useCallback((truth: CrewReading | null) => {
     setUnreadable(truth === null);
     if (truth !== null) setReading(truth);
   }, []);
+
+  const refresh = useCallback(async () => {
+    if (writing.current) return;
+    const asked = generation.current;
+    await load(() => generation.current !== asked || writing.current, apply);
+  }, [apply]);
 
   useEffect(() => {
     void refresh();
@@ -127,6 +136,8 @@ export function useCrewSwitch(): CrewSwitch {
   const setBy = useCallback(async (next: CrewBy) => {
     // Optimistic, then corrected by what the dispatcher reads back. The count is the dispatcher's, so it is kept as it was.
     setReading((held) => (held === null ? held : { ...held, by: next }));
+    // The next attempt: the last refusal's line goes with it.
+    setNotSaved(null);
     setUnreadable(false);
     if (writing.current) {
       pending.current = next;
@@ -137,7 +148,9 @@ export function useCrewSwitch(): CrewSwitch {
     let target: CrewBy | null = next;
     while (target !== null) {
       generation.current += 1;
-      const settled = await writeCrew(target);
+      const { truth: settled, notSaved: problem } = await writeCrew(target);
+      // The last write's verdict stands under the dropdown: a write that lands takes down the line a refusal before it drew.
+      setNotSaved(problem);
       // A pick that asked for the word the switch now holds has nothing left to write.
       if (settled !== null && pending.current === settled.by) pending.current = null;
       if (settled !== null) {
@@ -164,6 +177,7 @@ export function useCrewSwitch(): CrewSwitch {
     picks: reading === null ? null : reading.picks,
     unreadable,
     saving,
+    notSaved,
     setBy,
     refresh,
   };

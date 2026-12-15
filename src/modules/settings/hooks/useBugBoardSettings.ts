@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { type NotSaved, type Written, writeSetting } from '@/modules/settings/hooks/notSaved';
 import { api } from '@/shared/api';
 
 /** The bounds the dispatcher holds the sort's confidence to (`card_config`'s `threshold`). The row prints them over its field. */
@@ -38,6 +39,10 @@ type BugBoardSettings = {
    * says "not saved" under the field while it holds. A blank draft is not one: it sends nothing and says nothing.
    */
   thresholdOutOfBounds: boolean;
+  /** The confidence's last write that did not land, with the dispatcher's own sentence; `null` once one lands, or the field is typed in again. */
+  thresholdNotSaved: NotSaved | null;
+  /** The days' last write that did not land, with the dispatcher's own sentence; `null` once one lands, or the next pick is made. */
+  ageDaysNotSaved: NotSaved | null;
   /** Move the days a waiting card waits per priority; `0` turns ageing off. */
   setAgeDays: (next: number) => Promise<void>;
   /** Keep what the operator typed into the confidence field as a draft; nothing is written, and `thresholdOutOfBounds` falls. */
@@ -85,17 +90,12 @@ async function readSettings(): Promise<BugBoardReading | null> {
   }
 }
 
-/** The write, returning what the server read back off the file, or `null` if it failed. */
-async function writeSettings(change: BugBoardChange): Promise<BugBoardReading | null> {
-  try {
-    const response = await api.settings.saveBugBoard(change);
-    // A refused write is not a reading either: the rows must not keep the value it asked for over a file that never took it.
-    if (!response.ok) return null;
-    return readingOf(await response.json());
-  } catch (error) {
-    console.error('Error saving the bug board settings:', error);
-    return null;
-  }
+/**
+ * The write: what the server read back off the file, or why it did not land. A refused write is not a reading: the rows must not keep
+ * the value it asked for over a file that never took it.
+ */
+function writeSettings(change: BugBoardChange): Promise<Written<BugBoardReading>> {
+  return writeSetting(() => api.settings.saveBugBoard(change), readingOf);
 }
 
 /** One read, handed to `apply` unless `isStale` says a write has overtaken it; outside the hook so the mount effect sets no state itself. */
@@ -126,6 +126,8 @@ export function useBugBoardSettings(): BugBoardSettings {
   const [draft, setDraft] = useState<string | null>(null);
   // Raised when the field is left on a draft outside the bounds; the row says "not saved" until the field is typed in again.
   const [thresholdOutOfBounds, setThresholdOutOfBounds] = useState(false);
+  // Each number's last write that did not land, so its row says so rather than snap back in silence.
+  const [notSaved, setNotSaved] = useState<{ threshold: NotSaved | null; ageDays: NotSaved | null }>({ threshold: null, ageDays: null });
   /** Whether a write loop is running -- a ref, because the picks that fold into it must see it at once. */
   const writing = useRef(false);
   /** The change a pick asked for while a write was in flight; the loop in `write` sends it next. */
@@ -166,6 +168,11 @@ export function useBugBoardSettings(): BugBoardSettings {
   const write = useCallback(async (change: BugBoardChange): Promise<void> => {
     // Optimistic, then corrected: the server answers with what it read back off the file.
     setReading((held) => (held === null ? held : { ...held, ...change }));
+    // The next attempt at a number takes down the line its last refusal drew; the other number's line stays.
+    setNotSaved((held) => ({
+      threshold: change.threshold === undefined ? held.threshold : null,
+      ageDays: change.ageDays === undefined ? held.ageDays : null,
+    }));
     setUnreadable(false);
     if (writing.current) {
       // Merged field by field, so an age pick and a threshold that leave during one write are both written.
@@ -177,7 +184,13 @@ export function useBugBoardSettings(): BugBoardSettings {
     let target: BugBoardChange | null = change;
     while (target !== null) {
       generation.current += 1;
-      const settled = await writeSettings(target);
+      const sent: BugBoardChange = target;
+      const { truth: settled, notSaved: problem } = await writeSettings(sent);
+      // The verdict goes to each number this write carried: a refusal's sentence, or `null` once it has landed.
+      setNotSaved((held) => ({
+        threshold: sent.threshold === undefined ? held.threshold : problem,
+        ageDays: sent.ageDays === undefined ? held.ageDays : problem,
+      }));
       if (settled !== null) {
         // The numbers the file holds, unless a newer pick is already waiting to be written.
         if (pending.current === null) setReading(settled);
@@ -207,6 +220,7 @@ export function useBugBoardSettings(): BugBoardSettings {
     draftRef.current = text;
     setDraft(text);
     setThresholdOutOfBounds(false);
+    setNotSaved((held) => (held.threshold === null ? held : { ...held, threshold: null }));
   }, []);
 
   const leaveThreshold = useCallback(() => {
@@ -244,6 +258,8 @@ export function useBugBoardSettings(): BugBoardSettings {
     saving,
     thresholdText,
     thresholdOutOfBounds,
+    thresholdNotSaved: notSaved.threshold,
+    ageDaysNotSaved: notSaved.ageDays,
     setAgeDays,
     typeThreshold,
     leaveThreshold,

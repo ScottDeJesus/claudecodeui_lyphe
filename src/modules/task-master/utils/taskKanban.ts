@@ -31,19 +31,33 @@ const CORE_WORKFLOW_STATUSES = new Set(['pending', 'in-progress', 'done']);
  * than danger: it is work waiting, not something destroyed or refused, and red is kept for
  * those (doctrine §5).
  */
-const TASK_STATUS_TONE: Record<string, Tone> = {
-  pending: 'neutral',
-  'in-progress': 'info',
-  review: 'warn',
-  done: 'positive',
-  blocked: 'warn',
-  deferred: 'neutral',
-  cancelled: 'neutral',
-};
+const TASK_STATUS_TONE = new Map<string, Tone>([
+  ['pending', 'neutral'],
+  ['in-progress', 'info'],
+  ['review', 'warn'],
+  ['done', 'positive'],
+  ['blocked', 'warn'],
+  ['deferred', 'neutral'],
+  ['cancelled', 'neutral'],
+]);
 
-/** The tone of a task status, falling back to neutral for a status a newer TaskMaster invented. */
+/**
+ * The status a task is filed under: its own as tasks.json spells it, less any padding, or
+ * `pending` when it has none (missing or blank).
+ *
+ * A status is an open string. tasks.json can hold one outside the seven (`completed`,
+ * `in_progress`, a typo, one a newer TaskMaster invented), and it is kept as written, never
+ * folded into a known one: its column heading and its badge show what the file says. The
+ * tone, the badge and the columns all read a status through here, so they cannot disagree.
+ */
+function taskStatusKey(status: unknown): string {
+  const written = String(status ?? '').trim();
+  return written === '' ? 'pending' : written;
+}
+
+/** The tone of a task status: neutral for one outside the seven. */
 export function taskStatusTone(status?: string): Tone {
-  return (status && TASK_STATUS_TONE[status]) || 'neutral';
+  return TASK_STATUS_TONE.get(taskStatusKey(status)) ?? 'neutral';
 }
 
 /**
@@ -59,36 +73,61 @@ const TONE_MARK: Record<Tone, string> = {
   danger: '✕',
 };
 
-/** A status as a card should show it: its mark and the same words its column heading uses. */
-export function taskStatusLabel(status: string | undefined, t: TFunction<'tasks'>): string {
-  const column = KANBAN_COLUMN_CONFIG.find((candidate) => candidate.status === status);
-  const words = column ? t(column.titleKey) : t('kanban.pending');
-  return `${TONE_MARK[taskStatusTone(status)]} ${words}`;
+/**
+ * The words a status is shown with, on its column heading and on a card's badge alike: a known
+ * status's own words, any other status as written. A written status that spells a known
+ * heading's words (`Done`, `Not started`) keeps the quotes tasks.json gives it, so two columns
+ * never read the same.
+ */
+function taskStatusWords(key: string, t: TFunction<'tasks'>): string {
+  const known = KANBAN_COLUMN_CONFIG.find((column) => column.status === key);
+  if (known) {
+    return t(known.titleKey);
+  }
+  return KANBAN_COLUMN_CONFIG.some((column) => t(column.titleKey) === key) ? `"${key}"` : key;
 }
 
-export function buildKanbanColumns(tasks: TaskMasterTask[], t: TFunction<'tasks'>): TaskKanbanColumn[] {
-  const tasksByStatus = tasks.reduce<Record<string, TaskMasterTask[]>>((accumulator, task) => {
-    const status = task.status ?? 'pending';
-    if (!accumulator[status]) {
-      accumulator[status] = [];
-    }
-    accumulator[status].push(task);
-    return accumulator;
-  }, {});
+/** A status as a card should show it: its mark and the same words its column heading uses. */
+export function taskStatusLabel(status: string | undefined, t: TFunction<'tasks'>): string {
+  const key = taskStatusKey(status);
+  return `${TONE_MARK[taskStatusTone(key)]} ${taskStatusWords(key, t)}`;
+}
 
-  return KANBAN_COLUMN_CONFIG.filter((column) => {
-    const hasTasks = (tasksByStatus[column.status] ?? []).length > 0;
-    return hasTasks || CORE_WORKFLOW_STATUSES.has(column.status);
-  }).map((column) => ({
+/**
+ * The board's columns for these tasks, every task in exactly one of them.
+ *
+ * The seven known columns come first, in workflow order: the core three always, the others
+ * only while they hold a task. After them comes one column for each status outside the seven,
+ * headed with the status as written and painted neutral, so the board shows every task the
+ * list shows. Those columns stand in name order, not in the order the tasks arrive: the tasks
+ * arrive sorted by whatever the toolbar says, and a column must not move when the sort does.
+ */
+export function buildKanbanColumns(tasks: TaskMasterTask[], t: TFunction<'tasks'>): TaskKanbanColumn[] {
+  // A Map, not an object: a status is whatever tasks.json says, `constructor` included.
+  const tasksByStatus = new Map<string, TaskMasterTask[]>();
+  for (const task of tasks) {
+    const status = taskStatusKey(task.status);
+    const group = tasksByStatus.get(status);
+    if (group) {
+      group.push(task);
+    } else {
+      tasksByStatus.set(status, [task]);
+    }
+  }
+
+  const known: TaskKanbanColumn[] = KANBAN_COLUMN_CONFIG.filter(
+    (column) => tasksByStatus.has(column.status) || CORE_WORKFLOW_STATUSES.has(column.status),
+  ).map((column) => ({
     id: column.id,
     title: t(column.titleKey),
     status: column.status,
-    // A Verve column has one colour and it is its tone, which the heading reads through
-    // `taskStatusTone`. `TaskKanbanColumn` still declares these two Tailwind class strings
-    // from the board's pre-Verve paint; collapsing them into the tone means editing
-    // src/shared/types.ts, which this phase does not own.
-    color: '',
-    headerColor: '',
-    tasks: tasksByStatus[column.status] ?? [],
+    tasks: tasksByStatus.get(column.status) ?? [],
   }));
+
+  const unknown: TaskKanbanColumn[] = Array.from(tasksByStatus)
+    .filter(([status]) => !KANBAN_COLUMN_CONFIG.some((column) => column.status === status))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([status, group]) => ({ id: status, title: taskStatusWords(status, t), status, tasks: group }));
+
+  return [...known, ...unknown];
 }

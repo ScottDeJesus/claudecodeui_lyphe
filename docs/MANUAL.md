@@ -13612,7 +13612,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/weekly-s
 - 2026-10-23: LIVE. `RunnerModelContent.tsx` draws `<RunnerGeminiBudgetRow />` directly under `<RunnerParkAtPeakRow />`, and its docstring names the row among its siblings. The row reads and writes through `useGeminiPlanCap`, the one reader and writer of the cap in `src/`.
 
 ## The hook (`src/modules/settings/hooks/useGeminiPlanCap.ts`)
-- Calls `api.settings.geminiPlanCap()` / `saveGeminiPlanCap(usd)` (`src/shared/api.ts`, beside `healCap`) and answers `{usd: number | null, unreadable, saving, save(next), refresh()}`; `usd` is `null` until a read succeeds.
+- Calls `api.settings.geminiPlanCap()` / `saveGeminiPlanCap(usd)` (`src/shared/api.ts`, beside `healCap`) and answers `{usd: number | null, unreadable, saving, notSaved, save(next), refresh()}`; `usd` is `null` until a read succeeds. `notSaved` (`NotSaved | null`, `{sentence: string | null}`, `hooks/notSaved.ts`) is the server's own sentence for the last write that did not land (`writeSetting` over the shared `attemptWrite`); a later write that lands, or the next `save`, takes it down.
 - A body without a finite `usd` of 0 or more (the API's `{success:false,…}` envelope, a 502, a 401) is "could not ask", never the default.
 - ONE REQUEST AT A TIME. A read is not asked while another read or a write is in flight (focus and `visibilitychange` of one return to the page are one read); a write waits out a read already on the wire. So no read lands after a write and draws the amount the file has left. Nothing polls: mount, focus, `visibilitychange` and after a write are the only asks.
 - NOTHING IS OPTIMISTIC. The row draws the write's own read-back; a refused write (any non-2xx) is followed by a re-read, and when that fails too `usd` is `null` again (the row says unknown, with Retry). why: the amount in force is the file's, not the one asked for, and a write the server took whose answer was lost leaves the file's amount unknown. A failed re-ask on focus or `visibilitychange` is different: the row keeps the last amount it read and `unreadable` is set.
@@ -13636,6 +13636,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/weekly-s
 - Number input, `inputMode="decimal"`, `min` 0, `step` 0.5, `w-32` (the heal cap's input).
 - Typing is a draft (`useState<string | null>`); the field draws `draft ?? dollars(usd)`; dropping the draft is the snap-back; a read never overwrites a draft; no `useEffect`.
 - `dollars(usd)`: two decimals, more only when the file holds more (`7.125` is never drawn `7.13`).
+- A refused write says `Not saved: <server's sentence>` (`useNotSavedWords`; no sentence = `Not saved. Try again.`; `agents.notSaved.lead` / `.bare`): in the field's `error` slot when `usd` is known, in `NotSavedLine` (`role="alert"`, `data-not-saved`) under the unknown state's sentence when the re-read failed too.
 - Enter blurs the field, so the keyboard saves through the blur path.
 - The input is never `disabled` mid-write: Chromium blurs a control the instant one lands, and the next amount may already be typing. Saving is marked by `aria-busy` alone.
 - Unknown is never `$5.00`: no field is drawn until a read answers.
@@ -14088,11 +14089,13 @@ Two `SettingRow`s in one file, one hook; each has its own sentence and control. 
 - The confidence description is `#runner-bug-board-threshold-about`, the field's `aria-describedby`.
 - Unknown is never the default: while `threshold` / `ageDays` is `null` the description says loading, `agents.bugBoard.unreadable` or (second row) `ageDays.unreported`, and the control slot holds a retry.
 - A number outside the bounds snaps back and says `agents.bugBoard.threshold.outOfBounds` under the field until it is typed in again; a blank draft sends and says nothing.
+- A refused write says `Not saved: <the dispatcher's sentence>` (`useNotSavedWords`; no sentence = `Not saved. Try again.`; `agents.notSaved.lead` / `agents.notSaved.bare`) after the row snaps back: the confidence's in the `Field` error slot, the days' in `NotSavedLine` (`role="alert"`, `data-not-saved`, `data-tone="warn"`) under the `Select`; a row with no number to draw (`unknown`) carries it under its sentence.
 - No control is `disabled` mid-write; the wrapper carries `aria-busy`.
 - The copy says "self-running board" and never quotes the switch's label.
 
 ## Hook contract — `useBugBoardSettings()`
-Returns `{threshold, ageDays, unreadable, saving, thresholdText, thresholdOutOfBounds, setAgeDays, typeThreshold, leaveThreshold, refresh}`; the shape is the row's contract. `setAgeDays(next)` writes a whole number 0–30 as `PUT {ageDays}` (anything else is dropped unsent), folded into an in-flight write and corrected by the read-back; the route relays it as `dispatcher card config --age-days` (MAN-10022). The hook owns the confidence draft, so the row holds no state.
+Returns `{threshold, ageDays, unreadable, saving, thresholdText, thresholdOutOfBounds, thresholdNotSaved, ageDaysNotSaved, setAgeDays, typeThreshold, leaveThreshold, refresh}`; the shape is the row's contract. `setAgeDays(next)` writes a whole number 0–30 as `PUT {ageDays}` (anything else is dropped unsent), folded into an in-flight write and corrected by the read-back; the route relays it as `dispatcher card config --age-days` (MAN-10022). The hook owns the confidence draft, so the row holds no state.
+- `thresholdNotSaved` / `ageDaysNotSaved` (`NotSaved | null`, `{sentence: string | null}`): the dispatcher's own sentence for that number's last write that did not land (a refusal, no answer, a thrown fetch); `null` once a write carrying it lands, when the next write of it starts, or (threshold) when the field is typed in again. The other number's line stays. The write is `writeSetting` (`hooks/notSaved.ts`, over the shared `attemptWrite`): a 2xx with no reading is not "not saved".
 - `threshold` `null` = no read has succeeded; a body without a finite threshold inside its bounds is `unreadable`, never a default; a refused write is no reading either.
 - `thresholdText`: the draft while one is open, else `threshold.toFixed(2)`; a read never overwrites a draft.
 - `leaveThreshold`: no draft sends nothing; blank drops the draft; a non-number or out-of-bounds drops it and raises `thresholdOutOfBounds`; else `PUT {threshold}` rounded to two decimals.
@@ -14461,7 +14464,8 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/deploy/dev-supervisor/child.mjs,
 - Strings: `agents.pipelineCrew.*` (`label`, `description`, `choices.odysseus`, `choices.script`, `agreed_one`, `agreed_other`, `noneRecorded`, `unreadable`) in `en/settings.json` and `fr/settings.json`, between `cpuLimit` and `bugBoard`; every call has a `defaultValue`.
 
 ## useCrewSwitch
-- Returns `{ by, picks, unreadable, saving, setBy, refresh }`; `by` and `picks` are `null` until a read succeeds.
+- Returns `{ by, picks, unreadable, saving, notSaved, setBy, refresh }`; `by` and `picks` are `null` until a read succeeds.
+- `notSaved` (`NotSaved | null`, `{sentence: string | null}`, `hooks/notSaved.ts`): the dispatcher's own sentence for the last write that did not land (`writeSetting`); `null` once a write lands and when the next `setBy` starts. The row draws `<NotSavedLine problem={notSaved} />` (`Not saved: <sentence>`, `agents.notSaved.lead` / `.bare`, `role="alert"`, `data-not-saved`) under the dropdown, and under the unknown state's sentence, after the pick snaps back.
 - Order, as `useCpuLimit` keeps it: every write bumps `generation` so an earlier read is dropped; no read starts while a write is in flight; a pick made during a write is folded into the next write (`pending`); a failed write re-reads the real state.
 - A pick sets `by` at once (the count is kept as it was), then the dispatcher's read-back replaces it.
 - Reads on mount, `focus` and `visibilitychange` to visible.

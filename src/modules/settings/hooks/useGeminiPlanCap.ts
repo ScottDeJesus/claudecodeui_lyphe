@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { type NotSaved, type Written, writeSetting } from '@/modules/settings/hooks/notSaved';
 import { api } from '@/shared/api';
 
 /**
@@ -29,18 +30,12 @@ async function readUsd(): Promise<number | null> {
   }
 }
 
-/** The write, returning the amount the server read back off the file, or `null` if it failed. */
-async function writeUsd(next: number): Promise<number | null> {
-  try {
-    const response = await api.settings.saveGeminiPlanCap(next);
-    // A refused write (the server's 400 INVALID_GEMINI_PLAN_CAP, a 5xx) is not an amount either: the row
-    // must not keep the number it asked for over a file that never took it.
-    if (!response.ok) return null;
-    return usdOf(await response.json());
-  } catch (error) {
-    console.error('Error saving the Gemini plan cap:', error);
-    return null;
-  }
+/**
+ * The write: the amount the server read back off the file, or why it did not land. A refused write (the server's 400
+ * INVALID_GEMINI_PLAN_CAP, a 5xx) is not an amount: the row must not keep the number it asked for over a file that never took it.
+ */
+function writeUsd(next: number): Promise<Written<number>> {
+  return writeSetting(() => api.settings.saveGeminiPlanCap(next), usdOf);
 }
 
 type GeminiPlanCap = {
@@ -54,6 +49,8 @@ type GeminiPlanCap = {
   unreadable: boolean;
   /** True while a write is in flight. */
   saving: boolean;
+  /** The last write that did not land, with the server's own sentence for it; `null` once a write lands or the next amount is sent. */
+  notSaved: NotSaved | null;
   /**
    * Write an amount of 0 or more; anything else sends nothing. The promise settles once the file's
    * truth is drawn — the amount read back, or after a refusal the amount re-read — so the caller can
@@ -91,6 +88,8 @@ export function useGeminiPlanCap(): GeminiPlanCap {
   const [unreadable, setUnreadable] = useState(false);
   // Held while a write is in flight; the row marks its field busy from it for assistive tech.
   const [saving, setSaving] = useState(false);
+  // The last write that did not land, so the row says so under its field rather than snap back in silence.
+  const [notSaved, setNotSaved] = useState<NotSaved | null>(null);
   /** The read on the wire, if any -- a ref, because a second ask and a write must see it at once. */
   const reading = useRef<Promise<void> | null>(null);
   /** The write loop on the wire, if any -- the promise a save folded into it settles with. */
@@ -136,7 +135,9 @@ export function useGeminiPlanCap(): GeminiPlanCap {
     await reading.current;
     let target: number | null = first;
     while (target !== null) {
-      const settled = await writeUsd(target);
+      const { truth: settled, notSaved: problem } = await writeUsd(target);
+      // The last write's verdict stands under the field: a write that lands takes down the line a refusal before it drew.
+      setNotSaved(problem);
       if (settled !== null) {
         // The amount the file holds, drawn unless a newer save is already waiting to be written.
         if (pending.current === null) apply(settled);
@@ -158,6 +159,8 @@ export function useGeminiPlanCap(): GeminiPlanCap {
     // The row filters first; this is the one writer, so it refuses what the server would 400 rather than
     // send it.
     if (!Number.isFinite(next) || next < 0) return;
+    // The next attempt: the last refusal's line goes with it.
+    setNotSaved(null);
     if (writing.current !== null) {
       pending.current = next;
       await writing.current;
@@ -171,5 +174,5 @@ export function useGeminiPlanCap(): GeminiPlanCap {
     setSaving(false);
   }, [writeLoop]);
 
-  return { usd, unreadable, saving, save, refresh };
+  return { usd, unreadable, saving, notSaved, save, refresh };
 }

@@ -2,6 +2,7 @@ import { RefreshCw, UsersRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { isCrewBy, useCrewSwitch } from '@/modules/settings/hooks/useCrewSwitch';
+import NotSavedLine from '@/modules/settings/tabs/agents-settings/sections/content/NotSavedLine';
 import { Button, Select, SettingRow } from '@/shared/ui';
 
 /**
@@ -16,13 +17,16 @@ import { Button, Select, SettingRow } from '@/shared/ui';
  * It stands under the control it informs, in the helper ink, in either choice. With no phase on record it says so; when the count could not
  * be read it is not drawn, and the dropdown still is.
  *
+ * A WRITE THE DISPATCHER REFUSED IS SAID UNDER THE DROPDOWN, in its own sentence (`NotSavedLine`): the word snaps back to what the
+ * dispatcher holds, and a snap-back with no words reads as a save that worked.
+ *
  * It wears `UsersRound`, which no other row of Settings uses.
  *
  * Used by `RunnerModelContent`, which draws it directly under `RunnerCpuLimitRow`.
  */
 export default function RunnerCrewRow() {
   const { t } = useTranslation('settings');
-  const { by, picks, unreadable, saving, setBy, refresh } = useCrewSwitch();
+  const { by, picks, unreadable, saving, notSaved, setBy, refresh } = useCrewSwitch();
 
   const label = t('agents.pipelineCrew.label', { defaultValue: 'Who picks the crew' });
   const retry = t('buttons.retry', { ns: 'common', defaultValue: 'Try again' });
@@ -34,11 +38,18 @@ export default function RunnerCrewRow() {
         data-runner-crew="unknown"
         icon={<UsersRound className="h-4 w-4" />}
         label={label}
-        description={unreadable
-          ? t('agents.pipelineCrew.unreadable', {
-              defaultValue: 'The setting could not be read from the dispatcher, so its value is unknown. It is retried whenever this page regains focus.',
-            })
-          : t('status.loading', { ns: 'common', defaultValue: 'Loading...' })}
+        description={(
+          <>
+            <p>
+              {unreadable
+                ? t('agents.pipelineCrew.unreadable', {
+                    defaultValue: 'The setting could not be read from the dispatcher, so its value is unknown. It is retried whenever this page regains focus.',
+                  })
+                : t('status.loading', { ns: 'common', defaultValue: 'Loading...' })}
+            </p>
+            <NotSavedLine problem={notSaved} />
+          </>
+        )}
       >
         <Button
           variant="outline"
@@ -92,6 +103,7 @@ export default function RunnerCrewRow() {
           }}
           ariaLabel={label}
         />
+        <NotSavedLine problem={notSaved} />
         {picksLine !== null && (
           <p data-runner-crew-picks className="mt-2 text-xs leading-relaxed text-muted-foreground">{picksLine}</p>
         )}

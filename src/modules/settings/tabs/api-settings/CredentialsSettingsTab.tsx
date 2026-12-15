@@ -5,13 +5,24 @@ import ApiKeysSection from '@/modules/settings/tabs/api-settings/sections/ApiKey
 import GithubCredentialsSection from '@/modules/settings/tabs/api-settings/sections/GithubCredentialsSection';
 import NewApiKeyAlert from '@/modules/settings/tabs/api-settings/sections/NewApiKeyAlert';
 
-/** Rendered by Settings for the "api" tab, managing CloudCLI API keys and GitHub credentials. */
+/**
+ * Rendered by Settings for the "api" tab, managing CloudCLI API keys and GitHub credentials.
+ *
+ * The loading line stands for the first read only. After it each section draws its own list, or says in the server's words that the
+ * list could not be read, and carries its own refused press where the press was made.
+ */
 export default function CredentialsSettingsTab() {
   const { t } = useTranslation('settings');
   const {
     apiKeys,
+    apiKeysUnreadable,
+    apiKeyProblem,
     githubCredentials,
+    githubCredentialsUnreadable,
+    githubProblem,
     loading,
+    retrying,
+    retryLoad,
     showNewKeyForm,
     setShowNewKeyForm,
     newKeyName,
@@ -60,6 +71,9 @@ export default function CredentialsSettingsTab() {
 
       <ApiKeysSection
         apiKeys={apiKeys}
+        unreadable={apiKeysUnreadable}
+        retrying={retrying}
+        problem={apiKeyProblem}
         showNewKeyForm={showNewKeyForm}
         newKeyName={newKeyName}
         onShowNewKeyFormChange={setShowNewKeyForm}
@@ -68,10 +82,14 @@ export default function CredentialsSettingsTab() {
         onCancelCreateApiKey={cancelNewApiKeyForm}
         onToggleApiKey={toggleApiKey}
         onDeleteApiKey={deleteApiKey}
+        onRetryLoad={retryLoad}
       />
 
       <GithubCredentialsSection
         githubCredentials={githubCredentials}
+        unreadable={githubCredentialsUnreadable}
+        retrying={retrying}
+        problem={githubProblem}
         showNewGithubForm={showNewGithubForm}
         showNewTokenPlainText={Boolean(showToken.new)}
         newGithubName={newGithubName}
@@ -86,6 +104,7 @@ export default function CredentialsSettingsTab() {
         onCancelCreateGithubCredential={cancelNewGithubForm}
         onToggleGithubCredential={toggleGithubCredential}
         onDeleteGithubCredential={deleteGithubCredential}
+        onRetryLoad={retryLoad}
       />
 
     </div>
