@@ -553,6 +553,22 @@ const addSessionCodeModeColumn = (db: Database): void => {
 };
 
 /**
+ * Adds `sessions.lean_context`: whether a Qwen chat's launches go through the lean-context service (1) or straight to its
+ * endpoint (0). Every send that carries the composer's Lean choice writes it (`setSessionLeanContext`) and the chat's next
+ * launch reads it (`claude-runtime.provider.js`); a Claude chat ignores it. Nothing is backfilled: every chat that existed
+ * before reads 0, and Lean is on only once a send turns it on.
+ *
+ * Lean context took the composer's Plain chip's place, so Plain's remembered preference row goes in the same step.
+ */
+const addSessionLeanContextColumn = (db: Database): void => {
+  const columnNames = getTableInfo(db, 'sessions').map((column) => column.name);
+  addColumnToTableIfNotExists(db, 'sessions', columnNames, 'lean_context', 'INTEGER NOT NULL DEFAULT 0');
+  if (getTableInfo(db, 'user_preferences').length > 0) {
+    db.prepare("DELETE FROM user_preferences WHERE preference_key = 'plainMode'").run();
+  }
+};
+
+/**
  * Adds `sessions.swapped_code_mode`: the word on the other side of a compaction's swap. A compaction's seed launch writes the mode it decided for the session it starts (1 or 0; NULL when no answer could be stored); `swapToCompactedSession` trades it with `code_mode`, so the chat takes the new conversation's mode and the old conversation's word waits here for `unswapCompactedSession` to put back. No launch reads it.
  *
  * Nothing is backfilled: NULL on every existing chat, which a swap reads as "keep the chat's word".
@@ -979,6 +995,7 @@ export const runMigrations = (db: Database) => {
     addSessionToolsetsColumn(db);
     addSessionCodeModeColumn(db);
     addSessionSwappedCodeModeColumn(db);
+    addSessionLeanContextColumn(db);
     ensureProjectsForSessionPaths(db);
     // After the project rows exist: the rollout pin reads a chat's project to tell the feed's chats from the rest.
     addSessionPinnedColumn(db);

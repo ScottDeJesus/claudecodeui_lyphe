@@ -49,8 +49,8 @@ export type UserPreferences = {
   chatFontSize: number;
   /** The memory of the Roadmap tab's In flight face, four entry lists written by entry patch (`writeUserPreferenceEntries`): `{ collapsedCards: string[], hiddenPlans: {name, at}[], cardOrder: {name, rank}[], askDrafts: AskDraft[] }` — the folded cards, the plans the operator dismissed (done cards put away — a hide of an unfinished plan is the dispatcher's, not kept here), the rank of each card the operator has moved (a plan's or an arc's name, higher first), and the half-typed answer to each open ask (`name` the ask's `askIdentity`, then a round's picks or a lock's Rework notes). See `shared/hooks/useCardFold.ts`, `modules/dispatcher/hiddenPlans.ts`, `modules/dispatcher/cardOrderEntries.ts` and `modules/dispatcher/askDrafts.ts`. */
   dispatcher: unknown;
-  /** Composer toggle: every sent message rides under the `/plain` command. See `usePlainModePreference`. */
-  plainMode: boolean;
+  /** The Lean context choice a new Qwen chat starts with: the new-session switch writes it, the chat's first send carries it as `leanContext`. See `useLeanContextNewChatPreference`. */
+  leanContextNewChat: boolean;
   /** The name of the roadmap on screen in the Roadmap tab and its widget, or null before one is chosen. Written WHOLE — the last device to choose wins — and a name the picture no longer holds reads as the first roadmap. See `modules/roadmap/hooks/useRoadmap.ts`. */
   roadmapSelected: string | null;
   /** The completion each roadmap last celebrated for this user, one entry list written by entry patch (`writeUserPreferenceEntries`): `{ seen: { name: string, at: string }[] }` — `name` the roadmap's, `at` the dispatcher's UTC string of the newest `shipped_at`, `completed_at` or `reached_at` played. Phone and desktop share it, so a completion plays once between them — provided a writer never sends an `at` older than the one it read: the merge replaces the named entry and does not compare (see `ENTRY_LISTED_KEYS` in `user-preferences.db.ts`). See `modules/roadmap/hooks/useCelebrations.ts`. */
@@ -103,7 +103,7 @@ const LEGACY_STORAGE_KEYS: Record<UserPreferenceKey, string | null> = {
   simpleChatProjectId: null,
   chatFontSize: null,
   dispatcher: null,
-  plainMode: null,
+  leanContextNewChat: null,
   roadmapSelected: null,
   roadmapSeen: null,
   filesPins: null,

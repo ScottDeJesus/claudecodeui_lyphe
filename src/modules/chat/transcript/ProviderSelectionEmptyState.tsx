@@ -27,9 +27,11 @@ import {
   Button,
   LLMProviderLogo,
   Select,
+  Switch,
 } from "@/shared/ui";
 import { useHostWindow } from '@/shared/context/HostWindowContext';
 import { useSimpleChatListPreferences } from "@/shared/hooks/useSimpleChatListPreferences";
+import { useLeanContextNewChatPreference } from "@/shared/hooks/useLeanContextNewChatPreference";
 import ModelLibraryPanel from "@/modules/chat/modals/ModelLibraryPanel";
 import { useSignedOutProviders } from "@/modules/chat/hooks/useSignedOutProviders";
 import { writeSelectedProvider } from '@/shared/selectedProvider';
@@ -170,6 +172,9 @@ export default function ProviderSelectionEmptyState({
   });
 
   const currentModel = providerModels[provider];
+  // The local row (the server's QWEN_COLAB_MODEL_VALUE) is the one model Lean context serves.
+  const leanShown = provider === "claude" && currentModel === "qwen-colab";
+  const leanContextNewChat = useLeanContextNewChatPreference();
 
   const currentModelLabel = useMemo(() => {
     const config = getModelConfig(provider, providerModelCatalog);
@@ -352,6 +357,29 @@ export default function ProviderSelectionEmptyState({
               </Command>
             </DialogContent>
           </Dialog>
+
+          {/* Lean context is the local row's alone, so its switch stands only while that row is picked: one row under the card,
+              as wide as the card, the word where the card's words start and the switch at the row's end. */}
+          {leanShown && (
+            <label
+              className="mx-auto mt-3 flex max-w-xs cursor-pointer items-center justify-between gap-3 pl-10 pr-3"
+              title={t("input.leanContextTooltip")}
+            >
+              <span className="min-w-0">
+                <span className="block text-xs font-medium text-foreground">
+                  <span className="sm:hidden">{t("input.leanContextShort")}</span>
+                  <span className="hidden sm:inline">{t("input.leanContext")}</span>
+                </span>
+                {/* A finger has no hover: the card's own second-line size says what the switch does, where the title cannot. */}
+                <span className="mt-0.5 block text-[11px] text-muted-foreground">{t("input.leanContextHint")}</span>
+              </span>
+              <Switch
+                checked={leanContextNewChat.enabled}
+                onChange={leanContextNewChat.setEnabled}
+                label={t("input.leanContext")}
+              />
+            </label>
+          )}
 
           <Dialog
             open={modelLibraryOpen}

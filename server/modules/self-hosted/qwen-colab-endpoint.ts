@@ -12,6 +12,8 @@
  * `compaction/compaction-summarizer.ts`: a Qwen chat compacts on Qwen, privately (`qwenColabSummarizeEnv`).
  */
 
+import { leanBaseUrl, withLeanUpstreamHeader } from './lean-context.js';
+
 /** The value a chat on this row stores and sends: the house's word for it, never the served model's name. */
 export const QWEN_COLAB_MODEL_VALUE = 'qwen-colab';
 export const QWEN_COLAB_LABEL = 'Qwen4 (Colab)';
@@ -84,13 +86,18 @@ export function qwenColabEffortOf(choice: unknown): QwenColabEffort {
   return QWEN_COLAB_EFFORT_LEVELS.find((level) => level === choice) ?? QWEN_COLAB_DEFAULT_EFFORT;
 }
 
-/** The env of one Qwen launch at one thinking level, from the env a Claude launch would have had. */
-export function qwenColabLaunchEnv(env: NodeJS.ProcessEnv, effort: QwenColabEffort): NodeJS.ProcessEnv {
+/**
+ * The env of one Qwen launch at one thinking level, from the env a Claude launch would have had. With `lean`, the CLI
+ * talks to the lean-context service at the chat's own path (`lean-context.ts`), which forwards to this endpoint as its
+ * `X-Lean-Upstream` header names it; header lines the env already carried are kept.
+ */
+export function qwenColabLaunchEnv(env: NodeJS.ProcessEnv, effort: QwenColabEffort, lean?: { chatId: string }): NodeJS.ProcessEnv {
   const launchEnv: NodeJS.ProcessEnv = { ...env };
   for (const name of [...ENDPOINT_ENV_NAMES, ...CLAUDE_CREDENTIAL_ENV_NAMES]) delete launchEnv[name];
   const model = qwenColabModel();
   for (const name of MODEL_ROLE_ENV_NAMES) launchEnv[name] = model;
-  launchEnv.ANTHROPIC_BASE_URL = qwenColabBaseUrl();
+  launchEnv.ANTHROPIC_BASE_URL = lean ? leanBaseUrl(lean.chatId) : qwenColabBaseUrl();
+  if (lean) launchEnv.ANTHROPIC_CUSTOM_HEADERS = withLeanUpstreamHeader(launchEnv.ANTHROPIC_CUSTOM_HEADERS, qwenColabBaseUrl());
   launchEnv.ANTHROPIC_AUTH_TOKEN = PLACEHOLDER_AUTH_TOKEN;
   launchEnv.CLAUDE_CODE_AUTO_COMPACT_WINDOW = String(qwenColabContextWindow());
   // A Qwen chat stays on this box: no usage statistics, error reports or update checks go to Anthropic.

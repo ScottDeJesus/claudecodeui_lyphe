@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Builds the transcript engine (rust/transcript-engine) for the server's door to it
-// (server/modules/transcript-engine/). Run as `npm run build:engine`, and by the dev supervisor before a boot
+// Builds CloudCLI's Rust workspace: the transcript engine (rust/transcript-engine) for the server's door to it
+// (server/modules/transcript-engine/), and lean-context (rust/lean-context). Run as `npm run build:engine`, and by the dev supervisor before a boot
 // whenever the engine is stale (deploy/dev-supervisor/engine.mjs; the rule is ./engine-freshness.mjs).
 // The server runs the binary per call, so a rebuilt engine is live at the next call: no restart.
 import { spawnSync } from 'node:child_process';
@@ -23,18 +23,29 @@ if (!cargo) {
 }
 
 const startedAt = new Date();
-// The cwd is the workspace so rustup picks the toolchain pinned in rust/rust-toolchain.toml. Cargo's own directory
-// leads PATH so a cargo found off PATH (the dev unit's) finds the rustup proxies beside it.
-const build = spawnSync(
-  cargo,
-  ['build', '--release', '--locked', '--manifest-path', path.join(WORKSPACE, 'Cargo.toml')],
-  { cwd: WORKSPACE, stdio: 'inherit', env: { ...process.env, PATH: [path.dirname(cargo), process.env.PATH].filter(Boolean).join(path.delimiter) } },
-);
-if (build.error) {
-  console.error(`[build-engine] ${cargo} could not be run: ${build.error.message}`);
+// Each member of the workspace is built on its own (-p): cargo unifies a shared crate's features across the members
+// of one build, and lean-context's serde_json features (preserve_order, arbitrary_precision) would otherwise change
+// how transcript-engine orders keys and reads numbers.
+const manifest = fs.readFileSync(path.join(WORKSPACE, 'Cargo.toml'), 'utf8');
+const members = [...(manifest.match(/^members\s*=\s*\[([^\]]*)\]/m)?.[1] ?? '').matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+if (members.length === 0) {
+  console.error(`[build-engine] no members = [...] list was found in ${path.join(WORKSPACE, 'Cargo.toml')}`);
   process.exit(1);
 }
-if (build.status !== 0) process.exit(build.status ?? 1);
+for (const member of members) {
+  // The cwd is the workspace so rustup picks the toolchain pinned in rust/rust-toolchain.toml. Cargo's own directory
+  // leads PATH so a cargo found off PATH (the dev unit's) finds the rustup proxies beside it.
+  const build = spawnSync(
+    cargo,
+    ['build', '--release', '--locked', '--manifest-path', path.join(WORKSPACE, 'Cargo.toml'), '-p', member],
+    { cwd: WORKSPACE, stdio: 'inherit', env: { ...process.env, PATH: [path.dirname(cargo), process.env.PATH].filter(Boolean).join(path.delimiter) } },
+  );
+  if (build.error) {
+    console.error(`[build-engine] ${cargo} could not be run: ${build.error.message}`);
+    process.exit(1);
+  }
+  if (build.status !== 0) process.exit(build.status ?? 1);
+}
 
 // Cargo leaves an up-to-date binary untouched, so a change under rust/ that is no input of it (a README) would keep
 // the binary older than rust/ forever and send every supervised boot back here. The binary is marked as checked at

@@ -14,9 +14,10 @@ import { AppError } from '@/shared/utils.js';
 
 /** Session-row access the service needs, narrowed so tests can stub it. */
 type ProviderModelsSessionStore = {
-  getSessionById(sessionId: string): { model: string | null; effort: string | null } | null;
+  getSessionById(sessionId: string): { model: string | null; effort: string | null; lean_context: number } | null;
   setSessionModel(sessionId: string, model: string): void;
   setSessionEffort(sessionId: string, effort: string): void;
+  setSessionLeanContext(sessionId: string, leanContext: boolean): void;
   setSessionPermissionMode(sessionId: string, mode: string): void;
 };
 
@@ -219,7 +220,7 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
 
   const readRecordedSessionSelection = (
     sessionId: string,
-  ): { model: string | null; effort: string | null } | null => {
+  ): { model: string | null; effort: string | null; leanContext: boolean } | null => {
     const session = sessions.getSessionById(sessionId);
     if (!session) {
       return null;
@@ -228,6 +229,7 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
     return {
       model: session.model?.trim() || null,
       effort: session.effort?.trim() || null,
+      leanContext: session.lean_context === 1,
     };
   };
 
@@ -262,6 +264,7 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
       sessionId: normalizedSessionId,
       model: normalizedModel,
       effort: recordedSelection.effort,
+      leanContext: recordedSelection.leanContext,
       source: 'session',
     };
   };
@@ -295,6 +298,25 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
       effort: normalizedEffort,
       source: 'session',
     };
+  };
+
+  /**
+   * Records whether one session's Qwen launches go through the lean-context service.
+   *
+   * Like `setSessionEffort`, it ignores an id with no row yet: the next send records it once the row exists.
+   */
+  const setSessionLeanContext = (
+    provider: LLMProvider,
+    sessionId: string,
+    leanContext: boolean,
+  ): { provider: LLMProvider; sessionId: string; leanContext: boolean; source: 'session' } | null => {
+    const normalizedSessionId = sessionId.trim();
+    if (!normalizedSessionId || !readRecordedSessionSelection(normalizedSessionId)) {
+      return null;
+    }
+
+    sessions.setSessionLeanContext(normalizedSessionId, leanContext);
+    return { provider, sessionId: normalizedSessionId, leanContext, source: 'session' };
   };
 
   /**
@@ -354,6 +376,7 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
           sessionId: normalizedSessionId,
           model: recordedSelection.model,
           effort: recordedSelection.effort,
+          leanContext: recordedSelection.leanContext,
           source: 'session',
         };
       }
@@ -367,6 +390,7 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
           sessionId: normalizedSessionId,
           model: resolvedProviderModel,
           effort: recordedSelection?.effort ?? null,
+          leanContext: recordedSelection?.leanContext ?? false,
           source: 'provider',
         };
       }
@@ -376,6 +400,7 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
         sessionId: normalizedSessionId,
         model: normalizedRequestedModel || providerCatalog.DEFAULT,
         effort: recordedSelection?.effort ?? null,
+        leanContext: recordedSelection?.leanContext ?? false,
         source: normalizedRequestedModel ? 'session' : 'default',
       };
     }
@@ -386,6 +411,7 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
         sessionId: null,
         model: normalizedRequestedModel,
         effort: null,
+        leanContext: false,
         source: 'session',
       };
     }
@@ -396,6 +422,7 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
       sessionId: null,
       model: providerCatalog.DEFAULT,
       effort: null,
+      leanContext: false,
       source: 'default',
     };
   };
@@ -429,6 +456,7 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
     deleteCustomModel,
     setSessionModel,
     setSessionEffort,
+    setSessionLeanContext,
     setSessionPermissionMode,
     resolveSessionModel,
     resolveResumeModel,

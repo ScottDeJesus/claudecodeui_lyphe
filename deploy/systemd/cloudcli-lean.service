@@ -1,0 +1,32 @@
+# CloudCLI — lean-context, the service on the wire between a Lean chat's CLI and the model server.
+#
+# WHAT THIS IS. A Lean chat's CLI sends its model requests to http://127.0.0.1:8099/c/<chat>/, naming the model
+# server in X-Lean-Upstream. The service swaps the finished turns' recorded tool calls for stored short forms and
+# streams the reply back as received. One SQLite store per chat under ~/.cloudcli/lean (directory 700, files 600).
+# The contract, the rules and the store: rust/lean-context/MANUAL.md.
+#
+# Restart=always is how the service comes back; nothing polls it. A new binary goes live with
+#   npm run build:engine && sudo systemctl restart cloudcli-lean
+#
+# DEPLOY (a NEW unit — needs a full install, not just daemon-reload):
+#   deploy/systemd/install.sh cloudcli-lean.service
+#   sudo systemctl enable --now cloudcli-lean
+#   curl -s http://127.0.0.1:8099/health   # → {"ok":true,"version":"0.1.0"}
+
+[Unit]
+Description=CloudCLI lean-context (keeps a Lean chat's finished turns lean on the way to the model server)
+After=network.target
+
+[Service]
+Type=simple
+User=__USER__
+Group=__USER__
+ExecStart=__REPO__/rust/target/release/lean-context serve --listen 127.0.0.1:8099 --store-dir __HOME__/.cloudcli/lean
+Restart=always
+RestartSec=2
+# Each open chat store holds three files (database, -wal, -shm) until its chat is deleted; the default soft limit of
+# 1024 would turn Lean off, silently, for every chat past about 340.
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

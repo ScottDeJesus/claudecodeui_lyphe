@@ -1,0 +1,22 @@
+[package]
+name = "lean-context"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# serde and serde_json share transcript-engine's exact pins: cargo holds one semver-compatible version of a crate per
+# workspace lock. scripts/build-engine.mjs builds each member on its own so this crate's serde_json features
+# (preserve_order, arbitrary_precision) never reach transcript-engine's binary.
+[dependencies]
+tokio = { version = "=1.54.2", features = ["rt-multi-thread", "macros", "net", "sync"] }
+axum = "=0.8.9"
+# No TLS: the upstream is a loopback http:// address, refused otherwise.
+reqwest = { version = "=0.13.5", default-features = false, features = ["stream"] }
+rusqlite = { version = "=0.44.0", features = ["bundled"] }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.154", features = ["preserve_order", "arbitrary_precision"] }
+blake3 = "=1.8.9"
+# The Stream trait the reply's tee implements; already in the graph through tokio, hyper and reqwest.
+futures-core = "=0.3.34"
+# The lean MCP server at /c/{chat}/mcp (src/mcp.rs): rmcp's server handler and its streamable-HTTP transport, no macros.
+rmcp = { version = "=3.14.0", default-features = false, features = ["server", "transport-streamable-http-server"] }

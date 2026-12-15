@@ -6,11 +6,11 @@ import { useRateChangeTick } from '@/shared/hooks/useRateChangeTick';
 import { Chip, ClaudeCodeMark, LLMProviderLogo } from '@/shared/ui';
 
 /**
- * Used by ChatComposer, immediately beside the Plain chip: the DeepSeek Flash switch the plan
+ * Used by ChatComposer, right after the Lean chip where that stands: the DeepSeek Flash switch the plan
  * runner re-reads at every spawn, where the operator can see which side it is on and flip it
  * without opening Settings.
  *
- * A pressed chip rather than an icon, for the reason the Plain chip beside it is one: the state
+ * A pressed chip rather than an icon, for the reason the Lean chip beside it is one: the state
  * has to be readable at a glance from the strip, and "on" is a fill.
  *
  * The mark names where builds run, so each position wears its own: ON is DeepSeek's whale, with

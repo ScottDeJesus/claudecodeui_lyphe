@@ -23,6 +23,8 @@ type SessionRow = {
   effort: string | null;
   /** Permission mode this session's last send ran under; NULL until the app records one. */
   permission_mode: string | null;
+  /** `1` when this chat's Qwen launches go through the lean-context service, `0` when not; a Claude chat ignores it. */
+  lean_context: number;
   /** The app session this one was branched from; NULL unless it is a fork. */
   forked_from_session_id: string | null;
   /** Set when this session was created from the simple chat list. NULL = not tagged. */
@@ -52,7 +54,7 @@ type RecentSessionsPage = {
 };
 
 const SESSION_ROW_COLUMNS =
-  'session_id, provider, provider_session_id, project_path, jsonl_path, custom_name, name_given, model, effort, permission_mode, forked_from_session_id, simple_list_at, simple_list_rank, icon, last_completed_at, last_read_at, pinned, highlight, isArchived, created_at, updated_at';
+  'session_id, provider, provider_session_id, project_path, jsonl_path, custom_name, name_given, model, effort, permission_mode, lean_context, forked_from_session_id, simple_list_at, simple_list_rank, icon, last_completed_at, last_read_at, pinned, highlight, isArchived, created_at, updated_at';
 
 /**
  * The same list, addressed to the `sessions` table, for the queries that join `projects` — both
@@ -237,7 +239,7 @@ export const sessionsDb = {
    * Unlike `createAppSession` this writes `provider_session_id` and
    * `jsonl_path` immediately, because a fork's transcript file exists before
    * the row does — and the filesystem watcher would otherwise index it as an
-   * unrelated session under its own id. The new row carries the source's `code_mode`.
+   * unrelated session under its own id. The new row carries the source's `code_mode` and `lean_context`.
    */
   createForkedSession(input: {
     sessionId: string;
@@ -258,10 +260,11 @@ export const sessionsDb = {
     // The new row goes in FIRST: the watcher row's followups move onto it (a foreign key needs its
     // parent to exist), and only then is the watcher row deleted, so the cascade finds nothing to take.
     db.transaction(() => {
-      // The fork resumes the source's transcript, which was taught the source's tools, so it is born in the source's mode (a source with no word gives NULL, as the source has).
+      // The fork resumes the source's transcript, which was taught the source's tools, so it is born in the source's mode (a source with no word gives NULL, as the source has)
+      // and with its Lean flag, since that transcript may call the two lean tools (0 when the source has no row: the column is NOT NULL).
       db.prepare(
-        `INSERT INTO sessions (session_id, provider, provider_session_id, custom_name, project_path, jsonl_path, model, effort, forked_from_session_id, code_mode, isArchived, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT code_mode FROM sessions WHERE session_id = ?), 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
+        `INSERT INTO sessions (session_id, provider, provider_session_id, custom_name, project_path, jsonl_path, model, effort, forked_from_session_id, code_mode, lean_context, isArchived, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT code_mode FROM sessions WHERE session_id = ?), COALESCE((SELECT lean_context FROM sessions WHERE session_id = ?), 0), 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
       ).run(
         input.sessionId,
         input.provider,
@@ -271,6 +274,7 @@ export const sessionsDb = {
         input.jsonlPath,
         input.model,
         input.effort,
+        input.forkedFromSessionId,
         input.forkedFromSessionId,
         input.forkedFromSessionId,
       );
@@ -572,6 +576,19 @@ export const sessionsDb = {
        SET effort = ?
        WHERE session_id = ?`
     ).run(effort, sessionId);
+  },
+
+  /**
+   * Records whether one chat's Qwen launches go through the lean-context service (`sessions.lean_context`).
+   * Written by every send that carries the composer's Lean choice; the chat's next launch reads it.
+   */
+  setSessionLeanContext(sessionId: string, leanContext: boolean): void {
+    const db = getConnection();
+    db.prepare(
+      `UPDATE sessions
+       SET lean_context = ?
+       WHERE session_id = ?`
+    ).run(leanContext ? 1 : 0, sessionId);
   },
 
   /**

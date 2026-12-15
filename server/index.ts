@@ -92,6 +92,7 @@ import { createGeminiMeterModule } from './modules/gemini-meter/index.js';
 import { createGeminiUsageModule } from './modules/gemini-usage/index.js';
 import { createCerberusModule, createDiagnosisMcpRouter } from './modules/cerberus/index.js';
 import { createCompanionModule } from './modules/companion/index.js';
+import { startLeanStoreCleanup } from './modules/self-hosted/index.js';
 import { createChatNamer } from './modules/chat-names/index.js';
 import { createDispatchSoulsModule } from './modules/dispatch-souls/index.js';
 import { createHealModule } from './modules/heal/index.js';
@@ -565,6 +566,8 @@ const companion = createCompanionModule({
   // A handover boot's sessions hold every push until the takeover: the retiring server may still be finishing her turn on the one conversation.
   awaitingTakeover: handover,
 });
+// A deleted chat's lean store goes with it, on the same announcement Kaylee's deleted-chat feed rides (`self-hosted/lean-store-cleanup.ts`).
+startLeanStoreCleanup();
 app.use('/api/companion', authenticateToken, companion.router);
 
 // The estate map — every tracked file in the four crawled repos — and the watcher that rebuilds it

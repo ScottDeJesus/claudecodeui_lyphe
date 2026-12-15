@@ -50,7 +50,23 @@ import { createCompleteMessage, createNormalizedMessage } from '@/shared/utils.j
 import { capToolResult } from '@/shared/message-unification.js';
 import { userFacingEnv } from '@/shared/child-env.js';
 import { chosenAccount } from '@/modules/accounts/index.js';
-import { assertQwenColabAnswers, isQwenColabLaunch, QWEN_COLAB_MODEL_VALUE, QwenColabOfflineError, qwenColabEffortOf, qwenColabLaunchEnv, qwenColabModel } from '@/modules/self-hosted/index.js';
+import {
+  assertLeanAnswers,
+  assertQwenColabAnswers,
+  isLeanLaunch,
+  isQwenColabChat,
+  isQwenColabLaunch,
+  LEAN_MCP_SERVER_NAME,
+  LEAN_TOOL_NAMES,
+  LeanContextOfflineError,
+  leanMcpServer,
+  QWEN_COLAB_MODEL_VALUE,
+  QwenColabOfflineError,
+  qwenColabEffortOf,
+  qwenColabLaunchEnv,
+  qwenColabModel,
+} from '@/modules/self-hosted/index.js';
+import { sessionsDb } from '@/modules/database/index.js';
 
 import { armKeepaliveSpawn, isRemoteNode, keepaliveReadopt, mainThreadRequestOf } from './session-host/index.js';
 import { launchAccountEnv, recordLaunch } from './claude-launch-account.js';
@@ -335,7 +351,7 @@ function matchesToolPermission(entry, toolName, input) {
 }
 
 function mapCliOptionsToSDK(options = {}) {
-  const { providerSessionId, cwd, toolsSettings, permissionMode, effort, resumeAnchorId, resumeFromScratch } = options;
+  const { providerSessionId, cwd, toolsSettings, permissionMode, effort, resumeAnchorId, resumeFromScratch, leanChatId } = options;
 
   const sdkOptions = {};
 
@@ -401,8 +417,9 @@ function mapCliOptionsToSDK(options = {}) {
   // The picker's Qwen row runs this same CLI against the Colab endpoint: its own env (no Claude credential, every model role
   // on Qwen, and its thinking level, since the CLI's effort words are not the template's) and the name llama-server serves,
   // never a Claude alias. Every other model keeps the env above and takes its effort through the SDK.
+  // A Lean chat (`leanChatIdOf`) reaches that endpoint through the lean-context service in front of it.
   if (sdkOptions.model === QWEN_COLAB_MODEL_VALUE) {
-    sdkOptions.env = qwenColabLaunchEnv(sdkOptions.env, qwenColabEffortOf(resolvedEffort));
+    sdkOptions.env = qwenColabLaunchEnv(sdkOptions.env, qwenColabEffortOf(resolvedEffort), leanChatId ? { chatId: leanChatId } : undefined);
     sdkOptions.model = qwenColabModel();
   } else {
     applyClaudeEffort(sdkOptions, resolvedEffort);
@@ -881,11 +898,14 @@ async function resolveSdkOptions(options, context, providerSessionId = context.r
   } catch (error) {
     console.warn('[Claude SDK] Unable to load provider models for effort validation:', error);
   }
+  const launchModel = resolvedModel || options.model;
+  const leanChatId = leanChatIdOf(sessionId, launchModel);
   const sdkOptions = mapCliOptionsToSDK({
     ...options,
     providerSessionId,
-    model: resolvedModel || options.model,
+    model: launchModel,
     effortModels,
+    leanChatId,
   });
   applyCompactionSettings(sdkOptions, await askCompactionTakesOver(context, options));
   const launch = await askToolsetLaunch(context, { appSessionId: options.sessionId ?? null, onRemoteNode: isRemoteNode(options.node) });
@@ -917,11 +937,33 @@ async function resolveSdkOptions(options, context, providerSessionId = context.r
     model: String(sdkOptions.model || options.model || ''),
   });
   applyCodeModeLaunch(sdkOptions, codeMode);
+  applyLeanLaunch(sdkOptions, leanChatId);
   if (codeMode.on) {
     const codeModeServers = { baseServers, setNames: Object.keys(launch.servers ?? {}) };
     return { sdkOptions, mcpUnreadable, mcpSignIn, toolsets: { digest: toolsetDigest(null), servers: null }, codeMode: true, codeModeServers, codeModeLaunch: codeMode };
   }
   return { sdkOptions, mcpUnreadable, mcpSignIn, toolsets: { digest: toolsetDigest(launch.servers), servers: launch.servers }, codeMode: false, codeModeServers: { baseServers, setNames: Object.keys(launch.servers ?? {}) }, codeModeLaunch: codeMode };
+}
+
+/**
+ * The chat a Lean launch runs for, or null: only a Qwen chat (`isQwenColabChat`) whose row holds `lean_context = 1`, the
+ * flag every send records (`setSessionLeanContext`). A Claude chat ignores the flag; a chat with no row launches without Lean.
+ */
+function leanChatIdOf(sessionId, model) {
+  if (typeof sessionId !== 'string' || !isQwenColabChat({ model })) return null;
+  return sessionsDb.getSessionById(sessionId)?.lean_context === 1 ? sessionId : null;
+}
+
+/**
+ * Puts a Lean chat's MCP server `lean` (the lean-context service's two tools over that chat's store) on the launch and
+ * allows its tools. Applied after the Code Mode choice, which replaces the map with `cm`, so a Code Mode chat carries it too.
+ */
+function applyLeanLaunch(sdkOptions, leanChatId) {
+  if (!leanChatId) return;
+  sdkOptions.mcpServers = { ...(sdkOptions.mcpServers ?? {}), [LEAN_MCP_SERVER_NAME]: leanMcpServer(leanChatId) };
+  for (const tool of LEAN_TOOL_NAMES) {
+    if (!sdkOptions.allowedTools.includes(tool)) sdkOptions.allowedTools.push(tool);
+  }
 }
 
 /**
@@ -1486,6 +1528,8 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
       // project (its folder lives on the node, not here).
       if (!reattach && !options.node) await assertProjectFolderExists(sdkOptions.cwd);
       // Colab is started by hand and may be off: one short check, and a plain line in the chat instead of a CLI retrying a dead endpoint.
+      // A Lean launch talks to the lean-context service first: refused with its own plain line when it does not answer, never sent without Lean.
+      if (!reattach && isLeanLaunch(sdkOptions.env)) await assertLeanAnswers();
       if (!reattach && isQwenColabLaunch(sdkOptions.env)) await assertQwenColabAnswers();
       // Ours, so Stop can end a process that will not answer an interrupt: aborting it has the SDK
       // close the transport and kill the CLI (SIGTERM, then SIGKILL) — through the host when there is one.
@@ -2206,7 +2250,7 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
       }
 
     } catch (error) {
-      if (error instanceof ProjectFolderMissingError || error instanceof QwenColabOfflineError) {
+      if (error instanceof ProjectFolderMissingError || error instanceof QwenColabOfflineError || error instanceof LeanContextOfflineError) {
         // An expected refusal, not a crash: one line, no stack.
         console.warn(`[Claude SDK] Not starting a process for session ${sessionKey() || 'NEW'}: ${error.message}`);
       } else if (!supersededInstances.has(queryInstance) && !abortedInstances.has(queryInstance)) {
@@ -2237,7 +2281,7 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
 
       // Check if Claude CLI is installed for a clearer error message. A missing project folder
       // names its own cause and has nothing to do with the install.
-      const installed = error instanceof ProjectFolderMissingError || error instanceof QwenColabOfflineError || await context.isProviderInstalled();
+      const installed = error instanceof ProjectFolderMissingError || error instanceof QwenColabOfflineError || error instanceof LeanContextOfflineError || await context.isProviderInstalled();
       const errorContent = !installed
         ? 'Claude Code is not installed. Please install it first: https://docs.anthropic.com/en/docs/claude-code'
         : error.message;

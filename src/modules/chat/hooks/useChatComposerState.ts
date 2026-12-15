@@ -15,7 +15,6 @@ import { PROVIDER_PERMISSION_PREFERENCE_KEYS } from '@/shared/constants';
 import { readUserPreference } from '@/shared/userSettings';
 import { useSimpleChatListPreferences } from '@/shared/hooks/useSimpleChatListPreferences';
 import { useHostMove, useHostWindow } from '@/shared/context/HostWindowContext';
-import { applyPlainMode, usePlainModePreference } from '@/shared/hooks/usePlainModePreference';
 import { useAttachmentIntake } from '@/shared/hooks/useAttachmentIntake';
 import type { CommandModalPayload, CostCommandData, HelpCommandData, MarkSessionProcessing, ModelCommandData, PendingSteer, QueuedDraft, SessionActivityMap, StatusCommandData,QueuedSendOptions,ChatAttachment,ChatMessage,PendingPermissionRequest,PermissionMode,SessionEstablishedContext,Project,ProjectSession,LLMProvider,SlashCommand,SentUserTurn } from '@/shared/types';
 import { grantClaudeToolPermission } from '@/modules/chat/utils/chatPermissions';
@@ -57,6 +56,8 @@ type UseChatComposerStateArgs = {
    */
   currentProviderModel: string;
   currentProviderEffort: string;
+  /** The chat's Lean context choice (`useChatLeanContext`); every send carries it as `leanContext`, and the chat's row records it. */
+  leanContext: boolean;
   isLoading: boolean;
   processingSessions?: SessionActivityMap;
   canAbortSession: boolean;
@@ -178,6 +179,7 @@ export function useChatComposerState({
   resolvePermissionModeForProvider,
   currentProviderModel,
   currentProviderEffort,
+  leanContext,
   isLoading,
   processingSessions,
   canAbortSession,
@@ -200,7 +202,6 @@ export function useChatComposerState({
   // into the simple chat list — decided by the preference at mint time, not
   // threaded down as a prop.
   const { enabled: simpleChatListEnabled } = useSimpleChatListPreferences();
-  const { enabled: plainModeEnabled } = usePlainModePreference();
 
   // The composer text together with the chat scope it belongs to. They are one
   // state rather than a value plus a ref because they have to move in lockstep:
@@ -619,6 +620,7 @@ export function useChatComposerState({
     return {
       model: currentProviderModel,
       effort: currentProviderEffort,
+      leanContext,
       permissionMode: resolvePermissionModeForProvider(provider, permissionMode),
       toolsSettings,
       skipPermissions: toolsSettings?.skipPermissions || false,
@@ -627,6 +629,7 @@ export function useChatComposerState({
   }, [
     currentProviderEffort,
     currentProviderModel,
+    leanContext,
     permissionMode,
     provider,
     resolvePermissionModeForProvider,
@@ -970,9 +973,6 @@ export function useChatComposerState({
         }
       }
 
-      // What the CLI receives. The echo above the composer keeps `currentInput`
-      // as typed; only the wire copy wears the `/plain` prefix.
-      const messageContent = applyPlainMode(currentInput, plainModeEnabled);
 
       let uploadedAttachments = previouslyUploadedAttachments;
       if (uploadedAttachments.length === 0 && currentAttachments.length > 0) {
@@ -1091,9 +1091,9 @@ export function useChatComposerState({
         type: editingAnchorId ? 'chat.edit-send' : 'chat.send',
         sessionId: targetSessionId,
         ...(editingAnchorId ? { anchorId: editingAnchorId } : {}),
-        content: messageContent,
+        content: currentInput,
         options: {
-          ...(queuedSubmission?.options ?? buildSendOptions(messageContent)),
+          ...(queuedSubmission?.options ?? buildSendOptions(currentInput)),
           attachments: uploadedAttachments,
         },
       });
@@ -1154,7 +1154,6 @@ export function useChatComposerState({
       armReplyAnchor,
       setIsUserScrolledUp,
       simpleChatListEnabled,
-      plainModeEnabled,
       slashCommands,
       steerIntoRunningTurn,
       supportsSteering,

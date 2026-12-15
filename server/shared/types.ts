@@ -184,6 +184,8 @@ export type ProviderSessionModel = {
   model: string;
   /** NULL means this session has not recorded an effort choice yet. */
   effort: string | null;
+  /** Whether this chat's Qwen launches go through the lean-context service (`sessions.lean_context`); false with no row. A Claude chat ignores it. */
+  leanContext: boolean;
   source: ProviderSessionModelSource;
 };
 

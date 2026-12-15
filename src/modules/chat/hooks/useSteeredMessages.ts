@@ -79,8 +79,7 @@ export function useSteeredMessages({
 
   // Sends a message into the session's running turn (`chat.steer`): the agent reads it at its next tool
   // call, without the turn stopping. It leaves the composer at once, as a sent message does, and waits as
-  // a card until the agent reads it. Attachments must already be uploaded. Sent as typed, with no `/plain`
-  // prefix: that is a command for a message that opens a turn, and the queue does not add it either.
+  // a card until the agent reads it. Attachments must already be uploaded.
   const steerIntoRunningTurn = useCallback(
     (
       message: { content: string; attachments: File[]; uploadedAttachments: unknown[] },

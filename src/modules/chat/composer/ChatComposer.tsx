@@ -103,9 +103,9 @@ type ChatComposerProps = {
   exportSurface?: ChatExportSurface | null;
   /** The chat's subagents, drawn as dots round its core (`ChatCore`'s `helpers`), given the radius of the core's outer ring in px. */
   pinnedAgents?: (ringRadius: number) => ReactNode;
-  /** Every message goes out under `/plain` while this is on. */
-  plainMode: boolean;
-  onTogglePlainMode: () => void;
+  leanContext: boolean;
+  onToggleLeanContext: () => void;
+  leanContextAvailable: boolean;
   hasInput: boolean;
   onClearInput: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement> | MouseEvent<HTMLButtonElement> | TouchEvent<HTMLButtonElement>) => void;
@@ -201,8 +201,9 @@ export default function ChatComposer({
   onToggleCommandMenu,
   exportSurface,
   pinnedAgents,
-  plainMode,
-  onTogglePlainMode,
+  leanContext,
+  onToggleLeanContext,
+  leanContextAvailable,
   hasInput,
   onClearInput,
   onSubmit,
@@ -499,18 +500,16 @@ export default function ChatComposer({
             />
           )}
 
-          {/* A pressed chip, not an icon: the state has to be readable at a glance, and "on" for a mode is a word plus a fill. */}
-          <Chip
-            size="sm"
-            className="h-8"
-            selected={plainMode}
-            onClick={onTogglePlainMode}
-            title={t('input.plainModeTooltip')}
-          >
-            {t('input.plainMode')}
-          </Chip>
+          {/* A pressed chip, not an icon: the state has to be readable at a glance, and "on" for a mode is a word plus a fill. Lean
+              context is the local row's alone, so the chip stands only where the chat runs on it; the DeepSeek chip's phone words. */}
+          {leanContextAvailable && (
+            <Chip size="sm" className="h-8" selected={leanContext} onClick={onToggleLeanContext} title={t('input.leanContextTooltip')}>
+              <span className="sm:hidden">{t('input.leanContextShort')}</span>
+              <span className="hidden sm:inline">{t('input.leanContext')}</span>
+            </Chip>
+          )}
 
-          {/* Beside Plain because it is the same kind of thing, a mode the reader flips. It carries its own server read. */}
+          {/* Beside Lean because it is the same kind of thing, a mode the reader flips. It carries its own server read. */}
           <ComposerDeepSeekSwitch yieldsToVoice={false} />
 
           {/* Crossed tools, not a speech bubble: this opens the SKILLS/commands menu. */}

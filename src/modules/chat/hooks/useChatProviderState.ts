@@ -107,6 +107,8 @@ type SessionSelectionApiResponse = {
     sessionId?: string | null;
     model?: string | null;
     effort?: string | null;
+    /** Whether the chat's Qwen launches go through Lean context, as its row records it (`sessions.lean_context`). */
+    leanContext?: boolean;
     /**
      * `session` and `provider` are real answers for this session; `default`
      * means the backend had nothing recorded and returned the catalog default,
@@ -121,6 +123,7 @@ type SessionProviderSelection = {
   sessionId: string;
   model: string | null;
   effort: string | null;
+  leanContext: boolean;
 };
 
 const getSessionSelectionKey = (provider: LLMProvider, sessionId: string): string => (
@@ -479,6 +482,7 @@ export function useChatProviderState({ selectedSession, selectedProject: _select
     ? sessionSelection
     : null;
   const sessionModel = activeSessionSelection?.model ?? null;
+  const sessionLeanContext = activeSessionSelection?.leanContext ?? false;
 
   useEffect(() => {
     const requestId = sessionSelectionLoadRequestIdRef.current + 1;
@@ -512,6 +516,7 @@ export function useChatProviderState({ selectedSession, selectedProject: _select
           sessionId: selectedSessionId,
           model: body.success && resolvedModel && body.data?.source !== 'default' ? resolvedModel : null,
           effort: body.success ? resolvedEffort : null,
+          leanContext: body.success === true && body.data?.leanContext === true,
         });
       } catch (error) {
         if (
@@ -525,6 +530,7 @@ export function useChatProviderState({ selectedSession, selectedProject: _select
             sessionId: selectedSessionId,
             model: null,
             effort: null,
+            leanContext: false,
           });
         }
       }
@@ -585,6 +591,9 @@ export function useChatProviderState({ selectedSession, selectedProject: _select
         effort: current?.provider === targetProvider && current.sessionId === normalizedSessionId
           ? current.effort
           : body.data?.effort?.trim() || null,
+        leanContext: current?.provider === targetProvider && current.sessionId === normalizedSessionId
+          ? current.leanContext
+          : body.data?.leanContext === true,
       }));
     }
     return { scope: 'session' as const, model: storedModel };
@@ -621,6 +630,7 @@ export function useChatProviderState({ selectedSession, selectedProject: _select
       sessionId: normalizedSessionId,
       model: previousSelection?.model ?? null,
       effort,
+      leanContext: previousSelection?.leanContext ?? false,
     });
 
     try {
@@ -646,6 +656,9 @@ export function useChatProviderState({ selectedSession, selectedProject: _select
             ? current.model
             : previousSelection?.model ?? null,
           effort: storedEffort,
+          leanContext: current?.provider === targetProvider && current.sessionId === normalizedSessionId
+            ? current.leanContext
+            : previousSelection?.leanContext ?? false,
         }));
       }
 
@@ -796,6 +809,7 @@ export function useChatProviderState({ selectedSession, selectedProject: _select
     providerModels,
     setStoredProviderModel,
     currentProviderEffort,
+    sessionLeanContext,
     currentProviderEffortOptions,
     currentProviderModel,
     currentProviderModelOptions,

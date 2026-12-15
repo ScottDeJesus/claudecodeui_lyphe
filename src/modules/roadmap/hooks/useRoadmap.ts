@@ -47,8 +47,8 @@ export function useRoadmap(): RoadmapView {
   const topic = useLiveTopic<RoadmapPicture>(ROADMAP_ALL_TOPIC);
   const picture = topic?.payload ?? null;
 
-  // The preference store is an external store, read through its one subscription (the idiom of
-  // `usePlainModePreference`): the name is the user's, so it follows a hydrate and another tab's write.
+  // The preference store is an external store, read through its one subscription: the name is the user's, so it
+  // follows a hydrate and another tab's write.
   const storedName = useSyncExternalStore(
     subscribeToUserPreferences,
     () => readUserPreference<string | null>('roadmapSelected', null),
