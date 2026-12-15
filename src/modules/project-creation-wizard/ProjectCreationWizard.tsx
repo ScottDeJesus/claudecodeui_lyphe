@@ -49,7 +49,8 @@ export default function ProjectCreationWizard({
   const {
     tokens: availableTokens,
     loading: loadingTokens,
-    loadError: tokenLoadError,
+    loadFailed: tokenLoadFailed,
+    retryLoad: retryTokenLoad,
     selectedTokenName,
   } = useGithubTokens({
     shouldLoad: shouldLoadTokens,
@@ -164,7 +165,8 @@ export default function ProjectCreationWizard({
               newGithubToken={formState.newGithubToken}
               availableTokens={availableTokens}
               loadingTokens={loadingTokens}
-              tokenLoadError={tokenLoadError}
+              tokenLoadFailed={tokenLoadFailed}
+              onRetryTokenLoad={retryTokenLoad}
               isCreating={isCreating}
               onWorkspacePathChange={(workspacePath) => updateField('workspacePath', workspacePath)}
               onGithubUrlChange={(githubUrl) => updateField('githubUrl', githubUrl)}

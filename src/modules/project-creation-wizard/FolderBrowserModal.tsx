@@ -3,6 +3,7 @@ import { ArrowLeft, Eye, EyeOff, FolderOpen, FolderPlus, Loader2, Plus } from 'l
 
 import { HEAD_PRESS } from '@/shared/constants';
 import { Button, Input } from '@/shared/ui';
+import FolderReadFailure, { type FailedFolderRead } from '@/modules/project-creation-wizard/FolderReadFailure';
 import { browseFilesystemFolders, createFolderInFilesystem } from '@/modules/project-creation-wizard/utils/workspaceApi';
 import { getParentPath, joinFolderPath } from '@/modules/project-creation-wizard/utils/pathUtils';
 import type { FolderSuggestion } from '@/shared/types';
@@ -14,6 +15,15 @@ type FolderBrowserModalProps = {
   onFolderSelected: (folderPath: string, advanceToConfirm: boolean) => void;
 };
 
+/** A folder the server has read: the path it resolved and the folders inside it. */
+type FolderListing = {
+  path: string;
+  folders: FolderSuggestion[];
+};
+
+/** The folder every opening reads first; the server resolves it to a real path. */
+const FIRST_FOLDER = '~';
+
 /** Opened by WorkspacePathField so the user can browse the filesystem and pick or create the workspace folder, and by the file-manager module's FilesView to pick a folder to pin. */
 export default function FolderBrowserModal({
   isOpen,
@@ -21,25 +31,31 @@ export default function FolderBrowserModal({
   onClose,
   onFolderSelected,
 }: FolderBrowserModalProps) {
-  const [currentPath, setCurrentPath] = useState('~');
-  const [folders, setFolders] = useState<FolderSuggestion[]>([]);
+  // The last folder read. Null until a read succeeds: there is then no path to show, to create a folder in or to hand back.
+  const [listing, setListing] = useState<FolderListing | null>(null);
+  // The read that failed, kept so Try again asks for the same folder. The listing stays as it was last read.
+  const [failedRead, setFailedRead] = useState<FailedFolderRead | null>(null);
   const [loadingFolders, setLoadingFolders] = useState(false);
   const [showHiddenFolders, setShowHiddenFolders] = useState(false);
   const [showNewFolderInput, setShowNewFolderInput] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [creatingFolder, setCreatingFolder] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // The name of a folder that could not be created; the banner says so in the app's own words.
+  const [uncreatedName, setUncreatedName] = useState<string | null>(null);
 
   const loadFolders = useCallback(async (pathToLoad: string) => {
     setLoadingFolders(true);
-    setError(null);
+    setFailedRead(null);
+    setUncreatedName(null);
 
     try {
       const result = await browseFilesystemFolders(pathToLoad);
-      setCurrentPath(result.path);
-      setFolders(result.suggestions);
+      setListing({ path: result.path, folders: result.suggestions });
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Failed to load folders');
+      // The server's own text (an errno, a path) never reaches the screen. Its status tells a refusal (403: outside
+      // the folders it may open) from a read that may work on a second try.
+      const status = (loadError as { status?: number } | null)?.status;
+      setFailedRead({ path: pathToLoad, refused: status === 403 });
     } finally {
       setLoadingFolders(false);
     }
@@ -49,17 +65,19 @@ export default function FolderBrowserModal({
     if (!isOpen) {
       return;
     }
-    loadFolders('~');
+    // Every opening starts with nothing read, so a failed first read never stands on an earlier opening's folders.
+    setListing(null);
+    loadFolders(FIRST_FOLDER);
   }, [isOpen, loadFolders]);
 
   const visibleFolders = useMemo(
     () =>
-      folders
+      (listing?.folders ?? [])
         .filter((folder) => showHiddenFolders || !folder.name.startsWith('.'))
         .sort((firstFolder, secondFolder) =>
           firstFolder.name.toLowerCase().localeCompare(secondFolder.name.toLowerCase()),
         ),
-    [folders, showHiddenFolders],
+    [listing, showHiddenFolders],
   );
 
   const resetNewFolderState = () => {
@@ -68,32 +86,42 @@ export default function FolderBrowserModal({
   };
 
   const handleClose = () => {
-    setError(null);
+    setListing(null);
+    setFailedRead(null);
+    setUncreatedName(null);
     resetNewFolderState();
     onClose();
   };
 
   const handleCreateFolder = useCallback(async () => {
-    if (!newFolderName.trim()) {
+    const folderName = newFolderName.trim();
+    if (!folderName || !listing) {
       return;
     }
 
     setCreatingFolder(true);
-    setError(null);
+    setUncreatedName(null);
 
     try {
-      const folderPath = joinFolderPath(currentPath, newFolderName);
-      const createdPath = await createFolderInFilesystem(folderPath);
+      const createdPath = await createFolderInFilesystem(joinFolderPath(listing.path, folderName));
       resetNewFolderState();
       await loadFolders(createdPath);
-    } catch (createError) {
-      setError(createError instanceof Error ? createError.message : 'Failed to create folder');
+    } catch {
+      setUncreatedName(folderName);
     } finally {
       setCreatingFolder(false);
     }
-  }, [currentPath, loadFolders, newFolderName]);
+  }, [listing, loadFolders, newFolderName]);
 
-  const parentPath = getParentPath(currentPath);
+  const retryFailedRead = () => {
+    if (failedRead) {
+      loadFolders(failedRead.path);
+    }
+  };
+
+  const parentPath = listing ? getParentPath(listing.path) : null;
+  // Nothing read and nothing failed is the instant before the first read starts: it reads as loading, never as empty.
+  const reading = loadingFolders || (!listing && !failedRead);
 
   if (!isOpen) {
     return null;
@@ -127,7 +155,8 @@ export default function FolderBrowserModal({
             </button>
             <button
               onClick={() => setShowNewFolderInput((previous) => !previous)}
-              className={`rounded-md p-2 transition-colors ${
+              disabled={!listing}
+              className={`rounded-md p-2 transition-colors disabled:pointer-events-none disabled:opacity-40 ${
                 showNewFolderInput
                   ? 'bg-[var(--info-soft)] text-[var(--info-ink)]'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -139,7 +168,7 @@ export default function FolderBrowserModal({
           </div>
         </div>
 
-        {showNewFolderInput && (
+        {showNewFolderInput && listing && (
           <div className="border-b border-border bg-[var(--info-soft)] px-4 py-3">
             <div className="flex items-center gap-2">
               <Input
@@ -172,18 +201,18 @@ export default function FolderBrowserModal({
           </div>
         )}
 
-        {error && (
-          <div className="px-4 pt-3">
-            <p className="text-sm text-[var(--danger-ink)]">{error}</p>
-          </div>
+        {uncreatedName && (
+          <p role="alert" className="break-words px-4 pt-3 text-sm text-[var(--danger-ink)]">
+            “{uncreatedName}” could not be created in this folder.
+          </p>
         )}
 
         <div className="flex-1 overflow-y-auto p-4">
-          {loadingFolders ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          {reading ? (
+            <div role="status" aria-label="Reading folders" className="flex items-center justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
             </div>
-          ) : (
+          ) : listing ? (
             <div className="space-y-1">
               {parentPath && (
                 <button
@@ -223,23 +252,32 @@ export default function FolderBrowserModal({
                 ))
               )}
             </div>
+          ) : (
+            failedRead && <FolderReadFailure failure={failedRead} onRetry={retryFailedRead} />
           )}
         </div>
 
         <div className="border-t border-border">
-          <div className="flex items-center gap-2 bg-muted px-4 py-3">
-            <span className="text-sm text-muted-foreground">Path:</span>
-            <code className="flex-1 truncate font-mono text-sm text-foreground">
-              {currentPath}
-            </code>
-          </div>
+          {/* In the footer, over the Path it leaves standing: the failure reads with the folder the browser is still in, and a full-height list keeps its rows where they were. */}
+          {failedRead && listing && !loadingFolders && (
+            <FolderReadFailure failure={failedRead} listingKept onRetry={retryFailedRead} />
+          )}
+          {listing && (
+            <div className="flex items-center gap-2 bg-muted px-4 py-3">
+              <span className="text-sm text-muted-foreground">Path:</span>
+              <code className="flex-1 truncate font-mono text-sm text-foreground">
+                {listing.path}
+              </code>
+            </div>
+          )}
           <div className="flex items-center justify-end gap-2 p-4">
             <Button variant="outline" onClick={handleClose}>
               Cancel
             </Button>
             <Button
               variant="outline"
-              onClick={() => onFolderSelected(currentPath, autoAdvanceOnSelect)}
+              disabled={!listing}
+              onClick={() => listing && onFolderSelected(listing.path, autoAdvanceOnSelect)}
             >
               Use this folder
             </Button>

@@ -1,7 +1,7 @@
 import { Key, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { Input } from '@/shared/ui';
+import { Button, Input } from '@/shared/ui';
 import type { GithubTokenCredential, TokenMode } from '@/shared/types';
 
 type GithubAuthenticationCardProps = {
@@ -10,10 +10,11 @@ type GithubAuthenticationCardProps = {
   newGithubToken: string;
   availableTokens: GithubTokenCredential[];
   loadingTokens: boolean;
-  tokenLoadError: string | null;
+  tokenLoadFailed: boolean;
   onTokenModeChange: (tokenMode: TokenMode) => void;
   onSelectedGithubTokenChange: (tokenId: string) => void;
   onNewGithubTokenChange: (tokenValue: string) => void;
+  onRetryTokenLoad: () => void;
 };
 
 const getModeClassName = (mode: TokenMode, selectedMode: TokenMode) =>
@@ -32,10 +33,11 @@ export default function GithubAuthenticationCard({
   newGithubToken,
   availableTokens,
   loadingTokens,
-  tokenLoadError,
+  tokenLoadFailed,
   onTokenModeChange,
   onSelectedGithubTokenChange,
   onNewGithubTokenChange,
+  onRetryTokenLoad,
 }: GithubAuthenticationCardProps) {
   const { t } = useTranslation();
 
@@ -60,8 +62,18 @@ export default function GithubAuthenticationCard({
         </div>
       )}
 
-      {!loadingTokens && tokenLoadError && (
-        <p className="mb-3 text-sm text-[var(--danger-ink)]">{tokenLoadError}</p>
+      {!loadingTokens && tokenLoadFailed && (
+        <div
+          role="alert"
+          className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg bg-[var(--danger-soft)] px-3 py-2"
+        >
+          <p className="min-w-0 flex-1 text-sm text-[var(--danger-ink)]">
+            {t('projectWizard.step2.tokensUnreadable')}
+          </p>
+          <Button variant="outline" size="sm" className="min-h-11 shrink-0" onClick={onRetryTokenLoad}>
+            {t('projectWizard.step2.tokensRetry')}
+          </Button>
+        </div>
       )}
 
       {!loadingTokens && availableTokens.length > 0 && (
@@ -153,7 +165,7 @@ export default function GithubAuthenticationCard({
               className="w-full"
             />
             <p className="mt-1 text-xs text-muted-foreground">
-              {t('projectWizard.step2.noTokensHelp')}
+              {t(tokenLoadFailed ? 'projectWizard.step2.tokenHelp' : 'projectWizard.step2.noTokensHelp')}
             </p>
           </div>
         </div>

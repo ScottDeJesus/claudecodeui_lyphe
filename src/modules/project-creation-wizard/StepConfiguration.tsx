@@ -14,13 +14,14 @@ type StepConfigurationProps = {
   newGithubToken: string;
   availableTokens: GithubTokenCredential[];
   loadingTokens: boolean;
-  tokenLoadError: string | null;
+  tokenLoadFailed: boolean;
   isCreating: boolean;
   onWorkspacePathChange: (workspacePath: string) => void;
   onGithubUrlChange: (githubUrl: string) => void;
   onTokenModeChange: (tokenMode: TokenMode) => void;
   onSelectedGithubTokenChange: (tokenId: string) => void;
   onNewGithubTokenChange: (tokenValue: string) => void;
+  onRetryTokenLoad: () => void;
   onAdvanceToConfirm: () => void;
 };
 
@@ -33,13 +34,14 @@ export default function StepConfiguration({
   newGithubToken,
   availableTokens,
   loadingTokens,
-  tokenLoadError,
+  tokenLoadFailed,
   isCreating,
   onWorkspacePathChange,
   onGithubUrlChange,
   onTokenModeChange,
   onSelectedGithubTokenChange,
   onNewGithubTokenChange,
+  onRetryTokenLoad,
   onAdvanceToConfirm,
 }: StepConfigurationProps) {
   const { t } = useTranslation();
@@ -88,7 +90,8 @@ export default function StepConfiguration({
           newGithubToken={newGithubToken}
           availableTokens={availableTokens}
           loadingTokens={loadingTokens}
-          tokenLoadError={tokenLoadError}
+          tokenLoadFailed={tokenLoadFailed}
+          onRetryTokenLoad={onRetryTokenLoad}
           onTokenModeChange={onTokenModeChange}
           onSelectedGithubTokenChange={onSelectedGithubTokenChange}
           onNewGithubTokenChange={onNewGithubTokenChange}
