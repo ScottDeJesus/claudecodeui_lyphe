@@ -41,7 +41,7 @@ const BODY = String.raw`
   try { await page.waitForSelector(INPUT, { timeout: 15000 }); } catch (e) { out.noWizard = true; return out; }
   await page.fill(INPUT, '/tmp/zzfake-one');
   await sleep(1000);
-  await page.keyboard.press('Escape');
+  await page.locator('div.fixed h3').first().click();
   await sleep(300);
   out.s1 = await measure([
     { name: 'path', sel: INPUT }, { name: 'browse', sel: 'button[title="Browse folders"]' }, { name: 'gh', sel: GH },

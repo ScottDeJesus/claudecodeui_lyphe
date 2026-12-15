@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Key, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -35,6 +36,9 @@ export default function GithubAuthenticationCard({
   onRetryTokenLoad,
 }: GithubAuthenticationCardProps) {
   const { t } = useTranslation();
+  const storedTokenInputId = useId();
+  const newTokenInputId = useId();
+  const publicTokenInputId = useId();
 
   const modeOptions: { value: TokenMode; label: string }[] = [
     { value: 'stored', label: t('projectWizard.step2.storedToken') },
@@ -99,10 +103,11 @@ export default function GithubAuthenticationCard({
 
           {tokenMode === 'stored' ? (
             <div>
-              <label className="mb-2 block text-sm font-medium text-foreground">
+              <label htmlFor={storedTokenInputId} className="mb-2 block text-sm font-medium text-foreground">
                 {t('projectWizard.step2.selectToken')}
               </label>
               <select
+                id={storedTokenInputId}
                 value={selectedGithubToken}
                 onChange={(event) => onSelectedGithubTokenChange(event.target.value)}
                 className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm finger:min-h-11"
@@ -117,10 +122,11 @@ export default function GithubAuthenticationCard({
             </div>
           ) : tokenMode === 'new' ? (
             <div>
-              <label className="mb-2 block text-sm font-medium text-foreground">
+              <label htmlFor={newTokenInputId} className="mb-2 block text-sm font-medium text-foreground">
                 {t('projectWizard.step2.newToken')}
               </label>
               <Input
+                id={newTokenInputId}
                 type="password"
                 value={newGithubToken}
                 onChange={(event) => onNewGithubTokenChange(event.target.value)}
@@ -144,10 +150,11 @@ export default function GithubAuthenticationCard({
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-foreground">
+            <label htmlFor={publicTokenInputId} className="mb-2 block text-sm font-medium text-foreground">
               {t('projectWizard.step2.optionalTokenPublic')}
             </label>
             <Input
+              id={publicTokenInputId}
               type="password"
               value={newGithubToken}
               onChange={(event) => {

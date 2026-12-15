@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react';
+import { Suspense, useId, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -18,6 +18,7 @@ type TaskMasterSetupModalProps = {
 export default function TaskMasterSetupModal({ isOpen, project, onClose, onAfterClose = null }: TaskMasterSetupModalProps) {
   const { t } = useTranslation('tasks');
   const [isTaskMasterComplete, setIsTaskMasterComplete] = useState(false);
+  const titleId = useId();
 
   if (!isOpen || !project) {
     return null;
@@ -37,13 +38,14 @@ export default function TaskMasterSetupModal({ isOpen, project, onClose, onAfter
     <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-16">
       <div className="vv-dialog__backdrop absolute inset-0" onClick={closeModal} aria-hidden />
 
-      <div className="vv-dialog__panel relative flex h-[600px] w-full max-w-4xl flex-col">
+      {/* A dialog by role, not the kit's Dialog (and no aria-modal, which would promise a trap it does not hold): the terminal inside takes Escape and Tab for itself (vim, prompts), and Dialog would close on the first. */}
+      <div role="dialog" aria-labelledby={titleId} className="vv-dialog__panel relative flex h-[600px] w-full max-w-4xl flex-col">
         <div className="flex items-center gap-3 border-b border-border p-4">
           <Button variant="outline" size="icon" className={HEAD_PRESS} onClick={closeModal} aria-label={t('createTask.close')} title={t('createTask.close')}>
             <ArrowLeft aria-hidden="true" />
           </Button>
           <div>
-            <h2 className="text-lg font-semibold text-foreground">{t('setupModal.title')}</h2>
+            <h2 id={titleId} className="text-lg font-semibold text-foreground">{t('setupModal.title')}</h2>
             <p className="text-sm text-muted-foreground">{t('setupModal.subtitle', { projectName: project.displayName })}</p>
           </div>
 

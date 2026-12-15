@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { ArrowLeft, Eye, EyeOff, FolderOpen, FolderPlus, Loader2, Plus } from 'lucide-react';
 
 import { HEAD_PRESS } from '@/shared/constants';
-import { Button, Input } from '@/shared/ui';
+import { Button, Dialog, DialogContent, Input } from '@/shared/ui';
+import { OWNS_ESCAPE } from '@/shared/ui/overlayEscape';
 import FolderReadFailure, { type FailedFolderRead } from '@/modules/project-creation-wizard/FolderReadFailure';
 import { browseFilesystemFolders, createFolderInFilesystem } from '@/modules/project-creation-wizard/utils/workspaceApi';
 import { getParentPath, joinFolderPath } from '@/modules/project-creation-wizard/utils/pathUtils';
@@ -36,6 +37,7 @@ export default function FolderBrowserModal({
   onFolderSelected,
 }: FolderBrowserModalProps) {
   // The last folder read. Null until a read succeeds: there is then no path to show, to create a folder in or to hand back.
+  const titleId = useId();
   const [listing, setListing] = useState<FolderListing | null>(null);
   // The read that failed, kept so Try again asks for the same folder. The listing stays as it was last read.
   const [failedRead, setFailedRead] = useState<FailedFolderRead | null>(null);
@@ -128,13 +130,16 @@ export default function FolderBrowserModal({
   // Nothing read and nothing failed is the instant before the first read starts: it reads as loading, never as empty.
   const reading = loadingFolders || (!listing && !failedRead);
 
-  if (!isOpen) {
-    return null;
-  }
-
+  // Opened over the wizard's own dialog, so it states that it owns Escape: the wizard stands down and one press
+  // closes only the browser.
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-      <div className="flex max-h-[80vh] w-full max-w-2xl flex-col rounded-lg border border-border bg-card shadow-xl">
+    <Dialog open={isOpen} onOpenChange={(nextOpen) => { if (!nextOpen) handleClose(); }}>
+      <DialogContent
+        aria-labelledby={titleId}
+        wrapperClassName="z-[70]"
+        className="flex max-h-[80vh] w-[calc(100vw-2rem)] max-w-2xl flex-col"
+        {...OWNS_ESCAPE}
+      >
         <div className="flex items-center gap-3 border-b border-border p-4">
           <Button variant="outline" size="icon" className={HEAD_PRESS} onClick={handleClose} aria-label={"Close"} title={"Close"}>
             <ArrowLeft aria-hidden="true" />
@@ -143,7 +148,7 @@ export default function FolderBrowserModal({
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--info-soft)]">
               <FolderOpen className="h-4 w-4 text-[var(--info-ink)]" />
             </div>
-            <h3 className="text-lg font-semibold text-foreground">Select Folder</h3>
+            <h3 id={titleId} className="text-lg font-semibold text-foreground">Select Folder</h3>
           </div>
 
           <div className="flex items-center gap-2">
@@ -180,7 +185,8 @@ export default function FolderBrowserModal({
         </div>
 
         {showNewFolderInput && listing && (
-          <div className="border-b border-border bg-[var(--info-soft)] px-4 py-3">
+          // The row's own Escape (below) closes just the row: the dialog stands down while it is shown.
+          <div {...OWNS_ESCAPE} className="border-b border-border bg-[var(--info-soft)] px-4 py-3">
             <div className="flex items-center gap-2">
               <Input
                 type="text"
@@ -296,7 +302,7 @@ export default function FolderBrowserModal({
             </Button>
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

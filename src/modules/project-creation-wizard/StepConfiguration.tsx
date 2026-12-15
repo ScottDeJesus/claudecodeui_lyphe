@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Input } from '@/shared/ui';
@@ -46,15 +47,18 @@ export default function StepConfiguration({
 }: StepConfigurationProps) {
   const { t } = useTranslation();
   const showGithubAuth = shouldShowGithubAuthentication(githubUrl);
+  const workspacePathInputId = useId();
+  const githubUrlInputId = useId();
 
   return (
     <div className="space-y-4">
       <div>
-        <label className="mb-2 block text-sm font-medium text-foreground">
+        <label htmlFor={workspacePathInputId} className="mb-2 block text-sm font-medium text-foreground">
           {t('projectWizard.step2.newPath')}
         </label>
 
         <WorkspacePathField
+          inputId={workspacePathInputId}
           value={workspacePath}
           disabled={isCreating}
           onChange={onWorkspacePathChange}
@@ -67,10 +71,11 @@ export default function StepConfiguration({
       </div>
 
       <div>
-        <label className="mb-2 block text-sm font-medium text-foreground">
+        <label htmlFor={githubUrlInputId} className="mb-2 block text-sm font-medium text-foreground">
           {t('projectWizard.step2.githubUrl')}
         </label>
         <Input
+          id={githubUrlInputId}
           type="text"
           value={githubUrl}
           onChange={(event) => onGithubUrlChange(event.target.value)}

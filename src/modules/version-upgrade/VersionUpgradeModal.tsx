@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useTranslation } from "react-i18next";
 
 import { api } from "@/shared/api";
+import { Dialog, DialogContent } from "@/shared/ui";
 import type { ReleaseInfo,InstallMode } from "@/shared/types";
 import { copyTextToClipboard,IS_PLATFORM } from "@/shared/utils";
 
@@ -37,6 +38,7 @@ export function VersionUpgradeModal({
     const [updateOutput, setUpdateOutput] = useState('');
     const [updateError, setUpdateError] = useState('');
     const [reloadCountdown, setReloadCountdown] = useState<number | null>(null);
+    const titleId = useId();
 
     useEffect(() => {
         if (!IS_PLATFORM || reloadCountdown === null) {
@@ -127,19 +129,9 @@ export function VersionUpgradeModal({
         }
     }, []);
 
-    if (!isOpen) return null;
-
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-            {/* Backdrop */}
-            <button
-                className="fixed inset-0 bg-black/50 backdrop-blur-xs"
-                onClick={onClose}
-                aria-label={t('versionUpdate.ariaLabels.closeModal')}
-            />
-
-            {/* Modal */}
-            <div className="relative mx-4 max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-lg border border-border bg-card p-6 shadow-xl">
+        <Dialog open={isOpen} onOpenChange={(nextOpen) => { if (!nextOpen) onClose(); }}>
+            <DialogContent aria-labelledby={titleId} className="max-h-[90vh] w-[calc(100vw-2rem)] max-w-2xl space-y-4 overflow-y-auto p-6">
                 {/* Header */}
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -149,7 +141,7 @@ export function VersionUpgradeModal({
                             </svg>
                         </div>
                         <div>
-                            <h2 className="text-lg font-semibold text-foreground">{t('versionUpdate.title')}</h2>
+                            <h2 id={titleId} className="text-lg font-semibold text-foreground">{t('versionUpdate.title')}</h2>
                             <p className="text-sm text-muted-foreground">
                                 {releaseInfo?.title || t('versionUpdate.newVersionReady')}
                             </p>
@@ -157,6 +149,7 @@ export function VersionUpgradeModal({
                     </div>
                     <button
                         onClick={onClose}
+                        aria-label={t('versionUpdate.ariaLabels.closeModal')}
                         className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
                         <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -276,8 +269,8 @@ export function VersionUpgradeModal({
                         </>
                     )}
                 </div>
-            </div>
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 };
 

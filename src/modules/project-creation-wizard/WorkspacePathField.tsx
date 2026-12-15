@@ -32,6 +32,8 @@ const browseSuggestionFolders = async (typedPath: string) => {
 };
 
 type WorkspacePathFieldProps = {
+  /** The id the field's label points at. */
+  inputId: string;
   value: string;
   disabled?: boolean;
   onChange: (path: string) => void;
@@ -40,6 +42,7 @@ type WorkspacePathFieldProps = {
 
 /** Rendered by StepConfiguration to enter the workspace path with folder autocompletion and a browse button. */
 export default function WorkspacePathField({
+  inputId,
   value,
   disabled = false,
   onChange,
@@ -160,6 +163,7 @@ export default function WorkspacePathField({
         >
           <Input
             ref={pathInputRef}
+            id={inputId}
             type="text"
             value={value}
             onChange={(event) => onChange(event.target.value)}

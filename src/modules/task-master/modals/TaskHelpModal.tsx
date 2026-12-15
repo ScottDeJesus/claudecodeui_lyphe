@@ -1,8 +1,9 @@
+import { useId } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { HEAD_PRESS } from '@/shared/constants';
-import { Button } from '@/shared/ui';
+import { Button, Dialog, DialogContent } from '@/shared/ui';
 
 type TaskHelpModalProps = {
   isOpen: boolean;
@@ -16,22 +17,17 @@ const PRO_TIPS = ['search', 'views', 'filters', 'details'];
 /** Rendered by TaskBoard to walk through the PRD-to-tasks workflow. */
 export default function TaskHelpModal({ isOpen, onClose, onCreatePrd }: TaskHelpModalProps) {
   const { t } = useTranslation('tasks');
-
-  if (!isOpen) {
-    return null;
-  }
+  const titleId = useId();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="vv-dialog__backdrop absolute inset-0" onClick={onClose} aria-hidden />
-
-      <div className="vv-dialog__panel relative max-h-[90vh] w-full max-w-3xl overflow-hidden">
+    <Dialog open={isOpen} onOpenChange={(nextOpen) => { if (!nextOpen) onClose(); }}>
+      <DialogContent aria-labelledby={titleId} className="max-h-[90vh] w-[calc(100vw-2rem)] max-w-3xl overflow-hidden">
         <div className="flex items-center gap-3 border-b border-border p-5">
           <Button variant="outline" size="icon" className={HEAD_PRESS} onClick={onClose} aria-label={t('createTask.close')} title={t('createTask.close')}>
             <ArrowLeft aria-hidden="true" />
           </Button>
           <div>
-            <h2 className="text-xl font-semibold text-foreground">{t('helpGuide.title')}</h2>
+            <h2 id={titleId} className="text-xl font-semibold text-foreground">{t('helpGuide.title')}</h2>
             <p className="text-sm text-muted-foreground">{t('helpGuide.subtitle')}</p>
           </div>
 
@@ -83,7 +79,7 @@ export default function TaskHelpModal({ isOpen, onClose, onCreatePrd }: TaskHelp
             </a>
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

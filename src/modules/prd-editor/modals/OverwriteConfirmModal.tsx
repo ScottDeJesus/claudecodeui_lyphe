@@ -1,6 +1,8 @@
-import { useEffect } from 'react';
+import { useId } from 'react';
 
 import { AlertTriangle, Save } from 'lucide-react';
+
+import { Dialog, DialogContent } from '@/shared/ui';
 
 type OverwriteConfirmModalProps = {
   isOpen: boolean;
@@ -18,36 +20,24 @@ export default function OverwriteConfirmModal({
   onCancel,
   onConfirm,
 }: OverwriteConfirmModalProps) {
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
-      // Matches the Cancel button, which is disabled while the overwrite is being written.
-      if (saving) return;
-      event.preventDefault();
-      onCancel();
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen, onCancel, saving]);
+  const titleId = useId();
 
-  if (!isOpen) {
-    return null;
-  }
+  // Matches the Cancel button, which is disabled while the overwrite is being written: Escape and the backdrop wait too.
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && !saving) {
+      onCancel();
+    }
+  };
 
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-black/50" onClick={onCancel} />
-
-      <div className="relative w-full max-w-md rounded-lg border border-border bg-card shadow-xl">
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+      <DialogContent role="alertdialog" aria-labelledby={titleId} wrapperClassName="z-[300]" className="w-[calc(100vw-2rem)] max-w-md">
         <div className="p-6">
           <div className="mb-4 flex items-center">
             <div className="mr-3 rounded-full bg-[var(--warn-soft)] p-2">
               <AlertTriangle className="h-5 w-5 text-[var(--warn-ink)]" />
             </div>
-            <h3 className="text-lg font-semibold text-foreground">File Already Exists</h3>
+            <h3 id={titleId} className="text-lg font-semibold text-foreground">File Already Exists</h3>
           </div>
 
           <p className="mb-6 text-sm text-muted-foreground">
@@ -72,7 +62,7 @@ export default function OverwriteConfirmModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,8 +1,9 @@
 import { FolderOpen, Globe, Save, X } from 'lucide-react';
-import { createPortal } from 'react-dom';
+import { useCallback, useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Input } from '@/shared/ui';
+import { Button, Dialog, DialogContent, Input } from '@/shared/ui';
+import { OWNS_ESCAPE } from '@/shared/ui/overlayEscape';
 import { MCP_PROVIDER_NAMES, MCP_SUPPORTED_SCOPES, MCP_SUPPORTED_TRANSPORTS, MCP_SUPPORTS_WORKING_DIRECTORY } from '@/shared/constants';
 import { useMcpServerForm } from '@/modules/mcp/hooks/useMcpServerForm';
 import type { McpFormState, McpProject, McpProvider, McpScope, McpTransport, ProviderMcpServer } from '@/shared/types';
@@ -66,6 +67,16 @@ export default function McpServerFormModal({
   onSubmit,
 }: McpServerFormModalProps) {
   const { t } = useTranslation('settings');
+  const titleId = useId();
+  // One identity for the dialog's handler: it re-registers its window Escape listener when the handler changes, and
+  // a listener that re-registered while this form stands over Settings would run after Settings' own and close both.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+  const handleOpenChange = useCallback((nextOpen: boolean) => {
+    if (!nextOpen) onCloseRef.current();
+  }, []);
   const isGlobalMode = mode === 'global';
   const availableScopes = supportedScopes ?? MCP_SUPPORTED_SCOPES[provider];
   const availableTransports = supportedTransports ?? MCP_SUPPORTED_TRANSPORTS[provider];
@@ -103,11 +114,18 @@ export default function McpServerFormModal({
   const supportsWorkingDirectory = !isGlobalMode && MCP_SUPPORTS_WORKING_DIRECTORY[provider];
   const showCodexOnlyFields = provider === 'codex' && !isGlobalMode;
 
-  return createPortal(
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-border bg-background">
+  // Opened over Settings' own dialog (z-[9999]), so it states that it owns Escape: Settings stands down and one press
+  // closes only this form.
+  return (
+    <Dialog open onOpenChange={handleOpenChange}>
+      <DialogContent
+        aria-labelledby={titleId}
+        wrapperClassName="z-[10000]"
+        className="max-h-[90vh] w-[calc(100vw-2rem)] max-w-2xl overflow-y-auto"
+        {...OWNS_ESCAPE}
+      >
         <div className="flex items-center justify-between border-b border-border p-4">
-          <h3 className="text-lg font-medium text-foreground">{modalTitle}</h3>
+          <h3 id={titleId} className="text-lg font-medium text-foreground">{modalTitle}</h3>
           <Button variant="ghost" size="sm" onClick={onClose}>
             <X className="h-4 w-4" />
           </Button>
@@ -429,8 +447,7 @@ export default function McpServerFormModal({
             </Button>
           </div>
         </form>
-      </div>
-    </div>,
-    document.body,
+      </DialogContent>
+    </Dialog>
   );
 }
