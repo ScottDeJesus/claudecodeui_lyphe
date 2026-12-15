@@ -4580,6 +4580,16 @@ export type DebriefStreak = { kind: 'bugDays' | 'healsClean' | 'adopted'; count:
 export type AutopilotLanded = 'bug' | 'heal' | 'scout';
 /** Autopilot as the dial says it (project-workspace's `useAutopilotPulse`): whether any of it is running now, and what last landed (for a few seconds, then null). */
 export type AutopilotPulse = { working: boolean; landed: AutopilotLanded | null };
+/** A routine the autopilot switches (the house's `hooks/autopilot`): At work draws each, the workspace's quiet line names it. */
+export type AutopilotRoutineKey = 'bug-hunters' | 'bug-fixers' | 'test-suite' | 'rnd-scouts' | 'optimizations' | 'housekeeping' | 'heals';
+/**
+ * One routine as GET /api/autopilot reads it: `on` its own switch (kept under the master; null when its home could not be read),
+ * `effective` what applies now (the master AND its own), `running` its agents out now (null when not counted) and `next` its next
+ * scheduled start (ISO 8601), null when it has none.
+ */
+export type AutopilotRoutine = { key: AutopilotRoutineKey; name: string; on: boolean | null; effective: boolean; running: number | null; next: string | null };
+/** The autopilot as the server reads it from the house: the master, how many agents are still out, and the seven routines. */
+export type AutopilotPicture = { master: boolean; stillRunning: number; routines: AutopilotRoutine[] };
 /** A place of the navigation that is several screens behind one mark and one strip (the shared `PLACE_GROUPS`). */
 export type PlaceGroupId = 'autopilot' | 'roadmap' | 'cerberus' | 'insights';
 

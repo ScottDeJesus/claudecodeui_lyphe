@@ -48,6 +48,7 @@ process.stdout.write('PROBE-RESULT ' + JSON.stringify({
   growthMB: Math.round((peak - before) / 1048576),
   code: json?.code ?? null,
   error: short(json?.error),
+  details: short(json?.details),
   warmStatus: warm.status,
   warmError,
   oldContentLength: typeof json?.oldContent === 'string' ? json.oldContent.length : null,

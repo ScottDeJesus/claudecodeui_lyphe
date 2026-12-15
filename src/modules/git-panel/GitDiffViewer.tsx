@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 
+import { classifyDiffLines } from '@/shared/utils';
+
 type GitDiffViewerProps = {
   diff: string | null;
   isMobile: boolean;
@@ -31,6 +33,7 @@ function buildDiffPreview(diff: string): DiffPreview {
 export default function GitDiffViewer({ diff, isMobile }: GitDiffViewerProps) {
   // Render a bounded preview to keep huge commit diffs from freezing the UI thread.
   const preview = useMemo(() => buildDiffPreview(diff || ''), [diff]);
+  const lineKinds = useMemo(() => classifyDiffLines(preview.lines), [preview.lines]);
   const isPreviewTruncated = preview.isCharacterTruncated || preview.isLineTruncated;
 
   if (!diff) {
@@ -42,9 +45,11 @@ export default function GitDiffViewer({ diff, isMobile }: GitDiffViewerProps) {
   }
 
   const renderDiffLine = (line: string, index: number) => {
-    const isAddition = line.startsWith('+') && !line.startsWith('+++');
-    const isDeletion = line.startsWith('-') && !line.startsWith('---');
-    const isHeader = line.startsWith('@@');
+    // By place, not prefix: inside a hunk a '---'/'+++' line is a change whose text starts '--'/'++'.
+    const kind = lineKinds[index];
+    const isAddition = kind === 'add';
+    const isDeletion = kind === 'remove';
+    const isHeader = kind === 'hunk';
 
     return (
       <div

@@ -7,6 +7,7 @@ import { AtWorkBench } from '@/modules/at-work/AtWorkBench';
 import { AtWorkFloor } from '@/modules/at-work/AtWorkFloor';
 import { AtWorkList } from '@/modules/at-work/AtWorkList';
 import { AtWorkOpening } from '@/modules/at-work/AtWorkOpening';
+import { AtWorkSwitches } from '@/modules/at-work/AtWorkSwitches';
 import { useAtWorkRoster } from '@/modules/at-work/hooks/useAtWorkRoster';
 import { SCREEN_FRAME } from '@/shared/constants';
 import { SegmentedControl, SignalLoop } from '@/shared/ui';
@@ -30,7 +31,8 @@ function rememberedView(): AtWorkView {
 /**
  * AT WORK, Autopilot's first face: every agent running now, as a floor of places where each stands as its own core (`AtWorkFloor`), or the
  * same agents as rows (`AtWorkList`); the line over them counts who is at work and what landed today, and the bench
- * under them (`AtWorkBench`) shows the box's CPU and who its limit holds at the door. A press on an agent opens it (`AtWorkOpening`).
+ * under them (`AtWorkBench`) shows the box's CPU and who its limit holds at the door. Over them the autopilot's switches (`AtWorkSwitches`):
+ * the master and the seven routines that start themselves. A press on an agent opens it (`AtWorkOpening`).
  *
  * Everything on it is read from what the app already holds (`useAtWorkRoster`); nothing on it is staged or sampled.
  *
@@ -94,6 +96,7 @@ export function AtWorkPanel() {
           onChange={pickView}
         />
       </div>
+      <AtWorkSwitches refreshKey={agents.length + waiting.length} />
       {view === 'floor' ? (
         <AtWorkFloor agents={agents} landedToday={landedToday} openId={openId} onOpen={open} onShowAll={() => pickView('list')} />
       ) : (

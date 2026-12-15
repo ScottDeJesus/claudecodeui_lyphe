@@ -176,7 +176,7 @@ export function useSlashCommands({
 
       try {
         const workspacePath = selectedProject.fullPath || selectedProject.path || '';
-        const response = await api.commands.list(workspacePath || selectedProject.path);
+        const response = await api.commands.list(workspacePath || selectedProject.path, selectedProject.projectId);
 
         if (!response.ok) {
           throw new Error('Failed to fetch commands');

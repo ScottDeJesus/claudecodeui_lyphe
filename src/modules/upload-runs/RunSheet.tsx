@@ -93,7 +93,7 @@ export function RunSheet({ summary, sheet, walkStep, now, onClose, onShowEarlier
               <RunEvents key={run.session_id} events={sheet.events} total={run.counts.events} hasEarlier={sheet.hasEarlier} live={sheet.live} imported={run.imported} onShowEarlier={onShowEarlier} />
             </SheetSection>
             <SheetSection title={t(`${s}.walks.title`)}><RunWalks walks={whole.walks} live={sheet.live} walkStep={walkStep} /></SheetSection>
-            <SheetSection title={t(`${s}.after.title`)}><RunAfter walks={whole.walks} after={whole.after} presses={whole.presses} /></SheetSection>
+            <SheetSection title={t(`${s}.after.title`)}><RunAfter walks={whole.walks} after={whole.after} presses={whole.presses} now={now} /></SheetSection>
             <SheetSection title={t(`${s}.friction.title`)}>
               <RunFrictionSection
                 friction={sheet.friction}

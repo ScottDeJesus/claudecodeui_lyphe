@@ -16,8 +16,9 @@ import { isDividerEntry, readEntries, writeEntries } from './apps.store.js';
  * absolute path of a repository. A POST that arrives through some future caller skips the route it
  * did not come through — it cannot skip this.
  *
- * Order is file order, always: no sorting, no favourites, no reorder verb. The file is the order,
- * and the operator sets it with a text editor.
+ * Order is file order, always: never sorted, no favourites. The file is the order, and it is set
+ * two ways: the drawer's move (`apps.dividers.ts` `moveRow`, served at `POST /api/apps/:id/move`),
+ * which swaps a row with its neighbour and writes the file, or editing the file by hand.
  */
 const APP_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const NAME_MAX_LENGTH = 64;

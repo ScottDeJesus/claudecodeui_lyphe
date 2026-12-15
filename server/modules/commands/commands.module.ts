@@ -1,6 +1,7 @@
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 
+import { projectsDb } from '@/modules/database/index.js';
 import { providerModelsService, providerTokenUsageService, readClaudeCommandCatalog } from '@/modules/providers/index.js';
 import { findApplicationRoot, getModuleDirectory } from '@/shared/utils.js';
 
@@ -14,6 +15,7 @@ export const commandsRoutes = createCommandsRouter({
   models: providerModelsService,
   tokenUsage: providerTokenUsageService,
   engineCatalog: readClaudeCommandCatalog,
+  resolveProjectPathById: (projectId) => projectsDb.getProjectPathById(projectId),
   runtime: {
     uptime: process.uptime,
     memoryUsage: process.memoryUsage,

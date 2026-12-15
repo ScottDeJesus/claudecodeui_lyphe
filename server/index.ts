@@ -115,6 +115,7 @@ import { createRoadmapModule } from './modules/roadmap/index.js';
 import { createRndModule } from './modules/rnd/rnd.module.js';
 import { createTestSuiteModule } from './modules/test-suite/index.js';
 import { createAreteModule } from './modules/arete/arete.module.js';
+import { createAutopilotRouter } from './modules/autopilot/index.js';
 import { createUniverseModule } from './modules/universe/index.js';
 import { fileTreeRoutes } from './modules/file-tree/index.js';
 import { worktreesRoutes } from './modules/worktrees/index.js';
@@ -452,6 +453,9 @@ const arete = createAreteModule(dispatcherStoreWatch, 'arete');
 app.use('/api/arete', authenticateToken, arete.router);
 const housekeeping = createAreteModule(dispatcherStoreWatch, 'housekeeping');
 app.use('/api/housekeeping', authenticateToken, housekeeping.router);
+// Autopilot — the master switch and one switch per self-running routine, read and set through the house's `autopilot` door
+// (protected); a write sends `autopilot_changed`.
+app.use('/api/autopilot', authenticateToken, createAutopilotRouter());
 
 // The board and the dispatcher, joined (protected): the board tells the dispatcher what a person did to a card of a
 // self-running board (`dispatcher card told`), and applies the notes the dispatcher's card walks owe the board, poked by

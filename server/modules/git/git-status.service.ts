@@ -3,6 +3,8 @@ import path from 'node:path';
 
 import { AppError } from '@/shared/utils.js';
 
+import { classifyDiffLines } from '../../../shared/diff-line-kinds.js';
+
 import { spawnAsync } from './git-command.service.js';
 import { parseGitStatusOutput } from './git-parsing.service.js';
 import {
@@ -44,33 +46,19 @@ function describeDiffOutput({ stdout, isStdoutTruncated }: DiffCommandOutput): s
   return isStdoutTruncated ? `${diff}\n... Diff truncated at ${MAXIMUM_DIFF_FILE_BYTES} bytes ...` : diff;
 }
 
-// Helper function to strip git diff headers
+/**
+ * The diff from its first `@@` on, each file header dropped. Headers are read by place (shared/diff-line-kinds): a
+ * `---`/`+++` inside a hunk is a removed or added line whose text starts `--`/`++`, and it stays.
+ */
 function stripDiffHeaders(diff: string): string {
   if (!diff) return '';
 
   const lines = diff.split('\n');
-  const filteredLines: string[] = [];
-  let startIncluding = false;
+  const kinds = classifyDiffLines(lines);
+  const firstHunkIndex = kinds.indexOf('hunk');
+  if (firstHunkIndex < 0) return '';
 
-  for (const line of lines) {
-    // Skip all header lines including diff --git, index, file mode, and --- / +++ file paths
-    if (line.startsWith('diff --git') ||
-        line.startsWith('index ') ||
-        line.startsWith('new file mode') ||
-        line.startsWith('deleted file mode') ||
-        line.startsWith('---') ||
-        line.startsWith('+++')) {
-      continue;
-    }
-
-    // Start including lines from @@ hunk headers onwards
-    if (line.startsWith('@@') || startIncluding) {
-      startIncluding = true;
-      filteredLines.push(line);
-    }
-  }
-
-  return filteredLines.join('\n');
+  return lines.filter((_, index) => index >= firstHunkIndex && kinds[index] !== 'meta').join('\n');
 }
 
 /**

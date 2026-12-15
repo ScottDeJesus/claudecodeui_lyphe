@@ -5,6 +5,7 @@ import express from "express";
 
 import { parseFrontMatter } from "../../shared/frontmatter.js";
 
+import { commandsFolderOf, resolveCommandFile, resolveOwnedProjectFolder } from "./command-path-guard.js";
 import { listEngineCommands } from "./engine-commands.service.js";
 
 type CommandsRouterDependencies = {
@@ -20,6 +21,8 @@ type CommandsRouterDependencies = {
   tokenUsage?: typeof import('../providers/index.js').providerTokenUsageService;
   /** The Claude Code engine's own command list: the palette's Claude Code group (`POST /list`). */
   engineCatalog: typeof import('../providers/index.js').readClaudeCommandCatalog;
+  /** A project's folder from its projects-table id, or null: the only source of a project's commands folder. */
+  resolveProjectPathById(projectId: string): string | null;
   runtime: {
     uptime(): number;
     memoryUsage(): NodeJS.MemoryUsage;
@@ -512,12 +515,23 @@ Custom commands can be created in:
  */
 router.post("/list", async (req, res) => {
   try {
-    const { projectPath } = req.body;
+    const { projectId, projectPath } = req.body;
     const allCommands = [...builtInCommands];
 
-    // Scan project-level commands (.claude/commands/)
-    if (projectPath) {
-      const projectCommandsDir = path.join(projectPath, ".claude", "commands");
+    // Project-level commands come only from a project the account owns, never from a folder the body names alone.
+    const projectFolder = await resolveOwnedProjectFolder(
+      fs,
+      dependencies.resolveProjectPathById,
+      projectId,
+      projectPath,
+    );
+    if ((projectId || projectPath) && !projectFolder) {
+      console.warn(
+        `[commands] /list skipped project commands: projectId ${JSON.stringify(projectId ?? null)} with projectPath ${JSON.stringify(projectPath ?? null)} names no project this account owns`,
+      );
+    }
+    if (projectFolder) {
+      const projectCommandsDir = commandsFolderOf(projectFolder);
       const projectCommands = await scanCommandsDirectory(
         projectCommandsDir,
         projectCommandsDir,
@@ -618,28 +632,32 @@ router.post("/execute", async (req, res) => {
       });
     }
 
-    // Load command content
-    // Security: validate commandPath is within allowed directories
-    {
-      const resolvedPath = path.resolve(commandPath);
-      const userBase = path.resolve(
-        path.join(os.homedir(), ".claude", "commands"),
-      );
-      const projectBase = context?.projectPath
-        ? path.resolve(path.join(context.projectPath, ".claude", "commands"))
-        : null;
-      const isUnder = (base) => {
-        const rel = path.relative(base, resolvedPath);
-        return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
-      };
-      if (!(isUnder(userBase) || (projectBase && isUnder(projectBase)))) {
-        return res.status(403).json({
-          error: "Access denied",
-          message: "Command must be in .claude/commands directory",
-        });
-      }
+    // A command is a .md file whose real path (symlinks followed) lies in ~/.claude/commands or in the
+    // .claude/commands of the project context.projectId names; the body's projectPath alone grants nothing.
+    const projectFolder = await resolveOwnedProjectFolder(
+      fs,
+      dependencies.resolveProjectPathById,
+      context?.projectId,
+      context?.projectPath,
+    );
+    const allowedFolders = [commandsFolderOf(os.homedir())];
+    if (projectFolder) {
+      allowedFolders.push(commandsFolderOf(projectFolder));
     }
-    const content = await fs.readFile(commandPath, "utf8");
+    const commandFile = await resolveCommandFile(fs, commandPath, allowedFolders);
+    if (commandFile.kind === "missing") {
+      return res.status(404).json({
+        error: "Command not found",
+        message: `Command file not found: ${commandPath}`,
+      });
+    }
+    if (commandFile.kind === "refused") {
+      return res.status(403).json({
+        error: "Access denied",
+        message: "Command must be a .md file in your or this project's .claude/commands directory",
+      });
+    }
+    const content = await fs.readFile(commandFile.realPath, "utf8");
     const { data: metadata, content: commandContent } =
       parseFrontMatter(content);
     // `$ARGUMENTS` gets the raw text typed after the command name, line breaks

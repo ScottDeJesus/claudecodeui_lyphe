@@ -12,7 +12,7 @@ type RepositoryFilePath = {
 
 function validateFilePath(file: string, projectPath?: string): string {
   if (!file || file.includes('\0')) {
-    throw new Error('Invalid file path');
+    throw new AppError('Invalid file path', { code: 'INVALID_GIT_INPUT', statusCode: 400 });
   }
   // Prevent path traversal: resolve the file relative to the project root
   // and ensure the result stays within the project directory
@@ -20,7 +20,7 @@ function validateFilePath(file: string, projectPath?: string): string {
     const resolved = path.resolve(projectPath, file);
     const normalizedRoot = path.resolve(projectPath) + path.sep;
     if (!resolved.startsWith(normalizedRoot) && resolved !== path.resolve(projectPath)) {
-      throw new Error('Invalid file path: path traversal detected');
+      throw new AppError('Invalid file path: path traversal detected', { code: 'INVALID_GIT_INPUT', statusCode: 400 });
     }
   }
   return file;
@@ -41,7 +41,7 @@ function isMissingHeadRevisionError(error: unknown): boolean {
 
 /**
  * Throws an `AppError` coded NOT_A_GIT_REPOSITORY when the directory is outside any work tree, and a
- * plain Error when the directory is missing or git fails otherwise.
+ * pathless AppError coded PROJECT_PATH_NOT_FOUND when the directory is missing, and git's own error when git fails otherwise.
  * Used by git.routes.ts, whose handlers all guard on it, and by git-status.service.ts's two readers.
  */
 export async function validateGitRepository(projectPath: string): Promise<void> {
@@ -49,7 +49,8 @@ export async function validateGitRepository(projectPath: string): Promise<void> 
     // Check if directory exists
     await fs.access(projectPath);
   } catch {
-    throw new Error(`Project path not found: ${projectPath}`);
+    // The path stays out of the message: a declared AppError's words reach the browser.
+    throw new AppError('Project path not found', { code: 'PROJECT_PATH_NOT_FOUND', statusCode: 404 });
   }
 
   try {

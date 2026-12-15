@@ -3,7 +3,7 @@ import {
   getStoredAuthToken,
   storeAuthToken,
 } from '@/shared/authToken';
-import type { AuthTraceEvent, CerberusEnrollInput, CerberusLabelInput, CerberusMuteInput, CerberusPromoteInput, ClaudeApiKeySave, DeepseekRange, DispatcherAsk, DispatcherEpicsWord, DispatcherModelChoice, DispatcherQueueMove, FileLinePatch, JevRange, NoteInput, NtfySettingsInput, ProposalPromoteTarget, SaveOrder, SimpleListItemRef, SimpleListPosition, SubagentTranscriptResult, VocabularyEntry, VoiceProvider, VoiceSettingsPatch, WriteAttempt } from '@/shared/types';
+import type { AuthTraceEvent, AutopilotRoutineKey, CerberusEnrollInput, CerberusLabelInput, CerberusMuteInput, CerberusPromoteInput, ClaudeApiKeySave, DeepseekRange, DispatcherAsk, DispatcherEpicsWord, DispatcherModelChoice, DispatcherQueueMove, FileLinePatch, JevRange, NoteInput, NtfySettingsInput, ProposalPromoteTarget, SaveOrder, SimpleListItemRef, SimpleListPosition, SubagentTranscriptResult, VocabularyEntry, VoiceProvider, VoiceSettingsPatch, WriteAttempt } from '@/shared/types';
 import type { RndScheduleChange, RndScoutsRun } from '@/shared/rnd-types';
 import type { AreteSettingsChange } from '@/shared/arete-types';
 import type { AgentLaunchDefaultsChange, AgentLaunchRowChange } from '@/shared/agent-launch-types';
@@ -594,7 +594,10 @@ export const api = {
   commands: {
     // `projectPath` stays optional: a workspace without a resolved path omits
     // the field entirely, which is what the server expects.
-    list: (projectPath: string | undefined) => post('/api/commands/list', { projectPath }),
+    // `projectId` names the owned project the server checks `projectPath` against; without it no
+    // project commands are listed.
+    list: (projectPath: string | undefined, projectId: string | undefined) =>
+      post('/api/commands/list', { projectPath, projectId }),
     execute: (payload: unknown) => post('/api/commands/execute', payload),
   },
 
@@ -698,6 +701,10 @@ export const api = {
     savePipelineCrew: (state: { by: 'odysseus' | 'script' }) => put('/api/settings/pipeline-crew', state),
     // How busy the box's CPU is now: `busy` (0 to 1 of all its cores) and `cores`. A reading only; At work's bench asks it.
     cpuLoad: () => get('/api/settings/cpu-load'),
+    // The autopilot's master and its seven routine switches (`/api/autopilot`): each answers the house's reading, a write's afresh.
+    autopilot: () => get('/api/autopilot'),
+    saveAutopilotMaster: (state: { on: boolean }) => put('/api/autopilot/master', state),
+    saveAutopilotRoutine: (key: AutopilotRoutineKey, state: { on: boolean }) => put(`/api/autopilot/routines/${key}`, state),
 
     // The dispatcher's three numbers for board cards, `~/.claude/charters/cards.toml` — how many cards it walks at once
     // (`width`, 1-4), how sure the sort must be (`threshold`, 0.50-0.99) and how many whole days (0-30) a queued card waits

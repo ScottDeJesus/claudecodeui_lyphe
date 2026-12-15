@@ -4,7 +4,7 @@ import type { DispatcherCommandResult } from '@/shared/dispatcher-command.js';
 import type { SoulLaunchSnapshot, SubagentTranscriptResult } from '@/shared/types.js';
 
 /**
- * The dispatch-souls lane's two routes. Auth is the mount's `authenticateToken`, in
+ * The dispatch-souls lane's routes. Auth is the mount's `authenticateToken`, in
  * `server/index.ts`.
  *
  * `/launches` exists for the gap the push cannot cover — the moment between a client mounting and

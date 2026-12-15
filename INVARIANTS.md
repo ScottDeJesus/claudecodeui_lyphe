@@ -625,10 +625,11 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/probe-dismiss-done.mjs
 `boundaries/include` covers every `server/**/*.ts`, but a file directly in `server/shared/` is a known element only when `.oxlintrc.json` names it: `types`, `interfaces`, `index.ts` and the `backend-shared-utils` `pattern` array hold the list. A file outside it is an unknown element; every importer errors `boundaries(no-unknown)`.
 
 - symptom: `npx oxlint server/` reports `error boundaries(no-unknown): Dependencies to unknown elements are not allowed` on the import line of each importer, not on the new file.
-- fix: add the file's path to the `backend-shared-utils` `pattern` array in the same change that creates it. `server/shared/roadmap-types.ts`, `dispatcher-command.ts`, `document-fields.ts`, `api-compression.ts` and `project-display-name.ts` are listed this way.
+- fix: add the file's path to the `backend-shared-utils` `pattern` array in the same change that creates it. `server/shared/roadmap-types.ts`, `dispatcher-command.ts`, `document-fields.ts`, `api-compression.ts`, `project-display-name.ts`, `git-branch-name.ts`, `unexpected-server-error.ts` and `dispatcher-roadmap-fingerprint.service.ts` are listed this way.
 - a folder under `server/shared/` is the same: add a glob to the `backend-shared-utils` `pattern` array (`"server/shared/spawn-helper/*.{js,ts}"` covers `index.ts` and its siblings, imports between them included).
 - measured 2026-10-03: `server/shared/roadmap-types.ts` removed from a copy of the config → `server/modules/roadmap/roadmap-write.service.ts:1:46: error boundaries(no-unknown)`, exit 1; with the entry, exit 0.
 - measured 2026-12-01: `server/shared/project-display-name.ts` unlisted → `boundaries(no-unknown)` errors in `projects-with-sessions-fetch.service.ts` and `session-upsert-broadcast.service.ts`; the pre-commit oxlint hook exited non-zero and the automatic save was refused. `api-compression.ts` was unlisted too, with no importer across the boundary yet, so it had not failed.
+- measured 2026-12-14: `git-branch-name.ts` and `unexpected-server-error.ts` unlisted → `boundaries(no-unknown)` on their imports in `git.routes.ts`, `agent.routes.ts` and `file-tree-route-handler.ts`; lint-staged failed, the pre-commit hook refused the save, and the `[SIGKILL]` lines were lint-staged stopping its second oxlint task after the first failed. `dispatcher-roadmap-fingerprint.service.ts` was unlisted too. With all three listed, `npx oxlint server | grep -c no-unknown` → 0.
 - check the whole directory: compare every top-level `server/shared/*.ts` against the `backend-shared-utils` `pattern` array (`index.ts`, `types.ts`, `interfaces.ts` and `utils.ts` have their own elements).
 - measure with the scratch copy beside `.oxlintrc.json` and remove it by its literal name: 2026-10-03, the same copy under a `mktemp -d` directory exited 0 with and without the entry.
 - frontend counterpart: INV-5890.
@@ -14183,43 +14184,6 @@ Detail: MAN-9174 (protocol), MAN-9171 (the check), MAN-9204 (the words it reads)
 | A fixture clip is written once, only when its file is absent, one `gemini-3.8-flash-lite-tts` call each (`.verify/kaylee-clip.mjs`); no probe loops a press | the Gemini budget |
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/companion-pending.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/hands/
-
-## INV-10100 — probe — MAN-9175 says `stripDiffHeaders` strips "everything before the first `@@`"; it also drops body lines of the diff
-
-MAN-9175 says `stripDiffHeaders` strips "everything before the first `@@`"; it also drops body lines of the diff
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-W=$(dirname "$0")
-cat > "$W/p.mjs" <<'JS'
-import fs from 'node:fs';
-import { execFileSync } from 'node:child_process';
-const dir = process.argv[2];
-const src = fs.readFileSync('server/modules/git/git-status.service.ts', 'utf8');
-const m = /function stripDiffHeaders\(diff: string\): string \{[\s\S]*?\n\}\n/.exec(src);
-if (!m) { console.log('stripDiffHeaders: not in git-status.service.ts'); process.exit(0); }
-const fn = new Function(m[0].replace('(diff: string): string', '(diff)').replace('const filteredLines: string[] = []', 'const filteredLines = []') + '; return stripDiffHeaders;')();
-fs.writeFileSync(dir + '/a.sql', 'keep\n-- sql comment\nkeep\n');
-fs.writeFileSync(dir + '/b.sql', 'keep\nkeep\n++i;\n');
-let raw = '';
-try { execFileSync('git', ['diff', '--no-index', '--', 'a.sql', 'b.sql'], { cwd: dir, encoding: 'utf8' }); } catch (e) { raw = e.stdout; }
-const body = (t) => t.split('\n').filter((l) => /^[-+]/.test(l) && !/^(---|\+\+\+) [ab]\//.test(l));
-console.log('git diff changed lines:', JSON.stringify(body(raw)));
-console.log('after stripDiffHeaders:', JSON.stringify(body(fn(raw))));
-JS
-node "$W/p.mjs" "$W"
-echo -n 'MAN-9175 says: '; ~/.claude/scripts/docstore get MAN-9175 --text | grep -o 'stripDiffHeaders`: [^)]*' | head -1
-EOF
-bash "$D/p.sh"; case "$D" in /tmp/athena-probe.*) rm -f "$D/p.sh" "$D/p.mjs" "$D/a.sql" "$D/b.sql"; rmdir "$D";; esac
-# expect: git diff changed lines ["--- sql comment","+++i;"] and after stripDiffHeaders [] while MAN-9175 still says "everything before the first `@@`"
-```
-
-measured 2026-10-28 by chain chain-kaylee--eyes--docs-20261028-180050-140e, finding M1, MEDIUM
-probe-key: 8d50457de54a2d27fb0aaa5221fc1705ae421a3c
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/git/git-command.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/git/git-repository.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/git/git-status.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/git/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/git-status-service.mjs
 
 ## INV-10102 — probe — MAN-9174: "`open` and `close_followup` have none and quote the line bare" holds for a refusal only
 

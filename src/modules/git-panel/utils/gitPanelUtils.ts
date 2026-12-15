@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 
+import { classifyDiffLines } from '@/shared/utils';
 import type {
   FileStatusCode,
   GitCommitSummary,
@@ -264,14 +265,10 @@ export function parseCommitFiles(showOutput: string): CommitFileSummary {
 
     const filePath = status === 'D' ? pathA : pathB;
 
-    // Count insertions/deletions (lines starting with +/- but not +++/---)
-    let insertions = 0;
-    let deletions = 0;
-    for (const line of lines) {
-      if (line.startsWith('+++') || line.startsWith('---')) continue;
-      if (line.startsWith('+')) insertions++;
-      else if (line.startsWith('-')) deletions++;
-    }
+    // Counted by place, not prefix: a '---'/'+++' inside a hunk is a changed line whose text starts '--'/'++'.
+    const kinds = classifyDiffLines(lines);
+    const insertions = kinds.filter((kind) => kind === 'add').length;
+    const deletions = kinds.filter((kind) => kind === 'remove').length;
 
     const lastSlash = filePath.lastIndexOf('/');
     const directory = lastSlash >= 0 ? filePath.substring(0, lastSlash + 1) : '';

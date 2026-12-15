@@ -7,6 +7,27 @@ import { getSuggestionRootPath } from '@/modules/project-creation-wizard/utils/p
 import type { FolderSuggestion } from '@/shared/types';
 import FolderBrowserModal from '@/modules/project-creation-wizard/FolderBrowserModal';
 
+const WORKSPACE_ROOT_FOLDER = '~';
+const HTTP_FORBIDDEN = 403;
+
+const isRefusedFolderError = (error: unknown): boolean =>
+  error instanceof Error && (error as Error & { status?: number }).status === HTTP_FORBIDDEN;
+
+// The server browses only inside its workspace root (WORKSPACES_ROOT, the home folder by default) and answers 403
+// for any folder outside it, "/" and "/home" included. A typed prefix of the root ("/hom", "/home/ly") names such a
+// parent; the root's own children are then the ones that can start with what was typed.
+const browseSuggestionFolders = async (typedPath: string) => {
+  const directoryPath = getSuggestionRootPath(typedPath);
+  try {
+    return await browseFilesystemFolders(directoryPath);
+  } catch (error) {
+    if (directoryPath === WORKSPACE_ROOT_FOLDER || !isRefusedFolderError(error)) {
+      throw error;
+    }
+    return browseFilesystemFolders(WORKSPACE_ROOT_FOLDER);
+  }
+};
+
 type WorkspacePathFieldProps = {
   value: string;
   disabled?: boolean;
@@ -35,8 +56,7 @@ export default function WorkspacePathField({
     // Debounce path lookup to avoid firing a request for every keystroke.
     const timerId = window.setTimeout(async () => {
       try {
-        const directoryPath = getSuggestionRootPath(value);
-        const result = await browseFilesystemFolders(directoryPath);
+        const result = await browseSuggestionFolders(value);
         const normalizedInput = value.toLowerCase();
 
         const matchingSuggestions = result.suggestions

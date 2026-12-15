@@ -604,8 +604,10 @@ The list is a FILE, not a table. There is no migration, no schema and no second 
 - **Writes are atomic**: JSON to `<path>.tmp` in the same directory, then `fs.renameSync` onto the
   real name, the discipline `server/modules/settings/deepseek-flash-switch.ts` already uses. A
   half-written registry is never observable.
-- **Order is file order.** No sorting, no favourites, no reorder verb. The drawer lists the rows
-  top to bottom exactly as the file holds them.
+- **Order is file order.** No sorting, no favourites. The drawer lists the rows top to bottom
+  exactly as the file holds them, and the order is set two ways: the drawer's move
+  (`apps.dividers.ts` `moveRow`, served at `POST /api/apps/:id/move`), which swaps a row with its
+  neighbour and writes the file, or editing the file by hand.
 
 The seed, and the file the first boot writes, is:
 

@@ -9,6 +9,7 @@ import { CompanionCore, useCompanion } from '@/modules/companion';
 import { useUiPreferences } from '@/shared/context/UiPreferencesContext';
 import { PlacesDial } from '@/modules/project-workspace/places/PlacesDial';
 import type { DialSeat } from '@/modules/project-workspace/places/PlacesDial';
+import { useAutopilot } from '@/shared/hooks/useAutopilot';
 import type { AutopilotPulse, Place } from '@/shared/types';
 import { Tooltip } from '@/shared/ui';
 
@@ -19,7 +20,7 @@ const RAIL_CORE_SIZE = 56;
 const RAIL_LEAVE_MS = 200;
 
 /** What the dial's light says, where the locale has no words under `places.autopilot.<light>`. */
-const LIGHT_WORDS = { working: 'Autopilot is working', bug: 'Autopilot fixed a bug', heal: 'A heal landed', scout: 'The scout is back' } as const;
+const LIGHT_WORDS = { off: 'Autopilot is off', working: 'Autopilot is working', bug: 'Autopilot fixed a bug', heal: 'A heal landed', scout: 'The scout is back' } as const;
 
 type PlacesRailProps = {
   /** Every place the navigation leads to, in the navigation's order. */
@@ -106,6 +107,7 @@ export function PlacesRail({ places, seats, waiting, corePlaced, acts, pulse, on
   // Kaylee Station put away (Settings, Appearance): no button for the panel and no core at the rail's foot, nor a place kept for one.
   const { hideKayleeStation } = useUiPreferences();
   const companionName = picture?.settings.name ?? t('companion.defaultName');
+  const autopilotOff = useAutopilot().picture?.master === false;
 
   // A layout effect, so the pages have moved over in the commit that draws the rail and it is never painted over one.
   // A drawer lies over the page and moves nothing.
@@ -177,7 +179,8 @@ export function PlacesRail({ places, seats, waiting, corePlaced, acts, pulse, on
   const namesWords = names ? t('places.rail.hideNames', { defaultValue: 'Hide names' }) : t('places.rail.showNames', { defaultValue: 'Show names' });
   const foldWords = folded ? t('places.rail.show', { defaultValue: 'Show the navigation' }) : hideWords;
   // What Autopilot is doing, said after the press's own words: the dial shows it, and a reader of the screen hears it.
-  const light = pulse?.landed ?? (pulse?.working ? 'working' : null);
+  // The master off is the dial's first word: nothing runs by itself, whatever is still finishing.
+  const light = autopilotOff ? 'off' : pulse?.landed ?? (pulse?.working ? 'working' : null);
   const lightWords = light === null ? null : t('places.autopilot.' + light, { defaultValue: LIGHT_WORDS[light] });
   const headWords = lightWords === null ? foldWords : `${foldWords} · ${lightWords}`;
 

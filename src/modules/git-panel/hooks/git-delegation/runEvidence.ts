@@ -56,10 +56,18 @@ const SHELL_SEPARATORS = /&&|\|\||;|\||\n/;
  * Why a commit that exists was not pushed, matched against the run's last tool result — git's
  * own words, most specific cause first. `CONFLICT` is case-sensitive because that is how git
  * shouts it, while lowercase "conflict" is a word that turns up in prose.
+ *
+ * 'protected' is tested before 'rejected', and 'rejected' is held to git's behind-the-remote
+ * words, because a protected-branch refusal ALSO says "rejected": git prints it as
+ * `! [remote rejected] main -> main (protected branch hook declined)` after GitHub's GH006 line or
+ * GitLab's "protected branches" line. A bare /rejected/ read that as "pull and rebase" when the
+ * cure is a permission or rule change. The behind-the-remote refusal is `! [rejected] … (fetch
+ * first | non-fast-forward)` with an "Updates were rejected" hint — note `[rejected]`, never
+ * `[remote rejected]`.
  */
 const REASON_PATTERNS: [RegExp, GitDelegationReason][] = [
-  [/rejected|non-fast-forward/i, 'rejected'],
-  [/protected/i, 'protected'],
+  [/GH006|GH013|protected branch|repository rule violations/i, 'protected'],
+  [/\[rejected\]|non-fast-forward|fetch first|Updates were rejected/i, 'rejected'],
   [/no upstream|set-upstream/i, 'no-upstream'],
   [/CONFLICT/, 'conflict'],
   [/Authentication failed|could not read Username|Permission denied \(publickey\)/i, 'credentials'],

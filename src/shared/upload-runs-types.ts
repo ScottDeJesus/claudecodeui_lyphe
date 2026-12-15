@@ -228,6 +228,9 @@ export type UploadWalk = {
  * `consumed_by_run_id` say the press fired on it, and that press is one of the whole run's `presses`. `revoked_at` and
  * `revoke_reason` say it was revoked; `bookkeeping_revoke` is true when the revoke was the system's own bookkeeping (a newer
  * confirmation replaced this one, or the press found the job had moved on), and false does NOT say a person withdrew it.
+ * A grant neither consumed nor revoked stands only until `expires_at`: past it, it has lapsed and the press refuses it (the
+ * engine's open grant is unconsumed, unrevoked and unexpired). The read carries no verdict, so the client judges it against
+ * its clock in one place, `confirmationState` of the upload-runs module.
  */
 export type UploadConfirmation = {
   grant_id: string;

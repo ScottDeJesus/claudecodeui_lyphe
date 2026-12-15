@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { confirmationState, isConfirmedStep } from '@/modules/upload-runs/utils/confirmationState';
 import { agoWord, dayClockWord, durationWord, endingSentence, flowWord, jobWord, runLength, typeWord, verdictLook, whoWord } from '@/modules/upload-runs/utils/uploadsWords';
 import type { UploadRunSummary, UploadRunWhole } from '@/shared/upload-runs-types';
 import { Badge, Banner, Steps } from '@/shared/ui';
@@ -20,7 +21,8 @@ type RunSheetHeadProps = {
  * Top to bottom: the verdict as word, tone and icon beside the ending sentence (who stopped it, or what its exit said);
  * the facts (who pressed and when, the job, its type and flow, the model the run observed, how long it took); and, for an
  * upload that was real, how far it got: walked for real, confirmed by a person, pressed. That strip is counted from what
- * the run's read holds and nothing else: an armed walk, a confirmation that still stands, a confirmation the press fired on.
+ * the run's read holds and nothing else: an armed walk, a confirmation that still stands (unrevoked and unexpired), a
+ * confirmation the press fired on. A lapsed confirmation is not Confirmed: the press would refuse it.
  *
  * TWO KINDS OF RUN SAY WHAT THEY ARE. A test run says nothing was uploaded and is never drawn clean or hiccup. An
  * imported run wears its "imported" mark beside the verdict; what that costs (the answers typed and the server's own
@@ -33,9 +35,9 @@ export function RunSheetHead({ run, whole, now }: RunSheetHeadProps) {
   const s = 'cerberus.uploads.sheet';
   const look = verdictLook(t, run);
   const length = runLength(run, now);
-  // How far a real upload got, as the count of steps done: an armed walk, a confirmation still standing, a press on one.
+  // How far a real upload got, as the count of steps done: an armed walk, a confirmation still standing (not lapsed), a press on one.
   const armed = whole?.walks.some((walk) => walk.armed) ?? false;
-  const confirmed = whole?.after.some((entry) => entry.revoked_at === null || entry.consumed_at !== null) ?? false;
+  const confirmed = whole?.after.some((entry) => isConfirmedStep(confirmationState(entry, now))) ?? false;
   const pressed = whole?.after.some((entry) => entry.consumed_at !== null) ?? false;
   const stage = pressed ? 3 : confirmed ? 2 : armed ? 1 : 0;
   // The step in hand is the one after the last done. A run that ended having walked nothing has none in hand: no step is lit.

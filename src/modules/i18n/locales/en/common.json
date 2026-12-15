@@ -3010,7 +3010,35 @@
     "notWaiting": "Already started — it was no longer waiting for CPU",
     "refused": "Not started"
   },
+  "autopilotNote": {
+    "own_one": "{{names}} is switched off and will not start by itself.",
+    "own_other": "{{names}} are switched off and will not start by themselves.",
+    "master_one": "Autopilot is off — {{names}} will not start by itself.",
+    "master_other": "Autopilot is off — {{names}} will not start by themselves.",
+    "where": "Turn it on at At work"
+  },
   "atWork": {
+    "autopilot": {
+      "master": "Autopilot",
+      "on": "Runs by itself",
+      "off_one": "Autopilot is off — {{count}} still finishing",
+      "off_other": "Autopilot is off — {{count}} still finishing",
+      "routines": "What runs by itself",
+      "running_one": "{{count}} running",
+      "running_other": "{{count}} running",
+      "noNext": "no schedule",
+      "next": "next {{when}}",
+      "held": "Held by the master switch",
+      "names": {
+        "bug-hunters": "Bug hunters",
+        "bug-fixers": "Bug fixers",
+        "test-suite": "Test suite",
+        "rnd-scouts": "R&D scouts",
+        "optimizations": "Optimizations",
+        "housekeeping": "Housekeeping",
+        "heals": "Heals"
+      }
+    },
     "counts": {
       "working_one": "{{count}} at work",
       "working_other": "{{count}} at work",
@@ -4903,7 +4931,9 @@
           "pressedAt": "The upload was pressed on {{when}}.",
           "pressedAtEnded": "The upload was pressed on {{when}}. The press ended:",
           "revokedAt": "Taken back on {{when}}:",
-          "expires": "It stands until {{when}}."
+          "expires": "It stands until {{when}}.",
+          "expired": "Lapsed",
+          "expiredAt": "It lapsed on {{when}} without a press, so the press will refuse it."
         },
         "friction": {
           "title": "The agent's own friction",

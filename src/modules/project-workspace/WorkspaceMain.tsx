@@ -11,6 +11,7 @@ import { PluginTabContent } from '@/modules/plugins';
 import { BrowserUsePanel } from '@/modules/browser-use';
 import { usePaletteOpsRegister } from '@/modules/command-palette';
 import { AtWorkPanel } from '@/modules/at-work';
+import { AutopilotOffNote } from '@/modules/project-workspace/AutopilotOffNote';
 import { HealPanel } from '@/modules/heal';
 import { InboxPanel } from '@/modules/inbox';
 import { KanbanPanel } from '@/modules/kanban';
@@ -185,6 +186,8 @@ function WorkspaceMain({
 
   // The grouped places (`PLACE_GROUPS`): which face is on screen, for the head's name, the strip under it and the two views with faces of their own.
   const strip = usePlaceStrip();
+  // The R&D tab's face on screen, for the quiet line over it (At work draws the switches themselves, so it has none).
+  const rndFace = strip?.rndFace ?? 'rnd';
   const inFlight = useDispatcherPlans();
   const { waiting } = usePlaces();
   // Whether the Analytics view is turned to the day's summary (inside the workspace's navigation only; a fixture draws the analytics).
@@ -572,7 +575,9 @@ function WorkspaceMain({
               a filter — so nothing here unmounts or refetches when the open project changes, and
               with no project open there is simply no hint. */}
           {activeTab === 'kanban' && (
-            <div className="h-full overflow-hidden">
+            <div className="flex h-full flex-col overflow-hidden">
+              <AutopilotOffNote face="bugs" />
+              <div className="min-h-0 flex-1 overflow-hidden">
               {/* The Bugs view stands alone as the chat does: its own head carries the way back and this menu, and its board's
                   core is drawn by the same instrument a chat's is. */}
               <CoreDrawingProvider value={drawChatCore}>
@@ -583,6 +588,7 @@ function WorkspaceMain({
                   onTicketLanded={clearOpenTicket}
                 />
               </CoreDrawingProvider>
+              </div>
             </div>
           )}
 
@@ -613,10 +619,13 @@ function WorkspaceMain({
 
           {/* No gate: the suites are the house's, not the open project's. Lazy, so the face loads on its first open. */}
           {activeTab === 'suite' && (
-            <div className="h-full overflow-hidden">
-              <Suspense fallback={null}>
-                <TestSuiteTab />
-              </Suspense>
+            <div className="flex h-full flex-col overflow-hidden">
+              <AutopilotOffNote face="suite" />
+              <div className="min-h-0 flex-1 overflow-hidden">
+                <Suspense fallback={null}>
+                  <TestSuiteTab />
+                </Suspense>
+              </div>
             </div>
           )}
 
@@ -624,14 +633,17 @@ function WorkspaceMain({
               spike's chat opens. Lazy, so the place loads on its first open. Its At work face draws each chat's core with the
               instrument a chat's own is drawn with. */}
           {activeTab === 'rnd' && (
-            <div className="h-full overflow-hidden">
-              <Suspense fallback={null}>
-                <RndTab
-                  projectPath={selectedProject?.fullPath || selectedProject?.path || null}
-                  heal={isLoading ? <WorkspaceStateView mode="loading" /> : <HealPanel />}
-                  atWork={<CoreDrawingProvider value={drawChatCore}><AtWorkPanel /></CoreDrawingProvider>}
-                />
-              </Suspense>
+            <div className="flex h-full flex-col overflow-hidden">
+              <AutopilotOffNote face={rndFace} />
+              <div className="min-h-0 flex-1 overflow-hidden">
+                <Suspense fallback={null}>
+                  <RndTab
+                    projectPath={selectedProject?.fullPath || selectedProject?.path || null}
+                    heal={isLoading ? <WorkspaceStateView mode="loading" /> : <HealPanel />}
+                    atWork={<CoreDrawingProvider value={drawChatCore}><AtWorkPanel /></CoreDrawingProvider>}
+                  />
+                </Suspense>
+              </div>
             </div>
           )}
 

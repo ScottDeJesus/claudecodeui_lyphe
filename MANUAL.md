@@ -8710,7 +8710,7 @@ Both take an ABSOLUTE project path the caller already resolved (the routes: `get
 - `GET /api/git/status?project=<id>`: no `project` → 400 `{ error: 'Project id is required' }`; a repository → the report; no repository → `{ error: 'Not a git repository', details, notGitRepository: true }`; a failure → `{ error: 'Git operation failed', details: 'Failed to get git status: <message>', notGitRepository: false }` with status 200.
 
 ## `readGitFileDiff(projectPath, file)`
-- Answers the diff text, git's file headers stripped (`stripDiffHeaders`: every line of the diff, before or after the first `@@`, that opens with `diff --git`, `index `, `new file mode`, `deleted file mode`, `---` or `+++` is dropped; so a removed line whose text opens `-- ` (diff text `--- …`), a removed `---` rule and an added `++i;` (`+++i;`) are missing from the answer, for the git panel and for `read_git` alike). `file` is mapped by `resolveRepositoryFilePath` (project-relative, repository-relative or a bare name) to the repository root and the path git knows.
+- Answers the diff text, git's file headers stripped (`stripDiffHeaders`: everything from the first `@@` on is kept except file-header lines; headers are read by place through `classifyDiffLines` (MAN-9274), so a removed line whose text opens `-- ` (diff text `--- …`) or an added `++i;` (`+++i;`) inside a hunk stays in the answer, for the git panel and for `read_git` alike). `file` is mapped by `resolveRepositoryFilePath` (project-relative, repository-relative or a bare name) to the repository root and the path git knows.
 - An UNTRACKED file: its whole content as additions (`--- /dev/null`, `+++ b/<path>`, `@@ -0,0 +1,<n> @@`, each line `+`); a directory: `Directory: <path>\n(Cannot show diff for directories)`.
 - A DELETED file: HEAD's content (`git show HEAD:<path>`) as deletions.
 - Any other: `git diff -- <path>`; when empty, `git diff --cached -- <path>`.
@@ -11140,7 +11140,7 @@ The steps `answer_session` takes (MAN-9065), so an answer from her and one from 
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/station/need-readers.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/station/needs.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/station/station-needs.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-station-needs.mjs
 
-## MAN-9274 — DiffLines — the kit's unified-diff drawing, and splitDiffLine
+## MAN-9274 — DiffLines — the kit's unified-diff drawing, and classifyDiffLines
 
 `DiffLines({ text, className? })` — `src/shared/ui/DiffLines.tsx`, exported from the `@/shared/ui` barrel. A unified diff, one `<div>` per line of `text`, painted by the line's kind. No Verve rule: the colour is `data-tone` plus classes in the file.
 
@@ -11158,7 +11158,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/station
 
 ## kind → look
 
-| kind (`splitDiffLine`) | `data-tone` | paint |
+| kind (`classifyDiffLines`) | `data-tone` | paint |
 |---|---|---|
 | `add` | `positive` | `bg-[color:var(--tone-soft)] text-[color:var(--tone-ink)]` |
 | `remove` | `danger` | same classes as `add`; the tone swap makes the difference |
@@ -11166,17 +11166,24 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/companion/station
 | `meta` | none | `font-semibold text-muted-foreground` |
 | `context` | none | `text-foreground` |
 
-## `splitDiffLine(line)` — `src/shared/utils.ts`
+## `classifyDiffLines(lines)` — `shared/diff-line-kinds.ts`, re-exported by `src/shared/utils.ts`
 
-Tests in order: `+++` / `---` → `meta`; `diff ` / `index ` → `meta`; `@@` → `hunk`; `+` → `add`; `-` → `remove`; else `context`. Read by `DiffLines` and by `DiffBlock`'s `+n −n` header count.
+One kind per line (`DiffLineKind`: `add` `remove` `hunk` `meta` `context`), read by place. Repo-root `shared/` so client and server import the same code.
 
-Known misreads (measured by reading the function; not fixed — the cure needs hunk-awareness and changes what the chat draws):
-- A change line whose content starts `--` or `++` reads `---` / `+++` and draws as `meta`, and is left out of the `+n −n` count.
-- `new file mode …` and `deleted file mode …` header lines draw as `context`.
+| rule | detail |
+|---|---|
+| file header | `---`/`+++` (and `diff `, `index `) are `meta` only outside a hunk, i.e. before the file's first `@@` |
+| inside a hunk | `+` → `add`, `-` → `remove`, else `context`; so `-- x` (diff text `--- x`) is a removal and `++i;` (`+++i;`) an addition |
+| hunk end, counted header | `@@ -a,b +c,d @@` closes once both sides' counts are spent; a following `\ No newline` note stays in it; an omitted count is 1 |
+| hunk end, bare `@@` | open until a line no hunk can hold (`diff --git`, …) or a `---`/`+++`/`@@` run that opens the next file's header |
+| next-file header inside an unspent hunk | a `---`,`+++`,`@@` run closes the hunk, unless the hunk is counted and has exactly one old and one new line left (`isSpentByOnePair`: a `-U0` hunk's last `--`/`++` pair) |
+| outside a hunk | tests in order: `+++`/`---` → `meta`; `diff `/`index ` → `meta`; `@@` → `hunk`; `+` → `add`; `-` → `remove`; else `context` |
 
-Fix either with its own before/after shots; a `views` consumer drawing real `git diff` output meets both.
+Readers (one rule, so a card's +/− and the diff under it agree): `DiffLines`; `DiffBlock`'s `+n −n` header count; `parseCommitFiles` (`gitPanelUtils.ts`, the History stats card; matches `git show --numstat`); `GitDiffViewer`; the server's `stripDiffHeaders` (`git-status.service.ts`).
 
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/shapes/DiffBlock.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/DiffLines.tsx
+Known misread: `new file mode …` and `deleted file mode …` header lines draw as `context`.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/shared/diff-line-kinds.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/shapes/DiffBlock.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/DiffLines.tsx
 
 ## MAN-9275 — Probing DiffLines — diff-lines-shots.mjs and diff-lines-compare.py: the before/after pixel harness
 
@@ -17520,6 +17527,8 @@ Surface: `AtWorkPanel` (header count), `AtWorkFloor`, `AtWorkList`, `AtWorkOpeni
 - `landedToday` per place: Bugs from the board's dashboard fixes, finished roadmap phases, done heals, scout back. None of these are waiting cards.
 - Undo for "chat awaiting an answer stays": filter chats out of the roster when `run.awaitingInput || awaiting.has(run.sessionId)`.
 
+AUTOPILOT SWITCHES (AtWorkSwitches, over the floor): the master and the seven routines (bug hunters, bug fixers, test suite, R&D scouts, optimizations, housekeeping, heals), each with its own switch, running count and next run, read through the shared `useAutopilot` (GET /api/autopilot, server/modules/autopilot → `~/.claude/scripts/autopilot --json`), re-read on `autopilot_changed` and the routines' own frames and when the roster's size moves — never on a clock, never optimistic. Master off: the routines show their kept value at half strength and the line says `Autopilot is off — N still finishing`. WorkspaceMain draws one quiet line (AutopilotOffNote) over Bugs, Test Suite, R&D, Optimizations, Housekeeping and Heal when its routine will not start by itself; the rail's and head menu's dial read `off` (dashed rings) while the master is off.
+
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/AtWorkFloor.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/AtWorkList.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/AtWorkOpening.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/AtWorkPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/hooks/useAtWorkRoster.ts
 
 ## MAN-10597 — useProjectsState — the projects list after a failed read: unconfirmed mark, one re-read per unseen project
@@ -17834,3 +17843,30 @@ The surface is read-only, so the allowlist has one row. Any other method and pat
 Signed in, the API tab's Gemini sub-tab draws the Google Routes figure and section from this lane, from the connector's real count (calls, kept, dollars). `GET /api/routes-usage/nothing` answers the lane's 404.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/routes-usage/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/routes-usage/routes-usage.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/routes-usage/routes-usage.routes.ts
+
+## MAN-10793 — autopilot — CloudCLI: /api/autopilot, useAutopilot, At work switches, the off note and the dial
+
+autopilot — CloudCLI: `/api/autopilot`, `useAutopilot`, At work switches, the off note and the dial
+
+## Server — `server/modules/autopilot/`
+Mounted in `server/index.ts` at `/api/autopilot` behind `authenticateToken`. Decides nothing: every call runs the house door `~/.claude/scripts/autopilot` (`AUTOPILOT_BIN` overrides) through `runDispatcherCommand`.
+| route | body | does |
+|---|---|---|
+| `GET /api/autopilot` | — | `autopilot show --json` → `{master, stillRunning, routines[{key,name,on,effective,running,next}]}` |
+| `PUT /api/autopilot/master` | `{on: boolean}` | sets the master, answers a fresh reading |
+| `PUT /api/autopilot/routines/:key` | `{on: boolean}` | sets one routine's own switch, answers a fresh reading |
+Keys: `bug-hunters`, `bug-fixers`, `test-suite`, `rnd-scouts`, `optimizations`, `housekeeping`, `heals` (`AUTOPILOT_ROUTINE_KEYS`).
+Refused 400 (bad body, unknown key, the house's `REFUSED autopilot` line) · 502 (door never answered) · 500 otherwise. A write sends WS frame `autopilot_changed` to all.
+Timeouts: read 30 s, write 120 s (a calendar routine's write goes through the dispatcher's crontab door).
+
+## Client
+- `src/shared/hooks/useAutopilot.ts`: `{picture, pending, error, setMaster, setRoutine}`. Re-reads on frames `autopilot_changed`, `heal_changed`, `arete_state`, `housekeeping_state`, `rnd_state`, `test_suite_changed`, `kanban_event`. Never moves ahead of the server.
+- `api.autopilot` and types `AutopilotPicture`, `AutopilotRoutine`, `AutopilotRoutineKey` in `src/shared/api.ts` / `types.ts`.
+- `src/modules/at-work/AtWorkSwitches.tsx` (drawn only inside `AtWorkPanel`): master + seven routines, each with running count and next run. Master off: routines show their own value dimmed under "Autopilot is off — N still finishing".
+- `src/modules/project-workspace/AutopilotOffNote.tsx`: one quiet line over Bugs, Test Suite, R&D, Optimizations, Housekeeping and Heal when that routine will not start by itself; passes `count` so i18next picks the plural.
+- The dial on `places/PlacesRail.tsx` and `PlacesMenu.tsx` goes dashed ("off") when the master is off (`places.css`).
+- Locale words: `atWork.autopilot.*` and top-level `autopilotNote.*` in `locales/en/common.json`.
+The at-work module's own reads stay `api.kanban.dashboard`, `api.settings.cpuLoad`, `api.settings.cpuLimit`; the autopilot read lives in the shared hook.
+House side: see the row "autopilot — the master switch".
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/autopilot/autopilot.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/autopilot/autopilot.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/autopilot/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/at-work/AtWorkSwitches.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/AutopilotOffNote.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/PlacesMenu.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/places/PlacesRail.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/hooks/useAutopilot.ts

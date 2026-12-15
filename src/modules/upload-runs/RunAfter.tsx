@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import { confirmationState } from '@/modules/upload-runs/utils/confirmationState';
 import { dayClockWord, whoWord } from '@/modules/upload-runs/utils/uploadsWords';
 import type { UploadConfirmation, UploadWalk } from '@/shared/upload-runs-types';
 import { Badge } from '@/shared/ui';
@@ -11,6 +12,8 @@ type RunAfterProps = {
   after: UploadConfirmation[];
   /** The press walks those confirmations led to. */
   presses: UploadWalk[];
+  /** The sheet's clock: a confirmation past its expiry is lapsed, not standing. */
+  now: number;
 };
 
 /**
@@ -20,15 +23,15 @@ type RunAfterProps = {
  * ONE LINE A CONFIRMATION, oldest first: who confirmed, when, through which surface and for which walk's flow; then what
  * became of it. Pressed: when the press fired and how the press walk ended, in the engine's word. Revoked: when and why,
  * in the words stored with it, amber when a person or a changed job withdrew it and grey when it was the system's own
- * bookkeeping (a newer confirmation replaced it). Neither: it still stands and waits for the press, until the time it
- * expires.
+ * bookkeeping (a newer confirmation replaced it). Neither, and not yet expired: it still stands and waits for the press,
+ * until the time it expires. Neither, and past its expiry: it lapsed, and the press will refuse it.
  *
  * WITH NONE, TWO DIFFERENT SENTENCES: a run that made a walk for real says "Not confirmed yet"; a run that made none says
  * there was nothing to confirm. A person's login, a surface, a flow, an outcome and a revoke reason are data.
  *
  * Used by this module's `RunSheet`, as its fourth section.
  */
-export function RunAfter({ walks, after, presses }: RunAfterProps) {
+export function RunAfter({ walks, after, presses, now }: RunAfterProps) {
   const { t } = useTranslation();
   const a = 'cerberus.uploads.sheet.after';
 
@@ -43,7 +46,7 @@ export function RunAfter({ walks, after, presses }: RunAfterProps) {
       {ordered.map((entry) => {
         const walk = walks.find((candidate) => candidate.id === entry.walk_id);
         const press = entry.consumed_by_run_id === null ? undefined : presses.find((candidate) => candidate.id === entry.consumed_by_run_id);
-        const state = entry.consumed_at !== null ? 'pressed' : entry.revoked_at !== null ? (entry.bookkeeping_revoke ? 'replaced' : 'revoked') : 'standing';
+        const state = confirmationState(entry, now);
         return (
           <li key={entry.grant_id} className="flex min-w-0 flex-col gap-1.5 py-3 text-[13px] leading-snug" data-upload-confirmation={state}>
             <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -53,6 +56,7 @@ export function RunAfter({ walks, after, presses }: RunAfterProps) {
               {state === 'revoked' && <Badge as="span" tone="warn">{t(`${a}.revoked`)}</Badge>}
               {state === 'replaced' && <Badge as="span" tone="neutral">{t(`${a}.replaced`)}</Badge>}
               {state === 'standing' && <Badge as="span" tone="info">{t(`${a}.standing`)}</Badge>}
+              {state === 'expired' && <Badge as="span" tone="neutral">{t(`${a}.expired`)}</Badge>}
             </span>
             <span className="min-w-0 break-words text-xs text-muted-foreground">
               {t(`${a}.through`, { via: entry.granted_via })}
@@ -71,6 +75,7 @@ export function RunAfter({ walks, after, presses }: RunAfterProps) {
               </span>
             )}
             {state === 'standing' && <span className="min-w-0 break-words text-muted-foreground">{t(`${a}.expires`, { when: dayClockWord(entry.expires_at) })}</span>}
+            {state === 'expired' && <span className="min-w-0 break-words text-muted-foreground">{t(`${a}.expiredAt`, { when: dayClockWord(entry.expires_at) })}</span>}
           </li>
         );
       })}

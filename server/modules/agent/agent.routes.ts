@@ -4,10 +4,21 @@ import path from 'path';
 import express from 'express';
 
 import { userFacingEnv } from '@/shared/child-env.js';
+import { validateBranchName } from '@/shared/git-branch-name.js';
 import { githubTokenGitEnv } from '@/shared/git-token-env.js';
 import type { ProviderRunFunction } from '@/shared/types.js';
+import { AppError } from '@/shared/utils.js';
 
 import { normalizeProjectPath } from '../../shared/utils.js';
+
+// Raw error text can name server paths (a clone folder, a git child's arguments), so it stays in the log; these are what the caller reads.
+const GITHUB_STEP_FAILURE = 'Creating the GitHub branch or pull request failed; the server log holds the details.';
+const AGENT_RUN_FAILURE = 'The agent run failed on the server; the server log holds the details.';
+
+/** The sentence a caller may read about a failed run: a declared AppError's own, otherwise the fixed one. */
+function describeAgentFailure(error: unknown): string {
+  return error instanceof AppError ? error.message : AGENT_RUN_FAILURE;
+}
 
 type AgentRouterDependencies = {
   fileSystem: typeof import('node:fs/promises');
@@ -211,44 +222,6 @@ export function createAgentRouter(dependencies: AgentRouterDependencies): expres
     }
 
     return branchName;
-  }
-
-  /**
-   * Validate a Git branch name
-   * @param {string} branchName - Branch name to validate
-   * @returns {{valid: boolean, error?: string}} - Validation result
-   */
-  function validateBranchName(branchName) {
-    if (!branchName || branchName.trim() === '') {
-      return { valid: false, error: 'Branch name cannot be empty' };
-    }
-
-    // Git branch name rules
-    const invalidPatterns = [
-      { pattern: /^\./, message: 'Branch name cannot start with a dot' },
-      { pattern: /\.$/, message: 'Branch name cannot end with a dot' },
-      { pattern: /\.\./, message: 'Branch name cannot contain consecutive dots (..)' },
-      { pattern: /\s/, message: 'Branch name cannot contain spaces' },
-      { pattern: /[~^:?*\[\\]/, message: 'Branch name cannot contain special characters: ~ ^ : ? * [ \\' },
-      { pattern: /@{/, message: 'Branch name cannot contain @{' },
-      { pattern: /\/$/, message: 'Branch name cannot end with a slash' },
-      { pattern: /^\//, message: 'Branch name cannot start with a slash' },
-      { pattern: /\/\//, message: 'Branch name cannot contain consecutive slashes' },
-      { pattern: /\.lock$/, message: 'Branch name cannot end with .lock' }
-    ];
-
-    for (const { pattern, message } of invalidPatterns) {
-      if (pattern.test(branchName)) {
-        return { valid: false, error: message };
-      }
-    }
-
-    // Check for ASCII control characters
-    if (/[\x00-\x1F\x7F]/.test(branchName)) {
-      return { valid: false, error: 'Branch name cannot contain control characters' };
-    }
-
-    return { valid: true };
   }
 
   /**
@@ -1094,7 +1067,7 @@ export function createAgentRouter(dependencies: AgentRouterDependencies): expres
                   // Branch might already exist locally, try to checkout
                   if (stderr.includes('already exists')) {
                     console.log(`ℹ️ Branch '${finalBranchName}' already exists locally, checking out...`);
-                    const checkoutExisting = spawn('git', ['checkout', finalBranchName], {
+                    const checkoutExisting = spawn('git', ['checkout', finalBranchName, '--'], {
                       cwd: finalProjectPath,
                       stdio: 'pipe'
                     });
@@ -1194,13 +1167,13 @@ export function createAgentRouter(dependencies: AgentRouterDependencies): expres
           if (stream) {
             writer.send({
               type: 'github-error',
-              error: error.message
+              error: GITHUB_STEP_FAILURE
             });
           }
           // Store error info for non-streaming response
           if (!stream) {
-            branchInfo = { error: error.message };
-            prInfo = { error: error.message };
+            branchInfo = { error: GITHUB_STEP_FAILURE };
+            prInfo = { error: GITHUB_STEP_FAILURE };
           }
         }
       }
@@ -1265,15 +1238,15 @@ export function createAgentRouter(dependencies: AgentRouterDependencies): expres
         if (!res.writableEnded) {
           writer.send({
             type: 'error',
-            error: error.message,
-            message: `Failed: ${error.message}`
+            error: describeAgentFailure(error),
+            message: `Failed: ${describeAgentFailure(error)}`
           });
           writer.end();
         }
       } else if (!res.headersSent) {
         res.status(500).json({
           success: false,
-          error: error.message
+          error: describeAgentFailure(error)
         });
       }
     }
