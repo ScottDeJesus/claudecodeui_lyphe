@@ -12,6 +12,7 @@ import {
 } from '@/modules/git-panel/utils/gitPanelUtils';
 import GitDiffViewer from '@/modules/git-panel/GitDiffViewer';
 import GitFailureBanner from '@/modules/git-panel/GitFailureBanner';
+import GitPathLabel from '@/modules/git-panel/GitPathLabel';
 
 type ChangesReadOnlyViewProps = {
   status: GitStatusResponse | null;
@@ -235,11 +236,10 @@ export default function ChangesReadOnlyView({
                 >
                   {getStatusChipLetter(code)}
                 </Badge>
-                <span data-git-path className="min-w-0 flex-1 truncate font-mono text-xs" title={path}>
-                  {path}
-                </span>
+                <GitPathLabel path={path} className="flex-1 font-mono text-xs" />
                 {code === 'U' && (
-                  <span className="shrink-0 text-xs text-ink-faint">
+                  // Wide screens only: on a phone the dashed "?" badge says it and the path needs the line.
+                  <span className="hidden shrink-0 text-xs text-ink-faint sm:inline">
                     {isDirectoryPath(path) ? 'New folder · never committed' : 'New file · never committed'}
                   </span>
                 )}
@@ -248,9 +248,7 @@ export default function ChangesReadOnlyView({
               {selectedPath === path && (
                 <div className="border-t border-border bg-muted/40">
                   <div className="flex items-center gap-3 px-4 py-2">
-                    <span data-git-path className="min-w-0 flex-1 truncate font-mono text-xs" title={path}>
-                      {path}
-                    </span>
+                    <GitPathLabel path={path} className="flex-1 font-mono text-xs" />
                     {onFileOpen && (
                       <button
                         type="button"

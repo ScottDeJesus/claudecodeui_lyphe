@@ -7,6 +7,7 @@ import { laneColor } from '@/modules/git-panel/utils/commitGraph';
 import GitFailureBanner from '@/modules/git-panel/GitFailureBanner';
 import { getStatusLabel, getStatusTone, parseCommitFiles } from '@/modules/git-panel/utils/gitPanelUtils';
 import GitDiffViewer from '@/modules/git-panel/GitDiffViewer';
+import GitPathLabel from '@/modules/git-panel/GitPathLabel';
 import CommitGraphStrip from '@/modules/git-panel/history/CommitGraphStrip';
 
 function formatDate(dateString: string): string {
@@ -184,12 +185,7 @@ export default function CommitHistoryItem({
                       >
                         {file.status}
                       </Badge>
-                      <span className="min-w-0 flex-1 truncate">
-                        {file.directory && (
-                          <span className="text-muted-foreground/60">{file.directory}</span>
-                        )}
-                        <span className="font-medium text-foreground">{file.filename}</span>
-                      </span>
+                      <GitPathLabel path={file.directory + file.filename} className="flex-1" />
                       <span className="shrink-0 font-mono text-muted-foreground/60">
                         {file.insertions > 0 && (
                           <span className="text-accent-ink">+{file.insertions}</span>
