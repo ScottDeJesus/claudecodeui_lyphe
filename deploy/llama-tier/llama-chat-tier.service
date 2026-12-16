@@ -44,7 +44,9 @@ Environment="GGML_VK_FA_SPARSE_DISABLE=1"
 #     -ub 256: 183.64 + 257.38 = 441.02 -> total 13957.48,  566.25 under llama-chat   (chosen)
 #     -ub 128:  91.82 + 128.93 = 220.75 -> total 13737.21,  786.52 under llama-chat
 # At -ub 256 the ring is 2 * (256 / 4 + 2) = 132 slots and the pool's floor 132 + 4104 + 256 = 4492 slots per layer,
-# 351 MiB, under the 400 it is given.
+# 351 MiB, under the 1024 it is given.
+# The pool is 1024, not the floor's 400: measured 2026-12-16 on a 48,674-token read, 1024 held every block (0 misses
+# against 2.9% at 400) and read at 75.4 tokens/s against 70.0, for about 0.5 GB more host memory.
 # Re-derive the table when the model, llama-chat's -ub or the context changes.
 # --kv-unified: the tier refuses a non-unified cache, and --parallel 1 leaves it non-unified (the first window met that refusal).
 # --kv-tier-lookahead is the mode that measured faster at the deepest step the window reached (MAN-749).
@@ -58,7 +60,7 @@ ExecStart=/opt/llama.cpp-b13313-kvtier/llama-server \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --chat-template-kwargs "{\"reasoning_effort\":\"off\",\"enable_thinking\":null}" \
   --reasoning-budget -1 --reasoning-budget-message "Okay, I have thought enough. Time to answer." \
   --webui-config-file /home/data/llama/webui-settings.json --host 127.0.0.1 --port 8090 \
-  --kv-unified --kv-tier-dir /home/data/llama/kv-tier --kv-tier-pool-mib 400 --kv-tier-lookahead off
+  --kv-unified --kv-tier-dir /home/data/llama/kv-tier --kv-tier-pool-mib 1024 --kv-tier-lookahead off
 # Fails the start when the loaded model leaves under 4 GB available (MAN-434).
 ExecStartPost=/usr/local/bin/llama-chat-headroom
 OOMScoreAdjust=1000
