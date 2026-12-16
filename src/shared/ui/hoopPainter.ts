@@ -13,7 +13,7 @@ import type { HoopLink, HoopSlot, SubagentDot } from '@/shared/types';
 // the words.
 
 type Rgb = readonly [number, number, number];
-type Colors = { ink: Rgb; tone: Rgb; muted: Rgb; accent: Rgb; positive: Rgb; danger: Rgb; tube: Rgb; wire: Rgb; plasma: Rgb };
+type Colors = { ink: Rgb; tone: Rgb; muted: Rgb; accent: Rgb; positive: Rgb; danger: Rgb; tube: Rgb; wire: Rgb; plasma: Rgb; solder: Rgb };
 
 const TAU = Math.PI * 2;
 /** How far the hoop leans toward the reader: its depth on screen over its width. */
@@ -28,13 +28,15 @@ const EDGE_FROM = 0.84;
 /** The most the lit edge stands, in px, however tall the band. */
 const EDGE_MOST = 6;
 const BEAD_AT = 0.11;
+/** A solder bead's side, in round-bead radii: 1.8 radii, 2.9 to 5.4 px on the desk's hoop. */
+const SOLDER_BEAD_SIDE = 1.8;
 /** The most beads one slot shows, and how much of the slot's width they may spread across. */
 const MOST_BEADS = 3;
 const BEADS_SPREAD = 0.5;
 
 const FALLBACK: Colors = {
   ink: [255, 255, 255], tone: [238, 241, 244], muted: [149, 157, 166], accent: [242, 166, 90], positive: [111, 214, 171], danger: [255, 123, 107],
-  tube: [255, 176, 102], wire: [95, 227, 255], plasma: [185, 162, 255],
+  tube: [255, 176, 102], wire: [95, 227, 255], plasma: [185, 162, 255], solder: [167, 231, 157],
 };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -149,7 +151,7 @@ export function createHoopPainter(canvas: HTMLCanvasElement) {
 
   /** What a helper's bead is filled with: its model's material, the bright ink for Mercury, the quiet ink for a model not known. */
   const beadColor = (bead: SubagentDot): Rgb => (
-    bead === 'tube' ? colors.tube : bead === 'wire' ? colors.wire : bead === 'plasma' ? colors.plasma : bead === 'mercury' ? colors.ink : colors.muted
+    bead === 'tube' ? colors.tube : bead === 'wire' ? colors.wire : bead === 'plasma' ? colors.plasma : bead === 'solder' ? colors.solder : bead === 'mercury' ? colors.ink : colors.muted
   );
 
   /** A point on the band: `angle` round from the front, `up` the band's face from foot (0) to top (1), `out` its distance from the axis in radii. */
@@ -343,9 +345,15 @@ export function createHoopPainter(canvas: HTMLCanvasElement) {
       const size = clamp(band * 0.08, 1.6, 3);
       beads.forEach((bead, at) => {
         const [x, y] = point(mid + sway + (at - (beads.length - 1) / 2) * step, BEAD_AT * tall);
+        ctx.fillStyle = rgba(beadColor(bead), Math.min(1, shade + 0.3));
+        if (bead === 'solder') {
+          // A helper on the local model: a square, so its shape tells it from the round beads as well as its colour.
+          const side = size * SOLDER_BEAD_SIDE;
+          ctx.fillRect(x - side / 2, y - side / 2, side, side);
+          return;
+        }
         ctx.beginPath();
         ctx.arc(x, y, size, 0, TAU);
-        ctx.fillStyle = rgba(beadColor(bead), Math.min(1, shade + 0.3));
         ctx.fill();
       });
     }
@@ -453,6 +461,7 @@ export function createHoopPainter(canvas: HTMLCanvasElement) {
         tube: token('--tube', FALLBACK.tube),
         wire: token('--wire', FALLBACK.wire),
         plasma: token('--plasma', FALLBACK.plasma),
+        solder: token('--solder', FALLBACK.solder),
       };
       font = style.getPropertyValue('--font-mono').trim() || font;
     },

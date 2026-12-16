@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import { useState } from 'react';
+import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { QuestionText, replyMaterialOf } from '@/modules/chat';
@@ -49,7 +50,13 @@ type ChatStageViewProps = {
 };
 
 /** The ink of each material's mark, as the transcript's reply marks wear it (the chat module's `reading.css`). */
-const MARK_INK = { mercury: 'var(--ink-muted)', tube: 'var(--tube)', wire: 'var(--wire)', plasma: 'var(--plasma)' } as const;
+/** Solder's reply mark is a square ring with a point, as `reading.css` draws `[data-reply-mark='solder']`: the station's mark is a span of its own, so it says the same two things in a style. */
+const SOLDER_MARK_STYLE = { borderRadius: 3, background: 'radial-gradient(circle at 50% 50%, var(--solder) 0 2px, transparent 2.6px)' } as const;
+const MARK_INK = { mercury: 'var(--ink-muted)', tube: 'var(--tube)', wire: 'var(--wire)', plasma: 'var(--plasma)', solder: 'var(--solder)' } as const;
+
+function replyMarkStyle(material: keyof typeof MARK_INK): CSSProperties {
+  return material === 'solder' ? { borderColor: MARK_INK[material], ...SOLDER_MARK_STYLE } : { borderColor: MARK_INK[material] };
+}
 
 /**
  * A CHAT ON THE PANEL. The panel's head already names it (the session's glyph and word over its name), so the body says the rest
@@ -139,7 +146,7 @@ export function ChatStageView({ focus, session, onOpenChat, failure = null, onRe
               aria-label={reply.model ?? t('station.chat.reply', { defaultValue: 'Its latest reply' })}
               title={reply.model ?? undefined}
               className="size-3.5 shrink-0 rounded-full border-2"
-              style={{ borderColor: MARK_INK[replyMaterialOf(reply.model ?? '')] }}
+              style={replyMarkStyle(replyMaterialOf(reply.model ?? ''))}
             />
             {said !== '' && reply.at !== null && <time dateTime={reply.at}>{said}</time>}
           </p>

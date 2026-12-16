@@ -45,8 +45,8 @@ export type ModelLaunches = {
   failures: number;
 };
 
-/** The order the chats' materials stand in when models are listed: Fable's chrome, then Opus's tube, Sonnet's plasma, Haiku's wire. */
-const MATERIAL_ORDER: CompanionMaterial[] = ['mercury', 'tube', 'plasma', 'wire'];
+/** The order the chats' materials stand in when models are listed: Fable's chrome, then Opus's tube, Sonnet's plasma, Haiku's wire, and last the solder of a model served from this box. */
+const MATERIAL_ORDER: CompanionMaterial[] = ['mercury', 'tube', 'plasma', 'wire', 'solder'];
 
 const UNITS = 'analytics.codeMode.units.';
 

@@ -1,9 +1,9 @@
 /**
- * Qwen4 served from a Google Colab GPU: the endpoint and model name a Claude chat runs on when its model is the
- * picker's `Qwen4 (Colab)` row (`CLAUDE_MODEL_VALUE_BY_ALIAS.qwen`, MAN-9201).
+ * Qwen4 served from this box: the endpoint and model name a Claude chat runs on when its model is the
+ * picker's `Qwen4 (Local)` row (`CLAUDE_MODEL_VALUE_BY_ALIAS.qwen`, MAN-9201).
  *
  * The endpoint is llama.cpp's `llama-server`, which answers Claude's Messages API at `/v1/messages`: this box's own
- * llama-chat.service (`http://127.0.0.1:8090`) as `.env` sets it today, or a Colab GPU reached through an SSH tunnel. All three values may be moved in `.env` (`QWEN_COLAB_BASE_URL`,
+ * llama-chat.service (`http://127.0.0.1:8090`) as `.env` sets it today, or, as the other option, a Colab GPU reached through an SSH tunnel. All three values may be moved in `.env` (`QWEN_COLAB_BASE_URL`,
  * `QWEN_COLAB_MODEL` and `QWEN_COLAB_CONTEXT_WINDOW`); they are read at each launch. The Colab machine is started by hand, outside this app.
  *
  * Consumers: `providers/list/claude/claude-runtime.provider.js` (the launch env and the pre-flight) and
@@ -16,7 +16,7 @@ import { leanBaseUrl, withLeanUpstreamHeader } from './lean-context.js';
 
 /** The value a chat on this row stores and sends: the house's word for it, never the served model's name. */
 export const QWEN_COLAB_MODEL_VALUE = 'qwen-colab';
-export const QWEN_COLAB_LABEL = 'Qwen4 (Colab)';
+export const QWEN_COLAB_LABEL = 'Qwen4 (Local)';
 
 const DEFAULT_BASE_URL = 'http://127.0.0.1:8091';
 const DEFAULT_MODEL = 'qwen4-35b-a3b';
@@ -192,8 +192,8 @@ export class QwenColabOfflineError extends Error {
   /** `status` is the HTTP status of an endpoint that answered but is not ready; null when nothing answered at all. */
   constructor(baseUrl: string, status: number | null, cause: unknown) {
     super(status === null
-      ? `Qwen4 on Colab isn't running — start it first (nothing answered at ${baseUrl}).`
-      : `Qwen4 on Colab isn't ready — ${baseUrl} answered ${status}${status === LOADING_STATUS ? ', still loading the model' : ''}; try again shortly.`, { cause });
+      ? `${QWEN_COLAB_LABEL} isn't running — start it first (nothing answered at ${baseUrl}).`
+      : `${QWEN_COLAB_LABEL} isn't ready — ${baseUrl} answered ${status}${status === LOADING_STATUS ? ', still loading the model' : ''}; try again shortly.`, { cause });
     this.name = 'QwenColabOfflineError';
   }
 }

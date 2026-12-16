@@ -50,6 +50,9 @@ const OPENING_CLEARANCE = 52;
 const SHEET_UNDER = 560;
 /** The most beads a tile draws, as the hoop does. */
 const MOST_BEADS = 3;
+/** A bead's radius and its centre's height; a solder bead is the square of the same extent on the same centre. */
+const BEAD_RADIUS = 1.5;
+const BEAD_CY = 25.4;
 
 /**
  * The column's width and its place in a list `width` px wide: in the middle, or left of it, and narrower, just far enough to leave an
@@ -263,16 +266,14 @@ function SlotTile({ slot }: { slot: HoopSlot }) {
           {[14, 20, 26].map((x) => <circle key={x} cx={x} cy={15} r={1.6} />)}
         </g>
       )}
-      {beads.map((bead, index) => (
-        <circle
-          // The beads are a row of like things with no identity of their own: the place in the row is the key.
-          key={index}
-          cx={20 + (index - (beads.length - 1) / 2) * 5}
-          cy={25.4}
-          r={1.5}
-          style={{ fill: bead ? SUBAGENT_DOT_FILL[bead] : 'var(--ink-muted)' }}
-        />
-      ))}
+      {beads.map((bead, index) => {
+        const cx = 20 + (index - (beads.length - 1) / 2) * 5;
+        const style = { fill: bead ? SUBAGENT_DOT_FILL[bead] : 'var(--ink-muted)' };
+        // The beads are a row of like things with no identity of their own: the place in the row is the key.
+        return bead === 'solder'
+          ? <rect key={index} x={cx - BEAD_RADIUS} y={BEAD_CY - BEAD_RADIUS} width={2 * BEAD_RADIUS} height={2 * BEAD_RADIUS} style={style} />
+          : <circle key={index} cx={cx} cy={BEAD_CY} r={BEAD_RADIUS} style={style} />;
+      })}
     </svg>
   );
 }

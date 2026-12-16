@@ -14,6 +14,9 @@ type SessionTileProps = {
 
 /** From one dot's middle to the next. */
 const DOT_STEP = 6;
+/** A dot's radius and its centre's height; a solder dot is the square of the same extent (3.8 px) on the same centre. */
+const DOT_RADIUS = 1.9;
+const DOT_CY = 39;
 
 /**
  * ONE CHAT AS A SMALL WINDOW THAT SHOWS ITS STATE BY HOW IT STANDS, 66 by 44. The frame alone is a chat asleep. A plate in it is a chat awake.
@@ -59,18 +62,15 @@ export function SessionTile({ marks, subagents, isAsleep, className }: SessionTi
       )}
       {dots.length > 0 && (
         <g data-tile-mark="subagents">
-          {dots.map((dot, index) => (
-            <circle
-              // The dots are a row of like things with no identity of their own: the place in the row is the key.
-              key={index}
-              data-tile-agent={dot ?? 'unknown'}
-              cx={33 + (index - (dots.length - 1) / 2) * DOT_STEP}
-              cy={39}
-              r={1.9}
-              // Its model's material, and the quiet ink for an agent whose model is not known.
-              style={{ fill: dot ? SUBAGENT_DOT_FILL[dot] : 'var(--ink-muted)' }}
-            />
-          ))}
+          {dots.map((dot, index) => {
+            const cx = 33 + (index - (dots.length - 1) / 2) * DOT_STEP;
+            // Its model's material, and the quiet ink for an agent whose model is not known.
+            const style = { fill: dot ? SUBAGENT_DOT_FILL[dot] : 'var(--ink-muted)' };
+            // The dots are a row of like things with no identity of their own: the place in the row is the key.
+            return dot === 'solder'
+              ? <rect key={index} data-tile-agent={dot} x={cx - DOT_RADIUS} y={DOT_CY - DOT_RADIUS} width={2 * DOT_RADIUS} height={2 * DOT_RADIUS} style={style} />
+              : <circle key={index} data-tile-agent={dot ?? 'unknown'} cx={cx} cy={DOT_CY} r={DOT_RADIUS} style={style} />;
+          })}
         </g>
       )}
     </svg>

@@ -122,6 +122,8 @@
   --wire-signal-a:#0a8aab;--wire-signal-b:#4a9fb3;--wire-signal-loop:#123642;--wire-signal-halo:#2a98b8;
   --plasma:#5b3fc4;--plasma-tint:rgba(91, 63, 196, 0.12);--plasma-ground:#eeedf3;
   --plasma-signal-a:#6d4fd6;--plasma-signal-b:#8a78c4;--plasma-signal-loop:#2a2540;--plasma-signal-halo:#7a62c8;
+  --solder:#1a4d20;--solder-tint:rgba(26, 77, 32, 0.12);--solder-ground:#eaf0e9;
+  --solder-signal-a:#a85a2a;--solder-signal-b:#4f8f1f;--solder-signal-loop:#1f3324;--solder-signal-halo:#2f8f5a;--chart-solder:#508137;
 }
 
 /* ---------- colours: NIGHT ---------- */
@@ -179,6 +181,8 @@
   --wire-signal-a:#46e2ff;--wire-signal-b:#d6faff;--wire-signal-loop:#c8f8ff;--wire-signal-halo:#3cd2ff;
   --plasma:#b9a2ff;--plasma-tint:rgba(185, 162, 255, 0.14);--plasma-ground:#09080d;
   --plasma-signal-a:#a98bff;--plasma-signal-b:#e3d9ff;--plasma-signal-loop:#ece8ff;--plasma-signal-halo:#8f6bff;
+  --solder:#a7e79d;--solder-tint:rgba(167, 231, 157, 0.14);--solder-ground:#060a07;
+  --solder-signal-a:#e8935a;--solder-signal-b:#c8f58a;--solder-signal-loop:#e4f5e0;--solder-signal-halo:#22a35b;--chart-solder:#508b3c;
 }
 
 /* the chrome ramp: the Mercury material's five stops, the same under any light */

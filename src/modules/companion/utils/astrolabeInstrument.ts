@@ -22,6 +22,7 @@
 // 70 ms in / 200 ms out (thinking), 160 ms (speaking), 250 ms (listening); the lock spring ω = 2π·2.2, ζ = 0.62; the lobes ω = 2π·2.3,
 // ζ = 0.36; reduced motion runs drift and rotation at 0.35×.
 
+import { advanceSolderRun, drawSolderFlat, SOLDER_GLSL_SHADE, SOLDER_GLSL_SQUARE, SOLDER_GLSL_UNIFORMS, solderLed, type SolderFlatFrame } from '@/modules/companion/utils/solderMaterial';
 import { CORE_BODY_SHARE } from '@/shared/constants';
 import { coreGaugeRadius, coreGaugeScale } from '@/shared/utils';
 import type { AstrolabeFrameInput, AstrolabeInstrument, AstrolabeTier, CompanionMaterial } from '@/shared/types';
@@ -199,6 +200,7 @@ uniform vec3 uAim;
 uniform mat3 uFacet;
 uniform vec3 uL0, uL1, uL2, uLA, uLK, uCA, uCB, uHaloC;
 uniform vec4 uW;
+${SOLDER_GLSL_UNIFORMS}
 uniform vec4 uS0, uS1, uS2, uS3, uSA;
 uniform mat3 uSpin;
 uniform int uSteps;
@@ -249,6 +251,7 @@ float facets(vec3 n) {
   r = min(r, facetR(q, vec3(0.0, 0.0, 1.0), 0.97, 4.9));
   return r - 1.0;
 }
+${SOLDER_GLSL_SQUARE}
 float disp(vec3 n) {
   /* what is liquid about it goes still as it stiffens */
   float liquid = 1.0 - uThink;
@@ -256,6 +259,7 @@ float disp(vec3 n) {
   /* Idle: a tide. One long bulge whose axis slowly comes round, on a slow swell of the whole body. */
   float ta = dot(n, uTide.xyz);
   d += uTide.w * (1.5 * ta * ta - 0.5) + uSwell;
+  if (uSq > 0.003) d += uSq * (sqR(n) - 1.0);
   if (uThink > 0.003) d += uThink * facets(n);
   /* Listening: it flattens into a dish that faces you, and what it hears stands on the dish as rings. */
   if (uListen > 0.003) {
@@ -451,6 +455,7 @@ vec3 shPlasma(vec3 sn, vec3 r, float ndv, float cr) {
   vec3 c = vec3(0.012, 0.008, 0.022) + uCA * (0.05 + 0.5 * seed) + uCA * f * 0.9 + vec3(1.0, 0.92, 1.0) * (f * f * 0.45 + seed * seed * 0.5);
   return c * (1.0 - 0.6 * fr) + env(r) * (0.05 + 0.85 * pow(1.0 - ndv, 5.0)) * vec3(0.86, 0.82, 1.0) + uCB * fr * 0.5 + uCB * cr * 1.2;
 }
+${SOLDER_GLSL_SHADE}
 void main() {
   vec2 p2 = vUv;
   float rr2 = dot(p2, p2);
@@ -490,10 +495,11 @@ void main() {
       if (uW.y > 0.002) c += uW.y * shTube(n, r, ndv, pos, cr);
       if (uW.z > 0.002) c += uW.z * shWire(sn, ndv, dsp, cr);
       if (uW.w > 0.002) c += uW.w * shPlasma(sn, r, ndv, cr);
+      if (uW5 > 0.002) c += uW5 * shSolder(n, r, ndv, pos, sn, pl, cr);
       col = 1.0 - exp(-c * mix(1.25, 2.1, uDay));
       /* by day the body stands on a pale page, where the glow that lights it by night cannot be added and its dark glass reads as
          a dark ball: the same light is laid into the body instead, so it reads in its own colour in both themes */
-      col += uDay * 0.5 * uHaloC * (1.0 - col);
+      col += uDay * 0.5 * uHaloC * (1.0 - col) * (1.0 - 0.7 * uW5);
       alpha = 1.0;
     } else {
       float e = 1.0 - smoothstep(0.0, uPx * 1.5, dmin);
@@ -501,7 +507,8 @@ void main() {
       alpha = e;
     }
   }
-  float halo = uHalo * exp(-max(rl - uR, 0.0) / (0.1 * uR)) * (1.0 - smoothstep(0.86, 1.0, rl));
+  float rq = pow(pow(abs(p2.x), 6.0) + pow(abs(p2.y), 6.0), 0.1666667) / 0.86;
+  float halo = uHalo * exp(-max(mix(rl, rq, uSq) - uR, 0.0) / (0.1 * uR)) * (1.0 - smoothstep(0.86, 1.0, rl));
   /* by day the halo blends as a tint instead of adding light: light cannot be added to a pale page, so the same glow is laid on
      it as its colour, at twice the cover it has by night */
   float cover = mix(0.25, 0.5, uDay);
@@ -509,7 +516,7 @@ void main() {
   alpha = alpha + halo * cover * (1.0 - alpha);
   gl_FragColor = vec4(col, alpha);
 }`;
-const CORE_UNIFORMS = ['uFlow', 'uLK', 'uTime', 'uR', 'uBound', 'uSpikeH', 'uSpikeB', 'uSpikeN', 'uBreath', 'uThink', 'uHalo', 'uEnergy', 'uPx', 'uStepK', 'uL0', 'uL1', 'uL2', 'uLA', 'uW', 'uCA', 'uCB', 'uHaloC', 'uS0', 'uS1', 'uS2', 'uS3', 'uSA', 'uSpin', 'uSteps', 'uDay', 'uListen', 'uRead', 'uWrite', 'uSwell', 'uFacetT', 'uTide', 'uRip', 'uTen', 'uAim', 'uFacet'] as const;
+const CORE_UNIFORMS = ['uFlow', 'uLK', 'uTime', 'uR', 'uBound', 'uSpikeH', 'uSpikeB', 'uSpikeN', 'uBreath', 'uThink', 'uHalo', 'uEnergy', 'uPx', 'uStepK', 'uL0', 'uL1', 'uL2', 'uLA', 'uW', 'uCA', 'uCB', 'uHaloC', 'uS0', 'uS1', 'uS2', 'uS3', 'uSA', 'uSpin', 'uSteps', 'uDay', 'uListen', 'uRead', 'uWrite', 'uSwell', 'uFacetT', 'uTide', 'uRip', 'uTen', 'uAim', 'uFacet', 'uW5', 'uSq', 'uLed', 'uRun'] as const;
 type CoreUniforms = Partial<Record<(typeof CORE_UNIFORMS)[number], number | readonly number[] | Float32Array>>;
 
 /** The spin of the spike lattice about a fixed tilted axis. */
@@ -664,7 +671,7 @@ function ringPoint(basis: { U: Vec3; V: Vec3 }, radius: number, theta: number): 
   return [radius * (c * basis.U[0] + s * basis.V[0]), radius * (c * basis.U[1] + s * basis.V[1]), radius * (c * basis.U[2] + s * basis.V[2])];
 }
 const RETICLE_CORNERS: ReadonlyArray<readonly [number, number]> = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-const MATERIALS: readonly CompanionMaterial[] = ['mercury', 'tube', 'wire', 'plasma'];
+const MATERIALS: readonly CompanionMaterial[] = ['mercury', 'tube', 'wire', 'plasma', 'solder'];
 
 function makeCanvas(host: HTMLElement): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
@@ -725,6 +732,7 @@ export function createAstrolabeInstrument(host: HTMLElement, tier: AstrolabeTier
   let echoes: Echo[] = [];
   let spin = 0;
   let clock = 0;
+  let solderRun = 0;
   let seenOnsets = -1;
   let seenWord: string | null = null;
 
@@ -895,6 +903,13 @@ export function createAstrolabeInstrument(host: HTMLElement, tier: AstrolabeTier
     ctx.fillStyle = rgba(palette.signalA, 0.92 * Math.max(dial.lockAmt, dial.target === null ? 0 : 0.6));
     ctx.fill();
   };
+
+  /** What the flat solder board reads of the instrument this frame; its LED is the shader's, over the voice's own energy. */
+  const solderFlatFrame = (): SolderFlatFrame => ({
+    rms: v.rms, speak: v.speak, listen: v.listen, work: v.work, t: v.t, drive: v.drive, low: v.low, azimuth: dial.az, clock,
+    led: solderLed({ think: v.think, read: v.read, write: v.write, speak: v.speak, listen: v.listen, energy: v.rms, drive: v.drive }, clock, reducedMotion()),
+    mask: palette.bodyHalo, copper: palette.bodyA, lamp: palette.bodyB,
+  });
 
   /** The 2D chrome core: the Mercury ramp in a breathing outline, drawn where WebGL is missing or lost. */
   const drawChromeCore = (ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number) => {
@@ -1111,6 +1126,7 @@ export function createAstrolabeInstrument(host: HTMLElement, tier: AstrolabeTier
       const next = ease(materialWeights[i], goal, dt, 0.18);
       materialWeights[i] = Math.abs(next - goal) < 0.002 ? goal : next;
     }
+    solderRun = advanceSolderRun(solderRun, dt, v.rms, v.drive, rate);
 
     // ---- draw ----
     const { Ro, R } = geometry();
@@ -1150,7 +1166,10 @@ export function createAstrolabeInstrument(host: HTMLElement, tier: AstrolabeTier
     }
     const fctx = begin2d(front);
     if (!fctx) return;
-    if (!core || core.lost()) drawChromeCore(fctx, cx, cy, R);
+    if (!core || core.lost()) {
+      if (material === 'solder') drawSolderFlat(fctx, cx, cy, R, solderFlatFrame());
+      else drawChromeCore(fctx, cx, cy, R);
+    }
     // The body alone wears no loop, pointer or echo of its own: only the gauges it is given, in orbit round it.
     if (tier === 'body') {
       drawGauges(fctx, cx, cy, R, input.gauges, true);
@@ -1222,7 +1241,7 @@ export function createAstrolabeInstrument(host: HTMLElement, tier: AstrolabeTier
     const bouton = (0.062 + 0.04 * Math.exp(-landing * 5)) * out;
     const thick = Math.max(0.02, (1.1 * 2) / (glCanvas.width || 1) / uR);
     const bound = Math.min(0.985, uR * Math.max(1 + lobeSum + spikeH + 0.1 + shockMax * 1.2 + 0.07 * calm + 0.09 * drv + 0.13 * ls + 0.24 * th + 0.06 * rd, tendril > 0.004 ? 1 + tendril + bouton + 0.06 : 0));
-    const slope = 2.1 * lobeMag + 22 * shockMax + 0.15 + 0.7 * drv + (0.9 + ringDepth * ringCount) * ls + 1.0 * rd + 0.8 * th + 0.5 * out;
+    const slope = 2.1 * lobeMag + 22 * shockMax + 0.15 + 0.7 * drv + (0.9 + ringDepth * ringCount) * ls + 1.0 * rd + 0.8 * th + 0.5 * out + 0.9 * materialWeights[4];
     const toUnit = (c: Rgb) => [c[0] / 255, c[1] / 255, c[2] / 255];
     core.draw({
       // How hard it is driven stirs the surface, feeds the filament and widens the glow, in every form.
@@ -1232,7 +1251,8 @@ export function createAstrolabeInstrument(host: HTMLElement, tier: AstrolabeTier
       uFacetT: facetBeat, uFacet: facet, uAim: aim, uTen: [tendril, thick, needles, bouton],
       uHalo: (0.14 + 0.5 * drv + 0.8 * E * sp + 0.3 * th + 0.1 * ls + 0.2 * rd + 0.26 * wr) , uEnergy: E + 0.6 * drv, uPx: 2 / (glCanvas.width || 1),
       uStepK: clamp(0.88 / Math.sqrt(1 + slope * slope), 0.4, 0.85),
-      uL0: lobes.d[0], uL1: lobes.d[1], uL2: lobes.d[2], uLA: LA, uW: materialWeights,
+      uL0: lobes.d[0], uL1: lobes.d[1], uL2: lobes.d[2], uLA: LA, uW: materialWeights.slice(0, 4), uW5: materialWeights[4], uSq: materialWeights[4] * (1 - 0.3 * th),
+      uLed: solderLed({ think: th, read: rd, write: wr, speak: sp, listen: ls, energy: E, drive: drv }, clock, reducedMotion()), uRun: reducedMotion() ? -1 : solderRun,
       uCA: toUnit(palette.bodyA), uCB: toUnit(palette.bodyB), uHaloC: toUnit(palette.bodyHalo),
       uS0: shockVectors[0], uS1: shockVectors[1], uS2: shockVectors[2], uS3: shockVectors[3], uSA: shockAmps, uSpin: spinMatrix(spin),
       uSteps: quality > 0.9 ? 96 : quality > 0.7 ? 80 : 64, uDay: palette.light ? 1 : 0,

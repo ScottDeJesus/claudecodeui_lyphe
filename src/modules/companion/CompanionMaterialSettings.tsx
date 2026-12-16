@@ -26,7 +26,7 @@ export function CompanionMaterialSettings({ name }: CompanionMaterialSettingsPro
   const { t } = useTranslation('settings');
   const { material, setMaterial } = useCompanionMaterial();
   const title = t('voiceSettings.companion.material.title', { defaultValue: 'Material' });
-  const options: { value: CompanionMaterial; label: string; detail: string }[] = [
+  const options: { value: Exclude<CompanionMaterial, 'solder'>; label: string; detail: string }[] = [
     { value: 'mercury', label: t('voiceSettings.companion.material.mercury', { defaultValue: 'Mercury' }), detail: t('voiceSettings.companion.material.mercuryDetail', { defaultValue: 'Polished chrome. The default.' }) },
     { value: 'tube', label: t('voiceSettings.companion.material.tube', { defaultValue: 'Tube' }), detail: t('voiceSettings.companion.material.tubeDetail', { defaultValue: 'Amber vacuum-tube glass, for slow, reflective sessions.' }) },
     { value: 'wire', label: t('voiceSettings.companion.material.wire', { defaultValue: 'Wire' }), detail: t('voiceSettings.companion.material.wireDetail', { defaultValue: 'A cyan wireframe, for fast debugging.' }) },

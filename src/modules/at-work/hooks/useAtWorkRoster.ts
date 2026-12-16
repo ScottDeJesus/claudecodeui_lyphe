@@ -8,6 +8,7 @@ import { DISPATCHER_ALL_TOPIC, RND_ALL_TOPIC, useLiveTopic } from '@/modules/liv
 import { api } from '@/shared/api';
 import { useAwaitingInputSessionIdSet, useRunningSessions, useSubagentRunningSessionIdSet } from '@/shared/context/SessionProtectionContext';
 import { useSubagentModelsBySession } from '@/shared/context/subagentModelsContext';
+import { LOCAL_MODEL_NAMES } from '@/shared/modelLabels';
 import type { RndPicture } from '@/shared/rnd-types';
 import type { AtWorkAgent, AtWorkDoor, AtWorkPlace, AtWorkWaiting, CompanionPresence, DispatcherLanePicture } from '@/shared/types';
 
@@ -33,9 +34,20 @@ function formOfWork(words: string): AtWorkAgent['state'] {
   return 'thinking';
 }
 
+/** A word as a literal inside a regular expression: a later local word may carry a `.` or a `+`. */
+function escapeForPattern(word: string): string {
+  return word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** The words a heal's builder line names a model by: the house's own, then each local model's from `LOCAL_MODEL_NAMES`. Built once. */
+const MODEL_WORD_PATTERN = new RegExp(
+  `(${['deepseek', 'opus', 'sonnet', 'haiku', 'fable', 'claude', ...LOCAL_MODEL_NAMES].map((word) => `${escapeForPattern(word)}[\\w.-]*`).join('|')})`,
+  'i',
+);
+
 /** A model word out of a heal's builder line ("hephaestus · deepseek-v4"), or null where it names none. */
 function modelInWords(words: string): string | null {
-  const match = /(deepseek[\w.-]*|opus[\w.-]*|sonnet[\w.-]*|haiku[\w.-]*|fable[\w.-]*|claude[\w.-]*)/i.exec(words);
+  const match = MODEL_WORD_PATTERN.exec(words);
   return match === null ? null : match[1];
 }
 

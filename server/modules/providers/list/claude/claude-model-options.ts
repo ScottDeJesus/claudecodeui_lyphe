@@ -292,7 +292,7 @@ function qwenColabOption(): ProviderModelOption {
   return {
     value: CLAUDE_MODEL_VALUE_BY_ALIAS.qwen,
     label: QWEN_COLAB_LABEL,
-    description: 'Self-hosted on a Colab GPU',
+    description: 'Self-hosted on this box',
     effort: {
       values: QWEN_COLAB_EFFORT_LEVELS.map((level) => (
         level === QWEN_COLAB_DEFAULT_EFFORT ? { value: level, isDefault: true } : { value: level }

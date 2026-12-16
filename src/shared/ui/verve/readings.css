@@ -107,6 +107,9 @@
 :is(.vv-daychart, .vv-mixbar, .vv-dumbbell) [data-material='tube'] { --vv-mark: var(--chart-tube); }
 :is(.vv-daychart, .vv-mixbar, .vv-dumbbell) [data-material='plasma'] { --vv-mark: var(--chart-plasma); }
 :is(.vv-daychart, .vv-mixbar, .vv-dumbbell) [data-material='wire'] { --vv-mark: var(--chart-wire); }
+:is(.vv-daychart, .vv-mixbar, .vv-dumbbell) [data-material='solder'] { --vv-mark: var(--chart-solder); }
+/* Solder on a chart: the key that names a model is square, as its other small marks are. */
+.vv-mixbar__dot[data-material='solder'], .vv-dumbbell__dot-key[data-material='solder'] { border-radius: 1px; }
 
 /* ---------------------------------------------------------------- DayChart */
 /* The legend first, each series by its key (a square for a column, a short line for a line, dashed when pale), its word

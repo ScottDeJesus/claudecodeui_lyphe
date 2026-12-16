@@ -4,6 +4,8 @@
 
 `server/modules/self-hosted/`: the self-hosted model a Claude chat can run on (Qwen), and the lean-context service a Qwen chat can run through. Reached only through `index.ts`.
 
+The Qwen row is named "Qwen4 (Local)" (`QWEN_COLAB_LABEL`, which also names the row in `QwenColabOfflineError`'s two lines: "Qwen4 (Local) isn't running — start it first (nothing answered at <url>)." and "Qwen4 (Local) isn't ready — <url> answered <status>…; try again shortly."), described "Self-hosted on this box"; the stored value stays `qwen-colab`. A model served from this box wears Solder, the fifth material, by its name: `modelMaterialOf` (`src/shared/modelLabels.ts`) answers `solder` when the name carries a word of `LOCAL_MODEL_NAMES` (today `qwen`). A new local model's word is added to `LOCAL_MODEL_NAMES` and nowhere else.
+
 | file | holds |
 |---|---|
 | `qwen-colab-endpoint.ts` | the Qwen row's endpoint, model, window and thinking levels; `qwenColabLaunchEnv`; `readQwenColabServedWindow`; `assertQwenColabAnswers`; `QwenColabOfflineError` |

@@ -12,7 +12,7 @@
 
 /* ---------- whose reply it is ----------
  * The loop at a reply's head wears its model's material: Opus the tube's amber, Haiku the wire's cyan, Sonnet the plasma's
- * violet, and every other model the chrome of Mercury. The name is the mark's title and its label for a reader; it is not written out. */
+ * violet, a model served from this box Solder's green (a square mark), and every other model the chrome of Mercury. The name is the mark's title and its label for a reader; it is not written out. */
 [data-reply-mark] {
   /* A box wherever it stands: left as a span in a plain line (over a turn's work while the turn runs) it has no width or height
      and draws as its two side borders alone, a sliver. */
@@ -26,6 +26,7 @@
 [data-reply-mark='tube'] { border-color: var(--tube); }
 [data-reply-mark='wire'] { border-color: var(--wire); }
 [data-reply-mark='plasma'] { border-color: var(--plasma); }
+[data-reply-mark='solder'] { border-color: var(--solder); border-radius: 3px; background: radial-gradient(circle at 50% 50%, var(--solder) 0 2px, transparent 2.6px); }
 
 /* ---------- a shape, without its box ---------- */
 .chat-talk [data-shape]:not([data-shape='section'], [data-shape='widget'], [data-shape='docspace'], [data-shape='embed'], [data-shape='diagram'], [data-shape-fullscreen]) {

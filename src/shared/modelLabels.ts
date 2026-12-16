@@ -190,6 +190,9 @@ export function resolveModelOption(options: ProviderModelOption[], modelId: stri
   return familyOption(options, modelId);
 }
 
+/** The words a model served from this box carries in its name, lower case; a later local model is one more word here, and here only. */
+export const LOCAL_MODEL_NAMES: readonly string[] = ['qwen'];
+
 /**
  * The material a model wears, by the family its name carries: Opus the tube (amber), Haiku the wire (cyan), Sonnet the plasma
  * (violet), and every other model Mercury (chrome). The app's one colour coding for models: a reply's mark, the chat's core and
@@ -199,6 +202,7 @@ export function resolveModelOption(options: ProviderModelOption[], modelId: stri
  */
 export function modelMaterialOf(model: string): CompanionMaterial {
   const name = model.toLowerCase();
+  if (LOCAL_MODEL_NAMES.some((word) => name.includes(word))) return 'solder';
   if (name.includes('opus')) return 'tube';
   if (name.includes('haiku')) return 'wire';
   if (name.includes('sonnet')) return 'plasma';

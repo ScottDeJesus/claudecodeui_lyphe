@@ -10,6 +10,11 @@ import type { RecentConversationListItem, SessionsBoardView, SimpleListDragProps
 import { ActionMenu } from '@/shared/ui';
 import { cn, formatRelativeTime, formatShortAge } from '@/shared/utils';
 
+/** A helper's dot is round; a solder dot (a model served from this box) is a square with a corner of 1px, as its mark is everywhere else. */
+function dotCorners(dot: SubagentDot): string {
+  return dot === 'solder' ? 'rounded-[1px]' : 'rounded-full';
+}
+
 type BoardChatRowProps = {
   row: RecentConversationListItem;
   isRunning: boolean;
@@ -222,7 +227,7 @@ export function BoardChatRow({
                 <span role="img" aria-label={t('simpleList.subagentsRunning')} data-board-helpers={subagents.length} className="flex flex-none items-center gap-[3px]">
                   {subagents.slice(0, MOST_HELPER_DOTS).map((dot, index) => (
                     // The dots are a row of like things with no identity of their own: the place in the row is the key.
-                    <span key={index} className="size-1.5 rounded-full" style={{ background: dot ? SUBAGENT_DOT_FILL[dot] : 'var(--ink-muted)' }} />
+                    <span key={index} className={cn('size-1.5', dotCorners(dot))} style={{ background: dot ? SUBAGENT_DOT_FILL[dot] : 'var(--ink-muted)' }} />
                   ))}
                 </span>
               )}
@@ -261,7 +266,7 @@ export function BoardChatRow({
               <span aria-hidden="true" data-board-helpers={subagents.length} className="flex flex-none items-center gap-[3px]">
                 {subagents.slice(0, MOST_HELPER_DOTS).map((dot, index) => (
                   // The dots are a row of like things with no identity of their own: the place in the row is the key.
-                  <span key={index} className="size-[5px] rounded-full" style={{ background: dot ? SUBAGENT_DOT_FILL[dot] : 'var(--ink-muted)' }} />
+                  <span key={index} className={cn('size-[5px]', dotCorners(dot))} style={{ background: dot ? SUBAGENT_DOT_FILL[dot] : 'var(--ink-muted)' }} />
                 ))}
               </span>
             )}

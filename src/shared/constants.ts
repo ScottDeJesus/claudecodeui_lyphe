@@ -924,6 +924,7 @@ export const SUBAGENT_DOT_FILL: Record<CompanionMaterial, string> = {
   tube: 'var(--tube)',
   wire: 'var(--wire)',
   plasma: 'var(--plasma)',
+  solder: 'var(--solder)',
 };
 
 /**
