@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useTts } from '@/modules/chat/hooks/useTts';
 import { useVoiceAvailable } from '@/modules/chat/hooks/useVoiceAvailable';
-import { FINGER_CATCH } from '@/modules/chat/transcript/fingerCatch';
+import { FINGER_CATCH } from '@/shared/ui/fingerCatch';
 
 // Tap-to-speak button beside the copy control on assistant messages.
 // Renders nothing unless the optional voice feature is enabled.

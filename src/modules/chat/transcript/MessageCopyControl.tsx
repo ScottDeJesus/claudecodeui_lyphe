@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useHostWindow } from '@/shared/context/HostWindowContext';
 import { copyTextToClipboard } from '@/shared/utils';
-import { FINGER_CATCH } from '@/modules/chat/transcript/fingerCatch';
+import { FINGER_CATCH } from '@/shared/ui/fingerCatch';
 
 const COPY_SUCCESS_TIMEOUT_MS = 2000;
 

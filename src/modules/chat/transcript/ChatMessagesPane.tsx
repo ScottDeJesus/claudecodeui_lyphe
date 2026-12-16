@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { memo, useCallback, useEffect, useMemo } from 'react';
 import type { CSSProperties, Dispatch, ReactElement, RefObject, SetStateAction } from 'react';
 
+import { FINGER_CATCH } from '@/shared/ui/fingerCatch';
 import { WorkFold } from '@/modules/chat/transcript/WorkFold';
 import type { ChatMessage,
   Project,
@@ -399,14 +400,14 @@ function ChatMessagesPane({
 
           {/* Legacy message count indicator (for non-paginated view) */}
           {!hasMoreMessages && chatMessages.length > visibleMessageCount && (
-            <div className="border-b border-border py-2 text-center text-sm text-muted-foreground">
+            <div className="border-b border-border py-2 text-center text-sm text-muted-foreground finger:leading-[2.75rem]">
               {t('session.messages.showingLast', { count: visibleMessageCount, total: chatMessages.length })} |
-              <button className="ml-1 text-accent-ink underline hover:no-underline" onClick={loadEarlierMessages}>
+              <button className={`ml-1 text-accent-ink underline hover:no-underline finger:leading-5 ${FINGER_CATCH}`} onClick={loadEarlierMessages}>
                 {t('session.messages.loadEarlier')}
               </button>
               {' | '}
               <button
-                className="text-accent-ink underline hover:no-underline"
+                className={`text-accent-ink underline hover:no-underline finger:leading-5 ${FINGER_CATCH}`}
                 onClick={loadAllMessages}
               >
                 {t('session.messages.loadAll')}

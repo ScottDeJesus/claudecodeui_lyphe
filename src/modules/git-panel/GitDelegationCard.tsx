@@ -185,8 +185,9 @@ export default function GitDelegationCard({
     return () => window.clearInterval(timer);
   }, [showingReceipt, tickMs]);
 
+  // Under a finger each press of the card is drawn 44 px tall (`finger:`); a mouse keeps the Button's own size.
   const readConversation = state.phase !== 'idle' && (
-    <Button variant="outline" size="sm" onClick={() => onOpenConversation(state.sessionId)}>
+    <Button variant="outline" size="sm" className="finger:min-h-11" onClick={() => onOpenConversation(state.sessionId)}>
       Read the conversation
     </Button>
   );
@@ -218,7 +219,7 @@ export default function GitDelegationCard({
             <div className="flex flex-wrap items-center gap-3">
               {/* Disabled only while this press is on its way. It is never disabled for having
                   nothing to do here: the run covers every other repository too. */}
-              <Button onClick={onStart} disabled={starting}>Push my changes</Button>
+              <Button className="finger:min-h-11" onClick={onStart} disabled={starting}>Push my changes</Button>
               <span className="text-[12.5px] text-ink-faint">
                 {starting
                   ? 'Checking whether a run is already going…'
@@ -283,7 +284,7 @@ export default function GitDelegationCard({
             )}
             <div className="flex flex-wrap items-center gap-3">
               {readConversation}
-              <Button variant="ghost" size="sm" onClick={onDismiss}>Dismiss</Button>
+              <Button variant="ghost" size="sm" className="finger:min-h-11" onClick={onDismiss}>Dismiss</Button>
             </div>
           </>
         )}
