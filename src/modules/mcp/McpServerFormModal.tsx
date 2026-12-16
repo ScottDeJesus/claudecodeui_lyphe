@@ -217,7 +217,7 @@ export default function McpServerFormModal({
                   <select
                     value={formData.workspacePath}
                     onChange={(event) => updateForm('workspacePath', event.target.value)}
-                    className="vv-input w-full px-3 py-2 text-sm"
+                    className="vv-input w-full px-3 py-2 text-sm finger:text-base"
                     required
                   >
                     <option value="">{t('mcpForm.fields.selectProject')}</option>
@@ -258,7 +258,7 @@ export default function McpServerFormModal({
                 <select
                   value={formData.transport}
                   onChange={(event) => updateTransport(event.target.value as McpFormState['transport'])}
-                  className="vv-input w-full px-3 py-2 text-sm"
+                  className="vv-input w-full px-3 py-2 text-sm finger:text-base"
                 >
                   {availableTransports.map((transport) => (
                     <option key={transport} value={transport}>
@@ -278,7 +278,7 @@ export default function McpServerFormModal({
               <textarea
                 value={formData.jsonInput}
                 onChange={(event) => updateJsonInput(event.target.value)}
-                className={`vv-input w-full px-3 py-2 font-mono text-sm ${jsonValidationError ? 'vv-input--invalid' : ''}`}
+                className={`vv-input w-full px-3 py-2 font-mono text-sm finger:text-base ${jsonValidationError ? 'vv-input--invalid' : ''}`}
                 rows={8}
                 placeholder={'{\n  "type": "stdio",\n  "command": "npx",\n  "args": ["@upstash/context7-mcp"]\n}'}
                 required
@@ -317,7 +317,7 @@ export default function McpServerFormModal({
                 <textarea
                   value={multilineText.args}
                   onChange={(event) => updateMultilineText('args', event.target.value)}
-                  className="vv-input w-full px-3 py-2 text-sm"
+                  className="vv-input w-full px-3 py-2 text-sm finger:text-base"
                   rows={3}
                   placeholder="--port&#10;3000"
                 />
@@ -361,7 +361,7 @@ export default function McpServerFormModal({
               <textarea
                 value={multilineText.env}
                 onChange={(event) => updateMultilineText('env', event.target.value)}
-                className="vv-input w-full px-3 py-2 text-sm"
+                className="vv-input w-full px-3 py-2 text-sm finger:text-base"
                 rows={3}
                 placeholder="API_KEY=your-key&#10;DEBUG=true"
               />
@@ -376,7 +376,7 @@ export default function McpServerFormModal({
               <textarea
                 value={multilineText.headers}
                 onChange={(event) => updateMultilineText('headers', event.target.value)}
-                className="vv-input w-full px-3 py-2 text-sm"
+                className="vv-input w-full px-3 py-2 text-sm finger:text-base"
                 rows={3}
                 placeholder="Authorization=Bearer token&#10;X-API-Key=your-key"
               />
@@ -391,7 +391,7 @@ export default function McpServerFormModal({
               <textarea
                 value={multilineText.envVars}
                 onChange={(event) => updateMultilineText('envVars', event.target.value)}
-                className="vv-input w-full px-3 py-2 text-sm"
+                className="vv-input w-full px-3 py-2 text-sm finger:text-base"
                 rows={3}
                 placeholder="GITHUB_TOKEN&#10;API_KEY"
               />

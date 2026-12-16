@@ -147,7 +147,7 @@ export function CasesView({ summary, turn, onOpen }: CasesViewProps) {
         />
         <Input
           type="search"
-          className="h-12 min-w-0 flex-1 basis-56"
+          className="h-12 finger:h-12 min-w-0 flex-1 basis-56"
           aria-label={t('testSuite.cases.search')}
           placeholder={t('testSuite.cases.searchHint')}
           value={typed}

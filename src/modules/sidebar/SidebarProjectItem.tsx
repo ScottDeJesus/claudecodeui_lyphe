@@ -209,7 +209,7 @@ function SidebarProjectItem({
                       type="text"
                       value={renameDraft}
                       onChange={(event) => onRenameDraftChange(event.target.value)}
-                      className="w-full rounded-lg border-2 border-primary/40 bg-background px-3 py-2 text-sm text-foreground shadow-xs transition-all duration-200 focus:border-primary focus:shadow-md focus:outline-hidden"
+                      className="w-full rounded-lg border-2 border-primary/40 bg-background px-3 py-2 text-sm finger:text-base text-foreground shadow-xs transition-all duration-200 focus:border-primary focus:shadow-md focus:outline-hidden"
                       placeholder={t('projects.projectNamePlaceholder')}
                       autoFocus
                       autoComplete="off"
@@ -354,7 +354,7 @@ function SidebarProjectItem({
                     type="text"
                     value={renameDraft}
                     onChange={(event) => onRenameDraftChange(event.target.value)}
-                    className="w-full rounded border border-border bg-background px-2 py-1 text-sm text-foreground focus:ring-2 focus:ring-primary/20"
+                    className="w-full rounded border border-border bg-background px-2 py-1 text-sm finger:text-base text-foreground focus:ring-2 focus:ring-primary/20"
                     placeholder={t('projects.projectNamePlaceholder')}
                     autoFocus
                     onKeyDown={(event) => {

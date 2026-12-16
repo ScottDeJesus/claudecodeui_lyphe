@@ -32,7 +32,7 @@ export function CodexFilterBar({ values, lossFamilies, disabled, onWords, onRule
         <Input
           type="search"
           autoComplete="off"
-          className="h-12 max-md:text-base"
+          className="h-12 finger:h-12 max-md:text-base"
           value={values.words}
           placeholder={t('cerberus.provingViews.codexReview.filters.wordsPlaceholder')}
           aria-label={t('cerberus.provingViews.codexReview.filters.words')}

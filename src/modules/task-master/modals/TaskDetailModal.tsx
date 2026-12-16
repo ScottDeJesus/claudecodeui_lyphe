@@ -159,7 +159,7 @@ export default function TaskDetailModal({
                 value={editableTask.title}
                 aria-label={t('detail.titleField')}
                 onChange={(event) => setEditableTask({ ...editableTask, title: event.target.value })}
-                className="h-10 text-lg font-semibold"
+                className="h-10 text-lg finger:text-lg font-semibold"
               />
             ) : (
               <h1 className="line-clamp-2 text-lg font-semibold text-foreground md:text-xl">{task.title}</h1>
@@ -255,7 +255,7 @@ export default function TaskDetailModal({
                 value={editableTask.description ?? ''}
                 aria-label={t('detail.description')}
                 onChange={(event) => setEditableTask({ ...editableTask, description: event.target.value })}
-                className="w-full rounded-lg border-[1.5px] border-input bg-card px-3 py-2 text-sm text-foreground"
+                className="w-full rounded-lg border-[1.5px] border-input bg-card px-3 py-2 text-sm finger:text-base text-foreground"
               />
             ) : (
               <p className="whitespace-pre-wrap text-sm text-secondary-foreground">

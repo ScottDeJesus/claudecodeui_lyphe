@@ -148,7 +148,7 @@ export function LockAnswer({ ask, onAnswered }: { ask: LockAsk; onAnswered: () =
             }}
             placeholder={t('dispatcher.ask.notes')}
             aria-label={t('dispatcher.ask.notes')}
-            className="vv-input w-full resize-y px-3 py-2 text-sm"
+            className="vv-input w-full resize-y px-3 py-2 text-sm finger:text-base"
           />
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Button

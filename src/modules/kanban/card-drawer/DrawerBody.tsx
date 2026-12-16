@@ -239,7 +239,7 @@ export function DrawerBody({ detail, writes }: DrawerBodyProps) {
               value={body}
               onChange={(event) => setBody(event.target.value)}
               placeholder={t('kanban.drawer.bodyPlaceholder')}
-              className="vv-input w-full resize-y px-3 py-2 font-mono text-xs leading-relaxed"
+              className="vv-input w-full resize-y px-3 py-2 font-mono text-xs finger:text-base leading-relaxed"
             />
             <Button variant="default" size="sm" className="self-end" onClick={() => void saveBody()}>
               {t('kanban.drawer.bodySave')}

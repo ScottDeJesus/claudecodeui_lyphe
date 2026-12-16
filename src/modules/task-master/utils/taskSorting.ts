@@ -1,20 +1,22 @@
 import type { TaskBoardSortField, TaskBoardSortOrder, TaskMasterTask } from '@/shared/types';
 
-const STATUS_ORDER: Record<string, number> = {
-  pending: 1,
-  'in-progress': 2,
-  review: 3,
-  done: 4,
-  blocked: 5,
-  deferred: 6,
-  cancelled: 7,
-};
+// Maps, not object literals: a status or priority spelled "constructor" or "toString"
+// would read an inherited Object.prototype function from a literal and sort as NaN.
+const STATUS_ORDER = new Map<string, number>([
+  ['pending', 1],
+  ['in-progress', 2],
+  ['review', 3],
+  ['done', 4],
+  ['blocked', 5],
+  ['deferred', 6],
+  ['cancelled', 7],
+]);
 
-const PRIORITY_ORDER: Record<string, number> = {
-  low: 1,
-  medium: 2,
-  high: 3,
-};
+const PRIORITY_ORDER = new Map<string, number>([
+  ['low', 1],
+  ['medium', 2],
+  ['high', 3],
+]);
 
 function toComparableIdParts(taskId: string | number): number[] {
   return String(taskId)
@@ -45,11 +47,11 @@ function getSortValue(task: TaskMasterTask, field: TaskBoardSortField): number |
   }
 
   if (field === 'status') {
-    return STATUS_ORDER[task.status ?? 'pending'] ?? 999;
+    return STATUS_ORDER.get(task.status ?? 'pending') ?? 999;
   }
 
   if (field === 'priority') {
-    return PRIORITY_ORDER[task.priority ?? 'medium'] ?? 0;
+    return PRIORITY_ORDER.get(task.priority ?? 'medium') ?? 0;
   }
 
   if (field === 'updated') {

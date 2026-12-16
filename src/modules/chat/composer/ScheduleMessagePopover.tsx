@@ -97,7 +97,7 @@ export function ScheduleMessagePopover({ isOpen, onClose, getTrigger, onSchedule
           type="datetime-local"
           value={customValue}
           onChange={(event) => setCustomValue(event.target.value)}
-          className="mt-1 w-full rounded-md border border-border/60 bg-background px-2 py-1 text-xs text-foreground"
+          className="mt-1 w-full rounded-md border border-border/60 bg-background px-2 py-1 text-xs finger:text-base text-foreground"
         />
         <button
           type="button"

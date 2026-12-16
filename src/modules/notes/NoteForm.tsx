@@ -128,7 +128,7 @@ export function NoteForm({ draft, onChange, onDone, showDone, onLeave, onSaveNow
             onDone();
           }
         }}
-        className="vv-input w-full resize-y px-3 py-2 text-sm"
+        className="vv-input w-full resize-y px-3 py-2 text-sm finger:text-base"
       />
       <div className="flex min-h-4 flex-wrap items-center gap-2">
         {showDone && (
