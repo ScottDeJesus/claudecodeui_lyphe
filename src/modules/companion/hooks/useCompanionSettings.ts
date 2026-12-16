@@ -13,8 +13,8 @@ import { useWebSocket } from '@/shared/context/WebSocketContext';
  * panel's model picker or Live switch) replaces them, and a reconnect reads them again, since frames were missed while the
  * socket was down. A read that failed is `loadFailed`, and `retry` is the section's Try again.
  *
- * Her face is no longer read here: it is the Astrolabe instrument, drawn on this device, and its material is a user preference
- * (`useCompanionMaterial`), not a field of her picture.
+ * Her face is no longer read here: it is the Astrolabe instrument, drawn on this device, and its material is the core of the model
+ * the companion runs on (the shared `useCoreMaterials`), not a field of her picture.
  */
 export function useCompanionSettings() {
   const { subscribe } = useWebSocket();

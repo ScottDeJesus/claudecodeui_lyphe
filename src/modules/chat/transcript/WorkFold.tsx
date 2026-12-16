@@ -6,7 +6,7 @@ import { useIsExportingTranscript } from '@/modules/chat/context/TranscriptRende
 import { getToolConfig } from '@/modules/chat/tools';
 import { formatToolDisplayName } from '@/modules/chat/tools/configs/toolConfigs';
 import { DiffStatsBadge } from '@/modules/chat/tools/DiffStatsBadge';
-import { replyMaterialOf } from '@/modules/chat/transcript/replyMark';
+import { useCoreMaterials } from '@/shared/hooks/useCoreMaterials';
 import { parseToolPayload, summarizeDiff } from '@/modules/chat/utils/messageTransforms';
 import type { ChatMessage, DiffLine } from '@/shared/types';
 import { FoldChevron } from '@/shared/ui';
@@ -55,6 +55,7 @@ function namesOf(calls: ChatMessage[]): Array<{ label: string; count: number }> 
  */
 export function WorkFold({ calls, createDiff, finished, opens, children }: WorkFoldProps) {
   const { t } = useTranslation('chat');
+  const { materialOf } = useCoreMaterials();
   const isExporting = useIsExportingTranscript();
   const rowsId = useId();
   // Whether a finished run's line stands open. The reader's press alone opens it; a run is closed each time it is drawn anew.
@@ -82,7 +83,7 @@ export function WorkFold({ calls, createDiff, finished, opens, children }: WorkF
   const mark = opens === null ? null : (
     <span
       role="img"
-      data-reply-mark={replyMaterialOf(opens.model)}
+      data-reply-mark={materialOf(opens.model)}
       aria-label={t('messageTypes.writtenBy', { defaultValue: 'Written by {{model}}', model: opens.name })}
       title={opens.name}
     />

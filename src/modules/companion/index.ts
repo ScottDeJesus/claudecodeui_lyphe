@@ -47,5 +47,8 @@ export { CompanionAttachmentStrip } from '@/modules/companion/CompanionAttachmen
 export { CompanionTalkButton } from '@/modules/companion/CompanionTalkButton';
 // the box to type to her: this module's panel (CompanionPanel), and the station's talk control.
 export { CompanionComposer } from '@/modules/companion/CompanionComposer';
-// her drawn face on any presence: this module's CompanionFace and Settings' face card, and the station's fixtures, which draw her on fixture presences.
+// her drawn face on any presence: this module's CompanionFace and its Cores card, and the station's fixtures, which draw her on fixture presences.
 export { CompanionAvatar } from '@/modules/companion/CompanionAvatar';
+// Which core each model wears, any of the six for any model (every core reads it, the companion's by its model): the settings module's
+// Appearance tab draws it.
+export { CoreMaterialsSettings } from '@/modules/companion/CoreMaterialsSettings';

@@ -1,4 +1,5 @@
-import type { CompanionMaterial, ProviderModelOption } from '@/shared/types';
+import { DEFAULT_CORE_MATERIALS } from '@/shared/constants';
+import type { CompanionMaterial, CoreMaterials, CoreModel, ProviderModelOption } from '@/shared/types';
 
 /**
  * Catalog values that name a POLICY rather than a model — "use the recommended
@@ -191,16 +192,26 @@ export function resolveModelOption(options: ProviderModelOption[], modelId: stri
 }
 
 /**
- * The material a model wears, by the family its name carries: Opus the tube (amber), Haiku the wire (cyan), Sonnet the plasma
- * (violet), and every other model Mercury (chrome). The app's one colour coding for models: a reply's mark, the chat's core and
- * its model ring, and the dots a sessions-board tile draws for its subagents all ask here, so a model is one colour everywhere.
- *
- * Used by the chat module's `replyMaterialOf` and the sidebar module's `subagentDots`.
+ * The family a model's core is set by, from the name it carries (an id, an alias or a label: "claude-opus-5-5", "opus", "Opus 5.5"):
+ * Opus, Haiku, Sonnet or Fable, and `other` for every other model and an empty name.
  */
-export function modelMaterialOf(model: string): CompanionMaterial {
+export function modelFamilyOf(model: string): CoreModel {
   const name = model.toLowerCase();
-  if (name.includes('opus')) return 'tube';
-  if (name.includes('haiku')) return 'wire';
-  if (name.includes('sonnet')) return 'plasma';
-  return 'mercury';
+  if (name.includes('opus')) return 'opus';
+  if (name.includes('haiku')) return 'haiku';
+  if (name.includes('sonnet')) return 'sonnet';
+  if (name.includes('fable')) return 'fable';
+  return 'other';
+}
+
+/**
+ * The material a model's cores wear: its family's in `materials`. The reader's own choice is the shared `useCoreMaterials`'s
+ * `materialOf`, which every core, a reply's mark and a helper's dot read, so a model is one material everywhere a core stands;
+ * without `materials` it is the default coding (`DEFAULT_CORE_MATERIALS`), which the Analytics charts keep (their colours were
+ * chosen against one another).
+ *
+ * Used by the shared `useCoreMaterials`, and by the analytics module's Code Mode figures (`CodeModeGlance`, `CodeModeCompare`).
+ */
+export function modelMaterialOf(model: string, materials: CoreMaterials = DEFAULT_CORE_MATERIALS): CompanionMaterial {
+  return materials[modelFamilyOf(model)];
 }

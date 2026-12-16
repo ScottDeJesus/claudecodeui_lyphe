@@ -30,7 +30,7 @@ type CompanionAvatarProps = {
   sentences: CompanionFaceSentences | null;
   /** Where the anchor she looks at lies from her; null when no look holds. The pointer slews toward it and locks. */
   look: CompanionFaceLook | null;
-  /** The material she is drawn in (her `companionMaterial` preference); Mercury where none is given. */
+  /** The material the core is drawn in (the core of its model, `useCoreMaterials`, or the Cores card's preview); Mercury where none is given. */
   material?: CompanionMaterial;
   /** How hard the core is driven, 0 to 1: a chat's own core gives its effort, and its surface stirs with it. Kaylee's gives none. */
   drive?: number;

@@ -106,9 +106,9 @@
   --signal-b:#3b88a3;
   --signal-loop:#252b31;
   --signal-halo:#6c879e;
-  /* the other materials, which a core swaps in: the companion's by its setting, a chat's by its model (Homemade and Pixel are only
-     ever chosen, so only the companion wears them). A material's `signal-*` by day are inks for the page; its body is always lit in
-     the night's (the instrument reads them off `.dark`). */
+  /* the other materials a core can be made of: every core wears the one its model is set to (the Cores card on Appearance), the
+     companion's by the model it runs on. A material's bare name is its mark colour (a reply's loop, a helper's dot); its `signal-*`
+     by day are inks for the page; its body is always lit in the night's (the instrument reads them off `.dark`). */
   --tube:#a33a00;--tube-tint:rgba(163, 58, 0, 0.12);--tube-ground:#f1ede7;
   --tube-signal-a:#c2540e;--tube-signal-b:#b4813f;--tube-signal-loop:#3a2a1f;--tube-signal-halo:#c46a2a;
   --wire:#00657a;--wire-tint:rgba(0, 101, 122, 0.12);--wire-ground:#e9eff2;

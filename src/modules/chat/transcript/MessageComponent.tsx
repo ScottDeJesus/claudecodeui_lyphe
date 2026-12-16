@@ -8,7 +8,7 @@ import type { ChatMessage, ClaudePermissionSuggestion, PermissionGrantResult, LL
 import { formatUsageLimitText, stripProposedPlanEnvelope } from '@/modules/chat/utils/chatFormatting';
 import { ToolRenderer, ToolErrorDisplay, SubagentPanel, shouldHideToolResult } from '@/modules/chat/tools';
 import type { ReadToolPermissionState } from '@/modules/chat/hooks/useToolPermissionState';
-import { replyMaterialOf } from '@/modules/chat/transcript/replyMark';
+import { useCoreMaterials } from '@/shared/hooks/useCoreMaterials';
 import ThinkingRow from '@/modules/chat/transcript/ThinkingRow';
 import ChatMessageImages from '@/modules/chat/transcript/ChatMessageImages';
 import { shapeKey } from '@/modules/chat/transcript/shapes/collapseState';
@@ -72,6 +72,8 @@ const COPY_HIDDEN_TOOL_NAMES = new Set(['Bash', 'Edit', 'Write', 'ApplyPatch']);
  */
 const MessageComponent = memo(({ message, prevMessage, previewAnchor = '', isRunTerminal, createDiff, onFileOpen, showRawParameters, showThinking, selectedProject, provider, onEditMessage, onForkFromMessage, resolveModelLabel, readToolPermissionState }: MessageComponentProps) => {
   const { t, i18n } = useTranslation('chat');
+  // A reply's mark wears its model's core (the reader's own choice of core for each model).
+  const { materialOf } = useCoreMaterials();
   const isGrouped = prevMessage && prevMessage.type === message.type &&
     ((prevMessage.type === 'assistant') ||
       (prevMessage.type === 'user') ||
@@ -290,7 +292,7 @@ const MessageComponent = memo(({ message, prevMessage, previewAnchor = '', isRun
                 // the mark's title and its label for a reader.
                 <span
                   role="img"
-                  data-reply-mark={replyMaterialOf(message.model ?? '')}
+                  data-reply-mark={materialOf(message.model ?? '')}
                   aria-label={t('messageTypes.writtenBy', { defaultValue: 'Written by {{model}}', model: speakerName })}
                   title={speakerName}
                 />

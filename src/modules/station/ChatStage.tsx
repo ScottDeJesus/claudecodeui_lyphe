@@ -2,7 +2,8 @@ import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { QuestionText, replyMaterialOf } from '@/modules/chat';
+import { QuestionText } from '@/modules/chat';
+import { useCoreMaterials } from '@/shared/hooks/useCoreMaterials';
 import { useStationSessions } from '@/modules/station/context/StationSessionsContext';
 import { useLatestReply } from '@/modules/station/hooks/useLatestReply';
 import type { LatestReply } from '@/modules/station/hooks/useLatestReply';
@@ -73,6 +74,7 @@ const MARK_INK = { mercury: 'var(--ink-muted)', tube: 'var(--tube)', wire: 'var(
  */
 export function ChatStageView({ focus, session, onOpenChat, failure = null, onReread, reply = null }: ChatStageViewProps) {
   const { t } = useTranslation();
+  const { materialOf } = useCoreMaterials();
 
   if (session === undefined && failure !== null) {
     return (
@@ -139,7 +141,7 @@ export function ChatStageView({ focus, session, onOpenChat, failure = null, onRe
               aria-label={reply.model ?? t('station.chat.reply', { defaultValue: 'Its latest reply' })}
               title={reply.model ?? undefined}
               className="size-3.5 shrink-0 rounded-full border-2"
-              style={{ borderColor: MARK_INK[replyMaterialOf(reply.model ?? '')] }}
+              style={{ borderColor: MARK_INK[materialOf(reply.model ?? '')] }}
             />
             {said !== '' && reply.at !== null && <time dateTime={reply.at}>{said}</time>}
           </p>

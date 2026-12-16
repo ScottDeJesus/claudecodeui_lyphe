@@ -2,7 +2,6 @@ import { RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { CompanionMaterialSettings } from '@/modules/companion/CompanionMaterialSettings';
 import { CompanionMemorySettings } from '@/modules/companion/CompanionMemorySettings';
 import { CompanionSettingsForm } from '@/modules/companion/CompanionSettingsForm';
 import { TalkBindingField } from '@/modules/companion/TalkBindingField';
@@ -25,13 +24,7 @@ type CompanionSettingsViewProps = {
    */
   talkBinding?: ReactNode;
   /**
-   * Her face card (CompanionMaterialSettings), drawn directly after the talk button's card once her fields are read: how she
-   * looks comes right after how he reaches her. It draws its own card (the live instrument and its material), so this view
-   * only places it. Absent, nothing is drawn for it.
-   */
-  face?: ReactNode;
-  /**
-   * Her memory card (CompanionMemorySettings), drawn after the talk button's card and her face card, directly above her
+   * Her memory card (CompanionMemorySettings), drawn after the talk button's card, directly above her
    * fields, once they are read. It draws its own card, its waiting row and its warn Banner, so this view only places it.
    * Absent, nothing is drawn for it.
    */
@@ -40,16 +33,16 @@ type CompanionSettingsViewProps = {
 
 /**
  * Settings > Voice > Companion, drawn: the section title, then the talk button's binding in a card of its own when it is
- * given, then her face card and her memory card when they are given, then her four fields (CompanionSettingsForm) in the
+ * given, then her memory card when it is given, then her four fields (CompanionSettingsForm) in the
  * settings tab's own card. Before they are read, a waiting row in that card; a read that failed is a warn Banner with Try
  * again, and no fields, because a field offered over a setting the section cannot see is how a good value gets overwritten.
  *
  * Exported for this file's CompanionSettingsSection and for `.verify/companion-panel-scaffold.mjs`, which draws each of
  * these states, `.verify/kaylee-talk-scaffold.mjs`, which draws the talk button's row in its card,
- * `.verify/kaylee-face-card.mjs`, which draws her face card in its place, and `.verify/kaylee-memory-card.mjs`, which
- * draws her memory card in its place.
+ * and `.verify/kaylee-memory-card.mjs`, which draws her memory card in its place. (Her face card left this section on 2026-12-16: which
+ * core the companion wears is the Cores card on the Appearance tab, as every core's is.)
  */
-export function CompanionSettingsView({ settings, loadFailed, onRetry, onSave, talkBinding, face, memory }: CompanionSettingsViewProps) {
+export function CompanionSettingsView({ settings, loadFailed, onRetry, onSave, talkBinding, memory }: CompanionSettingsViewProps) {
   const { t } = useTranslation('settings');
 
   let body;
@@ -57,7 +50,6 @@ export function CompanionSettingsView({ settings, loadFailed, onRetry, onSave, t
     body = (
       <>
         {talkBinding && <SettingsCard className="mb-3">{talkBinding}</SettingsCard>}
-        {face && <div className="mb-3">{face}</div>}
         {memory && <div className="mb-3">{memory}</div>}
         <CompanionSettingsForm settings={settings} onSave={onSave} />
       </>
@@ -101,7 +93,7 @@ export function CompanionSettingsView({ settings, loadFailed, onRetry, onSave, t
 /**
  * Her Settings section, self-contained: what the settings module's VoiceSettingsTab renders after its own sections,
  * whether or not voice is on. It does its own read and its own save, so it works wherever Settings renders, and hands
- * both to CompanionSettingsView. Her face card (the instrument's material) is mounted once her name is read.
+ * both to CompanionSettingsView.
  */
 export function CompanionSettingsSection() {
   const { settings, loadFailed, retry, save } = useCompanionSettings();
@@ -124,7 +116,6 @@ export function CompanionSettingsSection() {
           onCancel={capture.cancel}
         />
       }
-      face={settings && <CompanionMaterialSettings name={settings.name} />}
       memory={settings && <CompanionMemorySettings name={settings.name} />}
     />
   );

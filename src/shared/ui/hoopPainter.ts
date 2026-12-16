@@ -13,7 +13,7 @@ import type { HoopLink, HoopSlot, SubagentDot } from '@/shared/types';
 // the words.
 
 type Rgb = readonly [number, number, number];
-type Colors = { ink: Rgb; tone: Rgb; muted: Rgb; accent: Rgb; positive: Rgb; danger: Rgb; tube: Rgb; wire: Rgb; plasma: Rgb };
+type Colors = { ink: Rgb; tone: Rgb; muted: Rgb; accent: Rgb; positive: Rgb; danger: Rgb; tube: Rgb; wire: Rgb; plasma: Rgb; homemade: Rgb; pixel: Rgb };
 
 const TAU = Math.PI * 2;
 /** How far the hoop leans toward the reader: its depth on screen over its width. */
@@ -34,7 +34,7 @@ const BEADS_SPREAD = 0.5;
 
 const FALLBACK: Colors = {
   ink: [255, 255, 255], tone: [238, 241, 244], muted: [149, 157, 166], accent: [242, 166, 90], positive: [111, 214, 171], danger: [255, 123, 107],
-  tube: [255, 176, 102], wire: [95, 227, 255], plasma: [185, 162, 255],
+  tube: [255, 176, 102], wire: [95, 227, 255], plasma: [185, 162, 255], homemade: [220, 170, 114], pixel: [255, 111, 176],
 };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -147,9 +147,10 @@ export function createHoopPainter(canvas: HTMLCanvasElement) {
   let link: HoopLink | null = null;
   let hole = 0;
 
-  /** What a helper's bead is filled with: its model's material, the bright ink for Mercury, the quiet ink for a model not known. */
+  /** What a helper's bead is filled with: its model's core's colour, the bright ink for Mercury, the quiet ink for a model not known. */
   const beadColor = (bead: SubagentDot): Rgb => (
-    bead === 'tube' ? colors.tube : bead === 'wire' ? colors.wire : bead === 'plasma' ? colors.plasma : bead === 'mercury' ? colors.ink : colors.muted
+    bead === 'tube' ? colors.tube : bead === 'wire' ? colors.wire : bead === 'plasma' ? colors.plasma : bead === 'homemade' ? colors.homemade
+      : bead === 'pixel' ? colors.pixel : bead === 'mercury' ? colors.ink : colors.muted
   );
 
   /** A point on the band: `angle` round from the front, `up` the band's face from foot (0) to top (1), `out` its distance from the axis in radii. */
@@ -453,6 +454,8 @@ export function createHoopPainter(canvas: HTMLCanvasElement) {
         tube: token('--tube', FALLBACK.tube),
         wire: token('--wire', FALLBACK.wire),
         plasma: token('--plasma', FALLBACK.plasma),
+        homemade: token('--homemade', FALLBACK.homemade),
+        pixel: token('--pixel', FALLBACK.pixel),
       };
       font = style.getPropertyValue('--font-mono').trim() || font;
     },
