@@ -6,12 +6,16 @@ import { Button } from '@/shared/ui';
 export type FailedFolderRead = {
   path: string;
   refused: boolean;
+  /** When it failed. A second failure of the same folder reads the same; this makes it a new sentence, said again. */
+  at: number;
 };
 
 type FolderReadFailureProps = {
   failure: FailedFolderRead;
   /** True when the last good listing is still on screen under this message. */
   listingKept?: boolean;
+  /** True while the next folder's read is out: Try again is busy (dimmed, takes no press, keeps the keyboard) and the sentence keeps its full ink, being the one thing that still says what went wrong. */
+  readOut?: boolean;
   onRetry: () => void;
 };
 
@@ -22,20 +26,22 @@ const folderName = (folderPath: string): string =>
  * Rendered by FolderBrowserModal when a folder read fails, in the person's words and never the server's. With nothing
  * read yet it is the whole list area; with a listing kept it is a strip in the footer, over the Path row, that names the folder that failed. Try again
  * re-reads that folder; a refusal offers none, because asking again gets the same answer. The press is 44 px high at
- * every width, the touch floor.
+ * every width, the touch floor. The strip's sentence is keyed by the failure: a repeat is a new sentence, said again,
+ * while Try again stays where it is and keeps the keyboard. While the next read is out Try again is busy and the
+ * sentence keeps its full ink.
  */
-export default function FolderReadFailure({ failure, listingKept = false, onRetry }: FolderReadFailureProps) {
+export default function FolderReadFailure({ failure, listingKept = false, readOut = false, onRetry }: FolderReadFailureProps) {
   if (listingKept) {
     return (
       <div
         role="alert"
         className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 bg-[var(--danger-soft)] px-4 py-2"
       >
-        <p className="min-w-0 flex-1 break-words text-sm text-[var(--danger-ink)]">
+        <p key={failure.at} className="min-w-0 flex-1 text-sm break-words text-[var(--danger-ink)]">
           “{folderName(failure.path)}” {failure.refused ? 'is outside the folders this app can open.' : 'could not be read.'}
         </p>
         {!failure.refused && (
-          <Button variant="outline" size="sm" className="min-h-11 shrink-0" onClick={onRetry}>
+          <Button variant="outline" size="sm" className="min-h-11 shrink-0" busy={readOut} onClick={onRetry}>
             Try again
           </Button>
         )}
