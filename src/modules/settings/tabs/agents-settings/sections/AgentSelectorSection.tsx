@@ -35,7 +35,7 @@ export default function AgentSelectorSection({
             key={agent}
             isActive={selectedAgent === agent}
             onClick={() => onSelectAgent(agent)}
-            className="flex-1 justify-center md:flex-initial"
+            className="flex-1 justify-center finger:min-h-11 md:flex-initial"
           >
             <LLMProviderLogo provider={agent} className="h-4 w-4 shrink-0" />
             <span>{AGENT_NAMES[agent]}</span>
