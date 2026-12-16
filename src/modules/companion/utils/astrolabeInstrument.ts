@@ -622,7 +622,7 @@ void main() {
       alpha = e;
       /* a sprite's outline: one pixel of its darkest ink all round it */
       if (pixel > 0.5) {
-        float o = step(dmin, pg * mix(0.85, 1.5, uThink));
+        float o = step(dmin, pg * mix(0.85, 1.15, uThink));
         col = uCA * 0.1 * o;
         alpha = o;
       }
