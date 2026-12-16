@@ -1,0 +1,237 @@
+From 0000000000000000000000000000000000000004 Mon Sep 17 00:00:00 2001
+From: llama-tier <llama-tier@localhost>
+Date: Tue, 15 Dec 2026 08:00:00 +0000
+Subject: [PATCH 4/4] kv-tier: the tiered attention pinned to the CPU, no dense branch under a tier
+
+The graph names every node the tiered attention is made of (each chunk's cut, each chunk's flash attention over row
+lists, the concats that join the chunks) through cb with names the hook owns, and graph_get_cb pins them to the CPU
+backend. resolve_fused_ops refuses at the first probe the tier needs that fails, with the kv-tier error naming the probe
+and the device it found, before the next probe's graph is reserved. LLAMA_KV_ROWS_DISABLE is refused by name when the
+tier opens, and the dense branch of build_attn_qsa throws the same error in place of its assert.
+---
+ src/llama-context.cpp        | 28 ++++++++++++++++++++++++++++
+ src/llama-kv-tier.cpp        | 17 ++++++++++++++++-
+ src/llama-kv-tier.h          | 13 +++++++++++++
+ src/models/qwen4exp-tier.cpp | 14 ++++++++++++--
+ src/models/qwen4exp.cpp      |  5 +++++
+ 5 files changed, 74 insertions(+), 3 deletions(-)
+
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index 51b8dab..3a04abc 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -710,7 +710,10 @@ llama_context::~llama_context() {
+ 
+ void llama_context::resolve_fused_ops(const llama_memory_context_i * mctx, uint32_t n_seqs) {
+     const char * func = __func__;
++    std::string why_not; // what the last probe found, for the tier's refusal
++
+     auto resolve = [&](const llm_fused_op_probe & probe, bool & enabled) {
++        why_not.clear();
+         if (!enabled) {
+             return;
+         }
+@@ -743,6 +746,9 @@ void llama_context::resolve_fused_ops(const llama_memory_context_i * mctx, uint3
+             }
+ 
+             if (device_fused != device_layer) {
++                why_not = format("%s of layer %d is assigned to device %s, expected %s", probe.name, node.il,
++                        device_fused ? ggml_backend_dev_name(device_fused) : "none",
++                        device_layer ? ggml_backend_dev_name(device_layer) : "none");
+                 LLAMA_LOG_WARN("%s: layer %d is assigned to device %s but %s "
+                         "is assigned to device %s (usually due to missing support)\n",
+                         func, node.il,
+@@ -763,8 +769,18 @@ void llama_context::resolve_fused_ops(const llama_memory_context_i * mctx, uint3
+         }
+     };
+ 
++    // the tiered cache has no dense path: a probe the tier needs that fails ends the start here, at the first one,
++    // before the next probe's graph is reserved
++    auto require_for_tier = [&](const llm_fused_op_probe & probe, bool enabled) {
++        if (kv_tier && !enabled) {
++            llama_kv_tier::refuse(format("the tier needs %s, and the context resolved it off%s%s",
++                    probe.name, why_not.empty() ? "" : ": ", why_not.c_str()));
++        }
++    };
++
+     if (cparams.auto_fa) {
+         resolve(llm_fused_op_flash_attn_probe, cparams.flash_attn);
++        require_for_tier(llm_fused_op_flash_attn_probe, cparams.flash_attn);
+         cparams.auto_fa = false;
+     }
+ 
+@@ -772,6 +788,7 @@ void llama_context::resolve_fused_ops(const llama_memory_context_i * mctx, uint3
+     if (cparams.auto_fkvr) {
+         cparams.fused_kv_rows = cparams.flash_attn;
+         resolve(llm_fused_op_flash_attn_kv_rows_probe, cparams.fused_kv_rows);
++        require_for_tier(llm_fused_op_flash_attn_kv_rows_probe, cparams.fused_kv_rows);
+         cparams.auto_fkvr = false;
+     }
+ 
+@@ -786,6 +803,7 @@ void llama_context::resolve_fused_ops(const llama_memory_context_i * mctx, uint3
+     if (cparams.auto_ftkm) {
+         LLAMA_LOG_INFO("%s: resolving fused top-k mask support:\n", func);
+         resolve(llm_fused_op_top_k_mask_probe, cparams.fused_top_k_mask);
++        require_for_tier(llm_fused_op_top_k_mask_probe, cparams.fused_top_k_mask);
+         cparams.auto_ftkm = false;
+     }
+ 
+@@ -3390,6 +3408,16 @@ llm_graph_cb llama_context::graph_get_cb() const {
+             ggml_set_name(cur, name);
+         }
+ 
++        // the tiered attention reads and writes the store's host pool, so every node it is made of runs on the CPU, whichever
++        // device holds the layer; the resolution of the fused ops then finds the flash attention there
++        if (kv_tier && llama_kv_tier::is_attention_node(name)) {
++            for (const auto & backend : backends) {
++                if (ggml_backend_get_device(backend.get()) == kv_tier->attn_device() && ggml_backend_supports_op(backend.get(), cur)) {
++                    ggml_backend_sched_set_tensor_backend(sched.get(), cur, backend.get());
++                }
++            }
++        }
++
+         // - norm may be automatically assigned to the backend of the previous layer, increasing data transfer between backends
+         // - force the last op of the layer on the specified backend to avoid running it on the backend of the next layer due to scheduling
+         // FIXME: fix in ggml_backend_sched
+diff --git a/src/llama-kv-tier.cpp b/src/llama-kv-tier.cpp
+index 67b98b9..2bb8da2 100644
+--- a/src/llama-kv-tier.cpp
++++ b/src/llama-kv-tier.cpp
+@@ -13,6 +13,8 @@
+ 
+ #include <algorithm>
+ #include <cctype>
++#include <cstdlib>
++#include <cstring>
+ #include <stdexcept>
+ #include <string>
+ 
+@@ -50,6 +52,10 @@ void refuse_unsupported(const llama_model & model, const llama_cparams & cparams
+     if (model.arch != LLM_ARCH_QWEN4EXP || model.hparams.indexer_kpool == 0) {
+         throw std::runtime_error("kv-tier: the model has no qwen4exp QSA attention layers");
+     }
++    // upstream's switch that turns row lists off: the tiered cache has no dense path to fall back to
++    if (getenv("LLAMA_KV_ROWS_DISABLE")) {
++        llama_kv_tier::refuse("LLAMA_KV_ROWS_DISABLE is set, and the tier reads K/V through row lists only");
++    }
+     if (cparams.n_seq_max != 1) {
+         throw std::runtime_error(format("kv-tier: the tier holds one sequence, n_seq_max is %u", cparams.n_seq_max));
+     }
+@@ -183,6 +189,16 @@ bool llama_kv_tier::commit(uint32_t n_tokens, uint64_t step_us) {
+     return true;
+ }
+ 
++void llama_kv_tier::refuse(const std::string & why) {
++    throw std::runtime_error("kv-tier: " + why);
++}
++
++bool llama_kv_tier::is_attention_node(const char * name) {
++    return strcmp(name, LLAMA_KV_TIER_NAME_CUT)  == 0
++        || strcmp(name, LLAMA_KV_TIER_NAME_ATTN) == 0
++        || strcmp(name, LLAMA_KV_TIER_NAME_JOIN) == 0;
++}
++
+ void llama_kv_tier::require_row_lists(const llama_cparams & cparams) const {
+     if (!cparams.flash_attn || !cparams.fused_kv_rows || !cparams.fused_top_k_mask) {
+         throw std::runtime_error(format("kv-tier: the tier needs flash attention over row lists, and the context resolved "
+@@ -307,7 +323,6 @@ ggml_tensor * llama_kv_tier::build_cut(ggml_context * ctx, ggml_tensor * rows_vi
+ 
+     ggml_tensor * res = ggml_custom_4d(ctx, GGML_TYPE_I32, rows_view->ne[0], rows_view->ne[1], rows_view->ne[2], rows_view->ne[3],
+             args, 3, cut_op, 1, &cut_refs[2*layer + (has_hint ? 1 : 0)]);
+-    ggml_set_name(res, "kv_tier_cut");
+ 
+     return res;
+ }
+diff --git a/src/llama-kv-tier.h b/src/llama-kv-tier.h
+index d108941..ebfb26a 100644
+--- a/src/llama-kv-tier.h
++++ b/src/llama-kv-tier.h
+@@ -8,6 +8,7 @@
+ 
+ #include <cstdint>
+ #include <memory>
++#include <string>
+ #include <vector>
+ 
+ struct kvt_store; // rust/kv-tier/include/kv_tier.h
+@@ -15,6 +16,12 @@ struct llama_model;
+ struct llama_cparams;
+ class  llama_kv_cells;
+ 
++// The names the graph gives the nodes of the tiered attention through cb (build_attn_qsa_tier). graph_get_cb pins every
++// node with one of these names to the CPU: they read the store's host pool, and the cut is a CPU op.
++constexpr const char * LLAMA_KV_TIER_NAME_CUT  = "kv_tier_cut";  // a chunk's cut
++constexpr const char * LLAMA_KV_TIER_NAME_ATTN = "kv_tier_attn"; // a chunk's flash attention over row lists
++constexpr const char * LLAMA_KV_TIER_NAME_JOIN = "kv_tier_join"; // a concat that joins chunks
++
+ //
+ // llama_kv_tier
+ //
+@@ -37,6 +44,12 @@ public:
+ 
+     ~llama_kv_tier();
+ 
++    // Throws std::runtime_error("kv-tier: <why>"): the one way the tier refuses a context, a probe or a graph it cannot serve.
++    [[noreturn]] static void refuse(const std::string & why);
++
++    // Whether cb name is one the tiered attention gives its nodes (the LLAMA_KV_TIER_NAME_* above).
++    static bool is_attention_node(const char * name);
++
+     llama_kv_tier(const llama_kv_tier &) = delete;
+     llama_kv_tier & operator=(const llama_kv_tier &) = delete;
+ 
+diff --git a/src/models/qwen4exp-tier.cpp b/src/models/qwen4exp-tier.cpp
+index 1355454..c457d13 100644
+--- a/src/models/qwen4exp-tier.cpp
++++ b/src/models/qwen4exp-tier.cpp
+@@ -36,7 +36,7 @@ ggml_tensor * llama_model_qwen4exp::graph::build_attn_qsa_tier(
+ 
+         // the lookahead's hint goes with the first cut of the layer
+         ggml_tensor * kv_rows = tier->build_cut(ctx0, lists, previous, slice0 == 0 ? predicted_rows : nullptr, il);
+-        cb(kv_rows, "kv_rows_tier", il);
++        cb(kv_rows, LLAMA_KV_TIER_NAME_CUT, il);
+ 
+         ggml_tensor * mask_chunk = ggml_view_4d(ctx0, sel, sel->ne[0], sel->ne[1], sel->ne[2], n_chunk,
+                 sel->nb[1], sel->nb[2], sel->nb[3], slice0*sel->nb[3]);
+@@ -45,6 +45,14 @@ ggml_tensor * llama_model_qwen4exp::graph::build_attn_qsa_tier(
+ 
+         ggml_tensor * part = build_attn_mha(q_chunk, k, v, mask_chunk, kv_rows, nullptr, nullptr, nullptr, nullptr, 0, kq_scale, il);
+ 
++        // the flash attention itself is what the placement pins: the nodes after it are views of its output
++        ggml_tensor * attn = part;
++        while (attn->op != GGML_OP_FLASH_ATTN_EXT) {
++            GGML_ASSERT(attn->src[0] != nullptr);
++            attn = attn->src[0];
++        }
++        cb(attn, LLAMA_KV_TIER_NAME_ATTN, il);
++
+         parts.push_back(part);
+         previous = part;
+     }
+@@ -53,7 +61,9 @@ ggml_tensor * llama_model_qwen4exp::graph::build_attn_qsa_tier(
+     while (parts.size() > 1) {
+         std::vector<ggml_tensor *> joined;
+         for (size_t i = 0; i + 1 < parts.size(); i += 2) {
+-            joined.push_back(ggml_concat(ctx0, parts[i], parts[i + 1], 1));
++            ggml_tensor * join = ggml_concat(ctx0, parts[i], parts[i + 1], 1);
++            cb(join, LLAMA_KV_TIER_NAME_JOIN, il);
++            joined.push_back(join);
+         }
+         if (parts.size() % 2 == 1) {
+             joined.push_back(parts.back());
+diff --git a/src/models/qwen4exp.cpp b/src/models/qwen4exp.cpp
+index 5b2dcdb..e69015a 100644
+--- a/src/models/qwen4exp.cpp
++++ b/src/models/qwen4exp.cpp
+@@ -1278,6 +1278,11 @@ ggml_tensor * llama_model_qwen4exp::graph::build_attn_qsa(
+         }
+         cur = ggml_view_2d(ctx0, cur, cur->ne[0], n_tokens, cur->nb[1], 0);
+     } else {
++        // no row lists: the mask spans the whole cache, which the tier's pool-sized K/V cannot serve
++        if (mctx_cur->get_tier()) {
++            llama_kv_tier::refuse("the tiered attention was built without row lists (flash attention, row lists and the fused top-k mask are all needed)");
++        }
++
+         // the selection replaces the kq_mask: split it into the streams of the K view
+         const int64_t n_stream = k->ne[3];
+         GGML_ASSERT(sel->ne[0] == k->ne[2] && sel->ne[1] % n_stream == 0);

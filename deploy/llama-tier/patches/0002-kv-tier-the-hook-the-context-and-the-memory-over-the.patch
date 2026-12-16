@@ -1,7 +1,7 @@
 From c9065a6f6e8028ab5b0701f32d1bc3f76a647d40 Mon Sep 17 00:00:00 2001
 From: llama-tier <llama-tier@localhost>
 Date: Tue, 15 Dec 2026 07:00:00 +0000
-Subject: [PATCH 2/3] kv-tier: the hook, the context and the memory over the
+Subject: [PATCH 2/4] kv-tier: the hook, the context and the memory over the
  store
 
 src/llama-kv-tier.{h,cpp} hold the hook between llama.cpp and the store. The context opens the store when the memory is

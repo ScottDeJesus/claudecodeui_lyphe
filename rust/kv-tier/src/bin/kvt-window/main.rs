@@ -4,16 +4,23 @@
 //! kvt-window run --out DIR [--plan]
 //! kvt-window table RESULTS.jsonl
 
+mod compare;
 mod depth;
+mod gates;
 mod launch;
+mod lookahead;
+mod measure;
 mod memory;
+mod plan;
 mod qwen;
 mod report;
 mod run;
 mod server;
 mod source;
+mod table;
 #[cfg(test)]
 mod tests;
+mod unitfile;
 
 use std::collections::HashMap;
 use std::process::ExitCode;
@@ -41,7 +48,7 @@ fn dispatch(args: &[String]) -> Result<()> {
     match command.as_str() {
         "depth" => depth::run_cli(rest),
         "run" => run::run_cli(rest),
-        "table" => report::table_cli(rest),
+        "table" => table::table_cli(rest),
         _ => Err(USAGE.into()),
     }
 }

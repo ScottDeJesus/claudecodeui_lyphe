@@ -1,7 +1,7 @@
 From fae6b98b78ecf5efa13d96f027b2f617d18f32a3 Mon Sep 17 00:00:00 2001
 From: llama-tier <llama-tier@localhost>
 Date: Tue, 15 Dec 2026 07:00:00 +0000
-Subject: [PATCH 3/3] kv-tier: the cut and the lookahead in the qwen4exp graph
+Subject: [PATCH 3/4] kv-tier: the cut and the lookahead in the qwen4exp graph
 
 With the tier, the flash attention of a QSA layer over row lists runs per chunk of row-list groups the store can hold
 at once. Each chunk's list goes through the cut, a CPU custom op that hints the lookahead layer's predicted list, maps

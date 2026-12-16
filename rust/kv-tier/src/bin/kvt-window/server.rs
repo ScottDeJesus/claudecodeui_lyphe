@@ -154,9 +154,14 @@ pub fn run_command(launch: &Launch, log_dir: &Path) -> Result<Finished> {
     Ok(Finished { code: status.code(), log })
 }
 
+/// Where a launch's output goes.
+pub fn log_path(log_dir: &Path, label: &str) -> PathBuf {
+    log_dir.join(format!("{label}.log"))
+}
+
 fn spawn(launch: &Launch, log_dir: &Path) -> Result<(PathBuf, Child)> {
     fs::create_dir_all(log_dir).map_err(|e| format!("creating {}: {e}", log_dir.display()))?;
-    let log = log_dir.join(format!("{}.log", launch.label));
+    let log = log_path(log_dir, &launch.label);
     let stdout = File::create(&log).map_err(|e| format!("creating {}: {e}", log.display()))?;
     let stderr = stdout.try_clone()?;
     let mut command = Command::new(&launch.program);

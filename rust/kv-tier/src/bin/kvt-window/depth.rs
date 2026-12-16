@@ -17,10 +17,10 @@ pub const NEEDLE_CODE: &str = "7-QUARTZ-LANTERN-4417";
 const NEEDLE_QUESTION: &str =
     "\n\nQuestion: What is the passphrase that opens the vault of the Hephaestus window?\nAnswer: The passphrase is";
 
-/// How a run treats the planted sentence. Step 4 plants it without asking, so its prompts are the
-/// same tokens as step 6's and the two can be compared.
 const UNREADABLE_ENTRY_CHARS: usize = 1200;
 
+/// How a run treats the planted sentence. Steps 5 and 6 plant it without asking, so their prompts are the
+/// same tokens as step 7's and the servers can be compared.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Needle {
     Absent,
@@ -40,6 +40,8 @@ pub struct StepRecord {
     pub tokens: usize,
     pub read_tps: f64,
     pub write_tps: f64,
+    /// Whether the first written token's probabilities are numbers: llama-server prints one that is not as null.
+    pub finite: bool,
     pub top10: Vec<TopToken>,
     pub written: Vec<i64>,
     pub text: String,
@@ -56,6 +58,7 @@ impl StepRecord {
             "tokens": self.tokens,
             "read_tps": self.read_tps,
             "write_tps": self.write_tps,
+            "finite": self.finite,
             "top10": top10,
             "written": self.written,
             "text": self.text,
@@ -128,6 +131,7 @@ fn tokenize(http: &Http, base: &str, text: &str, add_special: bool) -> Result<Ve
 }
 
 /// One request per step; `on_step` sees each record as it lands. With `Needle::Asked` the last step carries the question.
+/// The first step that is not finite is the last one made: a broken value stays in the context, so deeper steps measure nothing.
 pub fn measure(
     http: &Http,
     base: &str,
@@ -149,7 +153,11 @@ pub fn measure(
             "cache_prompt": true, "return_tokens": true, "stream": false,
         });
         let reply = http.post_json(&format!("{base}/completion"), &body)?;
-        on_step(&parse_reply(step, asks_needle, &reply)?)?;
+        let record = parse_reply(step, asks_needle, &reply)?;
+        on_step(&record)?;
+        if !record.finite {
+            break;
+        }
     }
     Ok(())
 }
@@ -176,12 +184,15 @@ fn parse_reply(tokens: usize, asked_needle: bool, reply: &Value) -> Result<StepR
     let read_tps = timings["prompt_per_second"].as_f64().ok_or("the reply has no timings.prompt_per_second")?;
     let write_tps = timings["predicted_per_second"].as_f64().ok_or("the reply has no timings.predicted_per_second")?;
     let first = &reply["completion_probabilities"][0];
-    let top10 = first_token_top10(first);
+    let first_token = first_token_top10(first);
+    let finite = first_token.is_finite();
+    let top10 = first_token.top10;
     let unreadable_first_entry = top10.is_empty().then(|| first.to_string().chars().take(UNREADABLE_ENTRY_CHARS).collect());
     Ok(StepRecord {
         tokens,
         read_tps,
         write_tps,
+        finite,
         top10,
         written: written_tokens(reply),
         text: reply["content"].as_str().unwrap_or_default().to_string(),
@@ -190,8 +201,21 @@ fn parse_reply(tokens: usize, asked_needle: bool, reply: &Value) -> Result<StepR
     })
 }
 
+/// The first written token's top-10, and whether every entry the server listed held a number.
+pub struct FirstToken {
+    pub top10: Vec<TopToken>,
+    every_entry_read: bool,
+}
+
+impl FirstToken {
+    /// An empty top-10 and a null probability both mean the value is not a number.
+    pub fn is_finite(&self) -> bool {
+        !self.top10.is_empty() && self.every_entry_read && self.top10.iter().all(|t| t.prob.is_finite())
+    }
+}
+
 /// llama-server names the list `top_logprobs` (log probabilities) in recent builds, `top_probs` or `probs` in older ones.
-fn first_token_top10(first: &Value) -> Vec<TopToken> {
+pub fn first_token_top10(first: &Value) -> FirstToken {
     let (entries, token_key, prob_of): (&Value, &str, fn(&Value) -> Option<f64>) = if first["top_logprobs"].is_array() {
         (&first["top_logprobs"], "token", |e| e["logprob"].as_f64().map(f64::exp))
     } else if first["top_probs"].is_array() {
@@ -199,13 +223,14 @@ fn first_token_top10(first: &Value) -> Vec<TopToken> {
     } else {
         (&first["probs"], "tok_str", |e| e["prob"].as_f64())
     };
-    let Some(entries) = entries.as_array() else { return Vec::new() };
-    entries
+    let Some(entries) = entries.as_array() else { return FirstToken { top10: Vec::new(), every_entry_read: false } };
+    let top10: Vec<TopToken> = entries
         .iter()
         .filter_map(|e| {
             Some(TopToken { id: e["id"].as_i64(), token: e[token_key].as_str()?.to_string(), prob: prob_of(e)? })
         })
-        .collect()
+        .collect();
+    FirstToken { every_entry_read: top10.len() == entries.len(), top10 }
 }
 
 fn written_tokens(reply: &Value) -> Vec<i64> {
