@@ -51,5 +51,5 @@ runCase(async () => {
   if (/'homemade'|'pixel'/.test(mapper)) wrong.push("a model maps to homemade or pixel");
 
   if (wrong.length > 0) return broken(wrong.join("; "));
-  return held("Kaylee's core can be Homemade or Pixel: the type, her preference's reader, her Settings card, the shader (a weight slot and a shading each) and both themes' colours know both, and no model maps to either");
+  return held("Kaylee's core can be Homemade or Pixel: the type, the preference's reader, the Settings card, the shader (a weight slot and a shading each) and both themes' colours know both, and no model maps to either");
 });

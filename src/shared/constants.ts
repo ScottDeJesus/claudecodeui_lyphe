@@ -924,7 +924,7 @@ export const SUBAGENT_DOT_FILL: Record<CompanionMaterial, string> = {
   tube: 'var(--tube)',
   wire: 'var(--wire)',
   plasma: 'var(--plasma)',
-  // No model wears these two (only the companion, by her setting); a dot drawn in one takes its mark colour all the same.
+  // No model wears these two (only the companion, by its setting); a dot drawn in one takes its mark colour all the same.
   homemade: 'var(--homemade)',
   pixel: 'var(--pixel)',
 };
