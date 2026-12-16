@@ -49,7 +49,7 @@ type ChatStageViewProps = {
 };
 
 /** The ink of each material's mark, as the transcript's reply marks wear it (the chat module's `reading.css`). */
-const MARK_INK = { mercury: 'var(--ink-muted)', tube: 'var(--tube)', wire: 'var(--wire)', plasma: 'var(--plasma)' } as const;
+const MARK_INK = { mercury: 'var(--ink-muted)', tube: 'var(--tube)', wire: 'var(--wire)', plasma: 'var(--plasma)', homemade: 'var(--homemade)', pixel: 'var(--pixel)' } as const;
 
 /**
  * A CHAT ON THE PANEL. The panel's head already names it (the session's glyph and word over its name), so the body says the rest

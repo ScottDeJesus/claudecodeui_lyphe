@@ -1246,11 +1246,13 @@ export type CompanionFaceLook = { dx: number; dy: number };
 /**
  * The material a core is drawn in, and the mood it carries (the Astrolabe design system's personas): `mercury`, polished chrome
  * beside the warm amber accent (the default); `tube`, amber vacuum-tube glass, for slow and reflective sessions; `wire`, a cyan
- * wireframe, for fast debugging; `plasma`, a violet charge held in dark glass. Stored per user as the `companionMaterial` preference
+ * wireframe, for fast debugging; `plasma`, a violet charge held in dark glass; `homemade`, torn kraft paper and masking tape round a
+ * lamp that shows through pricked holes; `pixel`, an 8-bit sprite in three tones and an outline. The last two are only ever chosen
+ * (no model maps to them), so only the companion wears them. Stored per user as the `companionMaterial` preference
  * (the companion module's `useCompanionMaterial`) and read by its face and its Settings card; a chat's own core wears the one its model
  * maps to (the chat module's `replyMaterialOf`).
  */
-export type CompanionMaterial = 'mercury' | 'tube' | 'wire' | 'plasma';
+export type CompanionMaterial = 'mercury' | 'tube' | 'wire' | 'plasma' | 'homemade' | 'pixel';
 
 /**
  * One frame of what a voice is doing, as the companion module's ear (`astrolabeEar.ts`) hears it from an AnalyserNode: loudness (`rms`)

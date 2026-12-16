@@ -17,8 +17,9 @@ type CompanionMaterialSettingsProps = {
 
 /**
  * Her face card on Settings: the Astrolabe instrument she is drawn as, live, and the material it is made of — Mercury (chrome, the
- * default), Tube (amber glass, for slow and reflective sessions), Wire (a cyan wireframe, for fast debugging) or Plasma (a violet charge
- * held in dark glass). Used by this module's
+ * default), Tube (amber glass, for slow and reflective sessions), Wire (a cyan wireframe, for fast debugging), Plasma (a violet charge
+ * held in dark glass), Homemade (torn kraft paper and masking tape round a lamp; the operator, 2026-12-16: a homemade DIY version) or
+ * Pixel (an 8-bit sprite). Six do not fit one row of the switch at a narrow width, and it wraps them onto a second. Used by this module's
  * CompanionSettingsSection, in CompanionSettingsView's `face` slot. The choice is the `companionMaterial` preference, so it follows him to
  * every device, and her button and the station change with it at once.
  */
@@ -31,6 +32,8 @@ export function CompanionMaterialSettings({ name }: CompanionMaterialSettingsPro
     { value: 'tube', label: t('voiceSettings.companion.material.tube', { defaultValue: 'Tube' }), detail: t('voiceSettings.companion.material.tubeDetail', { defaultValue: 'Amber vacuum-tube glass, for slow, reflective sessions.' }) },
     { value: 'wire', label: t('voiceSettings.companion.material.wire', { defaultValue: 'Wire' }), detail: t('voiceSettings.companion.material.wireDetail', { defaultValue: 'A cyan wireframe, for fast debugging.' }) },
     { value: 'plasma', label: t('voiceSettings.companion.material.plasma', { defaultValue: 'Plasma' }), detail: t('voiceSettings.companion.material.plasmaDetail', { defaultValue: 'A violet charge held in dark glass.' }) },
+    { value: 'homemade', label: t('voiceSettings.companion.material.homemade', { defaultValue: 'Homemade' }), detail: t('voiceSettings.companion.material.homemadeDetail', { defaultValue: 'Kraft paper and masking tape round a lamp, made at the kitchen table.' }) },
+    { value: 'pixel', label: t('voiceSettings.companion.material.pixel', { defaultValue: 'Pixel' }), detail: t('voiceSettings.companion.material.pixelDetail', { defaultValue: 'An 8-bit sprite, drawn a pixel at a time.' }) },
   ];
   const chosen = options.find((option) => option.value === material) ?? options[0];
 
