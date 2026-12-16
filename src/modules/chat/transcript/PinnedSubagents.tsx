@@ -13,7 +13,7 @@ import type { CoreHelperDot, CoreHelperState } from '@/modules/chat/composer/Cor
 import { useComposerMenuAnchor } from '@/modules/chat/hooks/useComposerMenuAnchor';
 import { usePinnedSubagentRows } from '@/modules/chat/hooks/usePinnedSubagentRows';
 import type { PinnedSubagentRow } from '@/modules/chat/hooks/usePinnedSubagentRows';
-import { replyMaterialOf } from '@/modules/chat/transcript/replyMark';
+import { useCoreMaterials } from '@/shared/hooks/useCoreMaterials';
 import { SubagentTranscriptView } from '@/modules/chat/subagents/SubagentTranscriptView';
 import { rowId, rowLabel, rowRunning } from '@/modules/chat/subagents/subagentRow';
 import PinnedAgentRow from '@/modules/chat/transcript/PinnedAgentRow';
@@ -102,6 +102,8 @@ type CardPlace = { left: number; width: number; maxHeight: number; bottom?: numb
 function PinnedSubagents({ messages, soulLaunchIds, sessionId, cliSessionId, resolveModelLabel, ringRadius }: PinnedSubagentsProps) {
   const { t } = useTranslation();
   const hostWindow = useHostWindow();
+  // Each helper's dot wears its model's core.
+  const { materialOf } = useCoreMaterials();
   const { rows: allRows, dismiss } = usePinnedSubagentRows(messages, soulLaunchIds, cliSessionId, resolveModelLabel);
   // A HELPER THAT FINISHED LEAVES BY ITSELF. One seen at work here stays a few seconds as its still ring, so its ending is seen,
   // then goes; one already finished when the chat was opened is never drawn. One that failed or was stopped stays until dismissed.
@@ -175,7 +177,7 @@ function PinnedSubagents({ messages, soulLaunchIds, sessionId, cliSessionId, res
     const state = stateOf(row);
     return {
       id: rowId(row),
-      material: replyMaterialOf(row.model),
+      material: materialOf(row.model),
       state,
       doing: 'doing' in row ? row.doing : undefined,
       label: t('gutters.subagents.dot', { name: rowLabel(row) || t('gutters.subagents.title'), state: t(`gutters.subagents.state.${state}`) }),

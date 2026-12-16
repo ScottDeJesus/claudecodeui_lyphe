@@ -20,6 +20,7 @@ import { api } from '@/shared/api';
 import { useSessionHostLiveSet } from '@/shared/context/SessionHostLivenessContext';
 import { useAwaitingInputSessionIdSet, useBusySessionIdSet, useSubagentRunningSessionIdSet } from '@/shared/context/SessionProtectionContext';
 import { useSubagentModelsBySession } from '@/shared/context/subagentModelsContext';
+import { useCoreMaterials } from '@/shared/hooks/useCoreMaterials';
 import { projectNameHints } from '@/shared/projectNameHints';
 import type { Project, RecentConversationListItem, SessionsBoardView } from '@/shared/types';
 import { Button, ConfirmDialog, EmptyState, Spinner } from '@/shared/ui';
@@ -81,6 +82,8 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
   const awaitingInputSessionIds = useAwaitingInputSessionIdSet();
   const subagentRunningSessionIds = useSubagentRunningSessionIdSet();
   const subagentModels = useSubagentModelsBySession();
+  // A helper's dot wears its model's core.
+  const { materialOf } = useCoreMaterials();
   const liveHostSessionIds = useSessionHostLiveSet();
 
   const [closedOpen, setClosedOpen] = useState(false);
@@ -166,7 +169,7 @@ export function SessionsBoard({ projects, enabled, onOpenChat, onNewChat, onSess
       isRunning={busySessionIds.has(chat.sessionId)}
       isAwaitingInput={awaitingInputSessionIds.has(chat.sessionId)}
       isSubagentRunning={subagentRunningSessionIds.has(chat.sessionId)}
-      subagents={subagentDots(subagentRunningSessionIds.has(chat.sessionId), subagentModels.get(chat.sessionId))}
+      subagents={subagentDots(subagentRunningSessionIds.has(chat.sessionId), subagentModels.get(chat.sessionId), materialOf)}
       // Only a Claude chat can have a session host, so only one can be asleep, and none is until the server's first census has arrived.
       isAsleep={liveHostSessionIds !== null && chat.provider === 'claude' && !liveHostSessionIds.has(chat.sessionId)}
       isRemoveFailed={failedSessionId === chat.sessionId}

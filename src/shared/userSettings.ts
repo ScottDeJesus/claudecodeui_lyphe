@@ -13,7 +13,7 @@ import {
   settleEntryPatch,
   unreflectedEntries,
 } from '@/shared/preferenceEntryPatch';
-import type { ClaudeSettings, CompanionMaterial, PreferenceEntryPatch } from '@/shared/types';
+import type { ClaudeSettings, CoreMaterials, PreferenceEntryPatch } from '@/shared/types';
 
 /**
  * The one reader and writer for the settings that used to live in browser
@@ -57,8 +57,8 @@ export type UserPreferences = {
   roadmapSeen: unknown;
   /** The folders pinned on the Files tab's strip, one entry list written by entry patch (`writeUserPreferenceEntries`): `{ pinned: string[] }` — each entry a folder's absolute path, which is also its own key, in pin order (the newest last). Pins follow the operator to every device, and a pin made on one must survive a stale device's write: `{ pinned: { [path]: path } }` adds a pin and `{ pinned: { [path]: null } }` removes it, neither touching another. See `modules/file-manager/hooks/useFilesPins.ts`. */
   filesPins: unknown;
-  /** The material Kaylee's face is drawn in — `mercury` (chrome, the default), `tube` (amber glass), `wire` (cyan wireframe), `plasma` (a violet charge in dark glass), `homemade` (kraft paper and masking tape round a lamp) or `pixel` (an 8-bit sprite) — written WHOLE from the companion's Settings card. See `modules/companion/hooks/useCompanionMaterial.ts`. */
-  companionMaterial: CompanionMaterial;
+  /** Which core each model wears (`CoreMaterials`: Fable, Opus, Sonnet, Haiku and every other model, each one of the six materials), written WHOLE from the Cores card on the Appearance tab; a family it does not name wears its default. Read through the shared `useCoreMaterials`, by every core: a chat's, a helper's, an agent's at work and the companion's, by its model. It took the place of `companionMaterial`, the companion's own material, on 2026-12-16 (the operator: they are all cores). */
+  coreMaterials: Partial<CoreMaterials>;
 };
 
 export type UserPreferenceKey = keyof UserPreferences;
@@ -107,7 +107,7 @@ const LEGACY_STORAGE_KEYS: Record<UserPreferenceKey, string | null> = {
   roadmapSelected: null,
   roadmapSeen: null,
   filesPins: null,
-  companionMaterial: null,
+  coreMaterials: null,
 };
 
 const PREFERENCE_KEYS = Object.keys(LEGACY_STORAGE_KEYS) as UserPreferenceKey[];

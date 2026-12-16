@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AT_WORK_PLACE_WORDS, AT_WORK_PLACES, SCREEN_FRAME, SUBAGENT_DOT_FILL } from '@/shared/constants';
 import { useElapsed } from '@/shared/hooks/useElapsed';
 import { useModelName } from '@/shared/hooks/useModelName';
-import { modelMaterialOf } from '@/shared/modelLabels';
+import { useCoreMaterials } from '@/shared/hooks/useCoreMaterials';
 import type { AtWorkAgent } from '@/shared/types';
 import { Rule, ScrollArea, SignalLoop } from '@/shared/ui';
 import { cn } from '@/shared/utils';
@@ -60,7 +60,7 @@ function Row({ agent, open, onOpen }: { agent: AtWorkAgent; open: boolean; onOpe
   const modelName = useModelName(agent.model);
   const elapsed = useElapsed(agent.since === null ? null : agent.since / 1000);
   const model = modelName ?? (agent.provider === 'deepseek' ? 'DeepSeek' : agent.model);
-  const material = modelMaterialOf(agent.model ?? '');
+  const material = useCoreMaterials().materialOf(agent.model ?? '');
   const doingTone = agent.phase === 'landed' ? 'text-[var(--pos-ink)]' : 'text-muted-foreground';
   const loop = agent.state === 'idle' || agent.state === 'listening' ? 'idle' : agent.state === 'thinking' ? 'thinking' : 'working';
   const label = [agent.title, agent.role, model, agent.doing].filter(Boolean).join(' · ');

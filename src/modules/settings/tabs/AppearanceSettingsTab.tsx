@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DarkModeToggle, Select, SettingRow, SettingsCard, SettingsSection, Stepper } from '@/shared/ui';
 import type { AgentSettingsProject, ProjectSortOrder } from '@/shared/types';
+import { CoreMaterialsSettings } from '@/modules/companion';
 import { LanguageSelector } from '@/modules/i18n';
 import { useTasksSettings } from '@/modules/task-master';
 import { useSetUiPreference, useUiPreferences } from '@/shared/context/UiPreferencesContext';
@@ -88,6 +89,14 @@ export default function AppearanceSettingsTab({
             />
           </SettingRow>
         </SettingsCard>
+      </SettingsSection>
+
+      {/* Which core each model wears: every core reads it, a chat's, a helper's, an agent's at work and Kaylee's (by Kaylee's model). */}
+      <SettingsSection
+        title={t('appearance.cores.title', { defaultValue: 'Cores' })}
+        description={t('appearance.cores.description', { defaultValue: "What each model's cores are made of, wherever one is drawn. Kaylee wears the core of the model Kaylee runs on." })}
+      >
+        <CoreMaterialsSettings />
       </SettingsSection>
 
       <SettingsSection title={t('mainTabs.appearance')}>

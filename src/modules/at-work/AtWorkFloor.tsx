@@ -7,7 +7,7 @@ import { AT_WORK_PLACE_WORDS, AT_WORK_PLACES, CORE_BODY_SHARE, SCREEN_FRAME, SUB
 import { useCoreDrawing } from '@/shared/context/CoreDrawingContext';
 import { useElapsed } from '@/shared/hooks/useElapsed';
 import { useModelName } from '@/shared/hooks/useModelName';
-import { modelMaterialOf } from '@/shared/modelLabels';
+import { useCoreMaterials } from '@/shared/hooks/useCoreMaterials';
 import type { AtWorkAgent, AtWorkPlace, CompanionMaterial } from '@/shared/types';
 import { Badge, Button, SignalLoop } from '@/shared/ui';
 import { cn } from '@/shared/utils';
@@ -299,7 +299,9 @@ function Seat({ agent, size, width, asCore, phone, open, openId, onOpen, riders 
   const modelName = useModelName(agent.model);
   const elapsed = useElapsed(agent.since === null ? null : agent.since / 1000);
   const kaylee = agent.id === 'kaylee';
-  const material: CompanionMaterial = modelMaterialOf(agent.model ?? '');
+  // Every agent wears its model's core, the reader's own choice for each model (Kaylee's seat too, by Kaylee's model).
+  const { materialOf } = useCoreMaterials();
+  const material: CompanionMaterial = materialOf(agent.model ?? '');
   const model = modelName ?? (agent.provider === 'deepseek' ? 'DeepSeek' : agent.model);
   // Under the name: Kaylee's own words for what Kaylee is doing; for the rest, the role (a chat's is its place's name, so none), the model
   // where there is room, and the time at work.
@@ -323,7 +325,7 @@ function Seat({ agent, size, width, asCore, phone, open, openId, onOpen, riders 
             style={{ '--ry': `${phone ? 9 : 14}px`, animationDelay: `${(-7.2 * index) / Math.min(6, agent.helpers.length)}s` } as CSSProperties}
           >
             <span className="at-work-orbit-x" style={{ '--rx': `${Math.round(size / 2 + (phone ? 6 : 10))}px`, animationDelay: `${(-7.2 * index) / Math.min(6, agent.helpers.length)}s` } as CSSProperties}>
-              <span className="at-work-helper" style={{ '--at-work-helper': helper ? SUBAGENT_DOT_FILL[modelMaterialOf(helper)] : 'var(--ink-muted)' } as CSSProperties}>
+              <span className="at-work-helper" style={{ '--at-work-helper': helper ? SUBAGENT_DOT_FILL[materialOf(helper)] : 'var(--ink-muted)' } as CSSProperties}>
                 <SignalLoop state="working" signal="secondary" size={phone ? 12 : 14} />
               </span>
             </span>
@@ -363,7 +365,7 @@ function Seat({ agent, size, width, asCore, phone, open, openId, onOpen, riders 
           </span>
         )}
         {riders.map((rider, index) => {
-          const riderMaterial = modelMaterialOf(rider.model ?? '');
+          const riderMaterial = materialOf(rider.model ?? '');
           const riderLabel = [rider.title, rider.role, rider.doing].filter(Boolean).join(' · ');
           return (
             <button

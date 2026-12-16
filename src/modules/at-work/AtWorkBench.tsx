@@ -5,7 +5,7 @@ import { useCpuReading } from '@/modules/at-work/hooks/useCpuReading';
 import { SCREEN_FRAME, SUBAGENT_DOT_FILL } from '@/shared/constants';
 import { useCpuRelease } from '@/shared/hooks/useCpuRelease';
 import { useElapsed } from '@/shared/hooks/useElapsed';
-import { modelMaterialOf } from '@/shared/modelLabels';
+import { useCoreMaterials } from '@/shared/hooks/useCoreMaterials';
 import type { AtWorkWaiting } from '@/shared/types';
 import { Button, Meter, SignalLoop } from '@/shared/ui';
 import { cn } from '@/shared/utils';
@@ -92,7 +92,7 @@ function BenchRow({ waiting, open, onOpen }: { waiting: AtWorkWaiting; open: boo
   const { release, busy } = useCpuRelease(waiting.launchId);
   const waited = useElapsed(waiting.since / 1000);
   const id = `soul:${waiting.launchId}`;
-  const material = modelMaterialOf(waiting.model ?? '');
+  const material = useCoreMaterials().materialOf(waiting.model ?? '');
   const label = [waiting.title, waiting.role, t('cpuWait.line', { clause: waiting.words })].join(' · ');
   return (
     <div className="flex max-w-105 items-center gap-2" data-at-work-waiting={waiting.launchId}>

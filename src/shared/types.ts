@@ -1247,12 +1247,24 @@ export type CompanionFaceLook = { dx: number; dy: number };
  * The material a core is drawn in, and the mood it carries (the Astrolabe design system's personas): `mercury`, polished chrome
  * beside the warm amber accent (the default); `tube`, amber vacuum-tube glass, for slow and reflective sessions; `wire`, a cyan
  * wireframe, for fast debugging; `plasma`, a violet charge held in dark glass; `homemade`, torn kraft paper and masking tape round a
- * lamp that shows through pricked holes; `pixel`, an 8-bit sprite in three tones and an outline. The last two are only ever chosen
- * (no model maps to them), so only the companion wears them. Stored per user as the `companionMaterial` preference
- * (the companion module's `useCompanionMaterial`) and read by its face and its Settings card; a chat's own core wears the one its model
- * maps to (the chat module's `replyMaterialOf`).
+ * lamp that shows through pricked holes; `pixel`, an 8-bit sprite in three tones and an outline. EVERY CORE WEARS THE ONE ITS MODEL IS
+ * SET TO (`CoreMaterials`, the reader's own choice): a chat's, a helper's, an agent's at work, and the companion's, by the model the
+ * companion runs on. Named in this order wherever they are offered (`COMPANION_MATERIALS`).
  */
 export type CompanionMaterial = 'mercury' | 'tube' | 'wire' | 'plasma' | 'homemade' | 'pixel';
+
+/**
+ * The families a model's core is set by: Fable, Opus, Sonnet and Haiku by the name a model carries, and `other` for every model of
+ * another family (DeepSeek's among them) and one whose name is not known. Read off a model by the shared `modelFamilyOf`.
+ */
+export type CoreModel = 'fable' | 'opus' | 'sonnet' | 'haiku' | 'other';
+
+/**
+ * Which material each family's cores wear (the operator, 2026-12-16: they are all cores, and any model can be any of them). Stored per
+ * user as the `coreMaterials` preference, read and changed through the shared `useCoreMaterials`; a family the store does not name
+ * wears its default (`DEFAULT_CORE_MATERIALS`). Two families may wear the same one: the choice is the reader's.
+ */
+export type CoreMaterials = Record<CoreModel, CompanionMaterial>;
 
 /**
  * One frame of what a voice is doing, as the companion module's ear (`astrolabeEar.ts`) hears it from an AnalyserNode: loudness (`rms`)
@@ -4305,8 +4317,8 @@ export type HoopView = 'hoop' | 'list';
 export type InstrumentMeasure = { value: number; label: string; detail?: string; warn?: number; danger?: number };
 
 /**
- * One subagent still at work, as the dot a chat draws for it: the material its model wears (`modelMaterialOf`: Opus the tube,
- * Haiku the wire, Sonnet the plasma, any other model Mercury), or null for an agent whose model is not known. Made by the sidebar
+ * One subagent still at work, as the dot a chat draws for it: the core its model wears (the shared `useCoreMaterials`, the reader's
+ * choice for each model), or null for an agent whose model is not known. Made by the sidebar
  * module's `subagentDots`; drawn by its `SessionTile` and by the kit's `hoopPainter` as a slot's beads.
  */
 export type SubagentDot = CompanionMaterial | null;
