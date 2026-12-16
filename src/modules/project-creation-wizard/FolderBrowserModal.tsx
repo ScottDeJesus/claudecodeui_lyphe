@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Eye, EyeOff, FolderOpen, FolderPlus, Loader2, Plus } from 'lucide-react';
 
 import { HEAD_PRESS } from '@/shared/constants';
@@ -29,6 +29,12 @@ const FIRST_FOLDER = '~';
 /** A mark-only press in the head: 36 px at a desk, a real 44 px box under a finger (the touch floor). */
 const HEAD_MARK_PRESS = 'flex size-9 items-center justify-center rounded-md transition-colors finger:size-11';
 
+/** Worn by the list and the failure strip while a later folder's read is out: unpressable at once, dimmed only once the read has run long enough to be seen, so a quick read shows no flicker. */
+const AWAITING_READ = 'pointer-events-none opacity-60 transition-opacity delay-150 duration-200';
+
+/** Stands in the pressed row's 20 px folder mark while that folder's read is out: the press is answered where the eye already is. */
+const READING_MARK = <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden="true" />;
+
 /** Opened by WorkspacePathField so the user can browse the filesystem and pick or create the workspace folder, and by the file-manager module's FilesView to pick a folder to pin. */
 export default function FolderBrowserModal({
   isOpen,
@@ -39,9 +45,13 @@ export default function FolderBrowserModal({
   // The last folder read. Null until a read succeeds: there is then no path to show, to create a folder in or to hand back.
   const titleId = useId();
   const [listing, setListing] = useState<FolderListing | null>(null);
-  // The read that failed, kept so Try again asks for the same folder. The listing stays as it was last read.
-  const [failedRead, setFailedRead] = useState<FailedFolderRead | null>(null);
-  const [loadingFolders, setLoadingFolders] = useState(false);
+  // The read that failed and when, kept so Try again asks for the same folder and a second failure is a new alert,
+  // said again. The listing stays as it was last read.
+  const [failedRead, setFailedRead] = useState<(FailedFolderRead & { at: number }) | null>(null);
+  // The folder a read is out for, null when none is: the row that asked wears the turning mark.
+  const [readingPath, setReadingPath] = useState<string | null>(null);
+  const loadingFolders = readingPath !== null;
+  const listRef = useRef<HTMLDivElement>(null);
   const [showHiddenFolders, setShowHiddenFolders] = useState(false);
   const [showNewFolderInput, setShowNewFolderInput] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
@@ -50,20 +60,22 @@ export default function FolderBrowserModal({
   const [uncreatedName, setUncreatedName] = useState<string | null>(null);
 
   const loadFolders = useCallback(async (pathToLoad: string) => {
-    setLoadingFolders(true);
-    setFailedRead(null);
-    setUncreatedName(null);
+    // Nothing on screen is cleared when a read starts: a message that left then would resize the list under the
+    // press. What the answer makes untrue goes with the answer.
+    setReadingPath(pathToLoad);
 
     try {
       const result = await browseFilesystemFolders(pathToLoad);
       setListing({ path: result.path, root: result.root, folders: result.suggestions });
+      setFailedRead(null);
+      setUncreatedName(null);
     } catch (loadError) {
       // The server's own text (an errno, a path) never reaches the screen. Its status tells a refusal (403: outside
       // the folders it may open) from a read that may work on a second try.
       const status = (loadError as { status?: number } | null)?.status;
-      setFailedRead({ path: pathToLoad, refused: status === 403 });
+      setFailedRead({ path: pathToLoad, refused: status === 403, at: Date.now() });
     } finally {
-      setLoadingFolders(false);
+      setReadingPath(null);
     }
   }, []);
 
@@ -71,10 +83,21 @@ export default function FolderBrowserModal({
     if (!isOpen) {
       return;
     }
-    // Every opening starts with nothing read, so a failed first read never stands on an earlier opening's folders.
+    // Every opening starts with nothing read and nothing said, so it never stands on an earlier opening's folders or
+    // messages.
     setListing(null);
+    setFailedRead(null);
+    setUncreatedName(null);
     loadFolders(FIRST_FOLDER);
   }, [isOpen, loadFolders]);
+
+  // A folder that was read opens at its first row. A read that failed sets no listing, so the list stays where it was
+  // scrolled.
+  useLayoutEffect(() => {
+    if (listRef.current) {
+      listRef.current.scrollTop = 0;
+    }
+  }, [listing]);
 
   const visibleFolders = useMemo(
     () =>
@@ -119,25 +142,37 @@ export default function FolderBrowserModal({
     }
   }, [listing, loadFolders, newFolderName]);
 
+  // A press that lands while a read is out does nothing. The rows and the strip keep their focus meanwhile, so a
+  // failed read leaves the keyboard on the row it pressed.
+  const openFolder = (folderPath: string) => {
+    if (!loadingFolders) {
+      loadFolders(folderPath);
+    }
+  };
+
   const retryFailedRead = () => {
     if (failedRead) {
-      loadFolders(failedRead.path);
+      openFolder(failedRead.path);
     }
   };
 
   // No '..' at the top folder the server allows: it refuses the folder above, so the row there could only fail.
   const parentPath = listing ? getParentPath(listing.path, listing.root) : null;
-  // Nothing read and nothing failed is the instant before the first read starts: it reads as loading, never as empty.
-  const reading = loadingFolders || (!listing && !failedRead);
+  // The spinner stands in the list's place only while there is no list to keep. Nothing read and nothing failed is the
+  // instant before the first read starts: it reads as loading, never as empty. A later read leaves the list drawn.
+  const reading = !listing && (loadingFolders || !failedRead);
+  // That later read is said by a region that is always there to say it, since nothing on screen is swapped for it.
+  const laterReadStatus = loadingFolders && listing ? 'Reading folders' : '';
 
   // Opened over the wizard's own dialog, so it states that it owns Escape: the wizard stands down and one press
-  // closes only the browser.
+  // closes only the browser. Its height is set, never the content's: the panel is centred, so a height that followed
+  // the listing or the failure strip would move every row under the pointer.
   return (
     <Dialog open={isOpen} onOpenChange={(nextOpen) => { if (!nextOpen) handleClose(); }}>
       <DialogContent
         aria-labelledby={titleId}
         wrapperClassName="z-[70]"
-        className="flex max-h-[80vh] w-[calc(100vw-2rem)] max-w-2xl flex-col"
+        className="flex h-[min(80dvh,40rem)] w-[calc(100vw-2rem)] max-w-2xl flex-col"
         {...OWNS_ESCAPE}
       >
         <div className="flex items-center gap-3 border-b border-border p-4">
@@ -225,19 +260,21 @@ export default function FolderBrowserModal({
           </p>
         )}
 
-        <div className="flex-1 overflow-y-auto p-4">
+        <span role="status" className="sr-only">{laterReadStatus}</span>
+        <div ref={listRef} className="flex-1 overflow-y-auto p-4">
           {reading ? (
             <div role="status" aria-label="Reading folders" className="flex items-center justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
             </div>
           ) : listing ? (
-            <div className="space-y-1">
+            <div aria-busy={loadingFolders} className={`space-y-1 ${loadingFolders ? AWAITING_READ : ''}`}>
               {parentPath && (
                 <button
-                  onClick={() => loadFolders(parentPath)}
+                  onClick={() => openFolder(parentPath)}
+                  aria-disabled={loadingFolders}
                   className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left hover:bg-muted"
                 >
-                  <FolderOpen className="h-5 w-5 text-muted-foreground" />
+                  {readingPath === parentPath ? READING_MARK : <FolderOpen className="h-5 w-5 text-muted-foreground" />}
                   <span className="font-medium text-foreground">..</span>
                 </button>
               )}
@@ -250,10 +287,11 @@ export default function FolderBrowserModal({
                 visibleFolders.map((folder) => (
                   <div key={folder.path} className="flex items-center gap-2">
                     <button
-                      onClick={() => loadFolders(folder.path)}
+                      onClick={() => openFolder(folder.path)}
+                      aria-disabled={loadingFolders}
                       className="flex flex-1 items-center gap-3 rounded-lg px-4 py-3 text-left hover:bg-muted"
                     >
-                      <FolderPlus className="h-5 w-5 text-[var(--info-ink)]" />
+                      {readingPath === folder.path ? READING_MARK : <FolderPlus className="h-5 w-5 text-[var(--info-ink)]" />}
                       <span className="font-medium text-foreground">
                         {folder.name}
                       </span>
@@ -261,7 +299,8 @@ export default function FolderBrowserModal({
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => onFolderSelected(folder.path, autoAdvanceOnSelect)}
+                      aria-disabled={loadingFolders}
+                      onClick={() => { if (!loadingFolders) onFolderSelected(folder.path, autoAdvanceOnSelect); }}
                       className="px-3 text-xs finger:min-h-11 finger:min-w-11 finger:text-sm"
                     >
                       Select
@@ -276,9 +315,11 @@ export default function FolderBrowserModal({
         </div>
 
         <div className="border-t border-border">
-          {/* In the footer, over the Path it leaves standing: the failure reads with the folder the browser is still in, and a full-height list keeps its rows where they were. */}
-          {failedRead && listing && !loadingFolders && (
-            <FolderReadFailure failure={failedRead} listingKept onRetry={retryFailedRead} />
+          {/* In the footer, over the Path it leaves standing: the failure reads with the folder the browser is still in, and a full-height list keeps its rows where they were. It holds its place, dimmed, until the next read answers: a strip that left when the read began would resize the list under the press. */}
+          {failedRead && listing && (
+            <div aria-busy={loadingFolders} className={loadingFolders ? AWAITING_READ : undefined}>
+              <FolderReadFailure key={failedRead.at} failure={failedRead} listingKept onRetry={retryFailedRead} />
+            </div>
           )}
           {listing && (
             <div className="flex items-center gap-2 bg-muted px-4 py-3">
