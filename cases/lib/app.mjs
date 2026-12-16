@@ -64,9 +64,10 @@ const IDENTITY_LAG_MS = 5000;
 // Read off the live page 2026-11-14 in its three states: the boot check held open, no token, the checks token.
 const BOOT_SCREEN = '[role="status"]:has(img[alt="LypheCLI"])'; // AuthLoadingScreen.tsx
 const TOAST_STACK = "[data-verve-toast-stack]"; // a child of #root beside every screen, the boot screen included
+const WATCHDOG_NODE = "[data-cloudcli-watchdog]"; // index.html's own children of #root: its static loading line before the bundle runs, its failure card
 const SIGN_IN_SCREEN = 'form:has(input[autocomplete="current-password"])'; // LoginForm.tsx
-/** Whatever the app draws once its boot check has answered: a screen under #root that is not the boot screen. */
-const PAST_THE_BOOT_SCREEN = `#root > :not(${TOAST_STACK}):not(:has(${BOOT_SCREEN}))`;
+/** Whatever the app draws once its boot check has answered: a screen under #root that is neither the boot screen nor a node index.html put there itself. */
+const PAST_THE_BOOT_SCREEN = `#root > :not(${TOAST_STACK}):not(${WATCHDOG_NODE}):not(:has(${BOOT_SCREEN}))`;
 
 const firstLine = (error) => String(error?.message ?? error).split(/\r\n|\r|\n/)[0];
 

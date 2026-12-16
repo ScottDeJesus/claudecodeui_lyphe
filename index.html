@@ -30,12 +30,73 @@
     <!-- Theme Color -->
     <meta name="theme-color" content="#edeff1" />
     <meta name="msapplication-TileColor" content="#ffffff" />
+
+    <!--
+      The page before the bundle. Until the app's entry script has run, this file is all a person sees, and on a phone
+      that is many seconds (the watchdog's comment below has the measurement). So the canvas and the loading line in
+      #root are painted from here, inline, and need nothing the bundle brings.
+
+      The colour is the one ThemeContext chooses at mount, so the app does not flash when it arrives: the kept theme
+      (`theme` in the localStorage mirror "user-preferences", written by userSettings.ts) outranks the device's scheme.
+      While the reader follows the sun (`themeFollowsSun`) the kept theme is only a leftover colour and the sun's answer
+      takes the solar tables, so the device's scheme stands until the app mounts. The style keys on prefers-color-scheme
+      first, and <html data-theme> ("day" or "night", the attribute ThemeContext keeps) outranks it. The colours are
+      Astrolabe's canvas, ink and muted ink, day and night, as tokens.css has them.
+    -->
+    <style>
+      html { --boot-canvas: #edeff1; --boot-ink: #14171a; --boot-muted: #555d65; background-color: var(--boot-canvas); }
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme="day"]) { --boot-canvas: #08090b; --boot-ink: #eef1f4; --boot-muted: #959da6; }
+      }
+      html[data-theme="night"] { --boot-canvas: #08090b; --boot-ink: #eef1f4; --boot-muted: #959da6; }
+      body { margin: 0; }
+      [data-cloudcli-watchdog="loading"] {
+        box-sizing: border-box; min-height: 100vh; padding: 24px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+        font-family: ui-sans-serif, system-ui, sans-serif; color: var(--boot-ink);
+      }
+      [data-cloudcli-watchdog="loading"] > i {
+        width: 64px; height: 64px; margin-bottom: 20px; border-radius: 25%;
+        background: url(/logo-128.png) center / cover no-repeat;
+      }
+      html[data-theme="night"] [data-cloudcli-watchdog="loading"] > i { background-image: url(/logo-dark-128.png); }
+      [data-cloudcli-watchdog="loading"] > strong { font-size: 24px; font-weight: 700; line-height: 32px; letter-spacing: -0.025em; }
+      [data-cloudcli-watchdog="loading"] > span { margin-top: 8px; font-size: 14px; line-height: 16px; color: var(--boot-muted); }
+    </style>
+    <script>
+      (function () {
+        var dark = false;
+        // A browser with no media queries reads as a day device.
+        try { dark = window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (error) { dark = false; }
+        try {
+          // A browser that blocks site data throws on the property read itself; the device's scheme then stands.
+          var kept = JSON.parse(window.localStorage.getItem('user-preferences') || 'null');
+          if (kept && !kept.themeFollowsSun && kept.theme) dark = kept.theme === 'dark';
+        } catch (error) { kept = null; }
+        var html = document.documentElement;
+        html.setAttribute('data-theme', dark ? 'night' : 'day');
+        if (dark) html.classList.add('dark');
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', dark ? '#08090b' : '#edeff1');
+      })();
+    </script>
     
     <!-- Prevent zoom on iOS -->
     <meta name="format-detection" content="telephone=no" />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- The loading line: what #root holds until React's first render replaces it. It carries the watchdog's attribute, so
+         appChildren() below never takes it for the app, and the watchdog's card removes it before it goes up. Static on
+         purpose: nothing in it moves. The logo, the name and where they stand are AuthLoadingScreen's (the app's first
+         screen, while it checks the sign-in), so the two keep their place at the hand-over and the line gives way to
+         that screen's dots. The font is the system's, so no web font arrives later and re-lays the line. -->
+    <div id="root">
+      <div data-cloudcli-watchdog="loading" role="status">
+        <i aria-hidden="true"></i>
+        <strong>LypheCLI</strong>
+        <span>Loading…</span>
+      </div>
+    </div>
 
     <!--
       The boot reporter: what a page that did not draw tells the server about itself. Until it existed the server never
@@ -300,6 +361,8 @@
       (function () {
         var RETRY_KEY = 'cloudcli:boot-retry';
         var WATCHDOG_NODE_ATTRIBUTE = 'data-cloudcli-watchdog';
+        // The static loading line this file ships in #root: a watchdog node, so never the app, and never the card.
+        var LOADING_NODE = '[' + WATCHDOG_NODE_ATTRIBUTE + '="loading"]';
         /** Per broken run. */
         var MAX_AUTOMATIC_RELOADS = 1;
         /** Per tab, until a person reloads it or it has been drawn for HEALTHY_TAB_MS. The stop the per-run count, which decays, cannot provide. */
@@ -425,7 +488,10 @@
         // True only when this call put the card up, so a card that is already there is reported once, not every tick.
         function card() {
           var root = document.getElementById('root');
-          if (!root || root.querySelector('[' + WATCHDOG_NODE_ATTRIBUTE + ']')) return false;
+          if (!root || root.querySelector('[' + WATCHDOG_NODE_ATTRIBUTE + ']:not(' + LOADING_NODE + ')')) return false;
+          // The loading line said the app was on its way and the card says it is not: the card takes its place, never stands under it.
+          var loading = root.querySelectorAll(LOADING_NODE);
+          for (var i = 0; i < loading.length; i += 1) loading[i].parentNode.removeChild(loading[i]);
           var node = document.createElement('div');
           node.setAttribute(WATCHDOG_NODE_ATTRIBUTE, '');
           node.setAttribute('style', 'min-height:100vh;display:flex;align-items:center;justify-content:center;' +

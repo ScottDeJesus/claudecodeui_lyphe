@@ -233,3 +233,44 @@
   color: var(--ink-mid);
   font-size: 14px;
 }
+
+/* ---------------------------------------------------------------- Tabs: the whole-name strip */
+/* `Tabs`' `equal="whole"` (the git tab's repositories), painted here because feedback.css, the home of the other
+ * Tabs rules, is at its ceiling. A tab still takes an equal share of the row, and is never narrower than its own
+ * name or than a finger (`min-width: max-content` over a 44 px basis): where the shares hold every name (a desk) the
+ * row is the equal strip's to the pixel, and where they do not (four repositories on a phone) each tab is as wide as
+ * its name and the strip, its own scroller, moves sideways. Three classes on the tab, so these outrank the equal and
+ * the underline rules in either load order. No scrollbar: it would stand on the rule the underline rides, and the
+ * shade below is the sign. `contain` keeps a swipe that reaches the strip's end from turning the browser's page. */
+.vv-tabs.vv-tabs--whole {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.vv-tabs.vv-tabs--whole::-webkit-scrollbar { display: none; }
+.vv-tabs--equal.vv-tabs--whole .vv-tabs__tab {
+  flex: 1 0 44px;
+  min-width: max-content;
+  padding-inline: 10px;
+  overflow: visible;
+}
+/* The strip clips what a tab draws outside itself, so the keyboard's ring stands inside the tab. */
+.vv-tabs--equal.vv-tabs--whole .vv-tabs__tab:focus-visible { outline-offset: -2px; }
+/* MORE THIS WAY. The DataTable's shade (above), at each end tabs lie past. `Tabs` reads the strip's scroll and names
+ * the ends in `data-more` (`start`, `end`, `start end`): a strip has no ground of its own to slide over a shade, so
+ * the backgrounds-only way of the table is not open to it. Images only, so a segmented tray keeps its ground. */
+.vv-tabs--whole[data-more] { background-repeat: no-repeat; background-size: 24px 100%; }
+.vv-tabs--whole[data-more='end'] {
+  background-image: linear-gradient(to left, var(--border-strong), transparent);
+  background-position: right;
+}
+.vv-tabs--whole[data-more='start'] {
+  background-image: linear-gradient(to right, var(--border-strong), transparent);
+  background-position: left;
+}
+.vv-tabs--whole[data-more='start end'] {
+  background-image: linear-gradient(to right, var(--border-strong), transparent), linear-gradient(to left, var(--border-strong), transparent);
+  background-position: left, right;
+}

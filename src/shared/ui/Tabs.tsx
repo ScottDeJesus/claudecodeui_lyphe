@@ -3,6 +3,7 @@ import type { ComponentType, KeyboardEvent } from 'react';
 
 import { useHostWindow } from '@/shared/context/HostWindowContext';
 import type { Tone } from '@/shared/types';
+import { boxInStrip, endsWithMore, revealChosen } from '@/shared/ui/tabsStrip';
 import { cn, resizeObserverIn } from '@/shared/utils';
 
 /**
@@ -45,7 +46,8 @@ export type TabItem = {
  * A tab with a hint titles itself `<label> · <hint>`: what it holds, said where only a pointer asks.
  *
  * A tab without attention draws its own label and needs no title for it, except an `equal`-share
- * tab, which keeps the full label there since its slice of the row may have cut the word short.
+ * tab, which keeps the full label there: a plain share may have cut the word short, and a
+ * whole-name strip may have scrolled it half out of view.
  * `undefined` is what leaves the attribute off entirely rather than drawing an empty tooltip.
  */
 function tabTitle(tab: TabItem, hasCount: boolean, equal: boolean): string | undefined {
@@ -115,10 +117,14 @@ function TabFace({ tab }: { tab: TabItem }) {
  * already has a surface of its own, where a second filled tray would read as a card floating on
  * a card.
  *
- * `equal`: every tab takes an equal share of the row, and a label too long for its share ends in
- * an ellipsis, with the full name kept as its title. For a strip with a fixed set of tabs whose
- * labels vary in length — the git tab's repositories — where sizing each tab by its label reads
- * as uneven and pushes the last one off a phone screen. Off by default.
+ * `equal`: every tab takes an equal share of the row, for a strip with a fixed set of tabs where
+ * sizing each tab by its label reads as uneven. Off by default. Alone it is for short words the
+ * app chose (the Rules place's kinds): a label too long for its share ends in an ellipsis, the
+ * full word kept as its title. `"whole"` is for names nobody chose the length of (the git tab's
+ * repositories): a tab is never narrower than its name, so where the shares cannot hold every
+ * name (four repositories on a phone) each tab is as wide as its own and the strip scrolls
+ * sideways as its own scroller, the chosen tab brought whole into view and a shade standing at
+ * each end tabs lie past (`data.css`). The title stays: a name scrolled half out is read there.
  */
 type TabsProps = {
   tabs: TabItem[];
@@ -127,7 +133,7 @@ type TabsProps = {
   /** The accessible name for the strip — "Git view", "Inbox sections". A tablist needs one. */
   ariaLabel: string;
   variant?: 'segmented' | 'underline';
-  equal?: boolean;
+  equal?: boolean | 'whole';
 };
 
 /**
@@ -136,7 +142,7 @@ type TabsProps = {
  * and a word tab may carry a count, an attention sentence and a tone (see `TabItem`).
  *
  * Used by the git-panel module for the
- * git tab's repository strip (`underline` + `equal`) and each panel's own two views, by the
+ * git tab's repository strip (`underline` + `equal="whole"`) and each panel's own two views, by the
  * file-manager and document-preview modules for their view and sheet strips, by the api-tab module
  * for its sub-views, by the roadmap module for its two faces, by the inbox module for its Memory ·
  * Heal · Roadmap sections, by the affected-areas module for its face strip, by the cerberus module
@@ -152,6 +158,7 @@ type TabsProps = {
 export function Tabs({ tabs, active, onChange, ariaLabel, variant = 'segmented', equal = false }: TabsProps) {
   const hostWindow = useHostWindow();
   const isUnderline = variant === 'underline';
+  const whole = equal === 'whole';
 
   // Which tab holds the strip's single Tab stop. It falls back to the FIRST tab when `active`
   // names no tab in the list, because `tab.id === active` alone would then give the strip zero
@@ -165,24 +172,27 @@ export function Tabs({ tabs, active, onChange, ariaLabel, variant = 'segmented',
   // Null until the first measurement, and the indicator is not drawn until then — a bar that
   // starts at 0 and slides into place on mount would animate a choice nobody made.
   const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
+  // The ends of a whole-name strip that tabs lie past, as the sheet reads them: '' while none does.
+  const [more, setMore] = useState('');
 
   const measure = useCallback(() => {
     const list = listRef.current;
     if (!list) return;
 
     const selected = list.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]');
-    if (!selected) {
-      setIndicator(null);
-      return;
+    // Against the strip, never a viewport rect alone: a strip inside a caller's sideways scroller would jump by
+    // the scroll offset the moment it scrolled. Whole pixels (`offsetLeft`) everywhere but in a whole-name
+    // strip, which scrolls itself and so needs the fraction (`boxInStrip`).
+    const box = selected && (whole ? boxInStrip(list, selected) : { left: selected.offsetLeft, width: selected.offsetWidth });
+    if (whole) {
+      if (box) revealChosen(list, box);
+      setMore(endsWithMore(list));
     }
-
-    // `offsetLeft` against the strip, not a viewport rect: a strip inside a caller's horizontal
-    // scroller would jump by the scroll offset the moment it scrolled.
-    setIndicator({ left: selected.offsetLeft, width: selected.offsetWidth });
-  }, []);
+    if (isUnderline) setIndicator(box);
+  }, [isUnderline, whole]);
 
   useLayoutEffect(() => {
-    if (!isUnderline) return undefined;
+    if (!isUnderline && !whole) return undefined;
 
     measure();
 
@@ -197,12 +207,24 @@ export function Tabs({ tabs, active, onChange, ariaLabel, variant = 'segmented',
     observer.observe(list);
     for (const tab of list.querySelectorAll('[role="tab"]')) observer.observe(tab);
     return () => observer.disconnect();
-  }, [isUnderline, measure, active, tabs, hostWindow]);
+  }, [isUnderline, whole, measure, active, tabs, hostWindow]);
+
+  // A scroll moves no tab's box, so the observer above never hears it: the ends tabs lie past are read again here.
+  const readEnds = useCallback(() => {
+    if (listRef.current) setMore(endsWithMore(listRef.current));
+  }, []);
 
   return (
     <div
       ref={listRef}
-      className={cn('vv-tabs inline-flex items-center', isUnderline && 'vv-tabs--underline', equal && 'vv-tabs--equal')}
+      className={cn(
+        'vv-tabs inline-flex items-center',
+        isUnderline && 'vv-tabs--underline',
+        equal && 'vv-tabs--equal',
+        whole && 'vv-tabs--whole',
+      )}
+      data-more={whole && more ? more : undefined}
+      onScroll={whole ? readEnds : undefined}
       role="tablist"
       aria-label={ariaLabel}
     >
@@ -232,9 +254,9 @@ export function Tabs({ tabs, active, onChange, ariaLabel, variant = 'segmented',
             // a div between `role="tablist"` and `role="tab"` breaks the relationship a screen
             // reader announces the strip by. It carries the attention, word for word, because a
             // mark that is only a colour says nothing at all to a reader who cannot see it; an
-            // equal-share tab carries its label there too, since its share of the row may have
-            // cut the word short.
-            title={tabTitle(tab, hasCount, equal)}
+            // equal-share tab carries its label there too: a plain share may have cut the word
+            // short, and a whole-name strip may have scrolled it half out of view.
+            title={tabTitle(tab, hasCount, equal !== false)}
             // Roving: exactly one tab is a Tab stop, and the arrows walk the rest.
             tabIndex={index === stopIndex ? 0 : -1}
             onClick={() => onChange(tab.id)}

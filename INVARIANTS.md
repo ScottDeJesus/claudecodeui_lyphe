@@ -22450,6 +22450,7 @@ The chat app's regression cases are plain scripts on the running app: no framewo
 - The checks token is minted in the case's process as `scripts/universe-token.mjs` mints one: the app's own secret, read and never made, ten minutes of life, nothing written to disk.
 - A 401 is CANNOT RUN unless the call says `judge401: false` (MAN-7477). The sign-in screen, the "Can't reach the server" screen and the onboarding screen each end `withPage` CANNOT RUN. No case fills the sign-in form.
 - No origin is a number written in a case or the lib: both ports come from `.env`.
+- `withPage`'s boot gate (`PAST_THE_BOOT_SCREEN` in `cases/lib/app.mjs`) passes on a child of `#root` that is not the toast stack, not the boot screen and not a `[data-cloudcli-watchdog]` node. why: `index.html` always ships the static loading line (and the failure card) there; they are not the app. A page left showing only them waits out the boot timeout. The same filter holds for any probe asking whether the app has drawn (MAN-9908).
 
 ## Header — `//` comments in the case's first 30 lines
 | line | holds |
