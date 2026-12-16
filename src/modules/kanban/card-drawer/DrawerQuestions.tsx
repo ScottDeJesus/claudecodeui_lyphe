@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DrawerDecisions } from '@/modules/kanban/card-drawer/DrawerDecisions';
 import type { KanbanMutations } from '@/modules/kanban/hooks/useKanbanMutations';
+import { LineField } from '@/modules/kanban/card-drawer/LineField';
 import type { KanbanCardDetail, KanbanQuestion } from '@/shared/kanban-types';
 import { Button, Rule } from '@/shared/ui';
 
@@ -168,14 +169,13 @@ function QuestionRow({
           )}
 
           {usingOther && (
-            <input
+            <LineField
               id={otherId}
               value={other}
-              onChange={(event) => setOther(event.target.value)}
+              onValue={setOther}
               placeholder={t('kanban.questions.otherPlaceholder')}
               // With nothing else to pick, the field IS the question's answer and is named for it.
               aria-label={freeOnly ? question.text : t('kanban.questions.other')}
-              className="bug-field"
             />
           )}
 

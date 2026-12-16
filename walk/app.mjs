@@ -10,6 +10,10 @@ const AUTH_TOKEN_KEY = 'auth-token';
 const SIGN_IN_LIMIT_MS = 15_000;
 const READY_LIMIT_MS = 45_000;
 const UNFOLD_LIMIT_MS = 8_000;
+/** How long a standing rail is waited for before a door is pressed to bring it out (see unfold). */
+const RAIL_SETTLE_MS = 4_000;
+/** How many times unfold presses a door when no place shows after the press. */
+const UNFOLD_ATTEMPTS = 2;
 const FILES_LIMIT_MS = 15_000;
 /** The Files view's label (locales/en common.json tabs.files), typed into the command palette. */
 const FILES_VIEW_LABEL = 'Files';
@@ -127,14 +131,21 @@ export async function unfold(page) {
   await workspaceLoaded(page);
   await closeSettings(page);
   const railPlaces = page.locator('[data-places-rail-nav] [data-place]').filter({ visible: true });
-  if (await railPlaces.count()) return;
+  // A standing rail is drawn a beat after the Menu button and the rail head are (the pages draw their heads first), and both
+  // doors TOGGLE it: pressed after the rail has drawn, a door folds it away and no place shows. So a rail still coming is
+  // waited for before any door is pressed, and a press is checked: when no place shows after it, the rail is looked at again
+  // before the next press.
+  if (await railPlaces.first().waitFor({ state: 'visible', timeout: RAIL_SETTLE_MS }).then(() => true, () => false)) return;
   const doors = [placesMenu(page), railHead(page)];
-  for (const door of doors) {
-    const shown = door.filter({ visible: true });
-    if (!(await shown.count())) continue;
-    await shown.first().click();
-    await railPlaces.first().waitFor({ state: 'visible', timeout: UNFOLD_LIMIT_MS });
-    return;
+  for (let attempt = 0; attempt < UNFOLD_ATTEMPTS; attempt += 1) {
+    for (const door of doors) {
+      const shown = door.filter({ visible: true });
+      if (!(await shown.count())) continue;
+      await shown.first().click();
+      if (await railPlaces.first().waitFor({ state: 'visible', timeout: UNFOLD_LIMIT_MS }).then(() => true, () => false)) return;
+      break;
+    }
+    if (await railPlaces.count()) return;
   }
 }
 

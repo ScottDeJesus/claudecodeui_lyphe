@@ -1,4 +1,5 @@
 import type { TaskBoardSortField, TaskBoardSortOrder, TaskMasterTask } from '@/shared/types';
+import { taskPriorityKey, taskStatusKey } from '@/modules/task-master/utils/taskKanban';
 
 // Maps, not object literals: a status or priority spelled "constructor" or "toString"
 // would read an inherited Object.prototype function from a literal and sort as NaN.
@@ -47,11 +48,11 @@ function getSortValue(task: TaskMasterTask, field: TaskBoardSortField): number |
   }
 
   if (field === 'status') {
-    return STATUS_ORDER.get(task.status ?? 'pending') ?? 999;
+    return STATUS_ORDER.get(taskStatusKey(task.status)) ?? 999;
   }
 
   if (field === 'priority') {
-    return PRIORITY_ORDER.get(task.priority ?? 'medium') ?? 0;
+    return PRIORITY_ORDER.get(taskPriorityKey(task.priority)) ?? 0;
   }
 
   if (field === 'updated') {

@@ -66,6 +66,12 @@ export type AgentLaunchService = {
   setRow(name: string, change: AgentLaunchRowChange): Promise<AgentLaunchResult<AgentLaunchCensus>>;
   /** Change the table's defaults. Answers the census the CLI printed AFTER the write. */
   setDefaults(change: AgentLaunchDefaultsChange): Promise<AgentLaunchResult<AgentLaunchCensus>>;
+  /** Keep the table as it stands under `name` (`launch-table profile save`); `replace` lets it take a name already kept. Answers the census, `regen: null`. */
+  saveProfile(name: string, replace: boolean): Promise<AgentLaunchResult<AgentLaunchCensus>>;
+  /** Write the table a profile keeps over the launch table (`launch-table profile load`). Answers the census with the regeneration's `regen`. */
+  loadProfile(name: string): Promise<AgentLaunchResult<AgentLaunchCensus>>;
+  /** Forget a profile (`launch-table profile delete`). Answers the census, `regen: null`. */
+  deleteProfile(name: string): Promise<AgentLaunchResult<AgentLaunchCensus>>;
   /** One row as a launch reads it now (`launch-table resolve <name> --side <side>`): its model word and its effort word or null. */
   resolve(name: string, side: 'claude'): Promise<AgentLaunchResult<LaunchRowWords>>;
 };
@@ -202,6 +208,14 @@ export function createAgentLaunchService({ bin }: AgentLaunchServiceDependencies
     setRow: (name, change) => ask(bin, setRowArgv(name, change), WRITE_TIMEOUT_MS),
 
     setDefaults: (change) => ask(bin, setDefaultsArgv(change), WRITE_TIMEOUT_MS),
+
+    // The name is glued to `--name=` as ONE token, so a name that begins with a dash is still a value to the CLI's parser.
+    saveProfile: (name, replace) =>
+      ask(bin, ['profile', 'save', '--name=' + name, ...(replace ? ['--replace'] : [])], WRITE_TIMEOUT_MS),
+
+    loadProfile: (name) => ask(bin, ['profile', 'load', '--name=' + name], WRITE_TIMEOUT_MS),
+
+    deleteProfile: (name) => ask(bin, ['profile', 'delete', '--name=' + name], WRITE_TIMEOUT_MS),
 
     resolve: async (name, side) => rowWordsOf(await ask(bin, ['resolve', name, '--side', side], READ_TIMEOUT_MS)),
   };

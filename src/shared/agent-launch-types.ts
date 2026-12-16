@@ -143,6 +143,16 @@ export type AgentLaunchRegen = {
 };
 
 /**
+ * One saved profile as the census lists it: a name as its owner typed it, when it was kept (UTC, to the second) and whether the
+ * table now standing renders the same as the profile's text. More than one profile can be current.
+ */
+export type AgentLaunchProfile = {
+  name: string;
+  saved_at: string;
+  current: boolean;
+};
+
+/**
  * The whole picture: the table's state, its defaults, one row per soul and one each for the card sorter and tweak builder, and — on the
  * census a write answers with — the regeneration.
  *
@@ -159,6 +169,9 @@ export type AgentLaunchCensus = {
   cli_effort: string | null;
   rows: AgentLaunchRow[];
   regen: AgentLaunchRegen | null;
+  /** Both optional: a CLI older than profiles prints neither. `profiles_problem` is the one sentence for a profiles file that could not be read, and then `profiles` is empty. */
+  profiles?: AgentLaunchProfile[];
+  profiles_problem?: string | null;
 };
 
 //----------------- WHAT THE WINDOW SENDS ------------

@@ -14,7 +14,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { CannotRun } from "./case.mjs";
 import { REPO, SIZES, missingReact, sizeName } from "./task_list_content.mjs";
-import { buildStylesheet } from "./stylesheet_build.mjs";
+import { appStylesheet } from "./stylesheet_build.mjs";
 export { REPO, SIZES, missingReact, sizeName };
 
 const ORIGIN = "http://banner-press.case";
@@ -200,10 +200,7 @@ export async function prepare(t) {
     const first = error?.errors?.[0];
     return { fail: "the banner callers would not build — " + (first ? first.text + (first.location ? " (" + first.location.file + ":" + first.location.line + ")" : "") : firstLine(error)) };
   }
-  const built = await buildStylesheet(t, path.join(REPO, "src", "index.css"));
-  if (!built.vite) throw new CannotRun("no Vite 8 or later in node_modules/vite");
-  if (built.status !== 0 || !built.css) throw new CannotRun("Vite " + built.vite.version + " did not build src/index.css (exit " + built.status + "): " + (built.printed.trim().split("\n").slice(-1)[0] || "").slice(0, 160));
-  return { js, css: built.css };
+  return { js, css: await appStylesheet(t) };
 }
 
 async function drawSize(browser, assets, size) {

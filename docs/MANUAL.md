@@ -4167,7 +4167,7 @@ unsaved session. The server half — the routes, the refusal table, the no-overw
 - Unpin slot is mounted whenever any root is pinned; `invisible` (width kept, out of the tab order and accessibility tree) while a git root is selected. With no pin there is no slot. why: strip rows follow the roots, never the selection, so the body never jumps.
 - Unpin hover is `hover:!bg-secondary`: the kit's ghost hover rule outranks a plain hover utility.
 - No roots: no strip; `EmptyState` "No folders to browse" with the pin chip under it.
-- Chips wrap, never scroll. The strip stands on the body's background at the body's inset with no rule, so `FileManager`'s outer padding is the whole strip-to-body gap and must stay.
+- Chips wrap from `md` up. Below `md` the strip is one row that scrolls sideways (`max-md:flex-nowrap max-md:overflow-x-auto`): its trailing 28 px fade out under a mask, so a root half off the edge reads as more to come, and an effect brings the pressed chip inside the row with a write to the strip's own `scrollLeft` (never `scrollIntoView`). why: each wrapped row was 50 px of a phone's screen held above the file on screen (two rows, 108 of 844 px). The strip stands on the body's background at the body's inset with no rule, so `FileManager`'s outer padding is the whole strip-to-body gap and must stay.
 - Focus after the roots redraw: unpin → the pressed chip; answered pin → the new root's chip; pin closed with no answer → "Pin a folder".
 - Open request: its path is absolute — `WorkspaceMain` joins a relative one to the open project's `fullPath`, and the git panel joins a changed-file row to the repository on screen, both through `absolutePathIn(folder, path)` (`src/shared/utils.ts`). The request's root is the deepest root whose `fullPath` holds the path (equal, or a prefix then `/`, because `~/.claude` and `~/.claude/claudecodeui_lyphe` are both roots); when none holds it, the selected root, which takes it as an absolute path and the server decides. When that root is not the selected one an effect selects it, and the request goes only to the `FileManager` of its own root, so the root on screen never acts on another root's path. With no roots the request is retired unacted.
 - Pin flow: "Pin a folder" opens the wizard's `FolderBrowserModal` (barrel, lazy) in a `Suspense` of its own. Its answer: already a root → select it; a registered project at that path (`projectChoices`) → `pinFolder` and select; otherwise `createProjectRequest({ path })`, `await onProjectsChanged()`, then `pinFolder` of the project's own resolved `fullPath` and select. A refusal is a toast carrying the server's sentence, except a 409 ("a project is already registered at that path", which a page whose projects list is stale — another window registered it — gets): that refreshes the list and pins the folder as the registered project it is. `create-project` reactivates a project archived from the chat list, so pinning such a folder brings the project back to the chat list; the pin chip's title says so.
@@ -9998,6 +9998,7 @@ Every choice list is `census.choices`; the panel spells no model or effort word.
 | block | shows | a change sends |
 |---|---|---|
 | reach notice | info banner: "Chains, the dispatcher and a board card’s sorter take a change at their next launch. Agent calls read their definitions once per session, so a change reaches them in new sessions only." (INV-27) | — |
+| Profiles | `AgentLaunchProfiles`, between the reach notice and Defaults, drawn only when `census.profiles` is defined (a CLI older than profiles prints none): a chooser of the saved names (the first `current` one on open, wearing a `current` badge; "These settings match no saved profile." when none is), **Load**, **Delete** and **Save as…**, each a quiet button; `census.profiles_problem`, when not null, is the strip's own warning in the CLI's words and the chooser is not drawn. Save as opens a one-line name field in the strip (40 characters, Enter saves); a typed name that matches a listed one without regard to case asks "Replace it?" in one line and only the yes sends `replace: true`. Load, live only when the chosen profile is not current, asks in one line that names the profile and says the whole launch table is replaced, the R&D and Arete rows too; Delete asks the same way. Every question is inline: no second dialog, no `window.confirm`, no `Tooltip`. The strip stores nothing: which profile is current is the census's `current` flag | `PUT /api/agent-launch/profiles` `{name, replace}` · `POST …/profiles/load` `{name}` · `POST …/profiles/delete` `{name}` |
 | Defaults · model | one chip per `choices.models`; `defaults.model` selected | `{model}` |
 | Defaults · effort | one list per model: `none` + `choices.efforts`; `none` = no `--effort` flag, labelled "None · the CLI’s own (<`cli_effort`>)", bare when `cli_effort` is null | `{effort: {<model>: word\|null}}` |
 | Defaults · DeepSeek effort | one list over `choices.efforts`; hint "DeepSeek maps xhigh to high; only max raises it" (INV-4899) | `{deepseek_effort}` |
@@ -10050,8 +10051,8 @@ section: Agent Chains — what the panel shows, its states and layout, and the d
 
 | while | draws |
 |---|---|
-| a save is in flight | that row, or the Defaults block, is held: dimmed, pointer off, `aria-busy`, "Saving…"; every other control stays live |
-| a save is refused | banner outside the scroll (`data-agent-refused`): a lead line and the server's sentence; the row wears `not saved`; the held census is unchanged |
+| a save is in flight | that row, the Defaults block or the Profiles strip (`saving === '@profiles'`), is held: dimmed, pointer off, `aria-busy`, "Saving…"; every other control stays live |
+| a save is refused | banner outside the scroll (`data-agent-refused`): a lead line and the server's sentence; the row wears `not saved` (the Profiles strip wears `nothing changed` and keeps an open name field with what was typed); the held census is unchanged |
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchChoice.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchDactylField.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchDefaults.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchLanes.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchNotices.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchRowItem.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchSummarizerField.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/hooks/useAgentLaunch.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/command-palette/CommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useProjectsState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectCommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceMain.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/agent-launch-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
 
@@ -10060,7 +10061,7 @@ section: Agent Chains — what the panel shows, its states and layout, and the d
 
 1. Header: mark, title "Agent Chains" (the `<h2>` carries `titleId` when the window gives one), `census.file` (≥ 48rem), reload button (`data-agent-reload`; a native `title`, no `Tooltip`), and — only when the window gives `onClose` — a close button (`data-agent-close`, `autoFocus`).
 2. Refusal banner, outside the scroll.
-3. Body: warnings, reach notice, Defaults, Souls, Board cards, Bug hunters, Cerberus (MAN-10339). The scroll body carries 16rem bottom padding for the last row's open list.
+3. Body: warnings, reach notice, Profiles (when the census carries `profiles`), Defaults, Souls, Board cards, Bug hunters, Cerberus (MAN-10339). The scroll body carries 16rem bottom padding for the last row's open list.
 
 | panel width | row columns |
 |---|---|
@@ -10072,7 +10073,7 @@ The query is the panel's own width (`container-type` on the root). Defaults: 5 f
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchChoice.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchDactylField.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchDefaults.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchLanes.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchNotices.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchRowItem.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchSummarizerField.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/hooks/useAgentLaunch.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/command-palette/CommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/hooks/useProjectsState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/ProjectCommandPalette.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/project-workspace/WorkspaceMain.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/agent-launch-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts
 
-## MAN-7418 — /api/agent-launch — the three routes and their bodies, refused 400 · unreachable 503 · unreadable 502, LAUNCH_TABLE_BIN
+## MAN-7418 — /api/agent-launch — the six routes and their bodies, refused 400 · unreachable 503 · unreadable 502, LAUNCH_TABLE_BIN
 
 `/api/agent-launch` is the relay from the Agent Chains window (MAN-7417) to `~/.claude/scripts/launch-table`. Module internals (spawn, shape checks, failure classes, timeouts, shared types): MAN-7416.
 
@@ -10083,6 +10084,9 @@ Mount: `app.use('/api/agent-launch', authenticateToken, createAgentLaunchModule(
 | `GET /api/agent-launch` | — | `launch-table show` |
 | `PUT /api/agent-launch/rows/:name` | `{model?: string\|null, effort?: string\|null, soul?: string}`; at least one field | `set <name> [--model M] [--effort E] [--soul S]`; `null` → `default`; `soul` (never `null`) is a hunt row's alone: the CLI refuses it on any other row, and refuses `effort` on a hunt row, each in its own sentence |
 | `PUT /api/agent-launch/defaults` | `{model?: string, effort?: {<model>: string\|null}, deepseek_effort?: string, dactyl_model?: string, dactyl_effort?: string, summarizer_model?: string, summarizer_effort?: string, summarizer_lines_effort?: string}`; at least one field | `defaults [--model M] [--effort <model>=<E\|none>]... [--deepseek-effort E] [--dactyl-model W] [--dactyl-effort E] [--summarizer-model W] [--summarizer-effort E] [--summarizer-lines-effort E]`; `null` → `none`; the dactyl's two and the summarizer's three cannot be cleared, and the CLI says so in a sentence |
+| `PUT /api/agent-launch/profiles` | `{name: string, replace?: boolean}` | `profile save --name=<name> [--replace]`: keeps the table as it stands under the name; the census answered carries `regen: null` |
+| `POST /api/agent-launch/profiles/load` | `{name: string}` | `profile load --name=<name>`: writes the table the profile keeps over `launch.toml` through the CLI's one writer; the census answered carries `regen` (`ran: false` and `ok: true` when the table already stood as the profile, a generator run otherwise) |
+| `POST /api/agent-launch/profiles/delete` | `{name: string}` | `profile delete --name=<name>`: forgets the profile; the census answered carries `regen: null` |
 
 - A 200 body is the census the CLI printed, whole. A PUT answers the census read back AFTER the write, never the input (MAN-628).
 - `:name` matches `^(?:(?:hunt|rnd|arete)\.)?[a-z][a-z0-9_]{0,63}$`: a soul's slug, `sorter`, `tweak`, one of the five hunt rows `hunt.<kind>` (`security`, `behaviour`, `ui`, `data`, `code`), one of the R&D rows `rnd.scout`, `rnd.spike` and `rnd.adopt`, or one of Arete's two rows `arete.scout` and `arete.judge`. The census carries each hunt row (`kind: "hunt"`, its `soul`) and `choices.hunt_souls`. The routes check transport shape only; the vocabulary is Python's, so `PUT /rows/hermes` with `{"effort":"loud"}` answers 400 carrying the CLI's sentence.
@@ -10092,6 +10096,8 @@ Mount: `app.use('/api/agent-launch', authenticateToken, createAgentLaunchModule(
 | exit 2 with `{"error": "<sentence>"}` | `refused` | 400 | `{error: <the sentence, untouched>}` |
 | did not start, timed out, crashed, any other exit | `unreachable` | 503 | `{error: <message>}` |
 | exit 0 with stdout that is not one JSON object | `unreadable` | 502 | `{error: <message>}` |
+
+- A profile's name rides in the body, never in the path. The route holds it to a transport fence (a string of 1 to 200 characters, no control character and no lone surrogate; `replace`, when present, a boolean) and repeats none of the naming rule: whether a name is too long for the table, kept already, or unknown is the CLI's sentence at 400, so `POST /profiles/load` with `{"name":"no such profile"}` answers 400 carrying the CLI's sentence naming the profiles that exist. The census every route answers lists `profiles` (`name`, `saved_at`, `current`) and `profiles_problem` (MAN-10054).
 
 A body the route itself cannot read (bad name, stray key, no field) is a 400 with the route's own sentence.
 
@@ -10111,6 +10117,7 @@ The Agent Chains panel's data path, its hook and the rules a change to either mu
 | read | `api.agentLaunch.census()` → `GET /api/agent-launch`, on mount and on `refresh()` |
 | write, one row | `api.agentLaunch.saveRow(name, change)` → `PUT /api/agent-launch/rows/<name>`; `change` is an `AgentLaunchRowChange` |
 | write, defaults | `api.agentLaunch.saveDefaults(change)` → `PUT /api/agent-launch/defaults`; `change` is an `AgentLaunchDefaultsChange` |
+| write, a profile | `api.agentLaunch.saveProfile(name, replace)` → `PUT /api/agent-launch/profiles` with `{name, replace}`; `loadProfile(name)` → `POST /api/agent-launch/profiles/load` with `{name}`; `deleteProfile(name)` → `POST /api/agent-launch/profiles/delete` with `{name}`; the name rides in the body, never in the path |
 | write deadline | `AGENT_LAUNCH_WRITE_TIMEOUT_MS` = 95 000 in `src/shared/api.ts`; the relay lets the CLI run 90 s (MAN-7416); a read keeps the default 30 s |
 | answer of a write | the census read back after it; the hook replaces the held census with it |
 | write, a hunt row | the same `saveRow`: `PUT /api/agent-launch/rows/hunt.<kind>` with `{soul}` and/or `{model}`, which the relay hands to `launch-table set hunt.<kind> --soul S --model M` (MAN-7418) |
@@ -10121,27 +10128,28 @@ The Agent Chains panel's data path, its hook and the rules a change to either mu
 | panel | `src/modules/agent-launch/AgentLaunchPanel.tsx`, re-exported lazily by `index.ts`, rendered only by `AgentChainsContent` (MAN-7427) |
 | barrel | `index.ts` exports two names: `AgentLaunchPanel` (lazy) and `AgentLaunchChoice`, the slot imported whole; `RndSettingsSheet` (`src/modules/rnd`) draws the scout's and the spike's model and effort slots with it |
 | panel props | `onClose?: () => void` (draws the header's close button) · `titleId?: string` (the id the `<h2>` carries, so the window is named by it) |
-| parts | `AgentLaunchNotices` (warnings, reach notice) · `AgentLaunchDefaults` (mounts `AgentLaunchDactylField`, a model list and an effort list, and `AgentLaunchSummarizerField`, those two plus a third list, "Lines effort", saving `{summarizer_lines_effort}` from `defaults.summarizer_lines_effort`) · `AgentLaunchRowItem` · `AgentLaunchLanes` · `AgentLaunchChoice` (a slot is a list, or `said` words with no list, as the tweak's effort) |
-| hook | `useAgentLaunch()` → `{ census, error, saving, refresh, saveRow, saveDefaults }` |
-| types | `src/shared/agent-launch-types.ts`: the census key for key in the CLI's snake_case, plus `AgentLaunchRowChange` and `AgentLaunchDefaultsChange`; a rename there is a field the panel stops reading. Row `kind` is `'soul' \| 'sorter' \| 'tweak' \| 'hunt' \| 'rnd' \| 'diagnoser' \| 'arete'` (an `arete` row, `arete.scout` / `arete.judge`, carries `soul` and `model` and is changed by `launch-table set` only: the relay's row-name shape refuses it; MAN-10355; a hunt row carries `soul`; an `rnd` row, `rnd.scout` and `rnd.spike`, carries model and effort only and is edited by the R&D settings sheet, MAN-10115, never listed here); lane `'agent' \| 'dispatcher' \| 'chain' \| 'sorter' \| 'hunt'`; `choices.sorter_models` / `choices.tweak_models` are the two board-card model lists; `choices.hunt_souls` (optional: a table older than the hunts lacks it) is every soul that may wear a hunt |
+| parts | `AgentLaunchNotices` (warnings, reach notice) · `AgentLaunchDefaults` (mounts `AgentLaunchDactylField`, a model list and an effort list, and `AgentLaunchSummarizerField`, those two plus a third list, "Lines effort", saving `{summarizer_lines_effort}` from `defaults.summarizer_lines_effort`) · `AgentLaunchProfiles` (the Profiles strip; its own row names its props and wiring) · `AgentLaunchRowItem` · `AgentLaunchLanes` · `AgentLaunchChoice` (a slot is a list, or `said` words with no list, as the tweak's effort) |
+| hook | `useAgentLaunch()` → `{ census, error, saving, refresh, saveRow, saveDefaults, saveProfile, loadProfile, deleteProfile }`; the three profile calls are each `Promise<void>` and go through the one `write(held, send)` with `AGENT_LAUNCH_PROFILES_SAVING` as `held` |
+| types | `src/shared/agent-launch-types.ts`: the census key for key in the CLI's snake_case, plus `AgentLaunchRowChange` and `AgentLaunchDefaultsChange`; a rename there is a field the panel stops reading. Row `kind` is `'soul' \| 'sorter' \| 'tweak' \| 'hunt' \| 'rnd' \| 'diagnoser' \| 'arete'` (an `arete` row, `arete.scout` / `arete.judge`, carries `soul` and `model` and is changed by `launch-table set` only: the relay's row-name shape refuses it; MAN-10355; a hunt row carries `soul`; an `rnd` row, `rnd.scout` and `rnd.spike`, carries model and effort only and is edited by the R&D settings sheet, MAN-10115, never listed here); lane `'agent' \| 'dispatcher' \| 'chain' \| 'sorter' \| 'hunt'`; `choices.sorter_models` / `choices.tweak_models` are the two board-card model lists; `choices.hunt_souls` (optional: a table older than the hunts lacks it) is every soul that may wear a hunt; `AgentLaunchProfile` is `{ name, saved_at, current }` and the census gains `profiles?` and `profiles_problem?`, both optional (a CLI older than profiles prints neither) and spelled as the CLI prints them |
 
 ## hook contract
 - `census` is `null` until read; a failed call keeps the census already held.
 - `error` is the server's own `{ error }` sentence, never a paraphrase, and names no row; the next successful call clears it.
-- `saving` is the newest write still in flight: a row's name, or `'@defaults'` while the Defaults block saves; else `null`. `DEFAULTS_SAVING` is spelled in both the hook and `AgentLaunchPanel.tsx`; keep them equal.
+- `saving` is the newest write still in flight: a row's name, `'@defaults'` while the Defaults block saves, or `'@profiles'` while a profile is saved, loaded or deleted; else `null`. `DEFAULTS_SAVING` is spelled in both the hook and `AgentLaunchPanel.tsx`; keep them equal. `'@profiles'` is `AGENT_LAUNCH_PROFILES_SAVING` in `src/shared/constants.ts`, one constant the hook and the panel both read. The three profile writes share that one hold, and each replaces the held census with the one the CLI confirmed.
 - The hook keeps every in-flight write by name, oldest first; each write releases only its own entry. The same name pressed twice holds twice. The panel holds one row at a time: with two saves open the older row is live again.
 - A read that a newer call overtook is dropped (`epoch`): a reload begun before a save cannot land after it and restore the old picture. Writes are never dropped.
 - `readCensus(response)` wraps `readApiJson`: the server's `{ error }` passes through; a body that is not JSON, or is JSON that fails `isCensus`, throws "The launch table's API did not answer with a census (HTTP <status>)." Read and both writes use it.
-- `isCensus` is shallow on purpose: it checks `state`, `problems`, `rows`, `choices.models`, `choices.efforts`, `choices.dactyl_models`, `choices.summarizer_models`, `choices.sorter_models`, `choices.tweak_models`, `defaults.effort`, and that `choices.hunt_souls` is absent or an array; the four model lists are there because the Dactyl and Summarizer fields and the sorter and tweak rows map them, so a census from a CLI older than the client gets the retry card and not a blank window. A field the panel starts to dereference belongs in it only if a body missing it could blank the window.
+- `isCensus` is shallow on purpose: it checks `state`, `problems`, `rows`, `choices.models`, `choices.efforts`, `choices.dactyl_models`, `choices.summarizer_models`, `choices.sorter_models`, `choices.tweak_models`, `defaults.effort`, that `choices.hunt_souls` is absent or an array, and that `profiles` is absent or an array; the four model lists are there because the Dactyl and Summarizer fields and the sorter and tweak rows map them, so a census from a CLI older than the client gets the retry card and not a blank window. A field the panel starts to dereference belongs in it only if a body missing it could blank the window.
 
 ## rules
-- **A held row is not disabled.** A row or the Defaults block being saved is dimmed, pointer switched off, `aria-busy`, and its handlers return early. `disabled` or `fieldset disabled` drops keyboard focus off the trigger; a held row must not use either.
-- **The panel remembers what was last pressed.** `last` holds a row name, `'@defaults'` or `'@reload'`; it only decides whose row wears `not saved` and which lead line the refusal banner shows.
+- **A held row is not disabled.** A row, the Defaults block or the Profiles strip being saved is dimmed, pointer switched off, `aria-busy`, and its handlers return early. `disabled` or `fieldset disabled` drops keyboard focus off the trigger; a held row must not use either.
+- **The panel remembers what was last pressed.** `last` holds a row name, `'@defaults'`, `'@profiles'` (`AGENT_LAUNCH_PROFILES_SAVING`, set by the panel's three profile callbacks before they call the hook's `saveProfile`, `loadProfile` or `deleteProfile`) or `'@reload'`; it only decides whose row wears `not saved` and which lead line the refusal banner shows.
 
 | `last` | banner lead |
 |---|---|
 | a row name | "Not saved — the launch table refused the change to {name}:" |
 | `'@defaults'` | "Not saved — the launch table refused the change to the defaults:" |
+| `'@profiles'` | "Nothing changed — the launch table refused the profile change:" (a refused load or delete is not "not saved"; the strip's `refused` is `error !== null && last === '@profiles'`) |
 | `'@reload'` | "The launch table could not be read again:" |
 | null | "Not saved — the launch table refused it:" |
 
@@ -10189,6 +10197,7 @@ Agent Chains opens from one row in Settings → Agents → Claude → Account, i
 - No kit `Tooltip` inside the window. why: it portals at `zIndex: 9999`, under the window's 10000, so the bubble is drawn behind it. The reload buttons use a native `title` with `aria-label`.
 - `animationClassName` is split by breakpoint. why: the kit's default entrance carries the centring in its keyframes; on the phone, where the centring translate is dropped, it slides the sheet off-screen.
 - Below `30rem` panel width the panel's scroll wrapper anchors each Select list to its trigger's right edge at the trigger's width: `[@container(max-width:30rem)]:[&_.vv-select\_\_panel]:left-auto` and `:w-full`. why: the kit floors a list at 14rem (`min(14rem, 100vw-24px)`, viewport-measured) and grows it rightwards from the trigger's left; on a phone the trigger has less than 14rem to its right. Wider windows keep the kit's placement.
+- The Profiles strip lives inside that same scroll wrapper, so its chooser is anchored the same way, and it asks every question (replace, load, delete) inline in its own card: it opens nothing above the window and uses no `Tooltip`. why: a second dialog or a Tooltip would portal under the window's z 10000, and the header's close button must stay the one way out.
 - Escape each `_` in that arbitrary variant. why: Tailwind reads a bare `_` as a space, so `.vv-select__panel` compiles to `.vv-select  panel` and matches nothing.
 
 ## verify
@@ -14471,3 +14480,47 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/deploy/dev-supervisor/child.mjs,
 - Reads on mount, `focus` and `visibilitychange` to visible.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/hooks/useCrewSwitch.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/agents-settings/sections/content/RunnerCrewRow.tsx
+
+## MAN-10799 — Agent Chains Profiles strip — props, mount, wiring state, states and rules
+
+Agent Chains' Profiles strip: the launch table saved whole under a name, and loaded back. Data path and hook: MAN-7420. Panel layout: MAN-7417. Window rules: MAN-7427.
+
+## where it lives
+| fact | value |
+|---|---|
+| strip | `AgentLaunchProfiles.tsx`; props `{ profiles, problem, held, refused, onSave(name, replace), onLoad(name), onDelete(name) }` |
+| mount | `AgentLaunchPanel.tsx`, between `AgentLaunchNotices` and `AgentLaunchDefaults`, only when `census.profiles` is not `undefined` |
+| words | `agentLaunch.profiles.*` (28 strings) and `agentLaunch.refused.notChangedProfiles` in `en/common.json`; es and ko fall back to English |
+| data | names, `saved_at` and `current` come from the census; the strip keeps no profile and no copy of one |
+| row type | `AgentLaunchProfile = { name, saved_at, current }` in `src/shared/agent-launch-types.ts`; `census.profiles?` and `census.profiles_problem?` are both optional (a CLI older than profiles prints neither) |
+
+## wiring in the panel
+| piece | value |
+|---|---|
+| `onSave`, `onLoad`, `onDelete` | each panel callback does `setLast(AGENT_LAUNCH_PROFILES_SAVING)` then the hook's `saveProfile` / `loadProfile` / `deleteProfile` |
+| `profiles`, `problem` | `census.profiles`, `census.profiles_problem ?? null` |
+| `held` | `saving === AGENT_LAUNCH_PROFILES_SAVING` |
+| `refused` | `error !== null && last === AGENT_LAUNCH_PROFILES_SAVING` |
+| `errorLead` | `'@profiles'` leads with `agentLaunch.refused.notChangedProfiles` |
+| `saving` | the newest write only: a second write started inside a profile write's window takes `saving` and lifts the hold early (same as a row and Defaults) |
+
+## what it shows
+| state | strip |
+|---|---|
+| `profiles_problem` not null | the warning and the CLI's sentence only; no chooser, no Save as. why: the CLI refuses every profile write while the file is unreadable |
+| no profile saved | one sentence and Save as… |
+| profiles saved | a sentence (which profile the table stands as, or that it matches none); a chooser on the first current profile; Load and Delete beside it; Save as… at the row's end |
+| chosen profile | its `current` badge and saved date on a line under the chooser, at every width |
+| open list | each current profile carries `agentLaunch.profiles.current` as the option's `hint` |
+| layout | row of chooser and presses from `48rem` of panel width (`[@container(min-width:48rem)]`), `items-start`; below it the chooser takes the width and the presses sit beneath |
+| Load, Delete with nothing to act on | stay in place, `aria-disabled`, never `disabled` |
+
+## rules
+- Every question is inline: load, delete and replace each wait for a yes in a `warn` Banner under the controls. No dialog, no `window.confirm`, no kit Tooltip (MAN-7427). Only a yes calls out; only replace's yes sends `replace: true`.
+- The name field has `maxLength` 40 (`NAME_MAX`; the CLI's naming rule is the authority) and Enter saves. A typed name that matches a listed one, lower-cased, asks the replace question first.
+- `held` dims the whole strip: `aria-busy`, `data-held`, pointer off, no `disabled` control (MAN-7420 "A held row is not disabled").
+- The name field closes on the render where `held` turns false with `refused` false (`wasHeld`); a refusal leaves the typing standing.
+- Every button is `variant="outline" size="sm"`.
+- Escape in the name field closes the whole window and drops the typing (the kit Dialog takes the key in the capture phase, MAN-7427).
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchProfiles.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/i18n/locales/en/common.json

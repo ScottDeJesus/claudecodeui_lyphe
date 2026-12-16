@@ -5,9 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { AgentLaunchCerberus } from '@/modules/agent-launch/AgentLaunchCerberus';
 import { AgentLaunchDefaults } from '@/modules/agent-launch/AgentLaunchDefaults';
 import { AgentLaunchNotices } from '@/modules/agent-launch/AgentLaunchNotices';
+import { AgentLaunchProfiles } from '@/modules/agent-launch/AgentLaunchProfiles';
 import { AgentLaunchRowItem } from '@/modules/agent-launch/AgentLaunchRowItem';
 import { useAgentLaunch } from '@/modules/agent-launch/hooks/useAgentLaunch';
 import type { AgentLaunchDefaultsChange, AgentLaunchRowChange } from '@/shared/agent-launch-types';
+import { AGENT_LAUNCH_PROFILES_SAVING } from '@/shared/constants';
 import { Badge, Banner, Button, Card, ScrollArea, Spinner } from '@/shared/ui';
 
 /** What `saving` holds while the Defaults block, and not a row, is being written. */
@@ -62,7 +64,7 @@ type AgentLaunchPanelProps = {
 export function AgentLaunchPanel({ onClose, titleId }: AgentLaunchPanelProps) {
   const { t } = useTranslation();
   // The hook owns the read and every write; this panel draws what it last held and calls what it hands back.
-  const { census, error, saving, refresh, saveRow, saveDefaults } = useAgentLaunch();
+  const { census, error, saving, refresh, saveRow, saveDefaults, saveProfile, loadProfile, deleteProfile } = useAgentLaunch();
   // What the reader last handed to the hook — a row's name, DEFAULTS_SAVING or RELOADED — so an error that
   // arrives can say whose change it refused. Null until something is pressed, and then the banner's lead
   // line stands alone.
@@ -79,14 +81,28 @@ export function AgentLaunchPanel({ onClose, titleId }: AgentLaunchPanelProps) {
     setLast(RELOADED);
     refresh();
   };
+  const onSaveProfile = (name: string, replace: boolean): void => {
+    setLast(AGENT_LAUNCH_PROFILES_SAVING);
+    void saveProfile(name, replace);
+  };
+  const onLoadProfile = (name: string): void => {
+    setLast(AGENT_LAUNCH_PROFILES_SAVING);
+    void loadProfile(name);
+  };
+  const onDeleteProfile = (name: string): void => {
+    setLast(AGENT_LAUNCH_PROFILES_SAVING);
+    void deleteProfile(name);
+  };
   const errorLead =
     last === RELOADED
       ? t('agentLaunch.refused.notRead')
       : last === DEFAULTS_SAVING
         ? t('agentLaunch.refused.notSavedDefaults')
-        : last
-          ? t('agentLaunch.refused.notSavedRow', { name: last })
-          : t('agentLaunch.refused.notSaved');
+        : last === AGENT_LAUNCH_PROFILES_SAVING
+          ? t('agentLaunch.refused.notChangedProfiles')
+          : last
+            ? t('agentLaunch.refused.notSavedRow', { name: last })
+            : t('agentLaunch.refused.notSaved');
   const reloadLabel = t('agentLaunch.reload');
   // Souls alone: the R&D rows (kind 'rnd') are edited on the R&D place's own settings sheet, beside what they launch.
   const souls = census?.rows.filter((row) => row.kind === 'soul') ?? [];
@@ -212,6 +228,7 @@ export function AgentLaunchPanel({ onClose, titleId }: AgentLaunchPanelProps) {
                 name's underscores are escaped because Tailwind reads a bare `_` in an arbitrary variant as a space. */}
             <div className="flex w-full min-w-0 flex-col gap-6 px-4 pb-64 pt-5 [@container(max-width:30rem)]:[&_.vv-select\_\_panel]:left-auto [@container(max-width:30rem)]:[&_.vv-select\_\_panel]:w-full [@container(min-width:48rem)]:px-6">
               <AgentLaunchNotices census={census} />
+              {census.profiles !== undefined && <AgentLaunchProfiles profiles={census.profiles} problem={census.profiles_problem ?? null} held={saving === AGENT_LAUNCH_PROFILES_SAVING} refused={error !== null && last === AGENT_LAUNCH_PROFILES_SAVING} onSave={onSaveProfile} onLoad={onLoadProfile} onDelete={onDeleteProfile} />}
               <AgentLaunchDefaults census={census} held={saving === DEFAULTS_SAVING} refused={error !== null && last === DEFAULTS_SAVING} onSave={onSaveDefaults} />
 
               <AgentLaunchSection id="agent-souls" title={t('agentLaunch.souls.title')} count={souls.length} hint={pinnedSouls > 0 ? t('agentLaunch.souls.pinned', { count: pinnedSouls }) : undefined}>

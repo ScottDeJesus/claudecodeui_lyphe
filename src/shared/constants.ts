@@ -1044,3 +1044,11 @@ export const AT_WORK_PLACES: readonly AtWorkPlace[] = ['chats', 'kaylee', 'roadm
  * read from the picture). Read by the at-work module's floor (a place's label), list (a section's heading) and opening (its source line).
  */
 export const AT_WORK_PLACE_WORDS: Record<AtWorkPlace, string> = { chats: 'Chats', kaylee: 'Kaylee', roadmap: 'Roadmap', bugs: 'Bugs', heal: 'Heal', rnd: 'R&D' };
+
+//----------------- AGENT CHAINS: profiles ------------
+
+/**
+ * What `useAgentLaunch().saving` holds while a profile write (save, load or delete) is in flight, in place of a row's name or `'@defaults'`.
+ * Read by the hook, which sets it, and by the Agent Chains panel, whose Profiles strip is held while it stands.
+ */
+export const AGENT_LAUNCH_PROFILES_SAVING = '@profiles';

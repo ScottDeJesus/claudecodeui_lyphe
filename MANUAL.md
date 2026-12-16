@@ -392,6 +392,17 @@ Module internals of the `/api/agent-launch` relay. Its contract (routes, bodies,
 
 Which words the table accepts is the CLI's to say; its sentence reaches the caller.
 
+## profiles — three more methods, one transport fence
+`saveProfile(name, replace)`, `loadProfile(name)` and `deleteProfile(name)` are each `ask(bin, argv, WRITE_TIMEOUT_MS)` and answer the census the CLI printed. Their argv: `['profile', 'save', '--name=' + name]` plus `'--replace'` when `replace` is true; `['profile', 'load', '--name=' + name]`; `['profile', 'delete', '--name=' + name]`. The name is always ONE token glued to `--name=`, so a name that begins with a dash is a value to the CLI's parser and never a flag. The server keeps no profile and opens no file: the profiles file is the CLI's alone (MAN-7415).
+
+| check | value |
+|---|---|
+| `name` | a string of 1 to 200 characters (`PROFILE_NAME_MAX_CHARS`) holding no control character (U+0000-U+001F, U+007F-U+009F) and no lone UTF-16 surrogate (it would reach the CLI as U+FFFD, a name other than the one sent); a transport fence (a NUL cannot ride argv, and the length bounds it), not the naming rule: the CLI's limit of 40 characters, its trimming, its case-blind uniqueness and every sentence about them stay Python's |
+| `replace` | a boolean when present (save only); absent reads false |
+| unknown body key | 400, in the route's own sentence (`replace` on a load or a delete is one) |
+
+The routes (`parseProfileRequest` in `agent-launch.routes.ts`) hold no sentence of the naming rule; a refusal such as a name already kept, a name no profile has, a full profiles file or a malformed table is the CLI's sentence at 400, untouched. No module-local `types.ts` or `utils.ts` carries any of it.
+
 ## failure classes
 Every failure is `AgentLaunchResult` `{ok: false, reason, message}`; the status each reason earns is MAN-7418.
 | reason | when |
@@ -404,7 +415,7 @@ Every failure is `AgentLaunchResult` `{ok: false, reason, message}`; the status 
 |---|---|
 | `show` | 20 s (`READ_TIMEOUT_MS`) |
 | `resolve` | 20 s (`READ_TIMEOUT_MS`) |
-| `set`, `defaults` | 90 s (`WRITE_TIMEOUT_MS`): the CLI's lock wait plus the 60 s regeneration |
+| `set`, `defaults`, `profile save`, `profile load`, `profile delete` | 90 s (`WRITE_TIMEOUT_MS`): the CLI's lock wait plus the 60 s regeneration (a load runs the generator; a save and a delete write no table) |
 
 An error thrown outside these branches goes to the app's error handler.
 
@@ -17458,6 +17469,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/hook-links.
 | `CaseWordBadge` | roadmap `FeatureCases`, the screen |
 | `CaseCureBadge` | kanban `DashboardCases`, the screen |
 | `CaseSentence` | kanban `DashboardCases`, the screen |
+| `nightLine` | kanban `DashboardCases`, `views/ChecksView.tsx` |
 | `caseWordTone` | `CaseWordBadge` and callers that tone by word |
 
 - Roadmap and Bugs import the pieces from the barrel only (INV-12014); no copy stays in `roadmap/` or `kanban/dashboard/`. They keep their locale keys (`roadmap.cases.word.*`, `kanban.dashboard.cases.cure.*`, `kanban.dashboard.cases.sentenceWhole`/`sentenceLess`); draft says `testSuite.word.draft`.
@@ -17469,7 +17481,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/rules/hook-links.
 | `TestSuiteTab.tsx` | the head (`SuiteFigures`, when it was read, a quiet Refresh), the Broken / Cases / Checks tray (opens on Broken every time), the one `CaseSheet`. A summary that did not answer is a warn Banner in the screen's place; a later failure keeps the last reading under its banner; Shimmer while the first is out |
 | `views/BrokenView.tsx` | Waiting on you (regressed rows in `stats.regressions.theirs`), Regressed, Broken, Can't run — three reads (word regressed / broken / can't run, order checked); a regressed row joined by suite and name to `stats.regressions.open` adds when it broke, its `CaseCureBadge` and its ticket's title or No card yet; EmptyState "Every case is holding" |
 | `views/CasesView.tsx` | the suites DataTable (a suite's name narrows to it), Select suite / area (once a suite is chosen; the no-file area is "No area", held as the sentinel `/`, sent as `area=`, and `api.testSuite.cases` appends `&area=` itself when area is empty) / word, the search Input (`maxLength` 200 = the relay's Q_MAX_CHARS; q sent 300 ms after the last key, `useSettledText`), shown of total, Show more |
-| `views/ChecksView.tsx` | each suite's last night, DayBars of `stats.by_day`, Select run word and trigger, the rows by newest check |
+| `views/ChecksView.tsx` | each suite's last night (`nightLine.ts`: an affected night's changed paths, picked cases and re-checks, `full` for the weekly night, the plain counts when `kind` is null; keys `kanban.dashboard.cases.night`, `nightAffected`, `nightFull`), DayBars of `stats.by_day`, Select run word and trigger, the rows by newest check |
 | `CaseRow.tsx` | one case as ONE press (≥ 44 px) that opens its sheet |
 | `CaseSheet.tsx` | one case whole: facts, Protects, the runs as a Timeline newest first, triage with its note folded |
 | `SuiteFigures.tsx` | the head's counts; only Regressed wears amber |

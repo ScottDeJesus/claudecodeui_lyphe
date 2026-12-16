@@ -3759,7 +3759,10 @@ export type PlanningLine = { name: string; kind: Kind; loose: boolean; drawn: bo
 /** One part of the dashboard's answer that a house command printed (`cases stats`, `dispatcher bug stats`): its value, or the sentence the door threw. A part that did not answer blanks its own section of the dashboard and nothing else, so every reader of a part tests `ok` before it draws a number. */
 export type BugDashboardPart<Value> = { ok: true; value: Value } | { ok: false; error: string };
 /** A suite's newest night holding `nightly` runs, counted by each run's word (`cases stats`, `suites[].night`): `day` is `YYYY-MM-DD`. */
-export type CasesSuiteNight = { day: string; ran: number; held: number; broken: number; cannot_run: number };
+export type CasesSuiteNight = {
+  day: string; ran: number; held: number; broken: number; cannot_run: number;
+  kind: 'affected' | 'full' | null; changed_paths: number | null; picked: number | null; rechecks: number | null;
+};
 /** One suite of regression cases as `cases stats` counts it now: `active` cases, each counted once under the word it reads (`holding`, `broken`, `regressed`, `cant_run`, `not_run`), and its newest night, or `null` when no night has run it. `name` is the suite's name and `repo` the folder it guards. */
 export type CasesSuiteStats = { name: string; repo: string; active: number; holding: number; broken: number; regressed: number; cant_run: number; not_run: number; night: CasesSuiteNight | null };
 /** The open ticket that holds a regressed case's key (`~/.claude/hooks/cases/stats.py`, `_open_item`), named for a person (INV-76): its title, the ticket's own `state` (`filed`, `placed` or `unplaced`), and the board and card it became, both `null` until a board has taken it. `id` is the ticket's own number, a key and never a word. */

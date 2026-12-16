@@ -88,7 +88,8 @@
 @keyframes ast-open { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
 @keyframes ast-fade-in { from { opacity: 0; } to { opacity: 1; } }
 .ast-opening-head { display: flex; align-items: center; gap: 8px; min-height: 24px; }
-.ast-opening-source { flex: 1; min-width: 0; color: var(--ink-muted); font-family: var(--font-mono); font-size: 10px; line-height: 14px; letter-spacing: 0.24em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The source line is drawn whole: a long one wraps under itself beside the way back, and an unbroken run (a path) breaks where the plate ends. */
+.ast-opening-source { flex: 1; min-width: 0; color: var(--ink-muted); font-family: var(--font-mono); font-size: 10px; line-height: 14px; letter-spacing: 0.24em; text-transform: uppercase; white-space: normal; overflow-wrap: anywhere; }
 /* The Opening's way back is the same press as every head's, at its head's start: the outline square (the kit's outline Button's
  * edge and ink), drawn 28 px on a plate this small. Under a finger the press itself is 44 px, the square still drawn 28 px in its
  * middle, and a negative margin keeps the head's line where it was. */
@@ -106,10 +107,10 @@
 @media (prefers-reduced-motion: reduce) { .ast-opening[data-ready="true"] .ast-opening-plate { animation: ast-fade-in var(--duration-fade) ease both; } }
 
 /* ---------------- KeyValueList ---------------- */
-/* --ast-kv-label is the label column, set by KeyValueList's labelWidth; the 78px it falls back to holds about eleven characters. A label sits on its value's first line, whatever the value's height. */
+/* --ast-kv-label is the label column, set by KeyValueList's labelWidth; the 78px it falls back to holds about eleven characters. A label sits on its value's first line, whatever the value's height. A value is drawn whole: it wraps under itself, and an unbroken run (a path) breaks where the column ends. */
 .ast-kv { display: grid; align-items: baseline; grid-template-columns: var(--ast-kv-label, 78px) minmax(0, 1fr); column-gap: 12px; row-gap: 3px; margin: 0; text-align: left; color: var(--ink-muted); font-family: var(--font-mono); font-size: 10.5px; line-height: 1.55; letter-spacing: 0.05em; }
 .ast-kv dt { margin: 0; text-transform: uppercase; }
-.ast-kv dd { margin: 0; min-width: 0; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ast-kv dd { margin: 0; min-width: 0; color: var(--ink); white-space: normal; overflow-wrap: anywhere; }
 
 /* ---------------- Excerpt ---------------- */
 /* Lines of text as they were written: each on its own row with its number in the gutter, between two hairlines. A line longer

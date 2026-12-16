@@ -129,8 +129,7 @@
   "priorities": {
     "high": "High",
     "medium": "Medium",
-    "low": "Low",
-    "unset": "Priority not set"
+    "low": "Low"
   },
   "noMatchingTasks": {
     "title": "No tasks match",

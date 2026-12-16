@@ -8,6 +8,7 @@ import type { EditSessionStatus, FilePreview, PreviewView } from '@/shared/types
 import { DocumentPreview } from '@/modules/document-preview';
 import { FileEditor } from '@/modules/file-editor';
 import { PreviewHeader } from '@/modules/file-manager/PreviewHeader';
+import { usePreviewReveal } from '@/modules/file-manager/hooks/usePreviewReveal';
 import { choosePreviewBody } from '@/modules/file-manager/utils/previewBody';
 
 /** What the preview pane needs; rendered by the file-manager module's FileManager. */
@@ -206,6 +207,10 @@ export function PreviewPane({
     const paneTop = arranger.scrollTop + pane.getBoundingClientRect().top - arranger.getBoundingClientRect().top;
     arranger.scrollTop = Math.max(0, paneTop);
   }, [paneScrollRef, preview, targetLine, targetNonce]);
+  // The PANE itself, for every ask. A row press names no line, so the effect above never ran for
+  // it and the preview stayed below the fold wherever the panes stack. The hook says what it
+  // writes, and how it keeps to a pane that is still growing when the press is answered.
+  usePreviewReveal({ paneScrollRef, sectionRef, selectedPath, targetNonce });
 
   const fileName = selectedPath?.split('/').pop() ?? '';
   // Which view of a Markdown/CSV file shows: 'rendered' first, and again whenever the path changes.
@@ -254,10 +259,13 @@ export function PreviewPane({
     // The height that makes the `overflow-y-auto` below a REAL scroller is imposed by the pane
     // ARRANGER (`FileManager`), not here — see the comment on the wrapper there for why it has to
     // be applied to both panes at once rather than by each pane to itself.
+    // Below `md` a chosen file's pane takes that whole height, whatever the file's length: the panes
+    // stack there, the tree has stepped aside, and the ask that chose the file has scrolled the
+    // arranger to this pane — so the preview is the arranger's whole window, not 260px of it.
     <section
       ref={sectionRef}
       aria-label="File preview"
-      className={cn('flex min-h-[260px] min-w-0 flex-1 basis-[260px] flex-col overflow-hidden', choice.body.kind === 'editor' && 'h-full')}
+      className={cn('flex min-h-65 min-w-0 flex-1 basis-65 flex-col overflow-hidden', choice.body.kind === 'editor' && 'h-full', selectedPath !== null && 'max-md:h-full')}
     >
       <PreviewHeader selectedPath={selectedPath} canEdit={choice.canEdit} onEdit={handleEdit} toggle={choice.toggle}
         view={view} onViewChange={setView} onDownload={onDownload} />
@@ -283,7 +291,7 @@ export function PreviewPane({
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
           {!selectedPath && (
             <div className="p-4">
-              <EmptyState title="No file chosen" message="Pick a file on the left to read it here." />
+              <EmptyState title="No file chosen" message="Pick a file to read it here." />
             </div>
           )}
 

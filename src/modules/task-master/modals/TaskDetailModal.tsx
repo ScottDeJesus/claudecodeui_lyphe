@@ -7,7 +7,7 @@ import { cn, copyTextToClipboard } from '@/shared/utils';
 import { api } from '@/shared/api';
 import { Badge, Button, Dialog, DialogContent, Field, Input, Select } from '@/shared/ui';
 import { useTaskMaster } from '@/modules/task-master/context/TaskMasterContext';
-import { taskStatusLabel, taskStatusTone } from '@/modules/task-master/utils/taskKanban';
+import { taskPriorityKey, taskStatusKey, taskStatusLabel, taskStatusTone } from '@/modules/task-master/utils/taskKanban';
 import type { TaskId, TaskMasterTask, TaskReference } from '@/shared/types';
 
 type TaskDetailModalProps = {
@@ -214,7 +214,7 @@ export default function TaskDetailModal({
             <Field label={t('filters.status')}>
               <Select
                 ariaLabel={t('filters.status')}
-                value={task.status ?? 'pending'}
+                value={taskStatusKey(task.status)}
                 onChange={(nextStatus) => {
                   void handleStatusSelect(nextStatus);
                 }}
@@ -223,8 +223,8 @@ export default function TaskDetailModal({
             </Field>
 
             <Field label={t('filters.priority')}>
-              <span className={cn('text-sm font-medium', priorityInk(task.priority))}>
-                {task.priority ? t(`priorities.${task.priority}`, task.priority) : t('priorities.unset')}
+              <span className={cn('text-sm font-medium', priorityInk(taskPriorityKey(task.priority)))}>
+                {t(`priorities.${taskPriorityKey(task.priority)}`, taskPriorityKey(task.priority))}
               </span>
             </Field>
 

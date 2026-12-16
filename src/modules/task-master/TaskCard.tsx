@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/utils';
 import { Badge, Meter, Tooltip } from '@/shared/ui';
 import type { TaskMasterTask } from '@/shared/types';
-import { taskStatusLabel, taskStatusTone } from '@/modules/task-master/utils/taskKanban';
+import { taskPriorityKey, taskStatusLabel, taskStatusTone } from '@/modules/task-master/utils/taskKanban';
 
 type TaskCardProps = {
   task: TaskMasterTask;
@@ -20,11 +20,13 @@ type TaskCardProps = {
  * High is amber, never red. Red is for something destroyed or refused, and a task nobody has
  * started is neither (doctrine §5, plan D9).
  */
-function priorityLine(priority: string | undefined, t: ReturnType<typeof useTranslation<'tasks'>>['t']) {
+function priorityLine(task: TaskMasterTask, t: ReturnType<typeof useTranslation<'tasks'>>['t']) {
+  const priority = taskPriorityKey(task.priority);
   if (priority === 'high') return { text: `▲ ${t('priorities.high')}`, className: 'text-warn-ink' };
   if (priority === 'medium') return { text: `▲ ${t('priorities.medium')}`, className: 'text-muted-foreground' };
   if (priority === 'low') return { text: t('priorities.low'), className: 'text-ink-faint' };
-  return { text: t('priorities.unset'), className: 'text-ink-faint' };
+  // A priority outside the three is shown as tasks.json spells it, like the detail modal does.
+  return { text: priority, className: 'text-ink-faint' };
 }
 
 function getSubtaskProgress(task: TaskMasterTask): { completed: number; total: number; percentage: number } {
@@ -40,7 +42,7 @@ function getSubtaskProgress(task: TaskMasterTask): { completed: number; total: n
 function TaskCard({ task, onClick = null, showParent = false, className = '' }: TaskCardProps) {
   const { t } = useTranslation('tasks');
   const progress = getSubtaskProgress(task);
-  const priority = priorityLine(task.priority, t);
+  const priority = priorityLine(task, t);
 
   return (
     <div

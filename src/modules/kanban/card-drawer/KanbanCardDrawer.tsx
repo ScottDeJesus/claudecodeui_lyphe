@@ -218,7 +218,7 @@ export function KanbanCardDrawer({ cardId, autonomy, writes, walk, titleOf, onOp
   const detail = read.detail;
   const kind = detail === null ? null : kindWordKey(detail.tags, walk);
 
-  // A card just made is named first: once it is read, its title field (the first field of its sections) takes the focus with the
+  // A card just made is named first: once it is read, its title field (`data-bug-title`, in its sections) takes the focus with the
   // placeholder name selected, so typing replaces it. Once per card.
   const sectionsRef = useRef<HTMLDivElement>(null);
   const namedRef = useRef<string | null>(null);
@@ -230,7 +230,7 @@ export function KanbanCardDrawer({ cardId, autonomy, writes, walk, titleOf, onOp
     if (!fresh || detail === null || namedRef.current === detail.id) return undefined;
     namedRef.current = detail.id;
     const timer = window.setTimeout(() => {
-      const field = sectionsRef.current?.querySelector<HTMLInputElement>('input');
+      const field = sectionsRef.current?.querySelector<HTMLTextAreaElement>('[data-bug-title]');
       field?.focus({ preventScroll: true });
       field?.select();
     }, 60);

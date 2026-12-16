@@ -29,6 +29,10 @@
 .bug-opening .bug-field:focus { outline: none; border-bottom-color: var(--accent); }
 .bug-opening .bug-field[data-quiet='true'] { color: var(--ink-mid); }
 .bug-opening textarea.bug-field { min-height: 42px; max-height: 240px; overflow-y: auto; }
+/* One line that wraps (`LineField`): the title, a tag, a step, a note, an issue, an answer. A one-row textarea is one line while
+   its words fit and as many as they take when they do not, so a long one is read whole and nothing scrolls inside it. `:where`
+   adds no weight, so the phone block's 44 px floor below still outranks this rule. */
+.bug-opening textarea.bug-field:where([rows='1']) { min-height: 0; max-height: none; overflow-wrap: anywhere; }
 /* index.css pins every textarea's ink and its placeholder's with !important (and the fill colour, which the placeholder inherits);
    a field here keeps the plate's own inks. */
 .ast-opening .bug-opening textarea.bug-field { color: var(--ink) !important; -webkit-text-fill-color: currentColor !important; caret-color: var(--ink) !important; }
@@ -119,10 +123,12 @@
 @media (pointer: coarse), (max-width: 767.98px) {
   .bug-opening .bug-row { min-height: 44px; }
   .bug-opening .bug-tag { min-height: 32px; }
-  /* A field is a press under a finger: 44 px tall with its words in the middle, the hairline still its bottom edge. A textarea
-     has no middle of its own, so its padding is what makes one line 44 px. */
-  .bug-opening .bug-field { min-height: 44px; padding: 1px 0 0; }
+  /* A field is a press under a finger: 44 px tall with its words in the middle, the hairline still its bottom edge. Every field
+     is a textarea, which has no middle of its own, so its padding is what makes one line 44 px: 12 px round the 19 px line of
+     the lead, the remarks and an answer, 10 and 9 round the title's 24, 13 round an add line's 17. */
   .bug-opening textarea.bug-field { min-height: 44px; padding: 12px 0; }
+  .bug-opening textarea.bug-title { padding: 10px 0 9px; }
+  .bug-opening .bug-add > .bug-field { padding: 13px 0; }
 }
 
 /* A file held over the open bug: the plate is where it lands. */

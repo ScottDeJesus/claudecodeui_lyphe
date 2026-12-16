@@ -5,29 +5,25 @@ import { useTranslation } from 'react-i18next';
 
 import { Button, Input } from '@/shared/ui';
 import { browseFilesystemFolders } from '@/modules/project-creation-wizard/utils/workspaceApi';
-import { getSuggestionRootPath } from '@/modules/project-creation-wizard/utils/pathUtils';
+import { getSuggestionRetryPath, getSuggestionRootPath } from '@/modules/project-creation-wizard/utils/pathUtils';
 import type { FolderSuggestion } from '@/shared/types';
 import FolderBrowserModal from '@/modules/project-creation-wizard/FolderBrowserModal';
 import { OWNS_ESCAPE } from '@/shared/ui/overlayEscape';
 
-const WORKSPACE_ROOT_FOLDER = '~';
-const HTTP_FORBIDDEN = 403;
+const getErrorStatus = (error: unknown): number | undefined =>
+  error instanceof Error ? (error as Error & { status?: number }).status : undefined;
 
-const isRefusedFolderError = (error: unknown): boolean =>
-  error instanceof Error && (error as Error & { status?: number }).status === HTTP_FORBIDDEN;
-
-// The server browses only inside its workspace root (WORKSPACES_ROOT, the home folder by default) and answers 403
-// for any folder outside it, "/" and "/home" included. A typed prefix of the root ("/hom", "/home/ly") names such a
-// parent; the root's own children are then the ones that can start with what was typed.
+// A folder the server refuses is retried once, as the folder getSuggestionRetryPath names; any other failure rises.
 const browseSuggestionFolders = async (typedPath: string) => {
   const directoryPath = getSuggestionRootPath(typedPath);
   try {
     return await browseFilesystemFolders(directoryPath);
   } catch (error) {
-    if (directoryPath === WORKSPACE_ROOT_FOLDER || !isRefusedFolderError(error)) {
+    const retryPath = getSuggestionRetryPath(directoryPath, getErrorStatus(error));
+    if (retryPath === null) {
       throw error;
     }
-    return browseFilesystemFolders(WORKSPACE_ROOT_FOLDER);
+    return browseFilesystemFolders(retryPath);
   }
 };
 

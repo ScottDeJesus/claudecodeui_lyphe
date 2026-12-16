@@ -234,7 +234,7 @@ export function AtWorkFloor({ agents, landedToday, landedUnread, openId, onOpen,
                       type="button"
                       variant="secondary"
                       size="sm"
-                      className="at-work-more h-8 px-2.5 font-mono text-[11px] tabular-nums [--at-work-more-half:1rem] finger:h-11 finger:[--at-work-more-half:1.375rem]"
+                      className="at-work-more h-8 px-2.5 font-mono text-[11px] tabular-nums [--at-work-more-half:1rem] finger:h-11 finger:min-w-11 finger:[--at-work-more-half:1.375rem]"
                       data-at-work-more={more}
                       aria-label={t('atWork.more', { defaultValue: '{{count}} more in {{place}}: show the list', count: more, place: name })}
                       title={t('atWork.more', { defaultValue: '{{count}} more in {{place}}: show the list', count: more, place: name })}

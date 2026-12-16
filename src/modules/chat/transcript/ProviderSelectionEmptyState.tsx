@@ -280,7 +280,7 @@ export default function ProviderSelectionEmptyState({
                   variant="ghost"
                   size="sm"
                   onClick={openModelLibrary}
-                  className="h-8 shrink-0 rounded-lg px-2.5 text-xs"
+                  className="h-8 finger:h-11 shrink-0 rounded-lg px-2.5 text-xs"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {t("providerSelection.addModel", { defaultValue: "Add model" })}

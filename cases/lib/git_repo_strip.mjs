@@ -12,8 +12,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { CannotRun } from "./case.mjs";
 import { REPO, SIZES, missingReact, openPage, sizeName } from "./task_list_content.mjs";
-import { buildStylesheet } from "./stylesheet_build.mjs";
-import { scratchDir } from "./scratch.mjs";
+import { appStylesheet } from "./stylesheet_build.mjs";
 export { REPO, SIZES, missingReact, openPage, sizeName };
 
 export const NAMES = ["shadow-connector", "shadow-connector-eis", "claudecodeui_lyphe", ".claude"];
@@ -82,15 +81,7 @@ export async function prepare(t) {
     if (error instanceof CannotRun) throw error;
     return { fail: "the repository strip would not build — " + firstLine(error) };
   }
-  // What main.tsx and shared/ui/index.ts load, in their order: the tokens, index.css, then the kit's own paint files (the bundle drops CSS imports).
-  const root = await scratchDir(t, "strip-css");
-  const sheets = ["tokens", "controls", "feedback", "surfaces", "panels", "media", "spots", "data", "readings", "astrolabe"].map((n) => path.join(REPO, "src/shared/ui/verve", n + ".css"));
-  const entryCss = path.join(root, "strip.css");
-  fs.writeFileSync(entryCss, [sheets[0], path.join(REPO, "src/index.css"), ...sheets.slice(1)].map((p) => "@import " + JSON.stringify(p) + ";").join("\n") + "\n");
-  const built = await buildStylesheet(t, entryCss);
-  if (!built.vite) throw new CannotRun("no Vite 8 or later in node_modules/vite");
-  if (built.status !== 0 || !built.css) throw new CannotRun("Vite " + built.vite.version + " did not build src/index.css (exit " + built.status + ")");
-  return { js, css: built.css };
+  return { js, css: await appStylesheet(t) };
 }
 
 const repos = () => NAMES.map((n, i) => ({ fullPath: "/work/" + n, displayName: n, projectId: "p" + i, name: n }));

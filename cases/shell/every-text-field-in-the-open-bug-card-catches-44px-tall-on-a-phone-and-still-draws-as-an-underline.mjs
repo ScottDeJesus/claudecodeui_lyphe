@@ -12,8 +12,8 @@
 // opens the note field. Each field is found by its aria-label, read from en/common.json, scrolled to the middle and its catch
 // walked by elementFromPoint from its rounded centre, up, down, left and right, a whole pixel a step. At 390x844 each must catch 44x44 or
 // more (a textarea too: .bug-opening textarea.bug-field's 42 px floor outranks a bare .bug-field rule). At both sizes each
-// draws as an underline (a 1 px bottom border, no other border, no fill); at 1440x900 a one-line input stays under 44 px
-// tall, the floor being the phone's alone.
+// draws as an underline (a 1 px bottom border, no other border, no fill); at 1440x900 a one-line field (an input, or the one-row
+// textarea of LineField.tsx) stays under 44 px tall, the floor being the phone's alone.
 // A BROKEN line names bugScreen.css and the file the short field lives in, or the file whose field is not drawn.
 // Nothing is written: a board write is answered {} by the lib and reaches no server.
 
@@ -100,7 +100,7 @@ const measure = (root, wanted) => (async () => {
     }
     const s = getComputedStyle(el);
     return {
-      tag: el.tagName.toLowerCase(), w: Math.round(r.width * 2) / 2, h: Math.round(r.height * 2) / 2, wide, high,
+      tag: el.tagName.toLowerCase(), rows: el.getAttribute("rows"), w: Math.round(r.width * 2) / 2, h: Math.round(r.height * 2) / 2, wide, high,
       top: s.borderTopWidth, right: s.borderRightWidth, left: s.borderLeftWidth, bottom: s.borderBottomWidth,
       bottomStyle: s.borderBottomStyle, fill: s.backgroundColor,
     };
@@ -131,7 +131,7 @@ function judge(size, fields, wrong) {
       && /^(transparent|rgba\(0, 0, 0, 0\))$/.test(f.fill);
     if (!underline) wrong.push(base(CSS) + ": " + f.name + " not an underline at " + size.name + " (border " + [f.top, f.right, f.bottom, f.left].join("/") + ", fill " + f.fill + ")");
     if (size.finger && (f.wide < MIN - SLACK || f.high < MIN - SLACK)) wrong.push({ where, text: f.name + " " + Math.floor(f.wide) + "x" + f.high });
-    if (!size.finger && f.tag === "input" && f.h >= MIN) wrong.push(base(CSS) + ": " + f.name + " " + f.h + "px tall at " + size.name + ", the floor reached past the phone block");
+    if (!size.finger && (f.tag === "input" || f.rows === "1") && f.h >= MIN) wrong.push(base(CSS) + ": " + f.name + " " + f.h + "px tall at " + size.name + ", the floor reached past the phone block");
   }
   return size.name + ": " + fields.filter((f) => !f.missing).map((f) => f.name + " " + (size.finger ? Math.floor(f.wide) + "x" + f.high : f.w + "x" + f.h)).join(", ");
 }

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { MarkdownPreview } from '@/modules/markdown-preview';
 import type { KanbanMutations } from '@/modules/kanban/hooks/useKanbanMutations';
 import { plainTagsOf } from '@/modules/kanban/utils/walkModel';
+import { LineField } from '@/modules/kanban/card-drawer/LineField';
 import type { KanbanCardDetail, KanbanPriority } from '@/shared/kanban-types';
 import { Button, Rule, SegmentedControl } from '@/shared/ui';
 
@@ -57,7 +58,8 @@ async function saveField(writes: KanbanMutations, cardId: string, patch: Paramet
 
 /**
  * The open card's name and the line under it, written in place: the title as the Opening's title, the description as its quiet
- * lead. The title is the first field of the open card, which is what a new card's naming finds (`KanbanCardDrawer`).
+ * lead. Both grow with their words: a title longer than the Opening is wide stands on as many lines as it takes (`LineField`)
+ * and is read whole. The title carries `data-bug-title`, which is what a new card's naming finds (`KanbanCardDrawer`).
  *
  * Rendered by KanbanCardDrawer, first, always. Nothing else mounts it.
  */
@@ -85,19 +87,17 @@ export function DrawerTitle({ detail, writes }: DrawerBodyProps) {
 
   return (
     <div className="flex flex-col gap-1">
-      <input
+      <LineField
         data-bug-title=""
         value={title}
-        onChange={(event) => setTitle(event.target.value)}
+        onValue={setTitle}
         onBlur={saveTitle}
-        onKeyDown={(event) => {
-          // Enter LEAVES the field and the blur is what saves. Calling the saver here as well would PATCH twice on
-          // Enter-then-click-away and broadcast two frames to every other screen watching this board.
-          if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur();
-        }}
+        // Enter LEAVES the field and the blur is what saves. Calling the saver here as well would PATCH twice on
+        // Enter-then-click-away and broadcast two frames to every other screen watching this board.
+        onEnter={(field) => field.blur()}
         placeholder={t('kanban.drawer.titlePlaceholder')}
         aria-label={t('kanban.drawer.title')}
-        className="bug-field bug-title"
+        className="bug-title"
       />
       <textarea
         rows={2}
@@ -180,16 +180,13 @@ export function DrawerBody({ detail, writes }: DrawerBodyProps) {
               </span>
             ))}
             <span className="bug-add flex-1 basis-28">
-              <input
+              <LineField
                 id={tagId}
                 value={tag}
-                onChange={(event) => setTag(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) void addTag();
-                }}
+                onValue={setTag}
+                onEnter={() => void addTag()}
                 placeholder={t('kanban.drawer.tagPlaceholder')}
                 aria-label={t('kanban.drawer.tagPlaceholder')}
-                className="bug-field"
               />
               {/* The press arrives with what it adds: a tag being typed. Enter adds it too. */}
               {tag.trim().length > 0 && (

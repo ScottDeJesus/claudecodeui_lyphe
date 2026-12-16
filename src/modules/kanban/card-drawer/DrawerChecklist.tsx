@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { DrawerStepStages } from '@/modules/kanban/card-drawer/DrawerStepStages';
 import type { KanbanMutations } from '@/modules/kanban/hooks/useKanbanMutations';
 import { flowOf, walkReviewOf, type KanbanFlow, type KanbanWalk, type KanbanWalkStage } from '@/modules/kanban/utils/walkModel';
+import { LineField } from '@/modules/kanban/card-drawer/LineField';
 import type { KanbanCardDetail, KanbanChecklistItem } from '@/shared/kanban-types';
 import { Button, Meter, Rule, SignalLoop } from '@/shared/ui';
 import { cn } from '@/shared/utils';
@@ -169,16 +170,13 @@ export function DrawerChecklist({ detail, writes, walk, onReadStage }: DrawerChe
       )}
 
       <div className="bug-add pl-[30px]">
-        <input
+        <LineField
           id={addId}
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.nativeEvent.isComposing) void add();
-          }}
+          onValue={setDraft}
+          onEnter={() => void add()}
           placeholder={t('kanban.checklist.addPlaceholder')}
           aria-label={t('kanban.checklist.add')}
-          className="bug-field"
         />
         {/* The press arrives with what it adds: a step being typed. Enter adds it too. */}
         {draft.trim().length > 0 && (
@@ -254,15 +252,14 @@ function ChecklistRow({
 
         {editingNote ? (
           <div className="bug-add">
-            <input
+            <LineField
               value={note}
-              onChange={(event) => setNote(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.nativeEvent.isComposing) void saveNote();
-              }}
+              onValue={setNote}
+              onEnter={() => void saveNote()}
+              // A note is read on the lines it was written on (below), so the breaks it holds stay while it is edited.
+              keepBreaks
               placeholder={t('kanban.checklist.notePlaceholder')}
               aria-label={t('kanban.checklist.note')}
-              className="bug-field"
               autoFocus
             />
             <Button variant="outline" size="icon" className="size-7 shrink-0 finger:size-11" aria-label={t('kanban.checklist.noteSave')} title={t('kanban.checklist.noteSave')} onClick={() => void saveNote()}>

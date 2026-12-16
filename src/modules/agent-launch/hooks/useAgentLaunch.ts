@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { api, readApiJson } from '@/shared/api';
+import { AGENT_LAUNCH_PROFILES_SAVING } from '@/shared/constants';
 import type { AgentLaunchCensus, AgentLaunchDefaultsChange, AgentLaunchRowChange } from '@/shared/agent-launch-types';
 
 /** What `saving` holds while the Defaults block, and not a row, is being written — the panel's own word for it, spelled the same. */
@@ -39,6 +40,8 @@ function isCensus(body: unknown): body is AgentLaunchCensus {
     Array.isArray(choices.tweak_models) &&
     // Optional: a table older than the hunt rows carries no list, and then no hunt section is drawn.
     (choices.hunt_souls === undefined || Array.isArray(choices.hunt_souls)) &&
+    // Optional: a CLI older than profiles prints no list, and then no Profiles strip is drawn.
+    (body.profiles === undefined || Array.isArray(body.profiles)) &&
     isRecord(defaults) &&
     isRecord(defaults.effort)
   );
@@ -67,7 +70,7 @@ async function readCensus(response: Response): Promise<AgentLaunchCensus> {
 /**
  * Used by the Agent Chains panel (`AgentLaunchPanel`) for everything it draws and every press it takes.
  *
- * `saving` is the name of the row being saved, or `'@defaults'` while the Defaults block saves — the
+ * `saving` is the name of the row being saved, `'@defaults'` while the Defaults block saves, or `AGENT_LAUNCH_PROFILES_SAVING` while a profile is saved, loaded or deleted — the
  * newest write still in flight, so a save that finishes never releases the hold of one that has not;
  * `error` is the server's own sentence and never a paraphrase of it. A failed call keeps the census
  * that was already held, and the next call that succeeds clears the sentence.
@@ -88,6 +91,9 @@ export function useAgentLaunch(): {
   refresh(): void;
   saveRow(name: string, change: AgentLaunchRowChange): Promise<void>;
   saveDefaults(change: AgentLaunchDefaultsChange): Promise<void>;
+  saveProfile(name: string, replace: boolean): Promise<void>;
+  loadProfile(name: string): Promise<void>;
+  deleteProfile(name: string): Promise<void>;
 } {
   // The census the last successful call answered with; null until the first read lands.
   const [census, setCensus] = useState<AgentLaunchCensus | null>(null);
@@ -147,6 +153,19 @@ export function useAgentLaunch(): {
     (change: AgentLaunchDefaultsChange) => write(DEFAULTS_SAVING, () => api.agentLaunch.saveDefaults(change)),
     [write],
   );
+  // A profile's save, load and delete share one hold: the strip is one block, and the census each answers replaces the held one.
+  const saveProfile = useCallback(
+    (name: string, replace: boolean) => write(AGENT_LAUNCH_PROFILES_SAVING, () => api.agentLaunch.saveProfile(name, replace)),
+    [write],
+  );
+  const loadProfile = useCallback(
+    (name: string) => write(AGENT_LAUNCH_PROFILES_SAVING, () => api.agentLaunch.loadProfile(name)),
+    [write],
+  );
+  const deleteProfile = useCallback(
+    (name: string) => write(AGENT_LAUNCH_PROFILES_SAVING, () => api.agentLaunch.deleteProfile(name)),
+    [write],
+  );
 
-  return { census, error, saving: inFlight.at(-1) ?? null, refresh, saveRow, saveDefaults };
+  return { census, error, saving: inFlight.at(-1) ?? null, refresh, saveRow, saveDefaults, saveProfile, loadProfile, deleteProfile };
 }

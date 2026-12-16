@@ -1544,6 +1544,13 @@ export const api = {
       put('/api/agent-launch/rows/' + encodeURIComponent(name), change, { timeoutMs: AGENT_LAUNCH_WRITE_TIMEOUT_MS }),
     saveDefaults: (change: AgentLaunchDefaultsChange) =>
       put('/api/agent-launch/defaults', change, { timeoutMs: AGENT_LAUNCH_WRITE_TIMEOUT_MS }),
+    // A profile's name rides in the body, never in the path.
+    saveProfile: (name: string, replace: boolean) =>
+      put('/api/agent-launch/profiles', { name, replace }, { timeoutMs: AGENT_LAUNCH_WRITE_TIMEOUT_MS }),
+    loadProfile: (name: string) =>
+      post('/api/agent-launch/profiles/load', { name }, { timeoutMs: AGENT_LAUNCH_WRITE_TIMEOUT_MS }),
+    deleteProfile: (name: string) =>
+      post('/api/agent-launch/profiles/delete', { name }, { timeoutMs: AGENT_LAUNCH_WRITE_TIMEOUT_MS }),
   },
 
   // The R&D place (src/modules/rnd): the picture, and one dispatcher rnd verb per write. A refusal is the dispatcher's own sentence

@@ -14,7 +14,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { CannotRun } from "./case.mjs";
 import { REPO, SIZES, missingReact } from "./task_list_content.mjs";
-import { buildStylesheet } from "./stylesheet_build.mjs";
+import { appStylesheet } from "./stylesheet_build.mjs";
 export { REPO, SIZES };
 
 const ORIGIN = "http://finger-press.case";
@@ -192,14 +192,12 @@ export async function drawPresses(t, which) {
     const first = error?.errors?.[0];
     return { fail: "the component would not build — " + (first ? first.text + (first.location ? " (" + first.location.file + ":" + first.location.line + ")" : "") : firstLine(error)) };
   }
-  const built = await buildStylesheet(t, path.join(REPO, "src", "index.css"));
-  if (!built.vite) throw new CannotRun("no Vite 8 or later in node_modules/vite");
-  if (built.status !== 0 || !built.css) throw new CannotRun("Vite " + built.vite.version + " did not build src/index.css (exit " + built.status + ")");
+  const css = await appStylesheet(t);
   const browser = await chromium.launch();
   t.defer(() => browser.close());
   const sizes = [];
   for (const size of SIZES) {
-    const r = await drawSize(browser, { js, css: built.css }, which, size);
+    const r = await drawSize(browser, { js, css }, which, size);
     if (r.fail) return { fail: r.fail };
     sizes.push(r);
   }

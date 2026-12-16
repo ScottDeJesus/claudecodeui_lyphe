@@ -23,8 +23,11 @@ runCase(async (t) => {
   await page.waitForTimeout(QUIET_MS);
   const mark = reads.length;
   await search.click();
+  // The last key is stamped in the page, at its own input event: a stamp taken after pressSequentially returns runs late by the
+  // driver's round trip, which a loaded box stretches until a settle that held reads as inside 200 ms.
+  await page.evaluate(() => { window.__lastInput = 0; document.addEventListener("input", () => { window.__lastInput = Date.now(); }, true); });
   await search.pressSequentially("abc", { delay: 80 });
-  const lastKey = Date.now();
+  const lastKey = (await page.evaluate(() => window.__lastInput)) || Date.now();
   await page.waitForTimeout(2000);
   const after = reads.slice(mark);
   const asked = after.map((r) => (r.query.q === undefined ? "(no q)" : "q=" + r.query.q)).join(", ") || "nothing";

@@ -441,7 +441,7 @@
       items.map(function (it, i) {
         // a plain value is keyed by itself, so a change re-mounts it and it ticks (accent, then ink) — the reading moved
         var plain = typeof it.value === 'string' || typeof it.value === 'number', shown = it.value == null || it.value === '' ? '—' : it.value;
-        return [h('dt', { key: 'k' + i }, it.label), h('dd', { key: 'v' + i, title: typeof it.value === 'string' ? it.value : undefined }, plain ? h('span', { key: String(it.value), className: painted.current ? 'ast-tick' : undefined }, shown) : shown)];
+        return [h('dt', { key: 'k' + i }, it.label), h('dd', { key: 'v' + i }, plain ? h('span', { key: String(it.value), className: painted.current ? 'ast-tick' : undefined }, shown) : shown)];
       }));
   }
 
