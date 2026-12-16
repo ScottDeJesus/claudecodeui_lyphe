@@ -274,7 +274,8 @@
       "next": "다음",
       "createProject": "프로젝트 생성",
       "creating": "생성 중...",
-      "cloning": "Clone 중..."
+      "cloning": "Clone 중...",
+      "browseFolders": "폴더 찾아보기"
     },
     "errors": {
       "selectType": "기존 워크스페이스를 사용할지 새로 생성할지 선택해주세요",

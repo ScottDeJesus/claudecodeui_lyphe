@@ -8,6 +8,8 @@ type CredentialsResponse = {
 
 type BrowseFilesystemResponse = {
   path?: string;
+  /** The top folder the server lets a browser show (its resolved workspace root); absent from an answer that names none. */
+  root?: string;
   suggestions?: FolderSuggestion[];
   error?: string;
 };
@@ -120,6 +122,8 @@ export const browseFilesystemFolders = async (pathToBrowse: string) => {
 
   return {
     path: data.path || pathToBrowse,
+    // The top folder the server lets a browser show; null when its answer names none.
+    root: data.root ?? null,
     suggestions: (data.suggestions || []) as FolderSuggestion[],
   };
 };

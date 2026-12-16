@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { afterCharter } from './soul-launch.charter.js';
+
 /**
  * The BYTES behind one launcher-soul launch directory — `~/.claude/state/dispatch-souls/<launch id>/`.
  *
@@ -31,6 +33,14 @@ const BRIEF_HEAD_BYTES = 4096;
  * larger one only for the briefs whose first four kilobytes say nothing about the task.
  */
 const BRIEF_PREAMBLE_BYTES = 16 * 1024;
+
+/**
+ * The last read, taken only when a Code Mode charter and its tools catalogue outrun the read above:
+ * the task line follows the charter, so the charter's end has to be found however far it lies. A
+ * catalogue grows with the servers a soul carries, so this is a ceiling against a runaway file,
+ * not an expected size.
+ */
+const BRIEF_CHARTER_BYTES = 256 * 1024;
 
 /**
  * How much of a child's log is read for the model it announced: the `system` `init` event, the CLI's
@@ -191,9 +201,14 @@ function taskLineIndex(lines: string[]): number {
   return index < lines.length ? index : -1;
 }
 
-/** The task line inside one head's text, or `null` when that head holds nothing but preamble. */
-function taskLineIn(text: string): string | null {
-  const lines = briefLines(text);
+/**
+ * The task line inside one head's text, or `null` when that head holds nothing but preamble — a Code
+ * Mode charter ({@link afterCharter}) and the banner blocks after it. `isWhole` says the text is the entire brief.
+ */
+function taskLineIn(text: string, isWhole: boolean): string | null {
+  const body = afterCharter(text, isWhole);
+  if (body === null) return null;
+  const lines = briefLines(body);
   const index = taskLineIndex(lines);
   return index >= 0 ? (lines[index] ?? null) : null;
 }
@@ -208,14 +223,18 @@ function taskLineIn(text: string): string | null {
  */
 export function readBriefLine(file: string): string {
   const head = readHead(file, BRIEF_HEAD_BYTES);
-  const here = taskLineIn(head.text);
+  const here = taskLineIn(head.text, !head.truncated);
   if (here !== null) return here;
   // All preamble so far. Read more — unless there is no more, in which case this brief is nothing
   // but its own banners and keeps the first of them: better the document's own heading than a line
   // lifted out of the middle of it.
   if (!head.truncated) return briefLines(head.text)[0] ?? '';
-  const whole = readHead(file, BRIEF_PREAMBLE_BYTES).text;
-  return taskLineIn(whole) ?? briefLines(whole)[0] ?? '';
+  const wider = readHead(file, BRIEF_PREAMBLE_BYTES);
+  const there = taskLineIn(wider.text, !wider.truncated);
+  if (there !== null) return there;
+  if (!wider.truncated) return briefLines(wider.text)[0] ?? '';
+  const whole = readHead(file, BRIEF_CHARTER_BYTES);
+  return taskLineIn(whole.text, !whole.truncated) ?? briefLines(whole.text)[0] ?? '';
 }
 
 /** The model a `system`/`init` event line announces; `''` for a line that is anything else, or torn. */

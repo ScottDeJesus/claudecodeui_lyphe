@@ -28,9 +28,10 @@ export const getSuggestionRootPath = (inputPath: string): string => {
   return lastSeparatorIndex === 0 ? '/' : trimmedPath.slice(0, lastSeparatorIndex);
 };
 
-// Handles root edge cases for Unix-like and Windows paths.
-export const getParentPath = (currentPath: string): string | null => {
-  if (currentPath === '~' || currentPath === '/' || WINDOWS_DRIVE_PATTERN.test(currentPath)) {
+// Handles root edge cases for Unix-like and Windows paths. `topPath` is the top folder the server lets a browser show
+// (the browse answer's `root`, null when it names none): the server refuses the folder above it, so it has no parent to offer.
+export const getParentPath = (currentPath: string, topPath: string | null = null): string | null => {
+  if (currentPath === topPath || currentPath === '~' || currentPath === '/' || WINDOWS_DRIVE_PATTERN.test(currentPath)) {
     return null;
   }
 

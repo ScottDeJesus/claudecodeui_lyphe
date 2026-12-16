@@ -5,7 +5,6 @@ import { FileManager } from '@/modules/file-manager/FileManager';
 import { pinFolder, unpinFolder } from '@/modules/file-manager/hooks/useFilesPins';
 import { selectFilesRoot, useSelectedFilesRoot } from '@/modules/file-manager/hooks/useSelectedFilesRoot';
 import { FolderBrowserModal, createProjectRequest } from '@/modules/project-creation-wizard';
-import { useIsPageHeld } from '@/shared/context/HeldPageContext';
 import { useToast } from '@/shared/context/ToastContext';
 import { Button, Chip, EmptyState } from '@/shared/ui';
 import type { FileOpenRequest, FilesRoot, ProjectChoice } from '@/shared/types';
@@ -155,57 +154,6 @@ export function FilesView({ roots, projectChoices, openRequest, onRequestHandled
     focusPinChip();
   }, [focusPinChip]);
 
-  // The wrapper the folder browser is mounted in. The wizard's modal is a bare scrim with no dialog role, no focus move and
-  // no Escape of its own, and it is shared with the wizard — so this view makes it a dialog from outside: the wrapper names
-  // it, focus moves in once it has loaded, Tab stays inside it, and Escape closes it.
-  const browserRef = useRef<HTMLDivElement>(null);
-  const isPageHeld = useIsPageHeld();
-  useEffect(() => {
-    const dialog = browserRef.current;
-    if (!browserOpen || !dialog) return undefined;
-    const focusables = () => [...dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled])')];
-
-    // The modal is lazy, so it may not be in the wrapper yet: focus its first control the moment it arrives.
-    const firstControl = focusables()[0];
-    let watcher: MutationObserver | null = null;
-    if (firstControl) {
-      firstControl.focus();
-    } else {
-      watcher = new MutationObserver(() => {
-        const arrived = focusables()[0];
-        if (!arrived) return;
-        watcher?.disconnect();
-        arrived.focus();
-      });
-      watcher.observe(dialog, { childList: true, subtree: true });
-    }
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      // The station on screen covers this view: its Tab and Escape are not this dialog's.
-      if (isPageHeld()) return;
-      // Escape in the new-folder field is that field's own (it cancels the field), not the dialog's.
-      if (event.key === 'Escape' && !(event.target instanceof HTMLInputElement)) {
-        event.preventDefault();
-        handleBrowserClosed();
-        return;
-      }
-      if (event.key !== 'Tab') return;
-      const controls = focusables();
-      if (controls.length === 0) return;
-      const outside = !dialog.contains(document.activeElement);
-      const atEdge = document.activeElement === controls[event.shiftKey ? 0 : controls.length - 1];
-      if (outside || atEdge) {
-        event.preventDefault();
-        controls[event.shiftKey ? controls.length - 1 : 0].focus();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      watcher?.disconnect();
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [browserOpen, handleBrowserClosed, isPageHeld]);
-
   // The browser answered a folder path. A folder already on the strip is selected; one the app knows as a
   // project is pinned as it is; one it has never opened is registered first, through the wizard's own door.
   // That door also brings back a project the operator archived from the chat list: the server reactivates an
@@ -350,11 +298,9 @@ export function FilesView({ roots, projectChoices, openRequest, onRequestHandled
       )}
       {/* Its own Suspense: the pane's boundary is the workspace's, and the browser's first load must not blank the pane. */}
       {browserOpen && (
-        <div ref={browserRef} role="dialog" aria-modal="true" aria-label="Choose a folder to pin">
-          <Suspense fallback={null}>
-            <FolderBrowserModal isOpen autoAdvanceOnSelect={false} onClose={handleBrowserClosed} onFolderSelected={handleFolderChosen} />
-          </Suspense>
-        </div>
+        <Suspense fallback={null}>
+          <FolderBrowserModal isOpen autoAdvanceOnSelect={false} onClose={handleBrowserClosed} onFolderSelected={handleFolderChosen} />
+        </Suspense>
       )}
     </div>
   );

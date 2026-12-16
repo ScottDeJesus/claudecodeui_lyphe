@@ -2885,6 +2885,8 @@
       "tokenPlaceholder": "ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
       "tokenHelp": "This token will be used only for this operation",
       "publicRepoInfo": "Public repositories don't require authentication. You can skip providing a token if cloning a public repo.",
+      "tokensUnreadable": "Your stored tokens could not be read. You can still paste a token below.",
+      "tokensRetry": "Try again",
       "noTokensHelp": "No stored tokens available. You can add tokens in Settings → API Keys for easier reuse.",
       "optionalTokenPublic": "GitHub Token (Optional for Public Repos)",
       "tokenPublicPlaceholder": "ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (leave empty for public repos)"
@@ -2911,7 +2913,8 @@
       "next": "Next",
       "createProject": "Create Project",
       "creating": "Creating...",
-      "cloning": "Cloning..."
+      "cloning": "Cloning...",
+      "browseFolders": "Browse folders"
     },
     "errors": {
       "selectType": "Please select whether you have an existing workspace or want to create a new one",
@@ -3031,6 +3034,11 @@
       "noNext": "no schedule",
       "next": "next {{when}}",
       "held": "Held by the master switch",
+      "unknown": "Switch not read",
+      "reading": "Reading the switches…",
+      "unread": "The autopilot switches could not be read.",
+      "stale": "Last read failed",
+      "retry": "Try again",
       "names": {
         "bug-hunters": "Bug hunters",
         "bug-fixers": "Bug fixers",
@@ -3045,7 +3053,8 @@
       "working_one": "{{count}} at work",
       "working_other": "{{count}} at work",
       "landed_one": "{{count}} landed today",
-      "landed_other": "{{count}} landed today"
+      "landed_other": "{{count}} landed today",
+      "landedUnread": "{{places}}: landed today not read"
     },
     "view": {
       "label": "Show the agents as",
@@ -3062,6 +3071,8 @@
     },
     "placeLanded_one": "{{place}} · {{count}} landed today",
     "placeLanded_other": "{{place}} · {{count}} landed today",
+    "placeUnread": "{{place}} · landed today could not be read",
+    "landedUnread": "landed not read",
     "more_one": "{{count}} more in {{place}}: show the list",
     "more_other": "{{count}} more in {{place}}: show the list",
     "roles": {
@@ -3125,6 +3136,10 @@
       "back": "Back to the floor"
     },
     "bench": {
+      "reading": "Reading the CPU…",
+      "unread": "The CPU could not be read.",
+      "limitUnread": "Limit not read",
+      "retry": "Try again",
       "cpu": "CPU",
       "cpuName": "How busy the CPU is",
       "limit": "Limit {{percent}}%",

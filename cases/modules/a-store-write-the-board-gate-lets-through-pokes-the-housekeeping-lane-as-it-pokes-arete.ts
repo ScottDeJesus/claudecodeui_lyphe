@@ -30,7 +30,7 @@ runCase(async (t: { defer: (cleanup: () => unknown) => void }) => {
   let boardReads = 0;
   const watch = createDispatcherStoreWatch({
     logError: (message: string) => errors.push(message),
-    readBoardVersion: async () => { boardReads += 1; return { ok: true, version: boardReads }; },
+    readLaneStamps: async () => { boardReads += 1; return { ok: true, version: { board: boardReads, rnd: boardReads, arete: boardReads, housekeeping: boardReads } }; },
     env,
   });
   const housekeeping: number[] = [];

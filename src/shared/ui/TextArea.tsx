@@ -23,7 +23,7 @@ type TextAreaProps = Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'va
  * drift apart. `vv-textarea` (verve/panels.css) adds only what a textarea has and an input does
  * not: line height, a vertical-only handle and a floor, plus `Input`'s colours and ground said
  * back where src/index.css pins every bare `textarea`. The padding and type size stay here, the
- * app's own scale, at `Input`'s 14px: Verve's 15px would put two sizes of text in one form. `text-sm`
+ * app's own scale, at `Input`'s 14px at a desk and 16px under a finger (iOS zooms on focus under 16px): Verve's 15px would put two sizes of text in one form. `text-sm`
  * brings a line height of its own, which `vv-textarea`'s outranks on specificity.
  * `invalid` is never the only signal — Field draws the ▲ and the message.
  */
@@ -33,7 +33,7 @@ export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
       <textarea
         rows={rows}
         aria-invalid={invalid || undefined}
-        className={cn('vv-input vv-textarea block w-full px-3 py-2 text-sm', invalid && 'vv-input--invalid', className)}
+        className={cn('vv-input vv-textarea block w-full px-3 py-2 text-sm finger:text-base', invalid && 'vv-input--invalid', className)}
         ref={ref}
         {...props}
       />

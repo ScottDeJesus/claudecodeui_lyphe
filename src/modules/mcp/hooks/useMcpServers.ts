@@ -379,7 +379,11 @@ export function useMcpServers({ selectedProvider, currentProjects }: UseMcpServe
 
     if (projectScopeRequests.length === 0) {
       const finalServers = sortServers(nextServers);
-      mcpServersCache.set(cacheKey, { servers: finalServers, updatedAt: Date.now() });
+      // A failed or partial load is never cached: a fresh entry would replay the
+      // incomplete list with the error cleared until the TTL expires.
+      if (firstError === null) {
+        mcpServersCache.set(cacheKey, { servers: finalServers, updatedAt: Date.now() });
+      }
       setLoadError(firstError);
       return;
     }
@@ -407,7 +411,11 @@ export function useMcpServers({ selectedProvider, currentProjects }: UseMcpServe
     }
 
     const finalServers = sortServers(nextServers);
-    mcpServersCache.set(cacheKey, { servers: finalServers, updatedAt: Date.now() });
+    // A failed or partial load is never cached: a fresh entry would replay the
+    // incomplete list with the error cleared until the TTL expires.
+    if (firstError === null) {
+      mcpServersCache.set(cacheKey, { servers: finalServers, updatedAt: Date.now() });
+    }
     setServers(finalServers);
     setLoadError(firstError);
     setIsLoadingProjectScopes(false);

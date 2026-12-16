@@ -50,6 +50,13 @@ runCase(async (t: any) => {
   press(dom.body, "Escape");
   await settle(editor, ws, dialog);
   if (closes !== 1) return broken(EDITOR + " with " + HOOK + ": Escape with the Generate Tasks dialog (" + DIALOG + ") open closed the PRD editor behind it — only the overwrite confirm counts as an inner dialog");
-  if (dialogEl() && dialogEl().props.isOpen) return broken(DIALOG + ": Escape left the Generate Tasks dialog open — it has no Escape of its own");
+  // The key itself belongs to the kit's Dialog (a window capture listener the shallow rig does not run): the dialog must be drawn by it,
+  // and what it does on Escape — onOpenChange(false) — must close this dialog.
+  const kit = findElement(dialog.out, (e: any) => e.props && e.props.open === true && typeof e.props.onOpenChange === "function");
+  if (!kit) return broken(DIALOG + ": the Generate Tasks dialog is not drawn by the kit's Dialog, so nothing takes Escape for it");
+  kit.props.onOpenChange(false);
+  await settle(editor, ws, dialog);
+  if (dialogEl() && dialogEl().props.isOpen) return broken(DIALOG + ": the kit's Dialog closing (onOpenChange(false), what Escape does) left the Generate Tasks dialog open");
+  if (closes !== 1) return broken(EDITOR + ": closing the Generate Tasks dialog also closed the PRD editor");
   return held("a plain Escape closed once; with the Generate Tasks dialog open Escape closed the dialog and left the editor open");
 });

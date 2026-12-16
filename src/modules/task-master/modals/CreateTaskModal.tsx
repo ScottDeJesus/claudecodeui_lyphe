@@ -1,8 +1,9 @@
+import { useId } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { HEAD_PRESS } from '@/shared/constants';
-import { Button } from '@/shared/ui';
+import { Button, Dialog, DialogContent } from '@/shared/ui';
 
 type CreateTaskModalProps = {
   isOpen: boolean;
@@ -12,21 +13,16 @@ type CreateTaskModalProps = {
 /** Rendered by TaskBoard to explain how tasks are created through chat and the TaskMaster CLI. */
 export default function CreateTaskModal({ isOpen, onClose }: CreateTaskModalProps) {
   const { t } = useTranslation('tasks');
-
-  if (!isOpen) {
-    return null;
-  }
+  const titleId = useId();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="vv-dialog__backdrop absolute inset-0" onClick={onClose} aria-hidden />
-
-      <div className="vv-dialog__panel relative w-full max-w-md">
+    <Dialog open={isOpen} onOpenChange={(nextOpen) => { if (!nextOpen) onClose(); }}>
+      <DialogContent aria-labelledby={titleId} className="w-[calc(100vw-2rem)] max-w-md">
         <div className="flex items-center gap-3 border-b border-border p-5">
           <Button variant="outline" size="icon" className={HEAD_PRESS} onClick={onClose} aria-label={t('createTask.close')} title={t('createTask.close')}>
             <ArrowLeft aria-hidden="true" />
           </Button>
-          <h3 className="text-lg font-semibold text-foreground">{t('createTask.title')}</h3>
+          <h3 id={titleId} className="text-lg font-semibold text-foreground">{t('createTask.title')}</h3>
         </div>
 
         <div className="space-y-5 p-5">
@@ -53,7 +49,7 @@ export default function CreateTaskModal({ isOpen, onClose }: CreateTaskModalProp
             {t('createTask.dismiss')}
           </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

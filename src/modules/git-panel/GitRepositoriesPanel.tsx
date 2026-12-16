@@ -64,16 +64,17 @@ export default function GitRepositoriesPanel({
 
   return (
     <div className="flex h-full flex-col bg-background">
-      {/* Equal shares, so the four repositories sit evenly on any width and a phone shortens a
-          long name with an ellipsis instead of pushing the last tab off the screen. */}
-      <div className="flex-none border-b border-border px-2 pt-2 sm:px-4">
+      {/* Equal shares where the row holds every name whole (a desk). On a phone, where it cannot, each
+          tab is as wide as its name and the strip scrolls sideways: no side padding there, so a name
+          leaves at the screen's own edge, where the strip's shade says more lie past it. */}
+      <div className="flex-none border-b border-border pt-2 sm:px-4">
         <Tabs
           tabs={tabs}
           active={activeRepository.fullPath}
           onChange={selectGitRepository}
           ariaLabel="Repositories"
           variant="underline"
-          equal
+          equal="whole"
         />
       </div>
       <div className="min-h-0 flex-1">

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { HEAD_PRESS } from '@/shared/constants';
 import { cn, copyTextToClipboard } from '@/shared/utils';
 import { api } from '@/shared/api';
-import { Badge, Button, Field, Input, Select } from '@/shared/ui';
+import { Badge, Button, Dialog, DialogContent, Field, Input, Select } from '@/shared/ui';
 import { useTaskMaster } from '@/modules/task-master/context/TaskMasterContext';
 import { taskStatusLabel, taskStatusTone } from '@/modules/task-master/utils/taskKanban';
 import type { TaskId, TaskMasterTask, TaskReference } from '@/shared/types';
@@ -122,15 +122,18 @@ export default function TaskDetailModal({
   };
 
   return (
-    <div className={cn('fixed inset-0 z-[100] flex items-center justify-center md:p-4', className)}>
-      <div className="vv-dialog__backdrop absolute inset-0" onClick={onClose} aria-hidden />
+    <Dialog open onOpenChange={(nextOpen) => { if (!nextOpen) onClose(); }}>
 
       {/* `pwa-notch-safe` rides the PANEL, not the layer above it: below `md` this panel is
           `h-full w-full`, so it IS the screen, and its header row — where Close sits, at its very
           top — is the chrome that must clear the status bar. The layer stays full-bleed for its
           backdrop, a sibling `absolute inset-0` that layer padding would leave short of the edge.
           No `--pwa-notch-safe-pad`: the panel carries no padding utility to compose with. */}
-      <div className="pwa-notch-safe vv-dialog__panel relative flex h-full w-full flex-col max-md:rounded-none md:h-[90vh] md:max-w-4xl">
+      <DialogContent
+        aria-label={task.title}
+        wrapperClassName={cn('z-[100]', className)}
+        className="pwa-notch-safe flex h-full w-full max-w-none flex-col max-md:rounded-none md:h-[90vh] md:max-w-4xl"
+      >
         <div className="flex items-start gap-3 border-b border-border p-4 md:p-6">
           <Button variant="outline" size="icon" className={HEAD_PRESS} onClick={onClose} aria-label={t('createTask.close')} title={t('createTask.close')}>
             <ArrowLeft aria-hidden="true" />
@@ -156,7 +159,7 @@ export default function TaskDetailModal({
                 value={editableTask.title}
                 aria-label={t('detail.titleField')}
                 onChange={(event) => setEditableTask({ ...editableTask, title: event.target.value })}
-                className="h-10 text-lg font-semibold"
+                className="h-10 text-lg finger:text-lg font-semibold"
               />
             ) : (
               <h1 className="line-clamp-2 text-lg font-semibold text-foreground md:text-xl">{task.title}</h1>
@@ -252,7 +255,7 @@ export default function TaskDetailModal({
                 value={editableTask.description ?? ''}
                 aria-label={t('detail.description')}
                 onChange={(event) => setEditableTask({ ...editableTask, description: event.target.value })}
-                className="w-full rounded-lg border-[1.5px] border-input bg-card px-3 py-2 text-sm text-foreground"
+                className="w-full rounded-lg border-[1.5px] border-input bg-card px-3 py-2 text-sm finger:text-base text-foreground"
               />
             ) : (
               <p className="whitespace-pre-wrap text-sm text-secondary-foreground">
@@ -297,7 +300,7 @@ export default function TaskDetailModal({
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

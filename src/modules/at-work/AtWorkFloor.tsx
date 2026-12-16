@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CompanionCore } from '@/modules/companion';
@@ -58,6 +58,8 @@ type AtWorkFloorProps = {
   agents: readonly AtWorkAgent[];
   /** What each place has landed today, where a record says; a place with none drawn has no tally. */
   landedToday: Partial<Record<AtWorkPlace, number>>;
+  /** The places whose landed-today count could not be read: said in words by the place's name, never drawn as none. */
+  landedUnread: readonly AtWorkPlace[];
   /** The agent whose opening is up, by id. */
   openId: string | null;
   onOpen: (id: string) => void;
@@ -70,7 +72,8 @@ type AtWorkFloorProps = {
  * its model's material and in the form of what it is doing. A core that writes reaches its tendril out, one that reads opens toward
  * what it reads, one that thinks holds its facets, one that waits on you turns its dish up; the helpers a chat has out go round its
  * foot, each in its own model's colour; a core that lands speaks, a green ripple runs across its pad, its word rises, and it sinks into
- * the floor. Each place's name is written in front of its pad, with a green bar for each thing it landed today.
+ * the floor. Each place's name is written in front of its pad, with a green bar for each thing it landed today; a place whose count
+ * could not be read says so in words by its name.
  *
  * Kaylee stands in a place of Kaylee's own as the companion's core (`CompanionCore`), and a line arcs over the floor from Kaylee to the
  * chat being read or drafted for while that chat is on the floor too: dashes while Kaylee works on it, the accent while the draft waits.
@@ -80,7 +83,7 @@ type AtWorkFloorProps = {
  *
  * Used by this module's `AtWorkPanel`, the floor face of At work.
  */
-export function AtWorkFloor({ agents, landedToday, openId, onOpen, onShowAll }: AtWorkFloorProps) {
+export function AtWorkFloor({ agents, landedToday, landedUnread, openId, onOpen, onShowAll }: AtWorkFloorProps) {
   const { t } = useTranslation();
   const gridRef = useRef<HTMLDivElement>(null);
   // The stage the grid, the places and Kaylee's line stand on: as tall as the floor, or taller where the places need more room (it scrolls).
@@ -178,7 +181,7 @@ export function AtWorkFloor({ agents, landedToday, openId, onOpen, onShowAll }: 
         </svg>
         <div
           ref={gridRef}
-          className={cn(SCREEN_FRAME, 'relative grid flex-1 py-2', phone ? 'min-h-155 grid-cols-2 grid-rows-3 gap-[10px]' : 'min-h-130 grid-cols-3 grid-rows-2 gap-4')}
+          className={cn(SCREEN_FRAME, 'relative grid flex-1 py-2', phone ? 'min-h-180 grid-cols-2 grid-rows-3 gap-[10px]' : 'min-h-130 grid-cols-3 grid-rows-2 gap-4')}
         >
           {AT_WORK_PLACES.map((place) => {
             const list = byPlace.get(place) ?? [];
@@ -189,23 +192,29 @@ export function AtWorkFloor({ agents, landedToday, openId, onOpen, onShowAll }: 
               ? kaylee?.title ?? t('companion.defaultName', { defaultValue: 'Kaylee' })
               : t(`atWork.places.${place}`, { defaultValue: AT_WORK_PLACE_WORDS[place] });
             const count = landedToday[place];
+            const unread = landedUnread.includes(place);
             const kayleePlace = place === 'kaylee';
             const seatCount = Math.max(1, seats.length);
             const seatWidth = placeWidth <= 0 ? 160 : Math.min(kayleePlace ? 240 : 210, (placeWidth - 12 * (seatCount - 1) - (more > 0 ? 44 : 0)) / seatCount);
             const cap = kayleePlace ? (phone ? 100 : 164) : phone ? 92 : 148;
-            const core = Math.round(Math.max(56, Math.min(cap, seatWidth * (phone ? 0.62 : 0.8), placeHeight > 0 ? placeHeight - (phone ? 92 : 104) : cap)));
-            const padBottom = Math.round(22 + 36 + core * 0.17 - (phone ? 15 : 25));
+            // Under a core its place keeps its own name (22 px) and the seat's words at their longest (72 px); over it, 32 px of air, since a core's
+            // drawing may stand a quarter of its side over its square (the tendril of one that writes).
+            const core = Math.round(Math.max(56, Math.min(cap, seatWidth * (phone ? 0.62 : 0.8), placeHeight > 0 ? placeHeight - 126 : cap)));
+            // The pad's top, from the top the row's cores share: it lies under their feet however many lines the words below them take.
+            const padTop = Math.round(core * 0.83) - (phone ? 13 : 23);
             return (
               <div
                 key={place}
                 className="at-work-place"
                 role="group"
-                aria-label={count === undefined || count === 0 ? name : t('atWork.placeLanded', { defaultValue: '{{place}} · {{count}} landed today', place: name, count })}
+                aria-label={unread
+                  ? t('atWork.placeUnread', { defaultValue: '{{place}} · landed today could not be read', place: name })
+                  : count === undefined || count === 0 ? name : t('atWork.placeLanded', { defaultValue: '{{place}} · {{count}} landed today', place: name, count })}
                 data-at-work-place={place}
                 data-at-work-agents={list.length}
               >
-                <span className="at-work-pad" style={{ bottom: padBottom, height: phone ? 30 : 50 }} aria-hidden="true" />
-                <div className="at-work-seats">
+                <div className="at-work-seats" style={{ '--at-work-core': `${core}px` } as CSSProperties}>
+                  <span className="at-work-pad" style={{ top: padTop, height: phone ? 30 : 50 }} aria-hidden="true" />
                   {seats.map((agent) => (
                     <Seat
                       key={agent.id}
@@ -225,7 +234,7 @@ export function AtWorkFloor({ agents, landedToday, openId, onOpen, onShowAll }: 
                       type="button"
                       variant="secondary"
                       size="sm"
-                      className="at-work-more h-8 px-2.5 font-mono text-[11px] tabular-nums finger:h-11"
+                      className="at-work-more h-8 px-2.5 font-mono text-[11px] tabular-nums [--at-work-more-half:1rem] finger:h-11 finger:[--at-work-more-half:1.375rem]"
                       data-at-work-more={more}
                       aria-label={t('atWork.more', { defaultValue: '{{count}} more in {{place}}: show the list', count: more, place: name })}
                       title={t('atWork.more', { defaultValue: '{{count}} more in {{place}}: show the list', count: more, place: name })}
@@ -241,6 +250,11 @@ export function AtWorkFloor({ agents, landedToday, openId, onOpen, onShowAll }: 
                     <span className="at-work-tally" aria-hidden="true">
                       {Array.from({ length: Math.min(count, 12) }, (_, index) => <span key={index} className="at-work-bar" />)}
                       {count > 12 && <span className="font-mono text-[10.5px] text-[var(--pos-ink)]">+{count - 12}</span>}
+                    </span>
+                  )}
+                  {unread && (
+                    <span className="font-mono text-[10px] leading-[14px] text-muted-foreground uppercase" data-at-work-unread={place}>
+                      {t('atWork.landedUnread', { defaultValue: 'landed not read' })}
                     </span>
                   )}
                 </div>
@@ -262,7 +276,7 @@ type SeatProps = {
   agent: AtWorkAgent;
   /** The core's square, in px. */
   size: number;
-  /** The seat's width, in px: its name is cut to it. */
+  /** The seat's width, in px: its words wrap inside it. */
   width: number;
   /** Whether it is drawn as a live core, or as its loop (past the page's budget of cores). */
   asCore: boolean;
@@ -274,9 +288,14 @@ type SeatProps = {
   riders: readonly AtWorkAgent[];
 };
 
-/** One agent standing on its pad: its core (or loop), its helpers round its foot, its landing, its name and its line of caps under it. */
+/**
+ * One agent standing on its pad: its core (or loop), its helpers round its foot, its landing, and under it its words: its name and its
+ * line of caps, each wrapped to two lines at most. The words are the core's label, so a press on them opens the agent as the core does;
+ * what two lines cannot hold is cut on purpose (`data-cut="intended"`, the whole of it in its own title) and is whole in that card.
+ */
 function Seat({ agent, size, width, asCore, phone, open, openId, onOpen, riders }: SeatProps) {
   const draw = useCoreDrawing();
+  const coreId = useId();
   const modelName = useModelName(agent.model);
   const elapsed = useElapsed(agent.since === null ? null : agent.since / 1000);
   const kaylee = agent.id === 'kaylee';
@@ -285,7 +304,9 @@ function Seat({ agent, size, width, asCore, phone, open, openId, onOpen, riders 
   // Under the name: Kaylee's own words for what Kaylee is doing; for the rest, the role (a chat's is its place's name, so none), the model
   // where there is room, and the time at work.
   const role = agent.door?.kind === 'chat' ? null : agent.role;
-  const caps = kaylee ? agent.doing : [role, phone ? null : model, agent.since === null ? null : elapsed].filter(Boolean).join(' · ');
+  // The line wraps after a dot, never before one, and never inside the model's name or the time.
+  const bound = (words: string | null | undefined) => (words ? words.replace(/ /g, ' ') : null);
+  const caps = kaylee ? agent.doing : [role, phone ? null : bound(model), agent.since === null ? null : bound(elapsed)].filter(Boolean).join(' · ');
   const label = [agent.title, agent.role, model, agent.doing].filter(Boolean).join(' · ');
   const coreStyle = { width: size, height: size, '--at-work-mark': SUBAGENT_DOT_FILL[material] } as CSSProperties;
 
@@ -310,11 +331,12 @@ function Seat({ agent, size, width, asCore, phone, open, openId, onOpen, riders 
         ))}
         {kaylee ? (
           <span className="at-work-body" data-at-work-agent="kaylee" data-at-work-anchor="kaylee" data-ast-keeps-opening="">
-            <CompanionCore size={size} label={label} onPress={() => onOpen(agent.id)} layered={false} pressMarks={{ 'data-at-work-kaylee': '' }} />
+            <CompanionCore size={size} label={label} onPress={() => onOpen(agent.id)} layered={false} pressId={coreId} pressMarks={{ 'data-at-work-kaylee': '' }} />
           </span>
         ) : (
           <button
             type="button"
+            id={coreId}
             className="at-work-body"
             data-at-work-agent={agent.id}
             data-at-work-anchor={agent.id}
@@ -362,8 +384,10 @@ function Seat({ agent, size, width, asCore, phone, open, openId, onOpen, riders 
           );
         })}
       </div>
-      <span className="at-work-name text-[12.5px] leading-[18px] text-foreground">{agent.title}</span>
-      <span className="at-work-caps font-mono text-[10.5px] uppercase leading-4 tracking-wider text-muted-foreground">{caps}</span>
+      <label className="at-work-words" htmlFor={coreId} data-ast-keeps-opening="">
+        <span className="at-work-name line-clamp-2 text-[12.5px] leading-[18px] text-foreground" data-cut="intended" title={agent.title}>{agent.title}</span>
+        <span className="at-work-caps line-clamp-2 font-mono text-[10.5px] uppercase leading-4 tracking-wider text-muted-foreground" data-cut="intended" title={caps || undefined}>{caps}</span>
+      </label>
     </div>
   );
 }

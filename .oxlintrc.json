@@ -132,6 +132,7 @@
           "server/shared/git-branch-name.ts",
           "server/shared/unexpected-server-error.ts",
           "server/shared/dispatcher-roadmap-fingerprint.service.ts",
+          "server/shared/dispatcher-lane-stamps.service.ts",
           "server/shared/spawn-helper/*.{js,ts}"
         ],
         "mode": "file"

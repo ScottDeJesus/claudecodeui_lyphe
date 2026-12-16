@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+
 // cross-spawn: drop-in spawn with Windows .cmd/PATHEXT resolution (same choice as routes/git.js).
 import spawn from 'cross-spawn';
 
@@ -192,6 +194,24 @@ export function findWorktreeEntryByPath(
   }
 
   return match;
+}
+
+/**
+ * True when a worktree's folder cannot be entered: git flags it prunable, or
+ * the folder is gone from disk (deleted by hand, unmounted). Git commands run
+ * with that folder as cwd would fail with a spawn ENOENT, so callers skip them.
+ */
+export function isWorktreeFolderMissing(entry: WorktreePorcelainEntry): boolean {
+  return entry.isPrunable || isWorktreeFolderGone(entry);
+}
+
+/**
+ * True only when the folder is really absent from disk. A prunable entry whose
+ * folder still exists (its `.git` file is gone) may hold uncommitted work, so
+ * "nothing to lose" is never assumed for it.
+ */
+export function isWorktreeFolderGone(entry: WorktreePorcelainEntry): boolean {
+  return !fs.existsSync(entry.path);
 }
 
 /**

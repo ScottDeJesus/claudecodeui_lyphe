@@ -28,6 +28,12 @@ function anchorOf(id: string): AstrolabePoint | null {
   return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 }
 
+/**
+ * A value of the card, whole: it wraps where the list would cut it to one line. The floor's seat cuts its words to two lines on purpose,
+ * and this card is where they stand whole (a place with its role, what the agent is doing, why it waits).
+ */
+const whole = (value: string | null) => (value === null || value === '' ? value : <span className="block whitespace-normal [overflow-wrap:anywhere]">{value}</span>);
+
 type AtWorkOpeningProps = {
   /** The id of the agent pressed (`soul:<launch id>` for one on the bench), or null while none is open. */
   openId: string | null;
@@ -140,7 +146,7 @@ function AgentOpening({ agent, onClose }: { agent: AtWorkAgent; onClose: () => v
           onClear={clearDraft}
         />
       )}
-      <KeyValueList items={items} />
+      <KeyValueList items={items.map(([label, value]) => [label, whole(value)] as const)} />
       {agent.door !== null && (
         <div className="flex justify-end">
           <Button type="button" variant="secondary" size="sm" className="h-8 finger:h-11" onClick={() => agent.door !== null && go(agent.door)} data-at-work-go={agent.door.kind}>
@@ -172,10 +178,10 @@ function WaitingOpening({ waiting, onClose }: { waiting: AtWorkWaiting; onClose:
     >
       <KeyValueList
         items={[
-          [t('atWork.card.place', { defaultValue: 'Place' }), place],
+          [t('atWork.card.place', { defaultValue: 'Place' }), whole(place)],
           [t('atWork.card.model', { defaultValue: 'Model' }), modelName ?? waiting.model],
           [t('atWork.card.waited', { defaultValue: 'Waited' }), waited],
-          [t('atWork.card.why', { defaultValue: 'Why' }), waiting.words],
+          [t('atWork.card.why', { defaultValue: 'Why' }), whole(waiting.words)],
         ]}
       />
       <div className="flex justify-end">

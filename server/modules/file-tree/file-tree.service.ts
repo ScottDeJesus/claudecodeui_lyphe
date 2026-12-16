@@ -366,7 +366,8 @@ export function createFileTreeService(dependencies: FileTreeServiceDependencies)
           ]
         : directories;
 
-      return { path: resolvedPath, suggestions };
+      // `root` is the top folder a browse may show. A client offers no way up from it: the folder above is refused by the validation at the head of this method.
+      return { path: resolvedPath, root: resolvedWorkspaceRoot, suggestions };
     },
 
     async createWorkspaceFolder(folderPath) {

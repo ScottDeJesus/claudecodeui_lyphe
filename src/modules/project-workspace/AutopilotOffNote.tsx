@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import { FINGER_CATCH } from '@/shared/ui/fingerCatch';
 import { SCREEN_FRAME } from '@/shared/constants';
 import { usePlaceStrip } from '@/shared/context/PlaceStripContext';
 import { useAutopilot } from '@/shared/hooks/useAutopilot';
@@ -36,10 +37,10 @@ export function AutopilotOffNote({ face }: { face: string }) {
     ? t('autopilotNote.own', { defaultValue: count === 1 ? '{{names}} is switched off and will not start by itself.' : '{{names}} are switched off and will not start by themselves.', names, count })
     : t('autopilotNote.master', { defaultValue: count === 1 ? 'Autopilot is off — {{names}} will not start by itself.' : 'Autopilot is off — {{names}} will not start by themselves.', names, count });
   return (
-    <p className={cn(SCREEN_FRAME, 'flex flex-none flex-wrap items-center gap-x-2 border-b border-border py-1.5 text-xs text-muted-foreground')} data-autopilot-note={face}>
+    <p className={cn(SCREEN_FRAME, 'flex flex-none flex-wrap items-center gap-x-2 border-b border-border py-1.5 text-xs text-muted-foreground finger:py-3.5')} data-autopilot-note={face}>
       <span className="min-w-0">{words}</span>
       {strip !== null ? (
-        <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => strip.pick('atwork')}>
+        <button type="button" className={cn('underline underline-offset-2 hover:text-foreground', FINGER_CATCH)} onClick={() => strip.pick('atwork')}>
           {t('autopilotNote.where', { defaultValue: 'Turn it on at At work' })}
         </button>
       ) : (

@@ -18,7 +18,7 @@ type AtWorkListProps = {
 /**
  * THE LIST: the floor's agents as rows, a section for each place that has any, in the floor's order. Each row is a press that opens the
  * agent as its core does: its loop in its model's colour, its name, its role, what it is doing (green as it lands), its model and how
- * long it has run. On a phone a row is its name over what it is doing, and its time.
+ * long it has run, every word whole (a long one wraps and the row grows). On a phone a row is its name over what it is doing, and its time.
  *
  * Used by this module's `AtWorkPanel`, the list face of At work.
  */
@@ -52,7 +52,10 @@ export function AtWorkList({ agents, openId, onOpen }: AtWorkListProps) {
   );
 }
 
-/** One agent as a row: a press that opens it. */
+/** A row's small mono words: wrapped whole, never cut. */
+const CAPS = 'font-mono text-[10.5px] uppercase leading-4 tracking-wider [overflow-wrap:anywhere]';
+
+/** One agent as a row: a press that opens it, every word of it whole (a long name wraps and the row grows). */
 function Row({ agent, open, onOpen }: { agent: AtWorkAgent; open: boolean; onOpen: (id: string) => void }) {
   const modelName = useModelName(agent.model);
   const elapsed = useElapsed(agent.since === null ? null : agent.since / 1000);
@@ -75,13 +78,13 @@ function Row({ agent, open, onOpen }: { agent: AtWorkAgent; open: boolean; onOpe
         <SignalLoop state={loop} size={16} />
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className="truncate text-sm text-foreground">{agent.title}</span>
-        <span className={cn('truncate font-mono text-[10.5px] uppercase tracking-wider sm:hidden', doingTone)}>{agent.doing}</span>
+        <span className="text-sm text-foreground [overflow-wrap:anywhere]">{agent.title}</span>
+        <span className={cn(CAPS, 'sm:hidden', doingTone)}>{agent.doing}</span>
       </span>
-      <span className="hidden truncate font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground sm:block">{agent.role}</span>
-      <span className={cn('hidden truncate font-mono text-[10.5px] uppercase tracking-wider sm:block', doingTone)}>{agent.doing}</span>
-      <span className="hidden truncate font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground sm:block">{model}</span>
-      <span className="truncate text-right font-mono text-[10.5px] tabular-nums text-muted-foreground">{agent.since === null ? '' : elapsed}</span>
+      <span className={cn(CAPS, 'hidden text-muted-foreground sm:block')}>{agent.role}</span>
+      <span className={cn(CAPS, 'hidden sm:block', doingTone)}>{agent.doing}</span>
+      <span className={cn(CAPS, 'hidden text-muted-foreground sm:block')}>{model}</span>
+      <span className="text-right font-mono text-[10.5px] leading-4 tabular-nums whitespace-nowrap text-muted-foreground">{agent.since === null ? '' : elapsed}</span>
     </button>
   );
 }

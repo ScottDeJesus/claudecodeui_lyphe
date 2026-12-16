@@ -276,7 +276,8 @@
       "next": "Avanti",
       "createProject": "Crea progetto",
       "creating": "Creazione...",
-      "cloning": "Clonazione..."
+      "cloning": "Clonazione...",
+      "browseFolders": "Sfoglia cartelle"
     },
     "errors": {
       "selectType": "Seleziona se hai un'area di lavoro esistente o vuoi crearne una nuova",

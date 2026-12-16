@@ -509,7 +509,11 @@ export default function BrowserUsePanel({ isVisible, onShowSettings }: BrowserUs
           pads the layer by the inset and the header, in flow, rides it; the floor keeps the
           frame's own `p-6` gutter, which this class outranks on specificity (src/index.css). */}
       {isFullscreen && selectedSession && (
-        <div className="pwa-notch-safe fixed inset-0 z-50 bg-black/90 p-6 [--pwa-notch-safe-pad:1.5rem]">
+        <div
+          role="dialog"
+          aria-label={selectedSession.title || selectedSession.url || 'Browser session'}
+          className="pwa-notch-safe fixed inset-0 z-50 bg-black/90 p-6 [--pwa-notch-safe-pad:1.5rem]"
+        >
           <div className="flex h-full flex-col rounded-md border border-white/10 bg-black">
             <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3 text-sm text-white/80">
               <Button variant="outline" size="icon" className={HEAD_PRESS} onClick={() => setIsFullscreen(false)} aria-label={"Close"} title={"Close"}>

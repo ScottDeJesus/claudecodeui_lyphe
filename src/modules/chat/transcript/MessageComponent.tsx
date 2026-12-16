@@ -20,7 +20,7 @@ import StreamingMarkdown from '@/modules/chat/transcript/StreamingMarkdown';
 import MessageCopyControl from '@/modules/chat/transcript/MessageCopyControl';
 import MessageSpeakControl from '@/modules/chat/transcript/MessageSpeakControl';
 import CollapsibleUserText from '@/modules/chat/transcript/CollapsibleUserText';
-import { FINGER_CATCH } from '@/modules/chat/transcript/fingerCatch';
+import { FINGER_CATCH } from '@/shared/ui/fingerCatch';
 import { useIsExportingTranscript } from '@/modules/chat/context/TranscriptRenderContext';
 import { MemoryCitations } from '@/modules/chat/transcript/MemoryCitations';
 import CompactionMarker from '@/modules/chat/transcript/CompactionMarker';

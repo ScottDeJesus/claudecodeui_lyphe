@@ -13,8 +13,10 @@ const UNFOLD_LIMIT_MS = 8_000;
 const FILES_LIMIT_MS = 15_000;
 /** The Files view's label (locales/en common.json tabs.files), typed into the command palette. */
 const FILES_VIEW_LABEL = 'Files';
-/** The palette's row for the Files view: a nav row is named "Go to <label>". */
-const FILES_PALETTE_ROW = `Go to ${FILES_VIEW_LABEL}`;
+/** The Git view's label (locales/en common.json tabs.git), typed into the command palette. */
+const GIT_VIEW_LABEL = 'Git';
+/** The sentence GitPanel's spinner shows until the first git read lands. */
+const GIT_READING_TEXT = "Reading this project's git state";
 /** DirectoryListing's empty folder title: a listed folder with no rows. */
 const EMPTY_FOLDER = 'Nothing in this folder';
 /** The workspace's loading view's heading (WorkspaceStateView.tsx, mainContent.loading). */
@@ -238,16 +240,30 @@ function placesMenu(page) {
 }
 
 /** The screens' moves (a dictionary entry's `move`), each called with the page, the screen's parameters and env. */
-export const moves = Object.freeze({ 'files-tab': openFilesTab, 'open-file': openFile });
+export const moves = Object.freeze({ 'files-tab': openFilesTab, 'git-tab': openGitTab, 'open-file': openFile });
 
-/** The Files tab through the command palette (ProjectCommandPalette's Files row runs setActiveTab('files')): Files has no rail place. */
-async function openFilesTab(page) {
+/** A view with no place on the rail, through the command palette: its nav row is named "Go to <label>" and runs setActiveTab. */
+async function openViewThroughPalette(page, viewLabel) {
+  const paletteRow = `Go to ${viewLabel}`;
   await page.keyboard.press('Control+k');
   const palette = page.getByRole('dialog').filter({ visible: true }).last();
   await palette.waitFor({ state: 'visible', timeout: UNFOLD_LIMIT_MS });
-  await palette.getByRole('combobox').or(palette.getByRole('textbox')).first().fill(FILES_VIEW_LABEL);
-  const row = palette.getByRole('option', { name: FILES_PALETTE_ROW, exact: true }).or(palette.getByRole('button', { name: FILES_PALETTE_ROW, exact: true }));
+  await palette.getByRole('combobox').or(palette.getByRole('textbox')).first().fill(viewLabel);
+  const row = palette.getByRole('option', { name: paletteRow, exact: true }).or(palette.getByRole('button', { name: paletteRow, exact: true }));
   await row.first().click({ timeout: UNFOLD_LIMIT_MS });
+}
+
+/** The Git tab: ready once its Source control section shows and has read the repository. GitPanel draws that section in every
+ *  state, its reading spinner included, so the tab counts as open only when the spinner is gone (a shot never pictures it). */
+async function openGitTab(page) {
+  await openViewThroughPalette(page, GIT_VIEW_LABEL);
+  await page.getByRole('region', { name: 'Source control', exact: true }).waitFor({ state: 'visible', timeout: READY_LIMIT_MS });
+  await page.getByText(GIT_READING_TEXT, { exact: true }).waitFor({ state: 'hidden', timeout: READY_LIMIT_MS });
+}
+
+/** The Files tab (ProjectCommandPalette's Files row runs setActiveTab('files')). */
+async function openFilesTab(page) {
+  await openViewThroughPalette(page, FILES_VIEW_LABEL);
   // The strip draws before the listing has read its folder: the tab counts as open once a row (or the empty folder's
   // sentence) shows, so a shot never pictures "Reading this folder…".
   const listing = page.getByRole('region', { name: 'Folder contents', exact: true });

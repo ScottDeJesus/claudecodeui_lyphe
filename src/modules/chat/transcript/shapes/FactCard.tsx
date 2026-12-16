@@ -42,20 +42,21 @@ export function FactCard({ pairs, collapseKey }: FactCardProps) {
       {/* Two columns when there is room, one when there is not. The breakpoint is the viewport
           rather than the container: `@tailwindcss/container-queries` is not installed and this plan
           adds no dependency, and the transcript is the width of the viewport on the narrow screens
-          this collapse exists for. `auto` sizes the label column to the longest label, so the
-          values line up on one edge without a fixed width that a long label would overrun. */}
-      <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)]">
+          this collapse exists for. `fit-content(50%)` sizes the label column to the longest label and
+          stops it at half the grid, so the values line up on one edge and a label that is one long
+          path wraps in its half, breaking anywhere, and never takes the room its value needs. */}
+      <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[fit-content(50%)_minmax(0,1fr)]">
         {pairs.map((pair, index) => (
           // A fragment per pair, so the two cells stay adjacent in the grid's own flow. Wrapping
           // each pair in a div instead would make it one cell and collapse the alignment.
           <div key={index} className="contents">
             <dt
               data-shape-label
-              className="text-md-body font-semibold text-accent-ink sm:pt-0.5"
+              className="min-w-0 text-md-body font-semibold [overflow-wrap:anywhere] text-accent-ink sm:pt-0.5"
             >
               {pair.label}
             </dt>
-            <dd className="m-0 min-w-0 text-md-body text-foreground">{pair.value}</dd>
+            <dd className="m-0 min-w-0 text-md-body [overflow-wrap:anywhere] text-foreground">{pair.value}</dd>
           </div>
         ))}
       </dl>

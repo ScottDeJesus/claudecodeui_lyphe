@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Input } from '@/shared/ui';
@@ -14,13 +15,14 @@ type StepConfigurationProps = {
   newGithubToken: string;
   availableTokens: GithubTokenCredential[];
   loadingTokens: boolean;
-  tokenLoadError: string | null;
+  tokenLoadFailed: boolean;
   isCreating: boolean;
   onWorkspacePathChange: (workspacePath: string) => void;
   onGithubUrlChange: (githubUrl: string) => void;
   onTokenModeChange: (tokenMode: TokenMode) => void;
   onSelectedGithubTokenChange: (tokenId: string) => void;
   onNewGithubTokenChange: (tokenValue: string) => void;
+  onRetryTokenLoad: () => void;
   onAdvanceToConfirm: () => void;
 };
 
@@ -33,26 +35,30 @@ export default function StepConfiguration({
   newGithubToken,
   availableTokens,
   loadingTokens,
-  tokenLoadError,
+  tokenLoadFailed,
   isCreating,
   onWorkspacePathChange,
   onGithubUrlChange,
   onTokenModeChange,
   onSelectedGithubTokenChange,
   onNewGithubTokenChange,
+  onRetryTokenLoad,
   onAdvanceToConfirm,
 }: StepConfigurationProps) {
   const { t } = useTranslation();
   const showGithubAuth = shouldShowGithubAuthentication(githubUrl);
+  const workspacePathInputId = useId();
+  const githubUrlInputId = useId();
 
   return (
     <div className="space-y-4">
       <div>
-        <label className="mb-2 block text-sm font-medium text-foreground">
+        <label htmlFor={workspacePathInputId} className="mb-2 block text-sm font-medium text-foreground">
           {t('projectWizard.step2.newPath')}
         </label>
 
         <WorkspacePathField
+          inputId={workspacePathInputId}
           value={workspacePath}
           disabled={isCreating}
           onChange={onWorkspacePathChange}
@@ -65,15 +71,16 @@ export default function StepConfiguration({
       </div>
 
       <div>
-        <label className="mb-2 block text-sm font-medium text-foreground">
+        <label htmlFor={githubUrlInputId} className="mb-2 block text-sm font-medium text-foreground">
           {t('projectWizard.step2.githubUrl')}
         </label>
         <Input
+          id={githubUrlInputId}
           type="text"
           value={githubUrl}
           onChange={(event) => onGithubUrlChange(event.target.value)}
           placeholder="https://github.com/username/repository"
-          className="w-full"
+          className="w-full finger:min-h-11"
           disabled={isCreating}
         />
         <p className="mt-1 text-xs text-muted-foreground">
@@ -88,7 +95,8 @@ export default function StepConfiguration({
           newGithubToken={newGithubToken}
           availableTokens={availableTokens}
           loadingTokens={loadingTokens}
-          tokenLoadError={tokenLoadError}
+          tokenLoadFailed={tokenLoadFailed}
+          onRetryTokenLoad={onRetryTokenLoad}
           onTokenModeChange={onTokenModeChange}
           onSelectedGithubTokenChange={onSelectedGithubTokenChange}
           onNewGithubTokenChange={onNewGithubTokenChange}

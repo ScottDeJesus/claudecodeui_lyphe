@@ -41,7 +41,7 @@ function rememberedView(): AtWorkView {
  */
 export function AtWorkPanel() {
   const { t } = useTranslation();
-  const { agents, waiting, landedToday } = useAtWorkRoster();
+  const { agents, waiting, landedToday, landedUnread } = useAtWorkRoster();
   // The view you chose, kept on the device: the floor to watch, the list to scan. Essential: your choice, not the data's.
   const [view, setView] = useState<AtWorkView>(rememberedView);
   // The agent whose opening is up, by id. Essential: a press opens it, and nothing else says which.
@@ -85,6 +85,12 @@ export function AtWorkPanel() {
               <span>{t('atWork.counts.landed', { defaultValue: '{{count}} landed today', count: landed })}</span>
             </span>
           )}
+          {landedUnread.length > 0 && (
+            // A count that could not be read is named, so the figure beside it is not taken for the whole day.
+            <span data-at-work-landed-unread={landedUnread.join(' ')}>
+              {t('atWork.counts.landedUnread', { defaultValue: '{{places}}: landed today not read', places: landedUnread.map((place) => t(`atWork.places.${place}`, { defaultValue: place })).join(', ') })}
+            </span>
+          )}
         </p>
         <SegmentedControl
           label={t('atWork.view.label', { defaultValue: 'Show the agents as' })}
@@ -98,7 +104,7 @@ export function AtWorkPanel() {
       </div>
       <AtWorkSwitches refreshKey={agents.length + waiting.length} />
       {view === 'floor' ? (
-        <AtWorkFloor agents={agents} landedToday={landedToday} openId={openId} onOpen={open} onShowAll={() => pickView('list')} />
+        <AtWorkFloor agents={agents} landedToday={landedToday} landedUnread={landedUnread} openId={openId} onOpen={open} onShowAll={() => pickView('list')} />
       ) : (
         <div className="min-h-0 flex-1">
           <AtWorkList agents={agents} openId={openId} onOpen={open} />

@@ -274,7 +274,8 @@
       "next": "次へ",
       "createProject": "プロジェクトを作成",
       "creating": "作成中...",
-      "cloning": "クローン中..."
+      "cloning": "クローン中...",
+      "browseFolders": "フォルダを参照"
     },
     "errors": {
       "selectType": "既存のワークスペースか新規作成かを選択してください",

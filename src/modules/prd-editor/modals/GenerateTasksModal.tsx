@@ -1,9 +1,9 @@
-import { useEffect } from 'react';
+import { useId } from 'react';
 
 import { ArrowLeft, Sparkles } from 'lucide-react';
 
 import { HEAD_PRESS } from '@/shared/constants';
-import { Button } from '@/shared/ui';
+import { Button, Dialog, DialogContent } from '@/shared/ui';
 
 const PRD_DOCS_URL =
   'https://github.com/eyaltoledano/claude-task-master/blob/main/docs/examples.md';
@@ -20,26 +20,11 @@ export default function GenerateTasksModal({
   fileName,
   onClose,
 }: GenerateTasksModalProps) {
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
-      event.preventDefault();
-      onClose();
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen, onClose]);
-
-  if (!isOpen) {
-    return null;
-  }
+  const titleId = useId();
 
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-md rounded-lg border border-border bg-card shadow-xl">
+    <Dialog open={isOpen} onOpenChange={(nextOpen) => { if (!nextOpen) onClose(); }}>
+      <DialogContent aria-labelledby={titleId} wrapperClassName="z-[300]" className="w-[calc(100vw-2rem)] max-w-md">
         <div className="flex items-center gap-3 border-b border-border p-6">
           <Button variant="outline" size="icon" className={HEAD_PRESS} onClick={onClose} aria-label={"Close"} title={"Close"}>
             <ArrowLeft aria-hidden="true" />
@@ -48,7 +33,7 @@ export default function GenerateTasksModal({
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--info-soft)]">
               <Sparkles className="h-4 w-4 text-[var(--info-ink)]" />
             </div>
-            <h3 className="text-lg font-semibold text-foreground">
+            <h3 id={titleId} className="text-lg font-semibold text-foreground">
               Generate Tasks from PRD
             </h3>
           </div>
@@ -89,7 +74,7 @@ export default function GenerateTasksModal({
             Got it
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

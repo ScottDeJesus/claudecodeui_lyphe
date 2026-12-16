@@ -518,6 +518,14 @@
       "lastUsed": "Last used:"
     },
     "confirmDelete": "Are you sure you want to delete this API key?",
+    "unreadable": "Your API keys could not be loaded. That does not mean you have none.",
+    "refused": {
+      "create": "This key was not created.",
+      "turnOn": "This key is still inactive.",
+      "turnOff": "This key is still active.",
+      "delete": "This key was not deleted.",
+      "tryAgain": "Try again."
+    },
     "status": {
       "active": "Active",
       "inactive": "Inactive"
@@ -537,7 +545,14 @@
       },
       "empty": "No GitHub tokens added yet.",
       "added": "Added:",
-      "confirmDelete": "Are you sure you want to delete this GitHub token?"
+      "confirmDelete": "Are you sure you want to delete this GitHub token?",
+      "unreadable": "Your GitHub tokens could not be loaded. That does not mean you have none.",
+      "refused": {
+        "create": "This token was not added.",
+        "turnOn": "This token is still inactive.",
+        "turnOff": "This token is still active.",
+        "delete": "This token was not deleted."
+      }
     },
     "apiDocsLink": "API Documentation",
     "documentation": {
@@ -731,6 +746,10 @@
       "off": "Off",
       "all": "{{percent}}% (all cores)",
       "unreadable": "The setting could not be read from the server, so its value is unknown. It is retried whenever this page regains focus."
+    },
+    "notSaved": {
+      "lead": "Not saved:",
+      "bare": "Not saved. Try again."
     },
     "pipelineCrew": {
       "label": "Who picks the crew",

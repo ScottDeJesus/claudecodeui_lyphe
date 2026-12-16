@@ -65,7 +65,7 @@ runCase(async (t: { defer: (cleanup: () => unknown) => void }) => {
 
   const { createDispatcherStoreWatch } = await import(WATCH);
   const errors: string[] = [];
-  const watch = createDispatcherStoreWatch({ logError: (message: string) => errors.push(message), readBoardVersion: async () => ({ ok: true, version: 7 }), env });
+  const watch = createDispatcherStoreWatch({ logError: (message: string) => errors.push(message), readLaneStamps: async () => ({ ok: true, version: { board: 7, rnd: 7, arete: 7, housekeeping: 7 } }), env });
   const lanes = FAULT === null ? watch : { ...watch, attach: (lane: string, fn: () => void) => watch.attach(lane === "cases" ? FAULT : lane, fn) };
 
   const state: any = await import(STATE);

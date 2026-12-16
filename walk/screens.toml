@@ -46,6 +46,16 @@ seed = { local = { activeTab = "chat" } }
 move = "files-tab"
 landmark = { role = "group", name = "Folders", exact = true }
 
+[screen.git]
+says = "The Git tab, reached from a chat: the Source control section with the changed files of the chat's repository."
+path = "/session/{session}"
+needs = ["session"]
+seed = { local = { activeTab = "chat" } }
+# The Git view has no place on the rail either: its one way in is the command palette's Git row, which runs setActiveTab('git').
+# The adapter's move presses Control+K and picks that row (walk/app.mjs, moves).
+move = "git-tab"
+landmark = { role = "region", name = "Source control", exact = true }
+
 [screen.file-preview]
 says = "One file open in the Files tab's preview (sheet, PDF, image, text): {file} is the absolute path of a file under a folder of the strip."
 from = "files"

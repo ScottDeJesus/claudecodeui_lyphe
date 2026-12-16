@@ -50,15 +50,20 @@ export function DecisionMatrix({ data, collapseKey }: DecisionMatrixProps) {
         {data.rows.map((row, index) => {
           const verdict = verdictColumn === null ? '' : (row[verdictColumn] ?? '').trim();
           return (
-            <Card key={index} className="p-3">
+            <Card key={index} className="min-w-0 p-3">
               {/* All four headers are drawn, each over the cell it names — the same eyebrow on
                   every field, so the card is self-describing and no header word is lost when the
                   table becomes cards. `Option` and `Verdict` are fixed words the trigger requires
                   rather than the author's own, but the law does not carve an exception for that,
                   and the frame's title is a TRANSLATED app string: in `ja` it reads 選択肢, so
                   leaning on it to stand in for the word `Option` drops that word outright. */}
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
+              {/* Every value is read whole inside its card: a path or a URL is one unbroken word, so
+                  each value breaks anywhere and every grid and flex item may shrink (`min-w-0`). The
+                  name shares its row with the verdict while the verdict leaves it 10rem (`basis-40`);
+                  a longer verdict, a sentence, takes the next line and the card's full width, its
+                  badge wrapping left-aligned, rather than squeezing the name into a sliver. */}
+              <div className="flex flex-wrap items-start gap-x-2 gap-y-1.5">
+                <div className="min-w-0 grow basis-40">
                   <div
                     data-shape-label
                     className="text-md-body font-semibold uppercase tracking-wide text-muted-foreground"
@@ -66,40 +71,40 @@ export function DecisionMatrix({ data, collapseKey }: DecisionMatrixProps) {
                     {data.headers[0]}
                   </div>
                   {/* The option's own name is the card's headline: it is what the reader scans for. */}
-                  <div className="text-md-body font-semibold text-foreground">{row[0]}</div>
+                  <div className="text-md-body font-semibold [overflow-wrap:anywhere] text-foreground">{row[0]}</div>
                 </div>
                 {verdict ? (
-                  <div className="flex-none text-right">
+                  <div className="ml-auto max-w-full min-w-0 text-right">
                     <div
                       data-shape-label
                       className="text-md-body font-semibold uppercase tracking-wide text-muted-foreground"
                     >
                       {data.headers[verdictColumn ?? 3]}
                     </div>
-                    <Badge tone={verdictTone(verdict)} className="mt-0.5">
+                    <Badge tone={verdictTone(verdict)} className="mt-0.5 max-w-full text-left [overflow-wrap:anywhere]">
                       {verdict}
                     </Badge>
                   </div>
                 ) : null}
               </div>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                <div>
+                <div className="min-w-0">
                   <div
                     data-shape-label
                     className="text-md-body font-semibold uppercase tracking-wide text-accent-ink"
                   >
                     {data.headers[1]}
                   </div>
-                  <div className="mt-0.5 text-md-body text-foreground">{row[1]}</div>
+                  <div className="mt-0.5 text-md-body [overflow-wrap:anywhere] text-foreground">{row[1]}</div>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <div
                     data-shape-label
                     className="text-md-body font-semibold uppercase tracking-wide text-warn-ink"
                   >
                     {data.headers[2]}
                   </div>
-                  <div className="mt-0.5 text-md-body text-foreground">{row[2]}</div>
+                  <div className="mt-0.5 text-md-body [overflow-wrap:anywhere] text-foreground">{row[2]}</div>
                 </div>
               </div>
             </Card>

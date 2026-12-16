@@ -9,6 +9,7 @@ import type {
 import { normalizeProjectPath } from '@/shared/utils.js';
 import {
   countChangedFiles,
+  isWorktreeFolderMissing,
   listWorktreePorcelainEntries,
 } from '@/modules/worktrees/services/worktree-git.service.js';
 
@@ -112,10 +113,13 @@ export async function listWorktrees(
     entries,
     WORKTREE_LIST_CONCURRENCY,
     async (entry: WorktreePorcelainEntry, index: number): Promise<WorktreeDescriptor> => {
+      // A worktree whose folder is gone cannot run status/log; listing it as
+      // empty keeps the healthy worktrees visible and the broken one removable.
+      const isPrunable = index !== 0 && isWorktreeFolderMissing(entry);
       const [changedFileCount, aheadBehind, lastCommit] = await Promise.all([
-        countChangedFiles(entry.path, runGit),
+        isPrunable ? 0 : countChangedFiles(entry.path, runGit),
         countAheadBehind(repositoryRoot, baseBranch, index === 0 ? null : entry.branch, runGit),
-        readLastCommit(entry.path, runGit),
+        isPrunable ? { subject: null, date: null } : readLastCommit(entry.path, runGit),
       ]);
 
       const linkedProject = getProjectByPath(entry.path);
@@ -128,6 +132,7 @@ export async function listWorktrees(
         isCurrent: comparable(entry.path) === comparable(requestedPath),
         isLocked: entry.isLocked,
         isDetached: entry.isDetached,
+        isPrunable,
         changedFileCount,
         ahead: aheadBehind.ahead,
         behind: aheadBehind.behind,

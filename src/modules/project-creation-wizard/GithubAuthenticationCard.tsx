@@ -1,7 +1,8 @@
+import { useId } from 'react';
 import { Key, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { Input } from '@/shared/ui';
+import { Button, Input, SegmentedControl } from '@/shared/ui';
 import type { GithubTokenCredential, TokenMode } from '@/shared/types';
 
 type GithubAuthenticationCardProps = {
@@ -10,37 +11,52 @@ type GithubAuthenticationCardProps = {
   newGithubToken: string;
   availableTokens: GithubTokenCredential[];
   loadingTokens: boolean;
-  tokenLoadError: string | null;
+  tokenLoadFailed: boolean;
   onTokenModeChange: (tokenMode: TokenMode) => void;
   onSelectedGithubTokenChange: (tokenId: string) => void;
   onNewGithubTokenChange: (tokenValue: string) => void;
+  onRetryTokenLoad: () => void;
 };
 
-const getModeClassName = (mode: TokenMode, selectedMode: TokenMode) =>
-  `px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-    mode === selectedMode
-      ? mode === 'none'
-        ? 'bg-[var(--pos-dot)] text-background'
-        : 'bg-primary text-primary-foreground'
-      : 'bg-muted text-foreground'
-  }`;
-
-/** Rendered by StepConfiguration to choose the GitHub token used when cloning a repository. */
+/**
+ * Rendered by StepConfiguration to choose the GitHub token used when cloning a repository. The card has no fill of its
+ * own: the mode switch is the kit's SegmentedControl, whose tray is `--surface2`, and it stands on the dialog's ground
+ * so the tray is seen.
+ */
 export default function GithubAuthenticationCard({
   tokenMode,
   selectedGithubToken,
   newGithubToken,
   availableTokens,
   loadingTokens,
-  tokenLoadError,
+  tokenLoadFailed,
   onTokenModeChange,
   onSelectedGithubTokenChange,
   onNewGithubTokenChange,
+  onRetryTokenLoad,
 }: GithubAuthenticationCardProps) {
   const { t } = useTranslation();
+  const storedTokenInputId = useId();
+  const newTokenInputId = useId();
+  const publicTokenInputId = useId();
+
+  const modeOptions: { value: TokenMode; label: string }[] = [
+    { value: 'stored', label: t('projectWizard.step2.storedToken') },
+    { value: 'new', label: t('projectWizard.step2.newToken') },
+    { value: 'none', label: t('projectWizard.step2.nonePublic') },
+  ];
+
+  // None (Public) also drops the token picked or typed, so a public clone sends none.
+  const chooseTokenMode = (mode: TokenMode) => {
+    onTokenModeChange(mode);
+    if (mode === 'none') {
+      onSelectedGithubTokenChange('');
+      onNewGithubTokenChange('');
+    }
+  };
 
   return (
-    <div className="rounded-lg border border-border bg-muted p-4">
+    <div className="rounded-lg border border-border p-4">
       <div className="mb-4 flex items-start gap-3">
         <Key className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
         <div className="flex-1">
@@ -60,46 +76,41 @@ export default function GithubAuthenticationCard({
         </div>
       )}
 
-      {!loadingTokens && tokenLoadError && (
-        <p className="mb-3 text-sm text-[var(--danger-ink)]">{tokenLoadError}</p>
+      {!loadingTokens && tokenLoadFailed && (
+        <div
+          role="alert"
+          className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg bg-[var(--danger-soft)] px-3 py-2"
+        >
+          <p className="min-w-0 flex-1 text-sm text-[var(--danger-ink)]">
+            {t('projectWizard.step2.tokensUnreadable')}
+          </p>
+          <Button variant="outline" size="sm" className="min-h-11 shrink-0" onClick={onRetryTokenLoad}>
+            {t('projectWizard.step2.tokensRetry')}
+          </Button>
+        </div>
       )}
 
       {!loadingTokens && availableTokens.length > 0 && (
         <>
-          <div className="mb-4 grid grid-cols-3 gap-2">
-            <button
-              onClick={() => onTokenModeChange('stored')}
-              className={getModeClassName(tokenMode, 'stored')}
-            >
-              {t('projectWizard.step2.storedToken')}
-            </button>
-            <button
-              onClick={() => onTokenModeChange('new')}
-              className={getModeClassName(tokenMode, 'new')}
-            >
-              {t('projectWizard.step2.newToken')}
-            </button>
-            <button
-              onClick={() => {
-                onTokenModeChange('none');
-                onSelectedGithubTokenChange('');
-                onNewGithubTokenChange('');
-              }}
-              className={getModeClassName(tokenMode, 'none')}
-            >
-              {t('projectWizard.step2.nonePublic')}
-            </button>
+          <div className="mb-4">
+            <SegmentedControl
+              label={t('projectWizard.step2.githubAuth')}
+              options={modeOptions}
+              value={tokenMode}
+              onChange={chooseTokenMode}
+            />
           </div>
 
           {tokenMode === 'stored' ? (
             <div>
-              <label className="mb-2 block text-sm font-medium text-foreground">
+              <label htmlFor={storedTokenInputId} className="mb-2 block text-sm font-medium text-foreground">
                 {t('projectWizard.step2.selectToken')}
               </label>
               <select
+                id={storedTokenInputId}
                 value={selectedGithubToken}
                 onChange={(event) => onSelectedGithubTokenChange(event.target.value)}
-                className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm finger:min-h-11"
               >
                 <option value="">{t('projectWizard.step2.selectTokenPlaceholder')}</option>
                 {availableTokens.map((token) => (
@@ -111,15 +122,16 @@ export default function GithubAuthenticationCard({
             </div>
           ) : tokenMode === 'new' ? (
             <div>
-              <label className="mb-2 block text-sm font-medium text-foreground">
+              <label htmlFor={newTokenInputId} className="mb-2 block text-sm font-medium text-foreground">
                 {t('projectWizard.step2.newToken')}
               </label>
               <Input
+                id={newTokenInputId}
                 type="password"
                 value={newGithubToken}
                 onChange={(event) => onNewGithubTokenChange(event.target.value)}
                 placeholder="ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                className="w-full"
+                className="w-full finger:min-h-11"
               />
               <p className="mt-1 text-xs text-muted-foreground">
                 {t('projectWizard.step2.tokenHelp')}
@@ -138,10 +150,11 @@ export default function GithubAuthenticationCard({
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-foreground">
+            <label htmlFor={publicTokenInputId} className="mb-2 block text-sm font-medium text-foreground">
               {t('projectWizard.step2.optionalTokenPublic')}
             </label>
             <Input
+              id={publicTokenInputId}
               type="password"
               value={newGithubToken}
               onChange={(event) => {
@@ -150,10 +163,10 @@ export default function GithubAuthenticationCard({
                 onTokenModeChange(tokenValue.trim() ? 'new' : 'none');
               }}
               placeholder={t('projectWizard.step2.tokenPublicPlaceholder')}
-              className="w-full"
+              className="w-full finger:min-h-11"
             />
             <p className="mt-1 text-xs text-muted-foreground">
-              {t('projectWizard.step2.noTokensHelp')}
+              {t(tokenLoadFailed ? 'projectWizard.step2.tokenHelp' : 'projectWizard.step2.noTokensHelp')}
             </p>
           </div>
         </div>

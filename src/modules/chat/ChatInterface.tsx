@@ -530,7 +530,7 @@ function ChatInterface({
             <Banner
               tone="warn"
               action={(
-                <div className="flex flex-none items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     size="sm"
                     disabled={restartPending}

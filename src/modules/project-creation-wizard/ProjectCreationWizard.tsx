@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, FolderPlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -12,7 +12,7 @@ import { cloneWorkspaceWithProgress, createProjectRequest } from '@/modules/proj
 import { isCloneWorkflow, shouldShowGithubAuthentication } from '@/modules/project-creation-wizard/utils/pathUtils';
 import { HEAD_PRESS } from '@/shared/constants';
 import type { TokenMode, WizardFormState, WizardStep } from '@/shared/types';
-import { Button } from '@/shared/ui';
+import { Button, Dialog, DialogContent } from '@/shared/ui';
 
 type ProjectCreationWizardProps = {
   onClose: () => void;
@@ -38,6 +38,42 @@ export default function ProjectCreationWizard({
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cloneProgress, setCloneProgress] = useState('');
+  const titleId = useId();
+  // The dialog must be shown closed for one commit so it hands focus back to the press that opened it; only then
+  // is the wizard asked of its parent to go.
+  const [isOpen, setIsOpen] = useState(true);
+  const closeWizard = useCallback(() => setIsOpen(false), []);
+
+  useEffect(() => {
+    if (!isOpen) {
+      onClose();
+    }
+  }, [isOpen, onClose]);
+
+  // The dialog re-registers its window Escape listener whenever one of these two handlers changes. A listener that
+  // re-registered while the folder browser was open would run after the browser's and close the wizard on the same
+  // press, so both handlers keep one identity and read what changes through refs.
+  const isCreatingRef = useRef(isCreating);
+  useEffect(() => {
+    isCreatingRef.current = isCreating;
+  }, [isCreating]);
+  const escapePressedRef = useRef(false);
+  const markEscapePressed = useCallback(() => {
+    escapePressedRef.current = true;
+  }, []);
+
+  // Only Escape closes the wizard from the dialog: a press on the dimmer would throw away a typed path or a pasted
+  // token, and a clone in flight is not abandoned by either.
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      const closedByEscape = escapePressedRef.current;
+      escapePressedRef.current = false;
+      if (!nextOpen && closedByEscape && !isCreatingRef.current) {
+        closeWizard();
+      }
+    },
+    [closeWizard],
+  );
 
   const shouldLoadTokens =
     step === 1 && shouldShowGithubAuthentication(formState.githubUrl);
@@ -49,7 +85,8 @@ export default function ProjectCreationWizard({
   const {
     tokens: availableTokens,
     loading: loadingTokens,
-    loadError: tokenLoadError,
+    loadFailed: tokenLoadFailed,
+    retryLoad: retryTokenLoad,
     selectedTokenName,
   } = useGithubTokens({
     shouldLoad: shouldLoadTokens,
@@ -107,7 +144,7 @@ export default function ProjectCreationWizard({
         );
 
         onProjectCreated?.(project);
-        onClose();
+        closeWizard();
         return;
       }
 
@@ -116,7 +153,7 @@ export default function ProjectCreationWizard({
       });
 
       onProjectCreated?.(project);
-      onClose();
+      closeWizard();
     } catch (createError) {
       const errorMessage =
         createError instanceof Error
@@ -126,7 +163,7 @@ export default function ProjectCreationWizard({
     } finally {
       setIsCreating(false);
     }
-  }, [formState, onClose, onProjectCreated, t]);
+  }, [closeWizard, formState, onProjectCreated, t]);
 
   const shouldCloneRepository = useMemo(
     () => isCloneWorkflow(formState.githubUrl),
@@ -134,17 +171,22 @@ export default function ProjectCreationWizard({
   );
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 top-0 z-[60] flex items-center justify-center bg-black/50 p-0 backdrop-blur-xs sm:p-4">
-      <div className="h-full w-full overflow-y-auto rounded-none border-0 border-border bg-card shadow-xl sm:h-auto sm:max-w-2xl sm:rounded-lg sm:border">
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+      <DialogContent
+        aria-labelledby={titleId}
+        onEscapeKeyDown={markEscapePressed}
+        wrapperClassName="z-[60]"
+        className="h-full w-full max-w-none overflow-y-auto rounded-none border-0 sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:max-w-2xl sm:rounded-lg sm:border"
+      >
         <div className="flex items-center gap-3 border-b border-border p-6">
-          <Button variant="outline" size="icon" className={HEAD_PRESS} onClick={onClose} disabled={isCreating} aria-label={t('buttons.close')} title={t('buttons.close')}>
+          <Button variant="outline" size="icon" className={HEAD_PRESS} onClick={closeWizard} disabled={isCreating} aria-label={t('buttons.close')} title={t('buttons.close')}>
             <ArrowLeft aria-hidden="true" />
           </Button>
           <div className="flex items-center gap-3">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--info-soft)]">
               <FolderPlus className="h-4 w-4 text-[var(--info-ink)]" />
             </div>
-            <h3 className="text-lg font-semibold text-foreground">
+            <h3 id={titleId} className="text-lg font-semibold text-foreground">
               {t('projectWizard.title')}
             </h3>
           </div>
@@ -164,7 +206,8 @@ export default function ProjectCreationWizard({
               newGithubToken={formState.newGithubToken}
               availableTokens={availableTokens}
               loadingTokens={loadingTokens}
-              tokenLoadError={tokenLoadError}
+              tokenLoadFailed={tokenLoadFailed}
+              onRetryTokenLoad={retryTokenLoad}
               isCreating={isCreating}
               onWorkspacePathChange={(workspacePath) => updateField('workspacePath', workspacePath)}
               onGithubUrlChange={(githubUrl) => updateField('githubUrl', githubUrl)}
@@ -193,12 +236,12 @@ export default function ProjectCreationWizard({
           step={step}
           isCreating={isCreating}
           isCloneWorkflow={shouldCloneRepository}
-          onClose={onClose}
+          onClose={closeWizard}
           onBack={handleBack}
           onNext={handleNext}
           onCreate={handleCreate}
         />
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

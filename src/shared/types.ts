@@ -2902,13 +2902,11 @@ export type TaskBoardSortField = 'id' | 'title' | 'status' | 'priority' | 'updat
 /** The direction of the task board's current sort, ascending or descending. */
 export type TaskBoardSortOrder = 'asc' | 'desc';
 
-/** One column of the kanban board, pairing its status and display colours with the tasks that belong to it. */
+/** One column of the kanban board, pairing its status with the tasks that belong to it. */
 export type TaskKanbanColumn = {
   id: string;
   title: string;
   status: string;
-  color: string;
-  headerColor: string;
   tasks: TaskMasterTask[];
 };
 

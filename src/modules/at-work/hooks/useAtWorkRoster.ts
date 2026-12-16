@@ -53,7 +53,7 @@ function said(word: string): string {
 type Named = { place: AtWorkPlace; title: string; role: string; door: AtWorkDoor | null; project: string | null };
 
 /** The roster at one reading, before the landings are added. */
-type Reading = { agents: AtWorkAgent[]; waiting: AtWorkWaiting[]; landedToday: Partial<Record<AtWorkPlace, number>> };
+type Reading = { agents: AtWorkAgent[]; waiting: AtWorkWaiting[]; landedToday: Partial<Record<AtWorkPlace, number>>; landedUnread: AtWorkPlace[] };
 
 /** An agent that has left the roster, kept for its landing: whether it ended well, and where it is in going (landing, then leaving). */
 type Ghost = { agent: AtWorkAgent; landed: boolean; phase: 'landed' | 'leaving' };
@@ -75,7 +75,8 @@ type Ghost = { agent: AtWorkAgent; landed: boolean; phase: 'landed' | 'leaving' 
  * completed, a heal done, a chat's turn ended), then `leaving` while its core sinks; one that failed or was stopped only leaves.
  *
  * `landedToday` counts, for the places that keep a record, what landed today: Bugs from the board's own dashboard, the roadmap's phases
- * done, the heals done, the scout back.
+ * done, the heals done, the scout back. `landedUnread` names the places whose count could not be read (Bugs, when the dashboard read
+ * fails): said in words on the floor and in the line over it, never drawn as a day with none.
  *
  * Called once, by `AtWorkPanel`.
  */
@@ -94,6 +95,8 @@ export function useAtWorkRoster(): Reading {
 
   // The bug board's own count of today's fixes, read again whenever a walk comes to done on the lane. Essential: it is fetched.
   const [fixedToday, setFixedToday] = useState<number | null>(null);
+  // Whether that read last came back with no count. Essential: a count that could not be read is not a day with none.
+  const [fixedUnread, setFixedUnread] = useState(false);
   const doneCards = (Array.isArray(lane?.cards) ? lane.cards : []).filter((card) => card.state === 'done').length;
   useEffect(() => {
     let live = true;
@@ -104,7 +107,9 @@ export function useAtWorkRoster(): Reading {
         if (!live) return;
         const days = (body as { stats?: { byDay?: Array<{ fixed?: unknown }> } } | null)?.stats?.byDay;
         const last = Array.isArray(days) ? days[days.length - 1] : undefined;
-        setFixedToday(typeof last?.fixed === 'number' ? last.fixed : null);
+        const fixed = typeof last?.fixed === 'number' ? last.fixed : null;
+        setFixedToday(fixed);
+        setFixedUnread(fixed === null);
       });
     return () => {
       live = false;
@@ -294,9 +299,10 @@ export function useAtWorkRoster(): Reading {
     const last = rnd?.scout?.last ?? null;
     landedToday.rnd = last !== null && last.outcome === 'done' && last.ended_at !== null && isToday(last.ended_at) ? 1 : 0;
     if (fixedToday !== null) landedToday.bugs = fixedToday;
+    const landedUnread: AtWorkPlace[] = fixedUnread ? ['bugs'] : [];
 
-    return { agents, waiting, landedToday };
-  }, [t, running, awaiting, helpersOut, helperModels, launches, lane, rnd, summary, picture, presence, fixedToday]);
+    return { agents, waiting, landedToday, landedUnread };
+  }, [t, running, awaiting, helpersOut, helperModels, launches, lane, rnd, summary, picture, presence, fixedToday, fixedUnread]);
 
   // THE LANDINGS: an agent that left this reading stays a moment in its landing, then sinks, then goes. The departure is found in the
   // render that first reads it (the reading before is kept for that), so the core never leaves the floor for a frame before its landing.

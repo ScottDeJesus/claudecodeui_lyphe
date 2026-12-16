@@ -23,23 +23,26 @@ type AtWorkBenchProps = {
  * other (`useCpuRelease`, the Override the cards and pins already press). Nothing is optimistic: an agent let go leaves the bench and
  * stands on the floor when the next frame says it started.
  *
- * Empty is absent: with no reading of the box and nobody waiting, there is no bench.
+ * Always there, so the floor over it does not move when the box is read: until the load answers, its place says the CPU is being read;
+ * a load that could not be read (none ever read, or three samples missed in a row: one missed sample leaves the meter standing) says
+ * so in words, with Try again; a limit that could
+ * not be read is said beside the meter, never drawn as no limit.
  *
  * Used by this module's `AtWorkPanel`, under the floor and the list alike.
  */
 export function AtWorkBench({ waiting, openId, onOpen }: AtWorkBenchProps) {
   const { t } = useTranslation();
-  const { busy, limit } = useCpuReading();
-  if (busy === null && waiting.length === 0) return null;
+  const { busy, limit, loadFailed, limitFailed, reread } = useCpuReading();
   const percent = busy === null ? null : Math.round(busy * 100);
   const over = percent !== null && typeof limit === 'number' && percent >= limit;
   const lineWords = limit === 'off'
     ? t('atWork.bench.off', { defaultValue: 'No CPU limit' })
-    : typeof limit === 'number' ? t('atWork.bench.limit', { defaultValue: 'Limit {{percent}}%', percent: limit }) : null;
+    : typeof limit === 'number' ? t('atWork.bench.limit', { defaultValue: 'Limit {{percent}}%', percent: limit })
+      : limitFailed ? t('atWork.bench.limitUnread', { defaultValue: 'Limit not read' }) : null;
   return (
     <div className="at-work-bench flex-none border-t border-border" data-at-work-bench={waiting.length}>
       <div className={cn(SCREEN_FRAME, 'flex min-h-14 flex-wrap items-center gap-x-6 gap-y-2 py-2')}>
-        {percent !== null && (
+        {percent !== null ? (
           <div className="flex w-64 max-w-full flex-none items-center gap-3" data-at-work-cpu={percent}>
             <div className="min-w-0 flex-1">
               <Meter
@@ -54,6 +57,15 @@ export function AtWorkBench({ waiting, openId, onOpen }: AtWorkBenchProps) {
             </div>
             {lineWords !== null && <span className="flex-none font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">{lineWords}</span>}
           </div>
+        ) : loadFailed ? (
+          <p role="status" className="min-w-0 text-sm text-foreground" data-at-work-unread="cpu">{t('atWork.bench.unread', { defaultValue: 'The CPU could not be read.' })}</p>
+        ) : (
+          <p role="status" className="min-w-0 font-mono text-[10.5px] tracking-wider text-muted-foreground uppercase" data-at-work-reading="cpu">{t('atWork.bench.reading', { defaultValue: 'Reading the CPU…' })}</p>
+        )}
+        {(loadFailed || limitFailed) && (
+          <Button type="button" variant="secondary" size="sm" className="h-8 flex-none finger:h-11" onClick={reread}>
+            {t('atWork.bench.retry', { defaultValue: 'Try again' })}
+          </Button>
         )}
         {waiting.length > 0 && (
           // On a phone a row of its own under the meter, its caption over the agents; beside the meter where there is room.
@@ -61,7 +73,7 @@ export function AtWorkBench({ waiting, openId, onOpen }: AtWorkBenchProps) {
             <span className="flex-none font-mono text-[10px] uppercase tracking-[0.24em] text-muted-foreground">{t('cpuWait.waiting')}</span>
             <ul className="flex w-full min-w-0 flex-1 items-center gap-5 overflow-x-auto [scrollbar-width:none]">
               {waiting.map((each) => (
-                // Never wider than the bench: a long name is cut, and the Start now stays in reach.
+                // Never wider than the bench: a long name wraps and the row grows, and the Start now stays in reach.
                 <li key={each.launchId} className="min-w-0 max-w-full flex-none">
                   <BenchRow waiting={each} open={openId === `soul:${each.launchId}`} onOpen={onOpen} />
                 </li>
@@ -74,7 +86,7 @@ export function AtWorkBench({ waiting, openId, onOpen }: AtWorkBenchProps) {
   );
 }
 
-/** One agent the line holds: its loop at rest, its name and how long it has waited, and its Start now. */
+/** One agent the line holds: its loop at rest, its name and how long it has waited (both whole: they wrap and the row grows), and its Start now. */
 function BenchRow({ waiting, open, onOpen }: { waiting: AtWorkWaiting; open: boolean; onOpen: (id: string) => void }) {
   const { t } = useTranslation();
   const { release, busy } = useCpuRelease(waiting.launchId);
@@ -89,9 +101,9 @@ function BenchRow({ waiting, open, onOpen }: { waiting: AtWorkWaiting; open: boo
           <SignalLoop state="idle" size={16} />
         </span>
         <span className="flex min-w-0 flex-col items-start">
-          <span className="max-w-full truncate text-sm text-foreground">{waiting.title}</span>
-          <span className="max-w-full truncate font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">
-            {t('atWork.bench.waited', { defaultValue: '{{role}} · waiting {{time}}', role: waiting.role, time: waited })}
+          <span className="max-w-full text-sm text-foreground [overflow-wrap:anywhere]">{waiting.title}</span>
+          <span className="max-w-full font-mono text-[10.5px] uppercase leading-4 tracking-wider text-muted-foreground [overflow-wrap:anywhere]">
+            {t('atWork.bench.waited', { defaultValue: '{{role}} · waiting {{time}}', role: waiting.role, time: waited.replace(/ /g, ' ') })}
           </span>
         </span>
       </button>
