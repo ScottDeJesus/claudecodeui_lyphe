@@ -1,6 +1,6 @@
 // protects: deploy/llama-tier/llama-chat-tier.service, /etc/systemd/system/llama-chat.service.d/thinking-off.conf
 // writes: none
-// The tier unit's ExecStart and thinking-off.conf's ExecStart -> split both into words and set aside --ctx-size, -ub and the three --kv-tier flags -> every other word is the same in the same order, the binary is /opt/llama.cpp-b13313-kvtier/llama-server, --ctx-size is 262144, -ub is 512, 256 or 128, --kv-tier-dir /home/data/llama/kv-tier, --kv-tier-pool-mib 400, --kv-tier-lookahead off|on|ab, and a comment carries the -ub arithmetic against 131,072 with the 256 MiB margin.
+// The tier unit's ExecStart and thinking-off.conf's ExecStart -> split both into words and set aside --ctx-size, -ub and the three --kv-tier flags -> every other word is the same in the same order, the binary is /opt/llama.cpp-b13313-kvtier/llama-server, --ctx-size is 524288, -ub is 512, 256 or 128, --kv-tier-dir /home/data/llama/kv-tier, --kv-tier-pool-mib 400, --kv-tier-lookahead off|on|ab, and a comment carries the -ub arithmetic against 131,072 with the 256 MiB margin.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -37,7 +37,7 @@ runCase(async () => {
   for (let i = 0; i < n; i++) if (want[i] !== tier.rest[i]) return broken("ExecStart parts from thinking-off.conf at word " + i + ": " + tier.rest[i] + " where llama-chat has " + want[i]);
   if (!tier.vals["--kv-unified"]) return broken("ExecStart lacks --kv-unified, which the tier needs with --parallel 1");
   const ctx = tier.vals["--ctx-size"] ?? tier.vals["-c"];
-  if (ctx !== "262144") return broken("--ctx-size is " + ctx);
+  if (ctx !== "524288") return broken("--ctx-size is " + ctx);
   const ub = tier.vals["-ub"] ?? tier.vals["--ubatch-size"];
   if (!["512", "256", "128"].includes(ub)) return broken("-ub is " + ub + ", not one of 512, 256, 128");
   if (tier.vals["--kv-tier-dir"] !== "/home/data/llama/kv-tier") return broken("--kv-tier-dir is " + tier.vals["--kv-tier-dir"]);
@@ -45,5 +45,5 @@ runCase(async () => {
   if (!["off", "on", "ab"].includes(tier.vals["--kv-tier-lookahead"])) return broken("--kv-tier-lookahead is " + tier.vals["--kv-tier-lookahead"]);
   const comments = tierText.split("\n").filter((l) => /^\s*#/.test(l)).join("\n");
   if (!/(-ub|ubatch)/i.test(comments) || !/131[,. ]?072/.test(comments) || !/256/.test(comments)) return broken("no comment carries the -ub arithmetic (-ub, 131,072 and the 256 MiB margin)");
-  return held("ExecStart = thinking-off.conf's on the kvtier llama-server, ctx 262144, -ub " + ub + ", tier flags " + tier.vals["--kv-tier-lookahead"] + "/400");
+  return held("ExecStart = thinking-off.conf's on the kvtier llama-server, ctx 524288, -ub " + ub + ", tier flags " + tier.vals["--kv-tier-lookahead"] + "/400");
 });

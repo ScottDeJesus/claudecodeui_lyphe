@@ -1,5 +1,5 @@
 [Unit]
-Description=llama.cpp chat server on the tiered build (Qwen4 at 262,144 tokens, K/V on the SSD tier; memory-guarded)
+Description=llama.cpp chat server on the tiered build (Qwen4 at 524,288 tokens, K/V on the SSD tier; memory-guarded)
 # The tier build takes llama-chat's place on the Radeon, never beside it: Conflicts= makes starting either one stop the
 # other, and After= orders that stop before the start (systemd orders a stop ahead of a start only between units
 # that carry an ordering), so the card memory of the one is back before the other loads. Two copies of Qwen4 do not
@@ -30,21 +30,21 @@ Environment="HOME=/home/lyphe"
 # qwen4exp no longer uses.
 Environment="GGML_VK_DISABLE_GDN_CHUNKED=1"
 Environment="GGML_VK_FA_SPARSE_DISABLE=1"
-# The -ub rule: the largest of 512, 256, 128 whose predicted card memory at 262,144 tokens stays at least
+# The -ub rule: the largest of 512, 256, 128 whose predicted card memory at 524,288 tokens stays at least
 # 256 MiB under llama-chat's card memory at 131,072 (INV-1057: the Radeon is lent a fixed amount, and llama-chat
 # already fills it). All figures MiB.
 #   llama-chat at 131,072, -ub 512 (its startup journal): model 10893.37 + attention K/V 2560.00 + index K/V 640.00
 #     + recurrent state 63.09 + compute 367.27 = 14523.73. Ceiling for the tier build: 14523.73 - 256 = 14267.73.
-#   The tier build at 262,144 carries the same model (10893.37) and recurrent state (63.09), the index at 262,144
-#     (2 x 640.00 = 1280.00, 5 KiB a token) and no attention K/V on the card (the pool is host memory): fixed 12236.46.
+#   The tier build at 524,288 carries the same model (10893.37) and recurrent state (63.09), the index at 524,288
+#     (4 x 640.00 = 2560.00, 5 KiB a token) and no attention K/V on the card (the pool is host memory): fixed 13516.46.
 #   Its buffers: llama-chat's compute buffer, which follows -ub, plus the QSA buffers of the stand-in at the same
 #     -ub (514.28 / 257.38 / 128.93 at 512 / 256 / 128; flat in depth, 8,192 to 65,536 measured, MAN-753),
 #     counted in full against the card although the QSA attention runs on the CPU, so the rule errs on the safe side:
-#     -ub 512: 367.27 + 514.28 = 881.55 -> total 13118.01, 1405.72 under llama-chat   (chosen: llama-chat's own step)
-#     -ub 256: 183.64 + 257.38 = 441.02 -> total 12677.48, 1846.25 under llama-chat
-#     -ub 128:  91.82 + 128.93 = 220.75 -> total 12457.21, 2066.52 under llama-chat
-# At -ub 512 the ring is 2 * (512 / 4 + 2) = 260 slots and the pool's floor 260 + 4104 + 512 = 4876 slots per layer,
-# 381 MiB, under the 400 it is given.
+#     -ub 512: 367.27 + 514.28 = 881.55 -> total 14398.01, over the ceiling by 130.28   (refused)
+#     -ub 256: 183.64 + 257.38 = 441.02 -> total 13957.48,  566.25 under llama-chat   (chosen)
+#     -ub 128:  91.82 + 128.93 = 220.75 -> total 13737.21,  786.52 under llama-chat
+# At -ub 256 the ring is 2 * (256 / 4 + 2) = 132 slots and the pool's floor 132 + 4104 + 256 = 4492 slots per layer,
+# 351 MiB, under the 400 it is given.
 # Re-derive the table when the model, llama-chat's -ub or the context changes.
 # --kv-unified: the tier refuses a non-unified cache, and --parallel 1 leaves it non-unified (the first window met that refusal).
 # --kv-tier-lookahead is the mode that measured faster at the deepest step the window reached (MAN-749).
@@ -53,7 +53,7 @@ ExecStart=/opt/llama.cpp-b13313-kvtier/llama-server \
   --alias qwen4-35b-a3b-abliterated \
   -ngl 99 -dev Vulkan0 --threads 8 --n-cpu-moe 10 --no-host \
   -ot per_layer_token_embd=CPU --load-mode mmap --lazy-mode on --no-repack \
-  --ctx-size 262144 -ub 512 --parallel 1 --flash-attn on --jinja \
+  --ctx-size 524288 -ub 256 --parallel 1 --flash-attn on --jinja \
   --cache-ram 0 --ctx-checkpoints 16 --checkpoint-min-step 1024 \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --chat-template-kwargs "{\"reasoning_effort\":\"off\",\"enable_thinking\":null}" \
   --reasoning-budget -1 --reasoning-budget-message "Okay, I have thought enough. Time to answer." \
