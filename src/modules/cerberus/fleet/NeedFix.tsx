@@ -143,6 +143,8 @@ export function NeedFix({ need, leaving, onOpen }: NeedFixProps) {
           </span>
           <span
             title={detail}
+            // Cut on purpose: the strip is a summary, and its press opens the sheet with this run's output.
+            data-cut="intended"
             // `line-clamp-2` brings its own display (`-webkit-box`), so `block` goes only with the one-line cut.
             className={cn('w-full text-secondary-foreground', said === null ? 'block truncate font-mono text-[11.5px]' : 'line-clamp-2 text-[12.5px]')}
           >

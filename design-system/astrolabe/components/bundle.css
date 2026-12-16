@@ -633,7 +633,7 @@ body { margin: 0; background: var(--ground); color: var(--ink); font-family: var
 /* Files: what rides with a line */
 .ast-files { display: flex; flex-wrap: wrap; gap: var(--space-6); min-width: 0; }
 .ast-file-chip { display: inline-flex; align-items: center; gap: var(--space-6); max-width: 100%; min-height: 28px; padding: 0 var(--space-8); border: var(--stroke-hairline) solid var(--border); border-radius: var(--radius-control); color: var(--ink); }
-.ast-file-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ast-file-name { min-width: 0; padding: 3px 0; white-space: normal; overflow-wrap: anywhere; }
 .ast-file-size { color: var(--ink-muted); }
 .ast-file-thumb { flex: none; display: block; width: 22px; height: 22px; margin: 0; padding: 0; border: 0; background: none; }
 button.ast-file-thumb { cursor: pointer; }

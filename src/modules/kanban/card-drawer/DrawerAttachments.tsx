@@ -300,7 +300,7 @@ function UploadChip({ row, onDismiss }: { row: UploadRow; onDismiss: (key: strin
           <X className="size-3.5" aria-hidden="true" />
         </button>
       )}
-      {/* The refusal wraps where a name truncates: it is the one sentence the reader has to act on. */}
+      {/* The refusal takes a line of its own under the name: it is the one sentence the reader has to act on. */}
       {row.state === 'failed' && <p className="ast-file-said">{row.reason}</p>}
     </li>
   );

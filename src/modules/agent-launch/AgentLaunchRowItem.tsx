@@ -117,7 +117,7 @@ export function AgentLaunchRowItem({ row, census, held, refused, models, require
               </Badge>
             )}
           </div>
-          <p className={cn('text-xs text-muted-foreground', !expanded && 'line-clamp-2')}>{row.description}</p>
+          <p className={cn('text-xs text-muted-foreground', !expanded && 'line-clamp-2')} data-cut={longDescription && !expanded ? 'intended' : undefined}>{row.description}</p>
           {longDescription && (
             <button
               type="button"
