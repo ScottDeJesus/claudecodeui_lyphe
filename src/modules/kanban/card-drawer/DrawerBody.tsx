@@ -61,9 +61,14 @@ async function saveField(writes: KanbanMutations, cardId: string, patch: Paramet
  * lead. Both grow with their words: a title longer than the Opening is wide stands on as many lines as it takes (`LineField`)
  * and is read whole. The title carries `data-bug-title`, which is what a new card's naming finds (`KanbanCardDrawer`).
  *
+ * `asking` is the shell's latch: this sheet leads with its question. While it holds, the description is the question's lead,
+ * three lines of it and the head of a fourth, the rest read by scrolling the field (`bugScreen.css`); whole, it fills a plate one
+ * phone tall and the question starts under the fold. It is the latch and never the card's questions read again, so the field
+ * keeps the height it opened with when the answer lands.
+ *
  * Rendered by KanbanCardDrawer, first, always. Nothing else mounts it.
  */
-export function DrawerTitle({ detail, writes }: DrawerBodyProps) {
+export function DrawerTitle({ detail, writes, asking }: DrawerBodyProps & { asking: boolean }) {
   const { t } = useTranslation();
   const [title, setTitle] = useState(detail.title);
   const [description, setDescription] = useState(detail.description);
@@ -106,6 +111,7 @@ export function DrawerTitle({ detail, writes }: DrawerBodyProps) {
         onBlur={saveDescription}
         placeholder={t('kanban.drawer.descriptionPlaceholder')}
         aria-label={t('kanban.drawer.description')}
+        data-asking={asking ? 'true' : undefined}
         data-quiet="true"
         className="bug-field"
       />

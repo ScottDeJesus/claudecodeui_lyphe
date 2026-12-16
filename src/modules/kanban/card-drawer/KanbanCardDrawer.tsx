@@ -239,7 +239,8 @@ export function KanbanCardDrawer({ cardId, autonomy, writes, walk, titleOf, onOp
 
   // A card that waits on an answer opens with its question right under its name. It is the one thing
   // the card was opened to get done, and under a priority, tags, a body and attachments it starts
-  // below the fold of a phone.
+  // below the fold of a phone. So it would under a whole description, which `DrawerTitle` holds to
+  // a three-line lead while the sheet asks.
   // The latch, set in the render the first read arrives in — the same adjust-on-change the clear
   // above is, and for the same reason: an effect would paint one frame in the other order first.
   if (detail !== null && leadsWithQuestion === null) {
@@ -273,7 +274,7 @@ export function KanbanCardDrawer({ cardId, autonomy, writes, walk, titleOf, onOp
       walk !== null && <DrawerScenarios key={`scenarios-${detail.id}`} walk={walk} />,
       <DrawerIssuesAndTokens key={`ledger-${detail.id}`} detail={detail} writes={writes} />,
     ];
-    const name = <DrawerTitle key={`title-${detail.id}`} detail={detail} writes={writes} />;
+    const name = <DrawerTitle key={`title-${detail.id}`} detail={detail} writes={writes} asking={asking} />;
     if (!autonomy) sections.push(name, ...card);
     else if (asking) sections.push(name, questions, ...card, ...ledger);
     else sections.push(name, ...card, questions, ...ledger);
