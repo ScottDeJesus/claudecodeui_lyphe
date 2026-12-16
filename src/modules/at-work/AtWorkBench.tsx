@@ -73,7 +73,7 @@ export function AtWorkBench({ waiting, openId, onOpen }: AtWorkBenchProps) {
             <span className="flex-none font-mono text-[10px] uppercase tracking-[0.24em] text-muted-foreground">{t('cpuWait.waiting')}</span>
             <ul className="flex w-full min-w-0 flex-1 items-center gap-5 overflow-x-auto [scrollbar-width:none]">
               {waiting.map((each) => (
-                // Never wider than the bench: a long name is cut, and the Start now stays in reach.
+                // Never wider than the bench: a long name wraps and the row grows, and the Start now stays in reach.
                 <li key={each.launchId} className="min-w-0 max-w-full flex-none">
                   <BenchRow waiting={each} open={openId === `soul:${each.launchId}`} onOpen={onOpen} />
                 </li>
@@ -86,7 +86,7 @@ export function AtWorkBench({ waiting, openId, onOpen }: AtWorkBenchProps) {
   );
 }
 
-/** One agent the line holds: its loop at rest, its name and how long it has waited, and its Start now. */
+/** One agent the line holds: its loop at rest, its name and how long it has waited (both whole: they wrap and the row grows), and its Start now. */
 function BenchRow({ waiting, open, onOpen }: { waiting: AtWorkWaiting; open: boolean; onOpen: (id: string) => void }) {
   const { t } = useTranslation();
   const { release, busy } = useCpuRelease(waiting.launchId);
@@ -101,9 +101,9 @@ function BenchRow({ waiting, open, onOpen }: { waiting: AtWorkWaiting; open: boo
           <SignalLoop state="idle" size={16} />
         </span>
         <span className="flex min-w-0 flex-col items-start">
-          <span className="max-w-full truncate text-sm text-foreground">{waiting.title}</span>
-          <span className="max-w-full truncate font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">
-            {t('atWork.bench.waited', { defaultValue: '{{role}} · waiting {{time}}', role: waiting.role, time: waited })}
+          <span className="max-w-full text-sm text-foreground [overflow-wrap:anywhere]">{waiting.title}</span>
+          <span className="max-w-full font-mono text-[10.5px] uppercase leading-4 tracking-wider text-muted-foreground [overflow-wrap:anywhere]">
+            {t('atWork.bench.waited', { defaultValue: '{{role}} · waiting {{time}}', role: waiting.role, time: waited.replace(/ /g, ' ') })}
           </span>
         </span>
       </button>

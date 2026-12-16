@@ -32,6 +32,8 @@ type CompanionCoreProps = {
   context?: { label: string; onPress: () => void };
   /** What stands round the core, handed the radius of its outer ring in px: the draft she holds for your Send (the station's). */
   around?: (outerRadius: number) => ReactNode;
+  /** The id of the body's press, for a label elsewhere that takes its press (At work's seat: the words under its core). */
+  pressId?: string;
   /** Marks on the body's press, for the page's scripts and styles. */
   pressMarks?: Record<`data-${string}`, string>;
 };
@@ -55,7 +57,7 @@ type CompanionCoreProps = {
  * project-workspace module's `WorkspaceHome` (the core docked at the home's foot, whose body opens the station). `data-companion-core-context` carries the context's reading in percent for a
  * script; it is empty while the conversation has not been counted.
  */
-export function CompanionCore({ size, label, onPress, layered, context: contextPress, around, pressMarks }: CompanionCoreProps) {
+export function CompanionCore({ size, label, onPress, layered, context: contextPress, around, pressMarks, pressId }: CompanionCoreProps) {
   const { t } = useTranslation();
   const { picture } = useCompanion();
   const week = useAccountWeek();
@@ -111,6 +113,7 @@ export function CompanionCore({ size, label, onPress, layered, context: contextP
       {onPress !== undefined ? (
         <button
           type="button"
+          id={pressId}
           {...pressMarks}
           // Unlayered, no account band names the week: the body's name carries it, so a screen reader still learns the outer ring.
           aria-label={bodyName}

@@ -7,18 +7,25 @@
 .at-work-grid { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--hairline); stroke-width: 1; pointer-events: none; }
 .at-work-grid path { vector-effect: non-scaling-stroke; }
 
-/* A PLACE: its pad, its agents standing on it, its name in front of it with a green bar for each thing it landed today. */
+/* A PLACE: its agents in a row with the pad under their feet, its name in front of it with a green bar for each thing it landed today.
+ * The cores of a row share its top (`--at-work-core` is their side) and every seat keeps the room of its words at their longest (two lines
+ * of name, two of caps), so the pads of the floor lie level whatever the words say. A row with nobody in it keeps the height of one seat,
+ * so its pad lies where a core would stand. */
 .at-work-place { position: relative; display: flex; min-width: 0; min-height: 0; flex-direction: column; justify-content: flex-end; padding-bottom: 22px; }
 .at-work-pad { position: absolute; left: 6%; right: 6%; border: 1px solid var(--hairline); border-radius: 50%; background: color-mix(in srgb, var(--ink) 3%, transparent); pointer-events: none; }
-.at-work-seats { position: relative; display: flex; min-width: 0; align-items: flex-end; justify-content: center; gap: 12px; }
+.at-work-seats { position: relative; display: flex; min-width: 0; min-height: calc(var(--at-work-core, 0px) + 72px); align-items: flex-start; justify-content: center; gap: 12px; }
 .at-work-label { position: absolute; left: 0; right: 0; bottom: 2px; display: flex; height: 18px; align-items: center; justify-content: center; gap: 8px; pointer-events: none; }
 .at-work-tally { display: inline-flex; align-items: center; gap: 3px; }
 .at-work-bar { flex: none; width: 2px; height: 9px; border-radius: 1px; background: var(--pos-dot); opacity: 0.8; transform-origin: 50% 100%; animation: at-work-bar-in var(--duration-lock) var(--ease-lock) both; }
-.at-work-more { align-self: center; margin-bottom: 36px; }
+/* Who stands past the seats, as a press level with the middle of the cores (`--at-work-more-half`: half its own height, set where its height is). */
+.at-work-more { align-self: flex-start; margin-top: calc(var(--at-work-core, 72px) / 2 - var(--at-work-more-half, 1rem)); }
 
-/* A SEAT: one agent. Its core stands on the pad, its name and its line of caps under it. */
+/* A SEAT: one agent. Its core stands on the pad; under it its words, a label that takes the core's press: its name and its line of caps,
+ * wrapped inside the seat, two lines each at most; the words keep the room of all four lines, so every core of a row stands level. A longer
+ * one is cut there on purpose (`data-cut="intended"`, the whole of it in its own title) and stands whole in the card the press opens. */
 .at-work-seat { display: flex; min-width: 0; flex: none; flex-direction: column; align-items: center; gap: 2px; }
-.at-work-name, .at-work-caps { max-width: 100%; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.at-work-words { display: flex; min-width: 0; max-width: 100%; min-height: 70px; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+.at-work-name, .at-work-caps { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
 .at-work-core { position: relative; z-index: 0; flex: none; transform-origin: 50% 85%; animation: at-work-rise var(--duration-lobe) var(--ease-lobe) both; }
 .at-work-glow { position: absolute; left: 50%; bottom: 8%; z-index: 0; width: 70%; height: 16%; translate: -50% 0; border-radius: 50%; background: var(--at-work-mark, var(--accent)); opacity: 0.22; filter: blur(9px); pointer-events: none; }
 .at-work-body { position: relative; z-index: 2; display: block; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
@@ -50,15 +57,18 @@ button.at-work-body:focus-visible { outline: 1px solid var(--focus); outline-off
 .at-work-line[data-at-work-line='writing'] path { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 5; animation: at-work-flow 700ms linear infinite; }
 .at-work-line[data-at-work-line='held'] path { stroke: var(--accent); }
 
-/* ---------- the list: the same agents as rows, by place ---------- */
-.at-work-row { display: grid; width: 100%; min-height: 52px; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; margin: 0; padding: 6px 12px; border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+/* ---------- the list: the same agents as rows, by place. A row's words wrap whole and the row grows with them: its cells stand on the
+ * first line of its name, its mark beside that line; a row of one line keeps its height, the line in its middle ---------- */
+.at-work-row { display: grid; width: 100%; min-height: 52px; grid-template-columns: 20px minmax(0, 1fr) auto; align-content: center; align-items: baseline; column-gap: 12px; margin: 0; padding: 6px 12px; border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 @media (min-width: 40rem) {
   .at-work-row { min-height: 40px; grid-template-columns: 20px minmax(0, 1.6fr) minmax(0, 0.7fr) minmax(0, 1.4fr) minmax(0, 0.8fr) 72px; column-gap: 16px; }
 }
-.at-work-row-mark { display: grid; width: 20px; height: 20px; place-items: center; }
+.at-work-row-mark { display: grid; flex: none; width: 20px; height: 20px; place-items: center; }
+.at-work-row > .at-work-row-mark { align-self: start; }
+.at-work-bench-press > .at-work-row-mark { align-self: flex-start; }
 
-/* ---------- the bench: who the CPU limit holds at the door ---------- */
-.at-work-bench-press { display: flex; min-width: 0; min-height: 44px; align-items: center; gap: 10px; margin: 0; padding: 0 4px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+/* ---------- the bench: who the CPU limit holds at the door. A row's name and role wrap whole, its mark beside the first line ---------- */
+.at-work-bench-press { display: flex; min-width: 0; min-height: 44px; align-items: center; gap: 10px; margin: 0; padding: 4px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 
 @keyframes at-work-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes at-work-rise { from { transform: translateY(22%) scale(0.35); opacity: 0; } to { transform: none; opacity: 1; } }
