@@ -1,7 +1,7 @@
 // protects: src/modules/file-manager/PreviewPane.tsx, src/modules/file-manager/FileManager.tsx
 // writes: none
 //
-// Pressing a file's row in the Files tab puts its preview on screen. The case opens a Markdown file (ATLAS.md) and a text file
+// Pressing a file's row in the Files tab puts its preview on screen. The case opens a Markdown file (CONTRIBUTING.md) and a text file
 // (walk/samples/notes.txt) of this repo through the Files tab's row press at 1440x900 and 390x844, lets the press settle for 800 ms,
 // and reads the 'File preview' region: how much of it the reader can see (its box cut by the screen and by every ancestor that
 // clips it). At least 300 px of it must show (or all but 10 px of a preview shorter than that). Measured before the fix: the
@@ -30,7 +30,7 @@ runCase(async () => {
       }
     }
     if (late.length) return broken("a pressed file's preview is not on screen (PreviewPane.tsx's reveal, FileManager.tsx's paneScrollRef): " + late.join("; "));
-    return held("the preview of ATLAS.md and notes.txt showed at least 300 px (or all but 10 px of it) once the press settled, at 1440x900 and 390x844");
+    return held("the preview of CONTRIBUTING.md and notes.txt showed at least 300 px (or all but 10 px of it) once the press settled, at 1440x900 and 390x844");
   } finally {
     if (path.basename(out).startsWith(PREFIX)) rmSync(out, { recursive: true, force: true });
   }

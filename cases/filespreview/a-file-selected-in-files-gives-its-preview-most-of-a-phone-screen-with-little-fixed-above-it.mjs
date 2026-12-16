@@ -1,7 +1,7 @@
 // protects: src/modules/file-manager/FilesView.tsx, src/modules/file-manager/FileManager.tsx, src/modules/file-manager/PreviewHeader.tsx, src/modules/file-manager/PreviewPane.tsx
 // writes: none
 //
-// Choosing a file gives its preview most of the screen. With ATLAS.md selected, the 'File preview' region shows at least 60% of the
+// Choosing a file gives its preview most of the screen. With CONTRIBUTING.md selected, the 'File preview' region shows at least 60% of the
 // screen's height and begins no lower than 40% down it, at 390x844 and 1440x900. Before the fix the fixed parts above the preview
 // took about 470 px of 844: the strip of folders (FilesView.tsx, two rows, 108 px), the tree pane (FileManager.tsx, 210 px), the
 // path row with Refresh and Upload, and a header that wrapped (PreviewHeader.tsx). A BROKEN line gives each part's height.

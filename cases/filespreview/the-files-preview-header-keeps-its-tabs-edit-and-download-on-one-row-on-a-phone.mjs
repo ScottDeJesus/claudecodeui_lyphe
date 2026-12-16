@@ -1,7 +1,7 @@
 // protects: src/modules/file-manager/PreviewHeader.tsx
 // writes: none
 //
-// The preview's header is one row on a phone. With ATLAS.md selected the header carries the 'Preview' label, the view tabs, Edit and
+// The preview's header is one row on a phone. With CONTRIBUTING.md selected the header carries the 'Preview' label, the view tabs, Edit and
 // Download; at 390x844 it wrapped them onto two rows (PREVIEW and the tabs above, Edit and Download below: 100 px from the top of
 // the one to the bottom of the other, against 46 at 1440x900). The case reads every one of them and holds when each is drawn and
 // they span no more than 56 px, one 44 px button and its slack.

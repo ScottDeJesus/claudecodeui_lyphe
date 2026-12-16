@@ -3,7 +3,7 @@
 //
 // With a file selected, a phone gives the room to the preview: the 'Project files' tree pane (210 px tall at 390x844, listing the same
 // folder as the listing under it) is not drawn. The desktop keeps it: drawn at its width on the left with the preview to its right.
-// The case opens ATLAS.md through the Files tab's row press at both sizes and reads the two panes' boxes after 800 ms.
+// The case opens CONTRIBUTING.md through the Files tab's row press at both sizes and reads the two panes' boxes after 800 ms.
 import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
