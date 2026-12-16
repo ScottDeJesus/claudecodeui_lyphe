@@ -267,7 +267,7 @@ export function PreviewPane({
       aria-label="File preview"
       className={cn('flex min-h-65 min-w-0 flex-1 basis-65 flex-col overflow-hidden', choice.body.kind === 'editor' && 'h-full', selectedPath !== null && 'max-md:h-full')}
     >
-      <PreviewHeader selectedPath={selectedPath} canEdit={choice.canEdit} onEdit={handleEdit} toggle={choice.toggle}
+      <PreviewHeader selectedPath={selectedPath} fileName={fileName} canEdit={choice.canEdit} onEdit={handleEdit} toggle={choice.toggle}
         view={view} onViewChange={setView} onDownload={onDownload} />
 
       {choice.body.kind === 'editor' && (
@@ -308,16 +308,14 @@ export function PreviewPane({
 
           {preview?.kind === 'text' && (
             <div className="flex flex-col">
-              <div className="flex flex-col gap-1 border-b border-border px-4 pb-2.5 pt-3.5">
-                <div className="text-sm font-medium">{fileName}</div>
-                <div className="text-[12.5px] text-muted-foreground">
-                  {metaLine([
-                    preview.language,
-                    preview.bytes !== null && formatBytes(preview.bytes),
-                    preview.totalLines !== null && `${preview.totalLines} lines`,
-                    preview.mtime !== null && `changed ${formatRelativeTime(preview.mtime)}`,
-                  ])}
-                </div>
+              {/* The header above names the file; this band says what else is known of it. */}
+              <div className="border-b border-border px-3.5 py-2 text-[12.5px] text-muted-foreground">
+                {metaLine([
+                  preview.language,
+                  preview.bytes !== null && formatBytes(preview.bytes),
+                  preview.totalLines !== null && `${preview.totalLines} lines`,
+                  preview.mtime !== null && `changed ${formatRelativeTime(preview.mtime)}`,
+                ])}
               </div>
 
               <div className="overflow-x-auto py-3 font-mono text-[12.5px] leading-[1.85]">
@@ -356,17 +354,15 @@ export function PreviewPane({
 
           {preview?.kind === 'image' && imagePath && (
             <div className="flex flex-col">
-              <div className="flex flex-col gap-1 border-b border-border px-4 pb-2.5 pt-3.5">
-                <div className="text-sm font-medium">{fileName}</div>
-                <div className="text-[12.5px] text-muted-foreground">
-                  {metaLine([
-                    imageKindLabel(preview.mime),
-                    preview.bytes !== null && formatBytes(preview.bytes),
-                    // Only once the browser has measured it. A figure before then would be a guess.
-                    dimensions && `${dimensions.width} × ${dimensions.height}`,
-                    preview.mtime !== null && formatRelativeTime(preview.mtime),
-                  ])}
-                </div>
+              {/* Named by the header above, like every kind of file. */}
+              <div className="border-b border-border px-3.5 py-2 text-[12.5px] text-muted-foreground">
+                {metaLine([
+                  imageKindLabel(preview.mime),
+                  preview.bytes !== null && formatBytes(preview.bytes),
+                  // Only once the browser has measured it. A figure before then would be a guess.
+                  dimensions && `${dimensions.width} × ${dimensions.height}`,
+                  preview.mtime !== null && formatRelativeTime(preview.mtime),
+                ])}
               </div>
 
               <div className="flex items-center justify-center p-4">
