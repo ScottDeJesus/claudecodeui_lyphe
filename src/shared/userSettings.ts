@@ -57,7 +57,7 @@ export type UserPreferences = {
   roadmapSeen: unknown;
   /** The folders pinned on the Files tab's strip, one entry list written by entry patch (`writeUserPreferenceEntries`): `{ pinned: string[] }` — each entry a folder's absolute path, which is also its own key, in pin order (the newest last). Pins follow the operator to every device, and a pin made on one must survive a stale device's write: `{ pinned: { [path]: path } }` adds a pin and `{ pinned: { [path]: null } }` removes it, neither touching another. See `modules/file-manager/hooks/useFilesPins.ts`. */
   filesPins: unknown;
-  /** The material Kaylee's face is drawn in — `mercury` (chrome, the default), `tube` (amber glass), `wire` (cyan wireframe) or `plasma` (a violet charge in dark glass) — written WHOLE from her Settings card. See `modules/companion/hooks/useCompanionMaterial.ts`. */
+  /** The material Kaylee's face is drawn in — `mercury` (chrome, the default), `tube` (amber glass), `wire` (cyan wireframe), `plasma` (a violet charge in dark glass), `homemade` (kraft paper and masking tape round a lamp) or `pixel` (an 8-bit sprite) — written WHOLE from the companion's Settings card. See `modules/companion/hooks/useCompanionMaterial.ts`. */
   companionMaterial: CompanionMaterial;
 };
 

@@ -184,7 +184,11 @@ const clonePalette = (p: Palette): Palette => ({
 /* ---------------- the core: raymarched ferrofluid in WebGL1 ---------------- */
 
 const CORE_VERTEX = 'attribute vec2 aP;varying vec2 vUv;void main(){vUv=aP;gl_Position=vec4(aP,0.0,1.0);}';
-/** The visualizer's fragment shader, verbatim, with one addition: by day (`uDay`) the halo blends as a tint instead of adding light. */
+/**
+ * The visualizer's fragment shader, with these additions: by day (`uDay`) the halo blends as a tint instead of adding light; and two
+ * materials of the app's own beside the visualizer's four, weighed in `uW2`: Homemade (torn kraft paper and masking tape round a
+ * lamp) and Pixel (the picture drawn on a grid of big pixels, in three tones and an outline, as a sprite is).
+ */
 const CORE_FRAGMENT = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -198,7 +202,7 @@ uniform vec4 uTide, uRip, uTen;
 uniform vec3 uAim;
 uniform mat3 uFacet;
 uniform vec3 uL0, uL1, uL2, uLA, uLK, uCA, uCB, uHaloC;
-uniform vec4 uW;
+uniform vec4 uW, uW2;
 uniform vec4 uS0, uS1, uS2, uS3, uSA;
 uniform mat3 uSpin;
 uniform int uSteps;
@@ -451,8 +455,122 @@ vec3 shPlasma(vec3 sn, vec3 r, float ndv, float cr) {
   vec3 c = vec3(0.012, 0.008, 0.022) + uCA * (0.05 + 0.5 * seed) + uCA * f * 0.9 + vec3(1.0, 0.92, 1.0) * (f * f * 0.45 + seed * seed * 0.5);
   return c * (1.0 - 0.6 * fr) + env(r) * (0.05 + 0.85 * pow(1.0 - ndv, 5.0)) * vec3(0.86, 0.82, 1.0) + uCB * fr * 0.5 + uCB * cr * 1.2;
 }
+/* What the materials of the app's own share: a hash and a value noise in three dimensions, the nearest two cells of a jittered lattice
+   (x the distance to the nearest centre, y to the second, z the nearest cell's own number, w the second's), and the inverse of the
+   picture's exposure (main), so a material that has colours of its own (paper, a sprite's inks) hands back exactly those colours. */
+float h31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float vnoise(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = mix(mix(h31(i), h31(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h31(i + vec3(0.0, 1.0, 0.0)), h31(i + vec3(1.0, 1.0, 0.0)), f.x), f.y);
+  float b = mix(mix(h31(i + vec3(0.0, 0.0, 1.0)), h31(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h31(i + vec3(0.0, 1.0, 1.0)), h31(i + vec3(1.0, 1.0, 1.0)), f.x), f.y);
+  return mix(a, b, f.z);
+}
+vec4 cells(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  float d1 = 8.0, d2 = 8.0, id1 = 0.0, id2 = 0.0;
+  for (int z = -1; z <= 1; z++) {
+    for (int y = -1; y <= 1; y++) {
+      for (int x = -1; x <= 1; x++) {
+        vec3 g = vec3(float(x), float(y), float(z));
+        vec3 c = i + g;
+        float id = h31(c);
+        vec3 o = g + 0.1 + 0.8 * vec3(id, h31(c + 17.0), h31(c + 41.0)) - f;
+        float d = dot(o, o);
+        if (d < d1) { d2 = d1; id2 = id1; d1 = d; id1 = id; }
+        else if (d < d2) { d2 = d; id2 = id; }
+      }
+    }
+  }
+  return vec4(sqrt(d1), sqrt(d2), id1, id2);
+}
+vec3 untone(vec3 c) { return -log(max(vec3(1.0) - c, vec3(0.004))) / mix(1.25, 2.1, uDay); }
+/* Homemade: a ball made at the kitchen table. Torn kraft paper pasted over it in pieces, each overlapping edge pale with its fibres
+   and shading the piece under it; a band of masking tape round it; and a lamp inside, whose light shows through rows of holes
+   pricked in the paper, glows faintly through the paper and the tape, and brightens with the voice and flickers while it thinks.
+   The paper turns with the body (uSpin). Lit as paper is, from the key light, with none of the glass's glow. */
+vec3 shHomemade(vec3 n, vec3 sn, float ndv, float cr) {
+  vec3 q = uSpin * sn;
+  vec3 L = normalize(vec3(-0.45, 0.6, 0.66));
+  float dif = clamp((dot(n, L) + 0.35) / 1.35, 0.0, 1.0);
+  float fibre = 0.5 * vnoise(q * 55.0) + 0.5 * vnoise(q * 140.0);
+  vec3 w = q * 1.7 + 0.35 * vec3(vnoise(q * 5.0), vnoise(q * 5.0 + 9.1), vnoise(q * 5.0 + 4.7));
+  vec4 cl = cells(w);
+  float over = step(cl.w, cl.z);
+  vec3 paper = uCA * (0.8 + 0.3 * cl.z) * (0.92 + 0.14 * fibre);
+  /* one piece in five is newspaper, its print running across it in lines of words (faded out where a line would be finer than
+     the pixels) */
+  vec3 across = normalize(vec3(cos(cl.z * 40.0), sin(cl.z * 40.0), 0.5 * cos(cl.z * 17.0)));
+  vec3 along = normalize(cross(across, q));
+  float line = dot(q, across) * 36.0;
+  float lineNo = floor(line);
+  float at = dot(q, along) * 36.0 + 9.0 * h31(vec3(lineNo, cl.z, 1.0));
+  float word = step(0.3, fract(at * 0.45)) * step(0.15, h31(vec3(lineNo, floor(at * 0.45), cl.z)));
+  float print = (1.0 - smoothstep(0.1, 0.2, abs(fract(line) - 0.5))) * word * step(0.08, h31(vec3(lineNo, cl.z, 7.0)));
+  float news = step(0.8, cl.z);
+  paper = mix(paper, vec3(0.87, 0.84, 0.77) * (0.94 + 0.1 * fibre) * (1.0 - 0.3 * print * smoothstep(2.5, 5.0, uR / (36.0 * uPx))), news);
+  /* a torn edge, ragged: the piece on top shows its pale fibres, the one under it a little of the edge's shadow */
+  float edge = cl.y - cl.x + 0.06 * (fibre - 0.5) + 0.05 * (vnoise(q * 25.0) - 0.5);
+  paper = over > 0.5 ? mix(paper, vec3(0.95, 0.9, 0.8), 0.8 * (1.0 - smoothstep(0.0, 0.05, edge))) : paper * mix(0.88, 1.0, smoothstep(0.0, 0.08, edge));
+  /* the tape: a band round the body, its edges a little ragged, crinkled across its width */
+  vec3 A = normalize(vec3(0.32, 0.86, -0.4));
+  float b = dot(q, A);
+  float hw = 0.16 + 0.014 * (vnoise(q * 30.0) - 0.5);
+  float tape = 1.0 - smoothstep(hw - 0.01, hw + 0.004, abs(b));
+  vec3 tapeC = uCB * (0.93 + 0.1 * vnoise(q * 70.0 + A * b * 40.0));
+  /* the holes: rows of them round the body, each a little out of true and of its own size, as a hand pricks them */
+  float lat = asin(clamp(q.y, -1.0, 1.0));
+  float lon = atan(q.z, q.x);
+  float st = 0.46;
+  float row = floor(lat / st + 0.5);
+  float cnt = max(1.0, floor(2.0 * PI * cos(row * st) / st));
+  float ls = 2.0 * PI / cnt;
+  float shift = 0.5 * mod(row, 2.0) * ls;
+  float hc = floor((lon - shift) / ls + 0.5);
+  float latc = row * st + (h31(vec3(row, hc, 3.7)) - 0.5) * 0.04;
+  float lonc = hc * ls + shift + (h31(vec3(row, hc, 8.1)) - 0.5) * 0.04 / max(cos(latc), 0.3);
+  float dl = mod(lon - lonc + PI, 2.0 * PI) - PI;
+  float dh = length(vec2(lat - latc, dl * cos(lat)));
+  float rr = 0.03 + 0.016 * h31(vec3(row, hc, 5.3));
+  float aa = uPx / (uR * max(ndv, 0.25));
+  float hole = 1.0 - smoothstep(rr - aa, rr + aa, dh);
+  /* the lamp */
+  float lamp = 0.75 + 1.5 * uEnergy + 0.4 * uThink * (0.5 + 0.5 * sin(uTime * 31.0) * sin(uTime * 7.3));
+  float see = smoothstep(0.1, 0.6, ndv);
+  vec3 c = paper * (0.24 + 0.8 * dif) + uCA * 0.05 * max(-n.y, 0.0) + uHaloC * 0.025 * lamp * ndv * ndv;
+  vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+  vec3 taped = tapeC * (0.34 + 0.8 * dif) + vec3(1.0, 0.97, 0.9) * 0.22 * pow(max(dot(n, H), 0.0), 28.0);
+  c = mix(c, taped, tape);
+  c = mix(c, uHaloC * (0.55 + 0.6 * lamp), hole * see * (1.0 - tape));
+  c += uHaloC * lamp * (0.18 * hole * tape + 0.25 * exp(-dh * dh / (rr * rr * 5.0)) * (1.0 - tape) * see);
+  c *= mix(0.72, 1.0, smoothstep(0.0, 0.4, ndv));
+  c += vec3(1.0, 0.92, 0.78) * cr * 0.25;
+  return untone(clamp(c, 0.0, 0.985));
+}
+/* Pixel: an 8-bit sprite. main snaps the picture to a grid of big pixels; here each is lit in one of three tones of the material's
+   ramp (its shadow, signal-a and signal-b), with an ordered dither where the light turns from one tone to the next, a hard
+   highlight where the key light is reflected and the crest of a shock in the highlight's ink. A voice lifts the light a step. */
+float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
+float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
+vec3 shPixel(vec3 n, vec3 r, float cr, vec2 cell) {
+  vec3 L = normalize(vec3(-0.5, 0.62, 0.6));
+  float lit = clamp((dot(n, L) * 0.5 + 0.5) * 1.05 + 0.22 * uEnergy - 0.08, 0.0, 1.0);
+  float step3 = clamp(floor(lit * 2.0 + 0.5 + 0.6 * (bayer4(cell) - 0.5)), 0.0, 2.0);
+  vec3 c = step3 < 0.5 ? uCA * 0.42 : step3 < 1.5 ? uCA : uCB;
+  vec3 hi = mix(uCB, vec3(1.0), 0.7);
+  c = mix(c, hi, step(0.94, dot(r, L)));
+  c = mix(c, hi, step(0.5, cr));
+  return untone(clamp(c, 0.0, 0.985));
+}
 void main() {
-  vec2 p2 = vUv;
+  /* Pixel: the picture on a grid of big pixels, every ray cast from the middle of the pixel it falls in. Twelve to a radius, and
+     never under three of the canvas's own, so a small core is still a sprite. It snaps at the middle of a crossfade. */
+  float pg = max(uR / 12.0, uPx * 3.0);
+  vec2 cell = floor(vUv / pg);
+  float pixel = step(0.5, uW2.y);
+  vec2 p2 = mix(vUv, (cell + 0.5) * pg, pixel);
   float rr2 = dot(p2, p2);
   float rl = sqrt(rr2);
   vec3 col = vec3(0.0);
@@ -490,18 +608,30 @@ void main() {
       if (uW.y > 0.002) c += uW.y * shTube(n, r, ndv, pos, cr);
       if (uW.z > 0.002) c += uW.z * shWire(sn, ndv, dsp, cr);
       if (uW.w > 0.002) c += uW.w * shPlasma(sn, r, ndv, cr);
+      if (uW2.x > 0.002) c += uW2.x * shHomemade(n, sn, ndv, cr);
+      if (uW2.y > 0.002) c += uW2.y * shPixel(n, r, cr, cell);
       col = 1.0 - exp(-c * mix(1.25, 2.1, uDay));
       /* by day the body stands on a pale page, where the glow that lights it by night cannot be added and its dark glass reads as
-         a dark ball: the same light is laid into the body instead, so it reads in its own colour in both themes */
-      col += uDay * 0.5 * uHaloC * (1.0 - col);
+         a dark ball: the same light is laid into the body instead, so it reads in its own colour in both themes. Paper and a
+         sprite are not glass: they keep their own colours. */
+      col += uDay * 0.5 * uHaloC * (1.0 - col) * clamp(1.0 - uW2.x - uW2.y, 0.0, 1.0);
       alpha = 1.0;
     } else {
       float e = 1.0 - smoothstep(0.0, uPx * 1.5, dmin);
-      col = mix(uHaloC * 0.6, vec3(0.6, 0.63, 0.67), uW.x) * e;
+      col = mix(mix(uHaloC * 0.6, vec3(0.6, 0.63, 0.67), uW.x), uCA * 0.5, uW2.x) * e;
       alpha = e;
+      /* a sprite's outline: one pixel of its darkest ink all round it */
+      if (pixel > 0.5) {
+        float o = step(dmin, pg * mix(0.85, 1.15, uThink));
+        col = uCA * 0.1 * o;
+        alpha = o;
+      }
     }
   }
   float halo = uHalo * exp(-max(rl - uR, 0.0) / (0.1 * uR)) * (1.0 - smoothstep(0.86, 1.0, rl));
+  /* a sprite's glow is stepped too; paper's lamp glows less than glass does */
+  if (pixel > 0.5) halo = floor(halo * 3.0 + 0.5) / 3.0;
+  halo *= 1.0 - 0.55 * uW2.x;
   /* by day the halo blends as a tint instead of adding light: light cannot be added to a pale page, so the same glow is laid on
      it as its colour, at twice the cover it has by night */
   float cover = mix(0.25, 0.5, uDay);
@@ -509,7 +639,7 @@ void main() {
   alpha = alpha + halo * cover * (1.0 - alpha);
   gl_FragColor = vec4(col, alpha);
 }`;
-const CORE_UNIFORMS = ['uFlow', 'uLK', 'uTime', 'uR', 'uBound', 'uSpikeH', 'uSpikeB', 'uSpikeN', 'uBreath', 'uThink', 'uHalo', 'uEnergy', 'uPx', 'uStepK', 'uL0', 'uL1', 'uL2', 'uLA', 'uW', 'uCA', 'uCB', 'uHaloC', 'uS0', 'uS1', 'uS2', 'uS3', 'uSA', 'uSpin', 'uSteps', 'uDay', 'uListen', 'uRead', 'uWrite', 'uSwell', 'uFacetT', 'uTide', 'uRip', 'uTen', 'uAim', 'uFacet'] as const;
+const CORE_UNIFORMS = ['uFlow', 'uLK', 'uTime', 'uR', 'uBound', 'uSpikeH', 'uSpikeB', 'uSpikeN', 'uBreath', 'uThink', 'uHalo', 'uEnergy', 'uPx', 'uStepK', 'uL0', 'uL1', 'uL2', 'uLA', 'uW', 'uW2', 'uCA', 'uCB', 'uHaloC', 'uS0', 'uS1', 'uS2', 'uS3', 'uSA', 'uSpin', 'uSteps', 'uDay', 'uListen', 'uRead', 'uWrite', 'uSwell', 'uFacetT', 'uTide', 'uRip', 'uTen', 'uAim', 'uFacet'] as const;
 type CoreUniforms = Partial<Record<(typeof CORE_UNIFORMS)[number], number | readonly number[] | Float32Array>>;
 
 /** The spin of the spike lattice about a fixed tilted axis. */
@@ -664,7 +794,8 @@ function ringPoint(basis: { U: Vec3; V: Vec3 }, radius: number, theta: number): 
   return [radius * (c * basis.U[0] + s * basis.V[0]), radius * (c * basis.U[1] + s * basis.V[1]), radius * (c * basis.U[2] + s * basis.V[2])];
 }
 const RETICLE_CORNERS: ReadonlyArray<readonly [number, number]> = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-const MATERIALS: readonly CompanionMaterial[] = ['mercury', 'tube', 'wire', 'plasma'];
+/** Every material in the order of the shader's weights: the visualizer's four in `uW`, then the app's own in `uW2`. */
+const MATERIALS: readonly CompanionMaterial[] = ['mercury', 'tube', 'wire', 'plasma', 'homemade', 'pixel'];
 
 function makeCanvas(host: HTMLElement): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
@@ -1232,7 +1363,7 @@ export function createAstrolabeInstrument(host: HTMLElement, tier: AstrolabeTier
       uFacetT: facetBeat, uFacet: facet, uAim: aim, uTen: [tendril, thick, needles, bouton],
       uHalo: (0.14 + 0.5 * drv + 0.8 * E * sp + 0.3 * th + 0.1 * ls + 0.2 * rd + 0.26 * wr) , uEnergy: E + 0.6 * drv, uPx: 2 / (glCanvas.width || 1),
       uStepK: clamp(0.88 / Math.sqrt(1 + slope * slope), 0.4, 0.85),
-      uL0: lobes.d[0], uL1: lobes.d[1], uL2: lobes.d[2], uLA: LA, uW: materialWeights,
+      uL0: lobes.d[0], uL1: lobes.d[1], uL2: lobes.d[2], uLA: LA, uW: materialWeights.slice(0, 4), uW2: [materialWeights[4], materialWeights[5], 0, 0],
       uCA: toUnit(palette.bodyA), uCB: toUnit(palette.bodyB), uHaloC: toUnit(palette.bodyHalo),
       uS0: shockVectors[0], uS1: shockVectors[1], uS2: shockVectors[2], uS3: shockVectors[3], uSA: shockAmps, uSpin: spinMatrix(spin),
       uSteps: quality > 0.9 ? 96 : quality > 0.7 ? 80 : 64, uDay: palette.light ? 1 : 0,
