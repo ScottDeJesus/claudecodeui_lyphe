@@ -3,6 +3,7 @@ import { providerModelsService } from '@/modules/providers/services/provider-mod
 import { sessionsService } from '@/modules/providers/services/sessions.service.js';
 import type { ChatCodeModeHooks } from '@/shared/code-mode-types.js';
 import type { IProvider } from '@/shared/interfaces.js';
+import type { ChatLeanHooks } from '@/shared/lean-context-types.js';
 import type { ChatToolsetHooks, ToolsetSyncOutcome } from '@/shared/toolset-types.js';
 import type {
   AnyRecord,
@@ -62,6 +63,13 @@ const INERT_CODE_MODE_HOOKS: ChatCodeModeHooks = {
   serversChanged: async () => {},
 };
 
+// What a chat is answered while the lean-context module has registered nothing: Lean is off and nothing is refused, so its
+// launch is today's.
+const INERT_LEAN_HOOKS: ChatLeanHooks = {
+  launchFor: async () => ({ on: false }),
+  ready: async () => ({ ok: true }),
+};
+
 // What a chat is answered while nothing has registered the run registry's hook: no run for a turn the CLI starts on
 // its own, which then writes to the writer of the turn before it.
 const INERT_TURN_HOOKS: ChatTurnHooks = {
@@ -107,6 +115,14 @@ export function createProviderRuntimeService(
     serversChanged: (input) => codeModeHooks.serversChanged(input),
   };
 
+  let leanHooks: ChatLeanHooks = INERT_LEAN_HOOKS;
+  // The same shape and reason as `codeMode` above: read at CALL time, so a context built before the lean-context module
+  // registered sees the hooks afterwards.
+  const lean: ChatLeanHooks = {
+    launchFor: (input) => leanHooks.launchFor(input),
+    ready: (input) => leanHooks.ready(input),
+  };
+
   let turnHooks: ChatTurnHooks = INERT_TURN_HOOKS;
   // The same shape and reason as `toolsets` above: read at CALL time, because a process spawned before the
   // registration keeps its context for its whole life and its later turns must still open their runs.
@@ -133,6 +149,7 @@ export function createProviderRuntimeService(
     compaction,
     toolsets,
     codeMode,
+    lean,
     turns,
   });
 
@@ -165,6 +182,12 @@ export function createProviderRuntimeService(
     // after carries it (see `codeMode` above).
     useChatCodeMode(hooks: ChatCodeModeHooks): void {
       codeModeHooks = hooks;
+    },
+
+    // Registered once, by the lean-context module when the app boots; every context built before or
+    // after carries it (see `lean` above).
+    useChatLean(hooks: ChatLeanHooks): void {
+      leanHooks = hooks;
     },
 
     // Registered once, by the server entrypoint with the chat run registry; every context built before or after

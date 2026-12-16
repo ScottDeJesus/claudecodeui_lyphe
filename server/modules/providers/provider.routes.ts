@@ -579,7 +579,7 @@ router.post(
     // A session row only exists once the gateway has allocated one. Report the
     // selection back either way so the client can hold it until the first send.
     res.json(createApiSuccessResponse(
-      stored ?? { provider, sessionId, model, effort: null, source: 'session' as const },
+      stored ?? { provider, sessionId, model, effort: null, lean: null, leanDropThinking: null, source: 'session' as const },
     ));
   }),
 );

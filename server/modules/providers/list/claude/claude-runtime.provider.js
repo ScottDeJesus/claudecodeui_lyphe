@@ -80,6 +80,7 @@ import { readReportedContextWindow, resolveContextWindow } from './claude-contex
 import { reportRestoredTurn } from './claude-compaction-restore.js';
 import { applyToolsetLaunch, askToolsetLaunch, createToolsetSync, toolsetDigest } from './claude-toolset-seams.js';
 import { applyCodeModeLaunch, askCodeModeLaunch, createCodeModeServerSync } from './claude-code-mode-seams.js';
+import { applyLeanLaunch, askLeanLaunch, LeanLaunchRefusedError, leanRefusalOf } from './claude-lean-seams.js';
 import { assertProjectFolderExists, ProjectFolderMissingError } from './claude-project-folder.js';
 import { confirmResumableProviderSession } from './claude-resumable-session.js';
 import { describeErrorResult } from './claude-error-result.js';
@@ -857,7 +858,7 @@ async function queryClaudeSDK(command, options = {}, ws, context) {
  * `heldCodeMode` is the Code Mode launch a JOIN's process was born with: a join launches nothing, so it never asks the
  * house (whose answer is a launch write: it re-baselines the bridge's `tools changed:` notice) and keeps its process's mode.
  */
-async function resolveSdkOptions(options, context, providerSessionId = context.resolveProviderSessionId(options.sessionId), heldCodeMode = null) {
+async function resolveSdkOptions(options, context, providerSessionId = context.resolveProviderSessionId(options.sessionId), heldCodeMode = null, heldLean = null) {
   const { sessionId } = options;
   const resolvedModel = await context.resolveResumeModel(sessionId, options.model);
   let effortModels = CLAUDE_FALLBACK_MODELS;
@@ -897,11 +898,19 @@ async function resolveSdkOptions(options, context, providerSessionId = context.r
     model: String(sdkOptions.model || options.model || ''),
   });
   applyCodeModeLaunch(sdkOptions, codeMode);
+  // Lean context (claude-lean-seams.ts): a launch-option server and the API route, added to the options as they stand. A join asks
+  // too — the hook only reads the chat's row — so a flip shows as a changed profile; `heldLean` is a re-adopted process recorded off.
+  const leanLaunch = heldLean ?? await askLeanLaunch(context, {
+    appSessionId: options.sessionId ?? null,
+    onNode: Boolean(options.node),
+    model: String(sdkOptions.model || options.model || ''),
+  });
+  const leanUpstream = applyLeanLaunch(sdkOptions, leanLaunch, options.sessionId);
   if (codeMode.on) {
     const codeModeServers = { baseServers, setNames: Object.keys(launch.servers ?? {}) };
-    return { sdkOptions, mcpUnreadable, toolsets: { digest: toolsetDigest(null), servers: null }, codeMode: true, codeModeServers, codeModeLaunch: codeMode };
+    return { sdkOptions, mcpUnreadable, toolsets: { digest: toolsetDigest(null), servers: null }, codeMode: true, codeModeServers, codeModeLaunch: codeMode, leanLaunch, leanUpstream };
   }
-  return { sdkOptions, mcpUnreadable, toolsets: { digest: toolsetDigest(launch.servers), servers: launch.servers }, codeMode: false, codeModeServers: { baseServers, setNames: Object.keys(launch.servers ?? {}) }, codeModeLaunch: codeMode };
+  return { sdkOptions, mcpUnreadable, toolsets: { digest: toolsetDigest(launch.servers), servers: launch.servers }, codeMode: false, codeModeServers: { baseServers, setNames: Object.keys(launch.servers ?? {}) }, codeModeLaunch: codeMode, leanLaunch, leanUpstream };
 }
 
 /**
@@ -926,7 +935,7 @@ async function joinProcess(live, command, options, ws, context) {
     : null;
   const chosen = chosenAccount();
   const next = launchProfileOf(resolved.sdkOptions, resolved.mcpUnreadable, false, installedCliVersion,
-    resolved.toolsets.digest, chosen?.digest ?? null, chosen?.slug ?? null, resolved.codeMode);
+    resolved.toolsets.digest, chosen?.digest ?? null, chosen?.slug ?? null, resolved.codeMode, resolved.leanLaunch);
   const plan = planLiveChanges(live.profile, next, { resumeFromScratch: options.resumeFromScratch === true });
   if (plan.respawn) {
     console.log(`[Claude SDK] Replacing the process for session ${sessionId}: ${plan.respawn}`);
@@ -1440,9 +1449,17 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
       // recorded off is never asked again; one recorded on is asked for the launch a join reuses, but where its sets
       // go is decided by the mode its CLI was launched in, whatever that answer says.
       const recordedCodeMode = reattach?.profile ? reattach.profile.codeMode === true : null;
-      const resolved = await resolveSdkOptions(options, context, providerSessionId, recordedCodeMode === false ? { on: false } : null);
+      // A re-adopted process records Lean the same way: one recorded off is never asked.
+      const recordedLean = reattach?.profile ? reattach.profile.lean === true : null;
+      const resolved = await resolveSdkOptions(options, context, providerSessionId, recordedCodeMode === false ? { on: false } : null, recordedLean === false ? { on: false } : null);
       sdkOptions = resolved.sdkOptions;
       codeModeLaunch = resolved.codeModeLaunch;
+      // A refused launch, or a Lean chat whose service is not ready, starts no CLI: the turn ends with the plain line (below).
+      // A re-adoption starts nothing, and a join never asks.
+      if (!reattach) {
+        const leanRefusal = await leanRefusalOf(context, resolved.leanLaunch, resolved.leanUpstream);
+        if (leanRefusal !== null) throw new LeanLaunchRefusedError(leanRefusal);
+      }
       if ((recordedCodeMode ?? resolved.codeMode) && sessionId) {
         codeModeSync = createCodeModeServerSync({ context, appSessionId: sessionId, baseServers: resolved.codeModeServers.baseServers, initialSetNames: resolved.codeModeServers.setNames });
       }
@@ -1470,10 +1487,10 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
       const reportedCliVersion = reattach ? (reattach.cliVersion ?? null) : null;
       profile = reattach
         ? (reattach.profile
-            ? { ...reattach.profile, unknown: false, cliVersion: reportedCliVersion }
-            : launchProfileOf(sdkOptions, resolved.mcpUnreadable, true, reportedCliVersion, null, null, null, resolved.codeMode))
+            ? { ...reattach.profile, unknown: false, cliVersion: reportedCliVersion, lean: reattach.profile.lean === true, leanDropThinking: reattach.profile.leanDropThinking === true }
+            : launchProfileOf(sdkOptions, resolved.mcpUnreadable, true, reportedCliVersion, null, null, null, resolved.codeMode, resolved.leanLaunch))
         : launchProfileOf(sdkOptions, resolved.mcpUnreadable, false, null, null,
-            launch?.account ?? null, launch?.slug ?? null, resolved.codeMode);
+            launch?.account ?? null, launch?.slug ?? null, resolved.codeMode, resolved.leanLaunch);
       // What tool sets the process HOLDS: none yet for a fresh one (its first sync, below, records them), and
       // unknown for a re-adopted one whatever its host recorded — the host knew only the spawn-time profile.
       profile.toolsets = reattach ? null : '';
@@ -2171,7 +2188,8 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
       }
 
     } catch (error) {
-      if (error instanceof ProjectFolderMissingError) {
+      const isExpectedRefusal = error instanceof ProjectFolderMissingError || error instanceof LeanLaunchRefusedError;
+      if (isExpectedRefusal) {
         // An expected refusal, not a crash: one line, no stack.
         console.warn(`[Claude SDK] Not starting a process for session ${sessionKey() || 'NEW'}: ${error.message}`);
       } else if (!supersededInstances.has(queryInstance) && !abortedInstances.has(queryInstance)) {
@@ -2201,8 +2219,8 @@ async function spawnProcess(command, options, initialWs, context, launchWhy = 'n
       }
 
       // Check if Claude CLI is installed for a clearer error message. A missing project folder
-      // names its own cause and has nothing to do with the install.
-      const installed = error instanceof ProjectFolderMissingError || await context.isProviderInstalled();
+      // or a refused Lean launch names its own cause and has nothing to do with the install.
+      const installed = isExpectedRefusal || await context.isProviderInstalled();
       const errorContent = !installed
         ? 'Claude Code is not installed. Please install it first: https://docs.anthropic.com/en/docs/claude-code'
         : error.message;

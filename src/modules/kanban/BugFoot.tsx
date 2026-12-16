@@ -38,15 +38,16 @@ export function BugFoot({ face, onFace, openHigh, openProposals, openHighProposa
   const newBug = t('kanban.ring.newBug', { defaultValue: 'New bug' });
 
   return (
-    // Three columns: the docked instrument at the start, the controls in the middle, and the same room again at the end, so the
-    // controls stand in the middle of the foot whatever the start holds.
+    // From the medium breakpoint, three columns: the docked instrument at the start, the controls in the middle, and the same room again
+    // at the end, so the controls stand in the middle of the foot whatever the start holds. Below it there is no room to mirror: the
+    // docked instrument takes its own 44 px, the controls take the rest, and the pair stands in the middle of the foot.
     // In the page's frame (`SCREEN_FRAME`), as the head over the board is: at a wide desk the docked instrument stands under the way
     // back, not at the window's corner.
     <footer
       data-bug-foot=""
       className={cn(
         SCREEN_FRAME,
-        'grid h-[84px] flex-none grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 pb-[var(--safe-area-inset-bottom)] md:h-[100px] md:gap-3 md:px-7 lg:px-6',
+        'grid h-[84px] flex-none grid-cols-[auto_minmax(0,auto)] items-center justify-center gap-0 px-1 pb-[var(--safe-area-inset-bottom)] md:h-[100px] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-3 md:px-7 lg:px-6',
       )}
     >
       <div className="flex min-w-0 items-center">
@@ -57,7 +58,7 @@ export function BugFoot({ face, onFace, openHigh, openProposals, openHighProposa
             aria-label={t('kanban.faces.board')}
             title={t('kanban.faces.board')}
             onClick={() => onFace('board')}
-            className="size-11 flex-none rounded-full outline-hidden transition-transform duration-150 hover:scale-[1.04] focus-visible:ring-1 focus-visible:ring-ring md:size-[84px]"
+            className="size-11 flex-none rounded-full outline-hidden transition-transform duration-150 hover:scale-[1.04] focus-visible:ring-1 focus-visible:ring-ring max-md:mr-2 md:size-[84px]"
           >
             {/* The instrument takes no press of its own here: the button round it is the press. */}
             <span className="pointer-events-none block size-full">{docked}</span>
@@ -65,8 +66,11 @@ export function BugFoot({ face, onFace, openHigh, openProposals, openHighProposa
         )}
       </div>
       <div className="flex min-w-0 items-center gap-2">
-        {/* Under a finger each face is a 44 px press, its word on one line and a little smaller, so the three and the plus fit a phone. */}
-        <div className="min-w-0 [&_[role=tab]]:whitespace-nowrap finger:[&_[role=tab]]:min-h-11 finger:[&_[role=tab]]:px-2 finger:[&_[role=tab]]:text-[12.5px]">
+        {/* Under a finger each face is a 44 px press, its word on one line and a little smaller, and the faces stand flush, so the three
+            with their counts and the one press beside them fit a 390 px phone. Past that (a narrower screen, longer counts) the strip is
+            what gives way: it scrolls sideways in its own room, and the press beside it stays whole. That room clips what stands outside the
+            strip, and under a finger the tray is 2 px, so there a face's focus ring is drawn inside the face. */}
+        <div className="min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_[role=tab]]:whitespace-nowrap finger:[&_[role=tab]]:px-2 finger:[&_[role=tab]]:text-[12.5px] finger:[&_[role=tablist]]:gap-0 finger:[&_[role=tablist]]:p-0.5 finger:[&_[role=tab]:focus-visible]:[outline-offset:-2px]">
           <Tabs
             variant="segmented"
             ariaLabel={t('kanban.faces.label')}

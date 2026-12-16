@@ -11,12 +11,11 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { webWalk } from "./web_walk.mjs";
+import { readWalk, webWalk } from "./web_walk.mjs";
 import { REPO, SIZES } from "./files_phone_preview.mjs";
 
 export const NAMES = ["notes.txt", "image.png", "page.pdf", "sheet-past-column-cv.xlsx"];
 export const LONG = NAMES[3];
-const lastLine = (s) => (String(s || "").trim().split("\n").filter(Boolean).pop() || "").slice(0, 300);
 
 // Runs in the page. Every number is CSS px. An element "cuts" its name when the text runs past its own box (an ellipsis or a clip) or past
 // the screen, or when a line clamp hides lines.
@@ -81,12 +80,10 @@ async function walkOnce(out) {
   });
   const walk = { app: "cloudcli", sizes: ["desktop", "phone"], timeout_ms: 270000, steps };
   const ran = await webWalk(["run", "-"], { input: JSON.stringify(walk), env: { WEB_WALK_OUT: out }, timeoutMs: 280000 });
-  if (ran.error) return { verdict: "broken", why: "web-walk run did not end: " + ran.error.message };
+  const bad = readWalk(ran, "opening the four samples in the Files preview");
+  if (bad) return bad;
   const a = ran.answer;
-  if (!a) return { verdict: "broken", why: "web-walk run answered no JSON (exit " + ran.status + "): " + lastLine(ran.stderr || ran.stdout) };
-  if (a.fault === "app-down" || a.fault === "sign-in") return { verdict: "cannotRun", why: "the dev app could not be opened: " + String(a.summary || a.fault).slice(0, 240) };
-  const failed = Array.isArray(a.failed) ? a.failed : [];
-  if (failed.length) return { verdict: "broken", why: "a sample did not open in the Files preview: " + failed[0].variant + " step " + failed[0].step + ": " + String(failed[0].why || "").slice(0, 220) };
+
   const found = {};
   for (const [size, dims] of Object.entries(SIZES)) {
     found[size] = { vw: dims.width, vh: dims.height, files: {} };
@@ -106,7 +103,6 @@ const WAIT_MS = 270000;
 const REUSE_MS = 120000;
 const TRIES = 3;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const reached = (why) => !/was not reached|waitFor: Timeout|app could not be opened/.test(String(why));
 
 function holderAlive() {
   let pid = NaN;
@@ -186,10 +182,10 @@ export async function walkNames(out) {
     let got;
     for (let attempt = 1; attempt <= TRIES; attempt += 1) {
       got = await walkOnce(out);
-      if (!got.verdict || reached(got.why)) break;
+      if (!got.verdict || !got.notReached) break;
       await sleep(5000 * attempt);
     }
-    if (got.verdict && !reached(got.why)) return { verdict: "cannotRun", why: "the Files screen was not reached in " + TRIES + " tries, so no name was measured: " + String(got.why).slice(0, 200) };
+    if (got.notReached) return { verdict: "cannotRun", why: "the Files screen was not reached in " + TRIES + " tries, so no name was measured: " + String(got.why).slice(0, 260) };
     if (!got.verdict) fs.writeFileSync(stamp, JSON.stringify({ source, at: Date.now(), read: got }));
     return got;
   } finally {

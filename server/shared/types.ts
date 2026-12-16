@@ -4,6 +4,7 @@ import type { IncomingMessage } from 'node:http';
 import type { Readable } from 'node:stream';
 
 import type { ChatCodeModeHooks } from './code-mode-types.js';
+import type { ChatLeanHooks } from './lean-context-types.js';
 import type { KanbanCardSummary, KanbanLaneCount } from './kanban-types.js';
 import type { ChatToolsetHooks } from './toolset-types.js';
 
@@ -179,6 +180,10 @@ export type ProviderSessionModel = {
   model: string;
   /** NULL means this session has not recorded an effort choice yet. */
   effort: string | null;
+  /** The chat's Lean context word; NULL means no send has recorded one. */
+  lean: boolean | null;
+  /** The chat's Drop thinking word; NULL means no send has recorded one. */
+  leanDropThinking: boolean | null;
   source: ProviderSessionModelSource;
 };
 
@@ -1221,6 +1226,8 @@ export type ProviderRuntimeContext = {
   toolsets: ChatToolsetHooks;
   /** Code Mode's two hooks (`launchFor`, `serversChanged`); always present, and inert until the code-mode module registers them. */
   codeMode: ChatCodeModeHooks;
+  /** Lean context's two hooks (`launchFor`, `ready`); always present, and inert until the lean-context module registers them. */
+  lean: ChatLeanHooks;
   /** The run registry's hook for a turn the CLI begins on its own; always present, and opens nothing until `server/index.ts` registers it. */
   turns: ChatTurnHooks;
 };

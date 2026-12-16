@@ -24,7 +24,7 @@ export function HealItemRow({ item, onOpen }: { item: HealItem; onOpen: (item: H
       {item.klass !== null && <Chip size="sm" tone={classTone(item.klass)}>{classWord(item.klass)}</Chip>}
       {item.ignored && <Badge as="span" tone="neutral">{t('heal.kinds.ignoredOne', { defaultValue: 'ignored' })}</Badge>}
       {/* The row's own words reach the DOM as a text node: a rail's detail quotes the command it refused. */}
-      <span className="line-clamp-2 w-full min-w-0 break-words leading-snug">{item.detail ?? '—'}</span>
+      <span className="w-full min-w-0 break-words leading-snug">{item.detail ?? '—'}</span>
       {item.transcript !== null ? (
         // The press never outgrows its row (`min-w-0 max-w-full`): a session's file name is 42 mono characters, wider than a
         // phone's column, and a press that kept its width ran past the edge and made a narrow host pan sideways. The file

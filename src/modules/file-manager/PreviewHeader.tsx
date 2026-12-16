@@ -40,8 +40,7 @@ type PreviewHeaderProps = {
  * Download is drawn as its mark under the same name. Edit keeps its word: a pencil alone could as
  * well mean rename. From `md` up nothing is folded.
  *
- * The folded tabs stand 44px tall by this row's own rule (`[&_[role=tab]]:min-h-11`): the kit's
- * segmented tab has no touch minimum of its own, and a mark alone is 31px.
+ * The folded tabs stand 44px under a finger by the kit's own rule for the segmented tab.
  */
 export function PreviewHeader({ selectedPath, fileName, canEdit, onEdit, toggle, view, onViewChange, onDownload }: PreviewHeaderProps) {
   // Handed over below `md` only: a tab that has a mark draws it BESIDE its word from `lg` up, which
@@ -50,7 +49,7 @@ export function PreviewHeader({ selectedPath, fileName, canEdit, onEdit, toggle,
 
   return (
     <div className="flex-none border-b border-border px-3.5 py-2.5 max-md:py-1">
-      <div className="flex flex-wrap items-center gap-2.5 max-md:flex-nowrap max-md:gap-2 max-md:[&_[role=tab]]:min-h-11">
+      <div className="flex flex-wrap items-center gap-2.5 max-md:flex-nowrap max-md:gap-2">
         <span className="text-xs tracking-[0.14em] text-ink-faint uppercase max-md:flex-none">Preview</span>
         {toggle && (
           <Tabs

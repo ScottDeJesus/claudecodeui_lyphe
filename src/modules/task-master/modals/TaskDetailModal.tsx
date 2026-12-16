@@ -162,7 +162,7 @@ export default function TaskDetailModal({
                 className="h-10 text-lg finger:text-lg font-semibold"
               />
             ) : (
-              <h1 className="line-clamp-2 text-lg font-semibold text-foreground md:text-xl">{task.title}</h1>
+              <h1 className="break-words text-lg font-semibold text-foreground md:text-xl">{task.title}</h1>
             )}
           </div>
 

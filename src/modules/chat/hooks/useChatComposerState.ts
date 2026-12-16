@@ -13,6 +13,8 @@ import { useTranslation } from 'react-i18next';
 import { api, uploadAttachmentFiles } from '@/shared/api';
 import { PROVIDER_PERMISSION_PREFERENCE_KEYS } from '@/shared/constants';
 import { readUserPreference } from '@/shared/userSettings';
+import { adoptLeanChat, useLeanWord } from '@/modules/chat/hooks/useLeanContext';
+import type { LeanWord } from '@/modules/chat/hooks/useLeanContext';
 import { useSimpleChatListPreferences } from '@/shared/hooks/useSimpleChatListPreferences';
 import { useHostMove, useHostWindow } from '@/shared/context/HostWindowContext';
 import { applyPlainMode, usePlainModePreference } from '@/shared/hooks/usePlainModePreference';
@@ -57,6 +59,8 @@ type UseChatComposerStateArgs = {
    */
   currentProviderModel: string;
   currentProviderEffort: string;
+  /** The word the open chat's row holds (the session selection's), or null while the selection has not answered. */
+  sessionLean: LeanWord | null;
   isLoading: boolean;
   processingSessions?: SessionActivityMap;
   canAbortSession: boolean;
@@ -178,6 +182,7 @@ export function useChatComposerState({
   resolvePermissionModeForProvider,
   currentProviderModel,
   currentProviderEffort,
+  sessionLean,
   isLoading,
   processingSessions,
   canAbortSession,
@@ -201,6 +206,8 @@ export function useChatComposerState({
   // threaded down as a prop.
   const { enabled: simpleChatListEnabled } = useSimpleChatListPreferences();
   const { enabled: plainModeEnabled } = usePlainModePreference();
+  // The chat's Lean word, as the person set it: every send of a Claude chat carries it, whatever the model. Null while an open chat's row has not answered: the send then carries none.
+  const leanWord = useLeanWord(selectedSession?.id || currentSessionId || null, sessionLean);
 
   // The composer text together with the chat scope it belongs to. They are one
   // state rather than a value plus a ref because they have to move in lockstep:
@@ -623,10 +630,12 @@ export function useChatComposerState({
       toolsSettings,
       skipPermissions: toolsSettings?.skipPermissions || false,
       sessionSummary: getNotificationSessionSummary(selectedSession, currentInput),
+      ...(provider === 'claude' && leanWord !== null ? { lean: leanWord.lean, leanDropThinking: leanWord.dropThinking } : {}),
     };
   }, [
     currentProviderEffort,
     currentProviderModel,
+    leanWord,
     permissionMode,
     provider,
     resolvePermissionModeForProvider,
@@ -1040,6 +1049,7 @@ export function useChatComposerState({
           return;
         }
 
+        if (leanWord !== null) adoptLeanChat(targetSessionId, leanWord);
         onSessionEstablished?.(targetSessionId, {
           provider,
           project: selectedProject,
@@ -1141,6 +1151,7 @@ export function useChatComposerState({
       isLoading,
       onSessionProcessing,
       onSessionEstablished,
+      leanWord,
       provider,
       queueMessage,
       recordSentMessage,

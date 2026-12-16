@@ -90,7 +90,7 @@ function PanelRow({ item, onPress }: { item: PanelRowItem; onPress: () => void }
       </span>
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
         <button type="button" aria-describedby={metaId} className="min-w-0 max-w-full rounded-sm text-left text-sm leading-5 text-foreground">
-          <span className="line-clamp-2 break-words">{item.title}</span>
+          <span className="break-words">{item.title}</span>
         </button>
         <span id={metaId} className="text-xs tabular-nums leading-5 text-muted-foreground">{item.meta}</span>
       </div>
@@ -172,6 +172,7 @@ export function PanelQuote({ text }: { text: string }) {
         ref={quoteRef}
         tabIndex={-1}
         className={cn('w-full whitespace-pre-wrap break-words border-l-2 border-border pl-2 text-sm text-muted-foreground outline-hidden focus-visible:outline-hidden', !whole && 'line-clamp-3')}
+        data-cut="intended"
       >
         {text.replace(/^\s*>\s?/gm, '')}
       </blockquote>

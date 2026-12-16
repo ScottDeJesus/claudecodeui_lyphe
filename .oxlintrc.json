@@ -97,6 +97,7 @@
           "server/shared/analytics-types.ts",
           "server/shared/toolset-types.ts",
           "server/shared/code-mode-types.ts",
+          "server/shared/lean-context-types.ts",
           "server/shared/claude-update-types.ts",
           "server/shared/claude-activity-types.ts",
           "server/shared/restart-hold-types.ts",

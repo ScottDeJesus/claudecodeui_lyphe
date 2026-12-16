@@ -12,14 +12,13 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { webWalk } from "./web_walk.mjs";
+import { readWalk, webWalk } from "./web_walk.mjs";
 
 export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const MARKDOWN = path.join(REPO, "CONTRIBUTING.md");
 export const TEXT = path.join(REPO, "walk", "samples", "notes.txt");
 export const SIZES = { phone: { width: 390, height: 844 }, desktop: { width: 1440, height: 900 } };
 export const SETTLE_MS = 800;
-const lastLine = (s) => (String(s || "").trim().split("\n").filter(Boolean).pop() || "").slice(0, 300);
 
 // Runs in the page. Every number is CSS px.
 function readGeometry() {
@@ -71,12 +70,10 @@ const READ = "async ({ page }) => { await page.waitForTimeout(" + SETTLE_MS + ")
 async function walkOnce(file, out) {
   const walk = { app: "cloudcli", sizes: ["desktop", "phone"], timeout_ms: 200000, steps: [{ open: "file-preview", with: { file } }, { step: "reading", run: READ }] };
   const ran = await webWalk(["run", "-"], { input: JSON.stringify(walk), env: { WEB_WALK_OUT: out }, timeoutMs: 240000 });
-  if (ran.error) return { verdict: "broken", why: "web-walk run did not end: " + ran.error.message };
+  const bad = readWalk(ran, "opening " + path.basename(file) + " in the Files preview");
+  if (bad) return bad;
   const a = ran.answer;
-  if (!a) return { verdict: "broken", why: "web-walk run answered no JSON (exit " + ran.status + "): " + lastLine(ran.stderr || ran.stdout) };
-  if (a.fault === "app-down" || a.fault === "sign-in") return { verdict: "cannotRun", why: "the dev app could not be opened: " + String(a.summary || a.fault).slice(0, 240) };
-  const failed = Array.isArray(a.failed) ? a.failed : [];
-  if (failed.length) return { verdict: "broken", why: path.basename(file) + " did not open in the Files preview: " + failed[0].variant + " step " + failed[0].step + ": " + String(failed[0].why || "").slice(0, 220) };
+
   const read = a.read ? a.read.reading : undefined;
   const all = read && typeof read === "object" ? ("vw" in read ? [read] : Object.values(read)) : [];
   const found = {};
@@ -159,8 +156,6 @@ function newestSource() {
   return newest;
 }
 
-const reached = (why) => !/was not reached|waitFor: Timeout|app could not be opened/.test(String(why));
-
 /** One walk of both sizes, taking turns: {phone, desktop} readings on success, else {verdict, why} for the case to end with. */
 export async function walkFile(file, out) {
   if (!(await takeTurn())) return { verdict: "cannotRun", why: "another Files walk held the dev app for over " + WAIT_MS / 1000 + " s" };
@@ -177,10 +172,10 @@ export async function walkFile(file, out) {
     let got;
     for (let attempt = 1; attempt <= TRIES; attempt += 1) {
       got = await walkOnce(file, out);
-      if (!got.verdict || reached(got.why)) break;
+      if (!got.verdict || !got.notReached) break;
       await sleep(5000 * attempt);
     }
-    if (got.verdict && !reached(got.why)) return { verdict: "cannotRun", why: "the Files screen was not reached in " + TRIES + " tries, so no layout was measured: " + String(got.why).slice(0, 200) };
+    if (got.notReached) return { verdict: "cannotRun", why: "the Files screen was not reached in " + TRIES + " tries, so no layout was measured: " + String(got.why).slice(0, 260) };
     if (!got.verdict) fs.writeFileSync(stamp, JSON.stringify({ source, at: Date.now(), read: got }));
     return got;
   } finally {

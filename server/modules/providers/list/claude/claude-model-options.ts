@@ -139,6 +139,13 @@ function identityOf(modelId: string): { family: string; version: number[] } | nu
   return words.length > 0 ? { family: words.join('-'), version } : null;
 }
 
+/** Lean context serves the Opus and Fable families only; `opus[1m]` and `claude-fable-5-1` are both in. */
+export function leanModelAllowed(model: string): boolean {
+  if (typeof model !== 'string') return false;
+  const family = identityOf(model.replace(ONE_MILLION_SUFFIX, ''))?.family;
+  return family === 'opus' || family === 'fable';
+}
+
 /** Positive when `left` is the newer version, part by part: 5.1 > 5 > 4.8. */
 function compareVersions(left: readonly number[], right: readonly number[]): number {
   for (let index = 0; index < Math.max(left.length, right.length); index += 1) {

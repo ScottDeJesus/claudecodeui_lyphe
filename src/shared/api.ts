@@ -1814,6 +1814,14 @@ export const api = {
     // in the body, and no number is derived on this side. `feed` is the newest-first tail length.
     usage: (range: DeepseekRange, feed: number) => get(`/api/deepseek/usage?range=${range}&feed=${feed}`),
   },
+
+  // Lean context: what the composer's chip draws for one provider and model (and, once the chat has an id, its freed figure) —
+  // `{ available, why, running, freedTokens, keys }` (server/shared/lean-context-types.ts `LeanReading`). The server asks the local
+  // service; nothing here polls, the chat hook asks on a chat, model or turn-end event.
+  leanContext: {
+    reading: ({ provider, model, sessionId }: { provider: string; model: string; sessionId?: string | null }) =>
+      get(`/api/lean-context/reading${query({ provider, model, sessionId })}`),
+  },
 };
 
 // ---------------------------

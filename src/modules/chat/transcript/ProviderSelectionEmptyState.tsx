@@ -33,6 +33,8 @@ import { useSimpleChatListPreferences } from "@/shared/hooks/useSimpleChatListPr
 import ModelLibraryPanel from "@/modules/chat/modals/ModelLibraryPanel";
 import { useSignedOutProviders } from "@/modules/chat/hooks/useSignedOutProviders";
 import { writeSelectedProvider } from '@/shared/selectedProvider';
+import NewChatLeanSwitches from "@/modules/chat/transcript/NewChatLeanSwitches";
+import { useLeanContext } from "@/modules/chat/hooks/useLeanContext";
 import { formatShortcut } from '@/shared/utils';
 
 const PROVIDER_META: { id: LLMProvider; name: string }[] = [
@@ -170,6 +172,9 @@ export default function ProviderSelectionEmptyState({
   });
 
   const currentModel = providerModels[provider];
+
+  // What a new Claude chat starts with for Lean, and whether the picked model takes it (the service's reading, asked when the model changes).
+  const lean = useLeanContext({ provider, model: currentModel, chatId: null, sessionLean: null, isLoading: false });
 
   const currentModelLabel = useMemo(() => {
     const config = getModelConfig(provider, providerModelCatalog);
@@ -352,6 +357,17 @@ export default function ProviderSelectionEmptyState({
               </Command>
             </DialogContent>
           </Dialog>
+
+          {/* Under the model: what a new Claude chat starts with. The switches hold the remembered default, the one every new chat opens on. */}
+          {provider === "claude" && (
+            <NewChatLeanSwitches
+              lean={lean.defaults.lean}
+              dropThinking={lean.defaults.dropThinking}
+              available={lean.available}
+              onLean={lean.setDefaultLean}
+              onDropThinking={lean.setDefaultDropThinking}
+            />
+          )}
 
           <Dialog
             open={modelLibraryOpen}

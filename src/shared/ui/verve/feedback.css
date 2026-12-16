@@ -130,6 +130,12 @@
   transition: background-color 0.35s var(--ease-spring), color 0.3s;
 }
 .vv-tabs__tab:hover { color: var(--ink-mid); }
+/* The touch law for the filled strip, the underline register's own (below): under a finger a tab, a word or a mark alone,
+ * stands 44 x 44, so no screen patches its own row. A desk keeps the 38 px strip. `.vv-tabs--equal` (0,2,0) still lets
+ * its tabs share the row below 44 wide. */
+@media (pointer: coarse), (max-width: 767.98px) {
+  .vv-tabs__tab { min-height: 44px; min-width: 44px; }
+}
 /* A tab with a mark draws it before its word, the two on one line; below the large breakpoint the mark stands alone. */
 .vv-tabs__tab:has(> .vv-tabs__icon) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .vv-tabs__icon { width: 15px; height: 15px; flex: none; }

@@ -64,7 +64,8 @@ function TaskCard({ task, onClick = null, showParent = false, className = '' }: 
         <span className={cn('ml-auto text-[11px]', priority.className)}>{priority.text}</span>
       </div>
 
-      <h3 className="line-clamp-2 text-sm font-medium leading-snug text-foreground">{task.title}</h3>
+      {/* Two lines where the card opens its task, which prints the title whole; a card that opens nothing shows all of it. */}
+      <h3 data-cut="intended" className={cn('break-words text-sm font-medium leading-snug text-foreground', onClick && 'line-clamp-2')}>{task.title}</h3>
 
       {showParent && task.parentId && (
         <p className="text-xs text-ink-faint">{t('card.partOf', { id: task.parentId })}</p>

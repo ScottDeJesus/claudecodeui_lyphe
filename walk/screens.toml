@@ -11,6 +11,9 @@
 # HoopList's rows (the bug board's and the other boards'): data-hoop-row reads a row's id, data-hoop-row-state its state
 # (working, ...), so {mark = "working"} or {mark = "<a ticket id>"} finds a row by name.
 # The places rail's buttons: data-place reads a place's id (PlaceId), so {mark = "roadmap"} finds its button.
+# The phone's drawer: PlacesRail makes its nav a role="menu" named Places only while the drawer is out (it stays until it has slid
+# away and the dimmed page has cleared; a desk's standing rail has no role), so `wait = { gone = { role = "menu", name = "Places", exact = true } }`
+# returns at once at a desk and waits out the slide on a phone. Every screen a rail press opens and that waits on nothing else carries it.
 # The station's shell: data-station-shell reads "The station" (StationShell.tsx), drawn in every state and at every size.
 # The Rules place's Proposed face: data-rules-face reads "corrections". Heal's sections: data-heal-section reads heal-kinds, heal-heals.
 mark = ["data-hoop-row", "data-hoop-row-state", "data-place", "data-station-shell", "data-rules-face", "data-heal-section"]
@@ -76,7 +79,7 @@ landmark = { role = "radiogroup", name = "Show the agents as" }
 
 [screen.insights]
 says = "Insights: what the house did today, what the services cost and how the work went; it opens the face last stood on."
-steps = [{ click = { mark = "insights" } }]
+steps = [{ click = { mark = "insights" } }, { wait = { gone = { role = "menu", name = "Places", exact = true } } }]
 landmark = { role = "tablist", name = "Insights" }
 
 [screen.roadmap]
@@ -158,12 +161,15 @@ landmark = { mark = "heal-kinds" }
 
 [screen.accounts]
 says = "Accounts: the Claude sign-ins and their usage, a dialog over the page."
-steps = [{ click = { mark = "accounts" } }]
+# On a phone the dialog shows while the drawer that held the door is still sliding away; the checks would judge the drawer in front
+# of the page, so the screen returns only once the drawer is gone.
+steps = [{ click = { mark = "accounts" } }, { wait = { gone = { role = "menu", name = "Places", exact = true } } }]
 landmark = { role = "dialog", name = "Account and usage" }
 
 [screen.settings]
 says = "Settings, opened from the places rail; it opens on Agents."
-steps = [{ click = { mark = "settings" } }]
+# Returns only once a phone's drawer has slid away, as the accounts screen does.
+steps = [{ click = { mark = "settings" } }, { wait = { gone = { role = "menu", name = "Places", exact = true } } }]
 landmark = { role = "heading", name = "Settings" }
 
 [screen.settings-agents]

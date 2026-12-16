@@ -34,6 +34,7 @@ import { migrateKanbanBoardDetector } from '@/modules/database/migrations-kanban
 import { migrateMemoryWithdrawnBy } from '@/modules/database/migrations-memory-withdrawn.js';
 import { migrateKanbanCardClientKey } from '@/modules/database/migrations-kanban-intake-key.js';
 import { migrateKanbanQuestionAdvice } from '@/modules/database/migrations-kanban-question-advice.js';
+import { addLeanContextSchema } from '@/modules/database/migrations-lean-context.js';
 import { visibleProjectPathSql } from '@/shared/hidden-project-paths.js';
 
 const SQLITE_UUID_SQL = `
@@ -980,6 +981,7 @@ export const runMigrations = (db: Database) => {
     addSessionToolsetsColumn(db);
     addSessionCodeModeColumn(db);
     addSessionSwappedCodeModeColumn(db);
+    addLeanContextSchema(db);
     ensureProjectsForSessionPaths(db);
     // After the project rows exist: the rollout pin reads a chat's project to tell the feed's chats from the rest.
     addSessionPinnedColumn(db);

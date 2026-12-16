@@ -76,8 +76,9 @@ export function CerberusFoot({ face, onFace, needs, onEnroll, docked }: Cerberus
       <div className="flex min-w-0 items-center gap-2">
         {/* Under a finger each face is a 44 px press, its mark alone, and the faces stand flush, so eight fit a 390 px phone: on
             the Fleet face with the plus stepped aside, on the others beside the Fleet face's count. The ninth, Proving, stands
-            partly past the strip's edge there, and the strip scrolls sideways to it rather than run off the screen. */}
-        <div className="min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden finger:[&_[role=tab]]:min-h-11 finger:[&_[role=tab]]:min-w-11 finger:[&_[role=tab]]:px-1 max-lg:[&_[role=tab]]:px-3 finger:[&_[role=tablist]]:gap-0 finger:[&_[role=tablist]]:p-0.5">
+            partly past the strip's edge there, and the strip scrolls sideways to it rather than run off the screen. That room clips what
+            stands outside the strip, and under a finger the tray is 2 px, so there a face's focus ring is drawn inside the face. */}
+        <div className="min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden finger:[&_[role=tab]]:px-1 max-lg:[&_[role=tab]]:px-3 finger:[&_[role=tablist]]:gap-0 finger:[&_[role=tablist]]:p-0.5 finger:[&_[role=tab]:focus-visible]:[outline-offset:-2px]">
           <Tabs
             variant="segmented"
             ariaLabel={t('tabs.cerberus')}

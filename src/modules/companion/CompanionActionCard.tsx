@@ -178,7 +178,7 @@ export function CompanionActionCard({ pending, name, onWithdraw }: CompanionActi
             components={{ target: <strong className="font-semibold">{pending.target.spoken}</strong> }}
           />
         </h3>
-        <p data-companion-action-facts="" title={facts} className="line-clamp-2 break-words text-xs text-muted-foreground">{facts}</p>
+        <p data-companion-action-facts="" className="break-words text-xs text-muted-foreground">{facts}</p>
       </div>
 
       {round ? (

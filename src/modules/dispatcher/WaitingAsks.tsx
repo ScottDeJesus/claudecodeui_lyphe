@@ -82,7 +82,8 @@ function AskRow({ group, onAnswer }: { group: AskGroup; onAnswer: (plan: string)
     <li data-ask-row={askIdentity(group.ask)} data-ask-standing={standing.kind}>
       <Card className="flex items-center gap-3 px-4 py-3">
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <p data-ask-headline className="line-clamp-2 break-words text-sm font-medium text-foreground">{askHeadline(group.ask)}</p>
+          {/* A meant cut: Answer, beside it, opens the card, which prints the question whole. */}
+          <p data-ask-headline data-cut="intended" className="line-clamp-2 break-words text-sm font-medium text-foreground">{askHeadline(group.ask)}</p>
           <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span className="min-w-fit break-words">
               <KindTag kind={standing.kind} />{' '}<span className="font-mono text-foreground">{standing.name}</span>

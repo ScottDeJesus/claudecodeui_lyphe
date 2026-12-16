@@ -195,7 +195,7 @@ function FeatureCard({ wall, onClose, back }: { wall: RoadmapStackWall; onClose:
           <Card className="flex min-w-0 flex-col gap-5 p-4 lg:p-5">
             <header className="min-w-0">
               {epic !== null && milestone !== null && (
-                <p className="line-clamp-2 break-words text-sm text-muted-foreground">{t('roadmap.dialog.feature.path', { epic: epic.title, milestone: milestone.title })}</p>
+                <p className="break-words text-sm text-muted-foreground">{t('roadmap.dialog.feature.path', { epic: epic.title, milestone: milestone.title })}</p>
               )}
               <h2 className="mt-1 break-words font-serif text-2xl/[1.15] font-normal text-foreground">{feature.title}</h2>
             </header>

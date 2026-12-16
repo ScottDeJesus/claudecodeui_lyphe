@@ -245,7 +245,7 @@ function PluginCard({
                 <p className="text-sm leading-snug">{plugin.description}</p>
               )}
               {(plugin.author || plugin.repoUrl) && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground/60">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
                   {plugin.author && <span>{plugin.author}</span>}
                   {plugin.repoUrl && (
                     <a
@@ -357,7 +357,7 @@ function RecommendationSection({
         <h4 className="font-mono text-[10px] font-medium uppercase leading-[14px] tracking-[0.18em] text-muted-foreground">
           {title}
         </h4>
-        <p className="mt-0.5 text-xs text-muted-foreground/70">
+        <p className="mt-0.5 text-xs text-muted-foreground">
           {description}
         </p>
       </div>
@@ -415,7 +415,7 @@ function PluginRecommendationCard({
               href={recommendation.repoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-start gap-1 text-muted-foreground/60 transition-colors hover:text-foreground"
+              className="inline-flex items-start gap-1 text-muted-foreground transition-colors hover:text-foreground"
             >
               <GitBranch className="mt-0.5 h-3 w-3 shrink-0" />
               <span className="min-w-0 break-all">{repoSlug(recommendation.repoUrl)}</span>
@@ -596,7 +596,7 @@ export default function PluginSettingsTab() {
         <p className="-mt-4 text-sm text-[var(--danger-ink)]">{installError}</p>
       )}
 
-      <p className="-mt-4 flex items-start gap-1.5 text-xs leading-snug text-muted-foreground/50">
+      <p className="-mt-4 flex items-start gap-1.5 text-xs leading-snug text-muted-foreground">
         <ShieldAlert className="mt-px h-3 w-3 shrink-0" />
         <span>
           {t('pluginSettings.securityWarning')}
@@ -652,7 +652,7 @@ export default function PluginSettingsTab() {
       {/* Starter plugin */}
       <div className="flex items-center justify-center gap-3 border-t border-border/50 pt-2">
         <BookOpen className="h-3.5 w-3.5 shrink-0 text-muted-foreground/40" />
-        <span className="text-xs text-muted-foreground/60">
+        <span className="text-xs text-muted-foreground">
           {t('pluginSettings.starterPluginLabel')}
         </span>
         <span className="text-muted-foreground/20">·</span>
@@ -660,7 +660,7 @@ export default function PluginSettingsTab() {
           href={STARTER_PLUGIN_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs text-muted-foreground/60 transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
           {t('pluginSettings.starter')} <ExternalLink className="h-2.5 w-2.5" />
         </a>
@@ -669,7 +669,7 @@ export default function PluginSettingsTab() {
           href="https://cloudcli.ai/docs/plugin-overview"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs text-muted-foreground/60 transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
           {t('pluginSettings.docs')} <ExternalLink className="h-2.5 w-2.5" />
         </a>

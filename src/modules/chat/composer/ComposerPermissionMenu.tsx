@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useHostWindow } from '@/shared/context/HostWindowContext';
 import type { PermissionMode } from '@/shared/types';
 import { Chip } from '@/shared/ui';
+import { FINGER_CATCH } from '@/shared/ui/fingerCatch';
 import { permissionMark } from '@/modules/chat/utils/permissionMarks';
 import { useComposerMenuAnchor } from '@/modules/chat/hooks/useComposerMenuAnchor';
 import {
@@ -64,7 +65,7 @@ function ComposerPermissionMenu({
           updateAnchor();
           setIsOpen((current) => !current);
         }}
-        className="shrink-0"
+        className={`shrink-0 ${FINGER_CATCH}`}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-label={heading}

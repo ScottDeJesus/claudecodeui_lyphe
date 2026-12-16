@@ -70,7 +70,7 @@ export function WebWalkAutocorrection({ autocorrect, walks, days }: WebWalkAutoc
       label: t('analytics.webWalk.autocorrect.refused.columns.refusal'),
       render: (row) => (
         <span className="flex flex-col justify-center gap-0.5 font-normal finger:min-h-11">
-          <span className="line-clamp-2 [overflow-wrap:anywhere]" title={row.whole} data-web-walk-refusal>{row.whole}</span>
+          <span className="line-clamp-2 [overflow-wrap:anywhere]" title={row.whole} data-web-walk-refusal data-cut="intended">{row.whole}</span>
           {row.on_purpose && <span className="text-xs text-muted-foreground">{t('analytics.webWalk.autocorrect.refused.onPurpose')}</span>}
         </span>
       ),

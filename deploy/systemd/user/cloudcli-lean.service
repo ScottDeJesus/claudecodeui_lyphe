@@ -1,0 +1,20 @@
+# DEPLOY (a user unit: no sudo, the unit runs as the user who installs it):
+#   npm run build:engine
+#   deploy/systemd/install-user.sh cloudcli-lean.service
+#   systemctl --user enable --now cloudcli-lean
+# A change to the service lands with `systemctl --user restart cloudcli-lean`; a build alone does not restart it.
+[Unit]
+Description=CloudCLI lean-context (the local service that keeps a Lean chat's finished turns short in what its model is sent, 127.0.0.1:18470)
+After=network.target
+
+[Service]
+Type=simple
+Environment=LEAN_CONTEXT_STORE_DIR=__HOME__/.cloudcli/lean-context
+ExecStart=__REPO__/rust/target/release/lean-context
+Restart=always
+RestartSec=1
+# Exit 2 is a refused configuration (a non-loopback address, no upstream): starting again changes nothing.
+RestartPreventExitStatus=2
+
+[Install]
+WantedBy=default.target

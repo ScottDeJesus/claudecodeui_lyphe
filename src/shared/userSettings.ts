@@ -59,6 +59,8 @@ export type UserPreferences = {
   filesPins: unknown;
   /** Which core each model wears (`CoreMaterials`: Fable, Opus, Sonnet, Haiku and every other model, each one of the six materials), written WHOLE from the Cores card on the Appearance tab; a family it does not name wears its default. Read through the shared `useCoreMaterials`, by every core: a chat's, a helper's, an agent's at work and the companion's, by its model. It took the place of `companionMaterial`, the companion's own material, on 2026-12-16 (the operator: they are all cores). */
   coreMaterials: Partial<CoreMaterials>;
+  /** What a new Claude chat starts with for Lean context: `{ lean, dropThinking }`, both false until set. Written whole, only by the new-chat screen's switches. See `modules/chat/hooks/useLeanContext.ts`. */
+  leanContextDefaults: { lean: boolean; dropThinking: boolean };
 };
 
 export type UserPreferenceKey = keyof UserPreferences;
@@ -108,6 +110,7 @@ const LEGACY_STORAGE_KEYS: Record<UserPreferenceKey, string | null> = {
   roadmapSeen: null,
   filesPins: null,
   coreMaterials: null,
+  leanContextDefaults: null,
 };
 
 const PREFERENCE_KEYS = Object.keys(LEGACY_STORAGE_KEYS) as UserPreferenceKey[];

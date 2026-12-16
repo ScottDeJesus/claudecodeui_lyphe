@@ -15,6 +15,7 @@ import { startTranscriptEngine, transcriptEngineStatus } from '@/modules/transcr
 import { AppError, findApplicationRoot, getModuleDirectory, IS_PLATFORM, terminalTextStyles } from '@/shared/utils.js';
 import { createAppsModule } from '@/modules/apps/index.js';
 import { createCodeModeModule } from '@/modules/code-mode/index.js';
+import { createLeanContextModule } from '@/modules/lean-context/index.js';
 import { createToolsetsModule } from '@/modules/toolsets/index.js';
 import {
     closeSessionsWatcher,
@@ -401,6 +402,10 @@ app.use('/api/toolsets-cmd', toolsets.commandRouter);
 // search and one script, and the hook that hands a Code Mode chat's changed servers to the house. No
 // route; the switch is the house's (`code-mode set chats on|off`, the Settings card).
 createCodeModeModule();
+
+// Lean context for chats: registers its two hooks with the Claude runtime, subscribes to chat deletions (a deleted chat's store is
+// removed from the service, from a ledger when the service is down) and mounts the reading route (protected).
+createLeanContextModule(app);
 
 // A turn the Claude CLI starts on its own (a finished background task waking it) opens a run like a message's, so the
 // chat reads as working everywhere `chatRunRegistry.isProcessing` is asked, and its end clears it.

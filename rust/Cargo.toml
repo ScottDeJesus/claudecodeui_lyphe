@@ -1,5 +1,5 @@
 [workspace]
-members = ["transcript-engine"]
+members = ["transcript-engine", "lean-context"]
 resolver = "2"
 
 [profile.release]

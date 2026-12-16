@@ -34,7 +34,7 @@ type CompanionTalkButtonProps = {
        * undefined while his settings are not read (the line stands empty, never "Bind a key" over a key he has bound).
        */
       bindingLabel: string | null | undefined;
-      /** 44 px tall rather than 56, its words kept (two lines at most, set tighter): the station's compact head. */
+      /** 44 px tall rather than 56, its words kept (their two lines set tighter; the height is a floor): the station's compact head. */
       compact?: boolean;
     }
   | {
@@ -90,9 +90,10 @@ function LargeTalkButton({ state, error, onToggle, label, bindingLabel, compact 
             // Its padding, the mic's box and the gap are as small as reads well: 12rem across (StationTalk's cell) leaves its
             // words 121 px, and "press to talk again" takes 119 px of them, so no state's words are ever cut.
             // Compact, 44 px: the touch law's catch, its two lines of words set tighter so both stand inside it.
+            // Both heights are floors: words that ran past two lines (another language's) grow the button and are never cut.
             className={cn(
               'w-full min-w-0 justify-start gap-2 rounded-lg px-3 text-left [&_svg]:size-5',
-              compact ? 'h-11 py-1' : 'h-14',
+              compact ? 'h-auto min-h-11 py-1' : 'h-auto min-h-14',
               !listening && error !== null && 'text-tone-ink hover:text-tone-ink',
             )}
           >
@@ -105,7 +106,7 @@ function LargeTalkButton({ state, error, onToggle, label, bindingLabel, compact 
                 </span>
               )}
             </span>
-            <span data-companion-talk-words="" className={cn('line-clamp-2 min-w-0 whitespace-normal', compact ? 'leading-tight' : 'leading-snug')}>{label}</span>
+            <span data-companion-talk-words="" className={cn('min-w-0 whitespace-normal', compact ? 'leading-tight' : 'leading-snug')}>{label}</span>
           </Button>
           {listening && (
             // The breathing ring: the mic is open. It stands over the button's edge and takes no press.

@@ -85,7 +85,7 @@ export function LiveNow({ run, step, now, onOpenRun }: LiveNowProps) {
 
         <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px]">
           <dt className="text-muted-foreground">{t(`${l}.newest`)}</dt>
-          <dd className="m-0 line-clamp-2 min-w-0 break-words font-mono text-xs leading-relaxed text-foreground">{step?.words ?? t(`${l}.newestNone`)}</dd>
+          <dd className="m-0 min-w-0 break-words font-mono text-xs leading-relaxed text-foreground">{step?.words ?? t(`${l}.newestNone`)}</dd>
           {step?.walkStep != null && (
             <>
               <dt className="text-muted-foreground">{t(`${l}.walk`)}</dt>

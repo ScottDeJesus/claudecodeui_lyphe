@@ -109,7 +109,7 @@ export function CardDescription({ text, className }: { text: string; className?:
       onClick={() => setOpen((wasOpen) => !wasOpen)}
       className={cn('min-w-0 text-left text-xs leading-snug text-muted-foreground transition-colors hover:text-foreground finger:min-h-11', className)}
     >
-      <span data-card-description className={cn('break-words', open ? 'block' : 'line-clamp-1')}>{text}</span>
+      <span data-card-description data-cut="intended" className={cn('break-words', open ? 'block' : 'line-clamp-1')}>{text}</span>
     </button>
   );
 }

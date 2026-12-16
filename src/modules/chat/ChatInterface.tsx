@@ -169,6 +169,7 @@ function ChatInterface({
     supportsMessageEditing,
     supportsSessionForking,
     supportsSteering,
+    sessionLean,
   } = useChatProviderState({
     selectedSession,
     selectedProject,
@@ -315,6 +316,7 @@ function ChatInterface({
     cyclePermissionMode,
     currentProviderModel,
     currentProviderEffort,
+    sessionLean,
     isLoading: isProcessing,
     processingSessions,
     canAbortSession,
@@ -662,6 +664,8 @@ function ChatInterface({
           onToggleCommandMenu={handleToggleCommandMenu}
           plainMode={plainMode.enabled}
           onTogglePlainMode={togglePlainMode}
+          provider={provider}
+          sessionLean={sessionLean}
           hasInput={Boolean(input.trim())}
           onClearInput={handleClearInput}
           onSubmit={handleSubmit}
