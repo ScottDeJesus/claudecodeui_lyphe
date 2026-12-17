@@ -1,10 +1,10 @@
 // The engine's build stands on the committed lock (rust-transcript-engine, phase 4: the join): rust/Cargo.lock is
 // not ignored by git (so the automatic save keeps it) and holds every dependency rust/transcript-engine/Cargo.toml pins with "=" at exactly that version, and
-// cargo metadata --locked --offline over the workspace (run from rust/, so rustup takes the pinned toolchain) exits 0:
+// cargo metadata --locked --offline over the workspace for this host's platform (run from rust/, so rustup takes the pinned toolchain) exits 0:
 // the lock needs no update, which is what lets npm run build:engine's cargo build --release --locked rebuild from a clean
 // target. Nothing is built and nothing is written.
 //
-// protects: rust/Cargo.lock, rust/Cargo.toml, rust/transcript-engine/Cargo.toml, rust/rust-toolchain.toml
+// protects: rust/Cargo.lock, rust/Cargo.toml, rust/transcript-engine/Cargo.toml, rust/lean-context/Cargo.toml, rust/rust-toolchain.toml
 // writes: none
 
 import { spawnSync } from "node:child_process";
@@ -94,7 +94,12 @@ runCase(async () => {
   let resolved = 0;
   if (!cargo) wrong.push("no cargo on PATH, in $CARGO_HOME/bin or in $HOME/.cargo/bin");
   else {
-    const meta = spawnSync(cargo, ["metadata", "--locked", "--offline", "--format-version", "1", "--manifest-path", path.join(WORKSPACE, "Cargo.toml")],
+    // Only the crates this host builds: an offline cache never holds the windows or android ones a workspace member's dependencies name, and
+    // cargo metadata asks for every platform's unless told which one (the lock itself is read whole either way).
+    const rustc = spawnSync(path.join(path.dirname(cargo), "rustc"), ["-vV"], { cwd: WORKSPACE, encoding: "utf8", timeout: RUN_MS });
+    const host = /^host:\s*(\S+)/m.exec(String(rustc.stdout || ""))?.[1];
+    if (!host) wrong.push("rustc -vV named no host platform: " + lastLine(rustc.stderr || rustc.stdout));
+    const meta = spawnSync(cargo, ["metadata", "--locked", "--offline", "--format-version", "1", ...(host ? ["--filter-platform", host] : []), "--manifest-path", path.join(WORKSPACE, "Cargo.toml")],
       { cwd: WORKSPACE, encoding: "utf8", timeout: RUN_MS, maxBuffer: 64 * 1024 * 1024 });
     if (meta.error) wrong.push("cargo metadata would not run (" + (meta.error.code || meta.error.message) + ")");
     else if (meta.status !== 0) wrong.push("cargo metadata --locked --offline exited " + meta.status + ": " + lastLine(meta.stderr));

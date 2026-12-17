@@ -2,7 +2,7 @@
 // the order the card sweep's take-up launches them in, and the card feed `dispatcher status --json` prints.
 //
 //   import { scratchStore, seed, takeUpOrder, feed, dispatcher } from "../lib/card_queue.mjs";
-//   const store = await scratchStore(t, "ageing", HOOKS);   // DISPATCHER_HOME, PLAN_RUNNER_STATE_DIR, CARDS_CONFIG_PATH
+//   const store = await scratchStore(t, "ageing", HOOKS);   // DISPATCHER_HOME, PLAN_RUNNER_STATE_DIR, CARDS_CONFIG_PATH, AUTOPILOT_STATE
 //   await seed(store, [{ card: "c-low", priority: "low", daysAgo: 7 }]);
 //   const order = await takeUpOrder(store);                  // ["c-low", ...] in launch order
 //
@@ -33,6 +33,7 @@ export async function scratchStore(t, label, hooks) {
       DISPATCHER_HOME: path.join(dir, "home"),
       PLAN_RUNNER_STATE_DIR: path.join(dir, "state"),
       CARDS_CONFIG_PATH: path.join(dir, "cards.toml"),
+      AUTOPILOT_STATE: path.join(dir, "autopilot.json"), // absent reads as everything on: the operator's own bug-fixers switch never decides a take-up
       PYTHONPATH: hooks.join(":"),
     },
   };

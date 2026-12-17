@@ -6,7 +6,7 @@
 // that reads the flow from the tag draws every sitting one step late. Board from lib/kanban_board.mjs with this card's
 // detail answered as the diagnosed checklist, feed from lib/kanban_feed.mjs. Read at 1440x900 and 390x844. Nothing is written.
 //
-// protects: src/modules/kanban/card-drawer/DrawerChecklist.tsx, src/modules/kanban/hooks/useKanbanWalks.ts, src/modules/kanban/utils/walkModel.ts, /home/lyphe/.claude/hooks/dispatcher/card_notes_owed.py
+// protects: src/modules/kanban/card-drawer/DrawerChecklist.tsx, src/modules/kanban/hooks/useKanbanWalks.ts, src/modules/kanban/utils/walkModel.ts, src/modules/kanban/card-drawer/KanbanCardDrawer.tsx, cases/lib/kanban_feed.mjs, /home/lyphe/.claude/hooks/dispatcher/card_notes_owed.py
 // writes: none
 
 import { execFileSync } from "node:child_process";

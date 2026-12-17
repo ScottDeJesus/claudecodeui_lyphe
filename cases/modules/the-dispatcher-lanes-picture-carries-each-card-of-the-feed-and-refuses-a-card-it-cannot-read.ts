@@ -1,5 +1,5 @@
 // FEED: `dispatcher status --json` carries `cards`, one object per card row (board, card, title, state, flow, part,
-// sorted_by, confidence, hold, waits_on, waited_days, rides_as, chain_id, cases [{suite, name, word}], stages [{name, soul, launch_id, status,
+// sorted_by, confidence, hold, waits_on, waited_days, rides_as, chain_id, single, cases [{suite, name, word}], stages [{name, soul, launch_id, status,
 // verdict, cost_usd, tokens_in, tokens_out}]). The dispatcher lane reads it through its own reader (`dispatcher-card.reader.ts`) into
 // `DispatcherPicture.cards`, the list the `dispatcher_state` frame carries to the board, and refuses a card whose field
 // does not read, naming the field — as it refuses a malformed plan or outing.
@@ -19,7 +19,7 @@ import { scratchDir } from "../lib/scratch.mjs";
 const CARD = {
   board: "b-1", card: "c-2", title: "cases sweep --suite . refuses the relative path", state: "walking", flow: "bug",
   part: "whole", sorted_by: "jev", confidence: 0.93, hold: null, waits_on: null, waited_days: null, rides_as: null,
-  chain_id: "chain-card-b-1-c-2-20261119-000000-abcd",
+  chain_id: "chain-card-b-1-c-2-20261119-000000-abcd", single: null,
   cases: [{ suite: "/home/lyphe/.claude", name: "a-relative-suite-path-is-refused-naming-an-absolute-one", word: "broken" }],
   stages: [
     { name: "diagnose", soul: "asclepius", launch_id: "dispatch-asclepius-20261119-000000-aaaa", status: "done", verdict: null, cost_usd: 0.42, tokens_in: 1200, tokens_out: 340 },

@@ -43,5 +43,5 @@ export const press = (strip, name) => strip.getByRole("button", { name, exact: t
 
 export async function choose(page, name) {
   await page.locator('.vv-select__trigger[aria-label="Saved profiles"]').first().click({ timeout: 10000 });
-  await page.getByRole("listbox", { name: "Saved profiles" }).getByRole("option").filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) }).first().click({ timeout: 10000 });
+  await page.getByRole("listbox", { name: "Saved profiles" }).getByRole("option").filter({ hasText: new RegExp(`^\\s*${name}(\\s+current)?\\s*$`, "i") }).first().click({ timeout: 10000 });
 }
