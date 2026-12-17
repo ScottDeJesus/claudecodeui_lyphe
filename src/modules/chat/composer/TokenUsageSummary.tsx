@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { CoinsIcon } from 'lucide-react';
 
 import { cn } from '@/shared/utils';
+import { FINGER_CATCH } from '@/shared/ui/fingerCatch';
 import { formatTokenCount } from '@/modules/chat/utils/chatFormatting';
 
 /**
@@ -45,6 +46,7 @@ function TokenUsageSummary({ usage, onClick, className }: TokenUsageSummaryProps
       type="button"
       onClick={onClick}
       className={cn(
+        FINGER_CATCH,
         'inline-flex h-8 items-center gap-1.5 rounded-lg border border-border/70 bg-background/70 px-2 text-xs text-muted-foreground shadow-xs transition-colors hover:border-primary/25 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:gap-2 sm:px-2.5',
         className,
       )}

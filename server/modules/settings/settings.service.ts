@@ -16,6 +16,8 @@ import { getParkAtPeakState, setParkAtPeakState } from './park-at-peak-switch.js
 import { getCpuLimitState, getCpuLoadState, setCpuLimitState } from './cpu-limit.js';
 import { getPipelineCrewState, setPipelineCrewState } from './pipeline-crew.js';
 import { getWeeklyStopState, setWeeklyStopState } from './weekly-stop.js';
+import { applySingleSessionPatch } from './single-session-patch.js';
+import type { SingleSessionStore } from './single-session-patch.js';
 
 /**
  * Every field a `PUT /jev` body may name — the master plus each scope in the table — for the two
@@ -86,6 +88,11 @@ type SettingsDependencies = {
     writeMaster(enabled: boolean): Promise<void>;
     writeScope(scope: JevScopeKey, enabled: boolean): Promise<void>;
   };
+  /**
+   * The Usage-saving mode switches, the Jev pair's shape for the same reason: flag files the runner reads on this host. Their
+   * PUT is `single-session-patch.ts`'s, so this service only holds the store it writes through.
+   */
+  singleSession: SingleSessionStore;
   getVapidPublicKey(): string | null;
 };
 
@@ -568,6 +575,12 @@ export function createSettingsService(dependencies: SettingsDependencies) {
       // Read back rather than echo the request: these are files another process reads at call time,
       // and the answer the panel renders — the live fields included — should be what is on disk now.
       return dependencies.jev.read();
+    },
+    async getSingleSession() {
+      return dependencies.singleSession.read();
+    },
+    async setSingleSession(input: unknown) {
+      return applySingleSessionPatch(input, dependencies.singleSession);
     },
     getVapidPublicKey() {
       return { publicKey: dependencies.getVapidPublicKey() };

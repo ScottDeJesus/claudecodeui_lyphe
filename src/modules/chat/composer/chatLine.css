@@ -88,13 +88,16 @@
 }
 
 /* ---------- the rings ----------
- * A ring's ink is its chat's material: the chrome of Mercury, the tube's amber, the wire's cyan, the plasma's violet, the solder's green. The model ring
+ * A ring's ink is its chat's core: the chrome of Mercury, the tube's amber, the wire's cyan, the plasma's violet, Homemade's kraft,
+ * Pixel's pink, the solder's green (which core a model wears is the reader's choice, `useCoreMaterials`). The model ring
  * wears it whole and the effort ring a paler cut of it, so the two read as one instrument and still tell apart. */
 .chat-inst { --core-ink: var(--ink-strong); }
 .chat-inst[data-chat-core-material='tube'] { --core-ink: var(--tube); }
 .chat-inst[data-chat-core-material='wire'] { --core-ink: var(--wire); }
 .chat-inst[data-chat-core-material='plasma'] { --core-ink: var(--plasma); }
 .chat-inst[data-chat-core-material='solder'] { --core-ink: var(--solder); }
+.chat-inst[data-chat-core-material='homemade'] { --core-ink: var(--homemade); }
+.chat-inst[data-chat-core-material='pixel'] { --core-ink: var(--pixel); }
 .core-rings { position: relative; }
 .core-rings__drawing { display: block; overflow: visible; pointer-events: none; touch-action: none; }
 .core-rings .core-ring,
@@ -162,6 +165,8 @@
 .core-helper[data-material='solder'] { --helper-ink: var(--solder); }
 .core-helper[data-material='solder'] .core-helper__dot { border-radius: 2px; }
 .core-helper[data-material='solder']:is([data-core-helper='running'], [data-core-helper='held']) .core-helper__dot { background: radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--helper-ink) 30%, white) 0 1.2px, transparent 1.7px), linear-gradient(135deg, color-mix(in oklab, var(--helper-ink) 70%, black), color-mix(in oklab, var(--helper-ink) 40%, black)); }
+.core-helper[data-material='homemade'] { --helper-ink: var(--homemade); }
+.core-helper[data-material='pixel'] { --helper-ink: var(--pixel); }
 .core-helper__dot {
   position: relative;
   z-index: 1;

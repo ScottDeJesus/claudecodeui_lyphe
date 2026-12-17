@@ -168,26 +168,26 @@ function statusForVerb(result: DispatcherVerbResult): number {
 }
 
 /**
- * The dispatcher lane's thirty-two routes: three reads of the plan list, fifteen presses on a plan, ten on
+ * The dispatcher lane's thirty-three routes: three reads of the plan list, sixteen presses on a plan, ten on
  * an arc, four on the board. Auth is the mount's `authenticateToken`, in `server/index.ts`.
  *
  * These handlers validate and translate, and do nothing else: nothing is read here, no process is
  * started here, and no route names a path from the request — the binary and the store are the
  * module's, fixed at composition, and a request can only ever choose a plan or an arc by name, a
- * word from the closed set of eighteen verbs, and — where the verb takes one — a word from the three
+ * word from the closed set of nineteen verbs, and — where the verb takes one — a word from the three
  * model words, the queue's three moves or the epic dial's four words.
  *
  * A READ THAT FINDS NO PICTURE IS TOLD SO (`NOT_READ_YET` above), and the read waits a bound for one
  * first: the two together are what keep a handover from being drawn as an empty plan list.
  *
- * EIGHT OF THE EIGHTEEN ARE RELAYED TWICE, once under `/plans/:name` and once under `/arcs/:name`, because
+ * EIGHT OF THE NINETEEN ARE RELAYED TWICE, once under `/plans/:name` and once under `/arcs/:name`, because
  * the dispatcher's own doors open on both: `model`, `stop`, `resume`, the `arm-accept` /
  * `disarm-accept` pair, `override` (with its `override-off` undo) and the `pause-planning` / `resume-planning`
  * pair take an arc's name as readily as a plan's. The two spellings are two routes
  * rather than one param because the NAME CLASSES differ (`PLAN_NAME` against `ARC_NAME` below) — a
  * fence that would be lost the moment one route accepted either adornment. `schedule` is a PLAN'S alone
  * here (the card's `Resume at …`): the deck's `Schedule start` is gone, though the terminal's
- * `dispatcher schedule <arc>` stays. `queue` is the ARC'S ALONE: a feature holds no place in a queue of
+ * `dispatcher schedule <arc>` stays. `single` (the card's `Build in one session`) is a PLAN'S alone too. `queue` is the ARC'S ALONE: a feature holds no place in a queue of
  * epics, so it has no plan route. `epics` `start`, `hide` and
  * `unhide` are the BOARD'S: the dial and the one Start name no plan and no arc, and Hide and Show carry any
  * number of plan and epic names in their body (one route each, because one press may carry the whole
@@ -313,6 +313,13 @@ export function createDispatcherRouter(dependencies: DispatcherRouterDependencie
   // pacer, or `--off` on a plan that carries none) is a 409 whose body is that sentence, untouched.
   router.post('/plans/:name/override', relay('override', () => ['--by', 'app:card']));
   router.post('/plans/:name/override-off', relay('override', () => ['--off', '--by', 'app:card']));
+  // A feature already cut into steps, none started, on Claude, built in ONE session instead (`dispatcher single <plan>
+  // --by app:card`) — the card's `Build in one session`. The dispatcher replaces its steps with the one-session step, keeps
+  // its approval and its place in the queue, and kicks the daemon (`MOVED <plan> — …`). A feature already building, one
+  // already in one session, one with no design and one on DeepSeek are each refused in one sentence, a 409 whose body is
+  // that sentence, untouched. The dispatcher refuses the press inside a Claude session, and this lane's child environment
+  // carries none (`sessionlessEnv`). `--by app:card` is ours, never the request's; no body travels.
+  router.post('/plans/:name/single', relay('single', () => ['--by', 'app:card']));
   // The operator's brake on ONE feature's designing and planning (`dispatcher pause-planning <plan> --by app:card`) —
   // the card's `Pause planning` — and its lift (`dispatcher resume-planning <plan> --by app:card`, `Resume planning`).
   // The brake holds this feature's designs, tells, cuts and judgments and ends the outing in flight; its walk, the queue

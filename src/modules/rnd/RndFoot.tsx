@@ -28,8 +28,9 @@ export function RndFoot({ face, onFace, suggested, highSuggested }: RndFootProps
   const { t } = useTranslation();
   return (
     <footer data-rnd-foot="" className={cn(SCREEN_FRAME, 'flex h-16 flex-none items-center justify-center pb-[var(--safe-area-inset-bottom)] md:h-18')}>
-      {/* Under a finger each face is a 44 px press, its word on one line. */}
-      <div className="min-w-0 [&_[role=tab]]:whitespace-nowrap finger:[&_[role=tab]]:min-h-11">
+      {/* Each face's word stays on one line (the kit makes it a 44 px press under a finger) and is a little smaller there, as on the Bugs
+          view's foot, so the three fit a phone; on a screen too narrow for them the strip scrolls sideways in its own room. */}
+      <div className="min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_[role=tab]]:whitespace-nowrap finger:[&_[role=tab]]:px-2 finger:[&_[role=tab]]:text-[12.5px]">
         <Tabs
           variant="segmented"
           ariaLabel={t('rnd.faces.label')}

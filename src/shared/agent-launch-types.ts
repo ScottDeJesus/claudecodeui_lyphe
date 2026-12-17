@@ -28,6 +28,8 @@ export type AgentLaunchChoices = {
   tweak_models: string[];
   hunt_souls?: string[];
   diagnoser_models?: string[];
+  /** The models the single session's row accepts. Optional: a CLI older than the row prints none. */
+  single_models?: string[];
 };
 
 /**
@@ -114,10 +116,13 @@ export type AgentLaunchShim = {
  *
  * A DIAGNOSER ROW (`kind: 'diagnoser'`, named `diagnoser`, no shim) is the model and effort Cerberus's diagnoser launches at.
  * Its words are not pins, as the sorter's are not: both always stand, and its model is one of `choices.diagnoser_models`.
+ *
+ * THE SINGLE ROW (`kind: 'single'`, named `single`, no shim) is the model and effort the one session of Usage-saving mode launches
+ * at. Its words are not pins either: both always stand. `auto` is its alone: the automatic pick's rule.
  */
 export type AgentLaunchRow = {
   name: string;
-  kind: 'soul' | 'sorter' | 'tweak' | 'hunt' | 'rnd' | 'arete' | 'diagnoser';
+  kind: 'soul' | 'sorter' | 'tweak' | 'hunt' | 'rnd' | 'arete' | 'diagnoser' | 'single';
   /** A hunt row's wearer. Only a hunt row carries it. */
   soul?: string;
   description: string;
@@ -127,6 +132,8 @@ export type AgentLaunchRow = {
   effort_pinned: boolean;
   lanes: AgentLaunchLane[];
   shim: AgentLaunchShim | null;
+  /** The single row's alone: the automatic pick's rule, the launch table's `[single.auto]`. A design that names `at` files or more runs on `large`, a smaller one on `small`. */
+  auto?: { at: number; large: string; small: string };
 };
 
 /**
@@ -140,6 +147,16 @@ export type AgentLaunchRegen = {
   ran: boolean;
   ok: boolean;
   said: string;
+};
+
+/**
+ * One saved profile as the census lists it: a name as its owner typed it, when it was kept (UTC, to the second) and whether the
+ * table now standing renders the same as the profile's text. More than one profile can be current.
+ */
+export type AgentLaunchProfile = {
+  name: string;
+  saved_at: string;
+  current: boolean;
 };
 
 /**
@@ -159,6 +176,9 @@ export type AgentLaunchCensus = {
   cli_effort: string | null;
   rows: AgentLaunchRow[];
   regen: AgentLaunchRegen | null;
+  /** Both optional: a CLI older than profiles prints neither. `profiles_problem` is the one sentence for a profiles file that could not be read, and then `profiles` is empty. */
+  profiles?: AgentLaunchProfile[];
+  profiles_problem?: string | null;
 };
 
 //----------------- WHAT THE WINDOW SENDS ------------

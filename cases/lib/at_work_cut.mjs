@@ -2,14 +2,15 @@
 //   walkCut({view, surfaces, need}) -> {probes, why}   At work walked at 1440x900 and 390x844 with GET /api/dispatch-souls/launches answered with
 //     three running souls (long free-form titles and role lines, one place each: chats, roadmap, R&D) and one soul the CPU limit holds
 //     (long title and role), GET /api/autopilot answered master on with seven routines; the page is reloaded after the fakes so they meet
-//     the first load, with the view (floor or list) kept in localStorage. A live frame from the socket can replace the faked launches, so a
-//     walk that did not show them is run again, three times at most. Every probe is {probe:"cut", width, found:{surface:n}, cuts:[{surface,kind,text,by}]}.
+//     the first load, with the view (floor or list) kept in localStorage and the page's socket silenced (lib/at_work_reload.mjs), so a live frame cannot
+//     replace the faked launches. Every probe is {probe:"cut", width, found:{surface:n}, cuts:[{surface,kind,text,by}]}.
 //   verdictOf(probes, surfaces, files) -> the BROKEN sentence, or null when nothing is cut
 // A word is CUT when its own box or an ancestor's clip (overflow hidden or clip, an ellipsis, a line clamp) hides part of it and neither it nor an
 // ancestor carries data-cut="intended". The title attribute of a sibling control is never a way to read it: the card asks for the whole words on every pointer.
 import { webWalk } from "./web_walk.mjs";
 import { picture } from "./at_work_held.mjs";
 import { tailOf, sizeName } from "./at_work_reads.mjs";
+import { reloadStep } from "./at_work_reload.mjs";
 
 const NOW = Math.floor(Date.now() / 1000);
 const soul = (i, brief, role, extra = {}) => ({ launch_id: "scn-" + i, launched_by: "sess-" + i, dispatcher_work: false, role, agent: "hephaestus", brief, provider: "claude", model: "claude-opus-4-5", blocked: false, cpu_wait: null, state: "running", status: "running", cause: "", started_at: NOW - 300 - i, ended_at: null, duration_s: null, cost_usd: null, tokens: null, tokens_in: null, tokens_out: null, ...extra });
@@ -69,14 +70,12 @@ async function measure(arg) {
   return { probe: "cut", width: innerWidth, found, cuts };
 }
 
-const reload = (view) => "async ({page}) => { await page.evaluate((v) => localStorage.setItem('at-work.view', v), '" + view + "'); await page.reload(); await page.waitForTimeout(2500); }";
-
 async function once(view, surfaces, need) {
   const run = "async ({page}) => page.evaluate(" + measure.toString() + ", " + JSON.stringify({ surfaces, need }) + ")";
   const steps = [
     { fake: "/api/dispatch-souls/launches", answer: 200, body: { at: Date.now(), launches: LAUNCHES } },
     { fake: "/api/autopilot", answer: 200, body: picture(true) },
-    { step: "reload", run: reload(view) }, { open: "atwork" }, { wait: 1200 }, { step: "cut", run },
+    { step: "reload", run: reloadStep(view) }, { open: "atwork" }, { wait: 1200 }, { step: "cut", run },
   ];
   const ran = await webWalk(["run", "-"], { input: JSON.stringify({ app: "cloudcli", sizes: ["desktop", "phone"], steps }), timeoutMs: 230000 });
   const probes = [];
@@ -86,14 +85,11 @@ async function once(view, surfaces, need) {
 }
 
 export async function walkCut({ view, surfaces, need }) {
-  let last = null;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    last = await once(view, surfaces, need);
-    const complete = last.probes.length >= 2 && last.probes.every((p) => surfaces.every((s) => p.found[s] >= need[s]));
-    if (complete) return { probes: last.probes, why: null };
-  }
-  const got = last.probes.map((p) => sizeName(p.width) + " " + JSON.stringify(p.found)).join("; ");
-  return { probes: last.probes, why: "the faked launches did not show in " + 3 + " walks (needed " + JSON.stringify(need) + "; saw " + (got || "no readings") + "; exit " + last.ran.status + "): " + tailOf(last.ran) };
+  const walked = await once(view, surfaces, need);
+  const complete = walked.probes.length >= 2 && walked.probes.every((p) => surfaces.every((s) => p.found[s] >= need[s]));
+  if (complete) return { probes: walked.probes, why: null };
+  const got = walked.probes.map((p) => sizeName(p.width) + " " + JSON.stringify(p.found)).join("; ");
+  return { probes: walked.probes, why: "the faked launches did not show (needed " + JSON.stringify(need) + "; saw " + (got || "no readings") + "; exit " + walked.ran.status + "): " + tailOf(walked.ran) };
 }
 
 export function verdictOf(probes, files) {

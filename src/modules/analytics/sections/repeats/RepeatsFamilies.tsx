@@ -74,7 +74,7 @@ export function RepeatsFamilies({ families, thresholds, windowDays, days }: Repe
         const trend = course === null ? null : trendMark(course);
         return (
           <div className="flex min-w-44 flex-col gap-1.5 whitespace-normal" data-repeats-family={family.id}>
-            <span className="line-clamp-2 break-words font-mono text-sm">{familyWords(family)}</span>
+            <span className="line-clamp-2 break-words font-mono text-sm" data-cut="intended">{familyWords(family)}</span>
             <span className="text-xs tabular-nums text-muted-foreground [@container(min-width:580px)]:hidden" aria-hidden="true">
               {family.tool === 'step'
                 ? t('analytics.repeats.families.weightStep', { launches: count(family.launches), uses: count(family.uses ?? 0), worked: count(family.worked ?? 0) })

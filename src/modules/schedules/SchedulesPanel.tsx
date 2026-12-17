@@ -115,7 +115,8 @@ export function SchedulesPanel() {
       )}
 
       {/* AT A DESK, TWO PANES in the page's frame: every job as a short row in a column at the frame's start, and beside it the chosen
-          job read whole (`ScheduleDetail`). One is always chosen: the first, which is the one that most needs a look. */}
+          job read whole (`ScheduleDetail`). One is always chosen: the first, which is the one that most needs a look. A row's name and its
+          schedule line are cut to the column on purpose (`data-cut="intended"`), the name whole in its `title`: the pane beside it reads the chosen job whole. */}
       {jobs.length > 0 && desk && chosen !== undefined && (
         <div className={cn(SCREEN_FRAME, 'flex min-h-0 flex-1 pt-4')} data-schedules-desk="">
           <div className="flex w-[30rem] flex-none flex-col border-r border-border pr-6" data-schedules-list="">
@@ -139,8 +140,8 @@ export function SchedulesPanel() {
                         onClick={() => setChosenId(job.id)}
                       >
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-foreground">{job.name}</span>
-                          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                          <span className="block truncate text-sm font-medium text-foreground" data-cut="intended" title={job.name}>{job.name}</span>
+                          <span className="mt-0.5 block truncate text-xs text-muted-foreground" data-cut="intended">
                             {job.scheduleText} · {job.lastRunAt ? formatRelativeTime(job.lastRunAt) : 'never run'}
                           </span>
                         </span>

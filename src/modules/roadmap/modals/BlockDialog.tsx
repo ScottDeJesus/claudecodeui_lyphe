@@ -71,7 +71,7 @@ export function BlockDialog({ kind, item, onClose }: BlockDialogProps) {
             <DialogTitle id={titleId} className="not-sr-only font-serif text-2xl font-normal leading-tight text-foreground">
               {t('roadmap.dialog.block.title')}
             </DialogTitle>
-            <p className="mt-1 line-clamp-2 break-words text-sm text-muted-foreground">{item.title}</p>
+            <p className="mt-1 break-words text-sm text-muted-foreground">{item.title}</p>
           </header>
 
           <Field

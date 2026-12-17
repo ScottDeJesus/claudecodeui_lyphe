@@ -9,7 +9,7 @@ import { AccountWeekRing, useAccountWeek } from '@/modules/accounts';
 import { ChatCoreButton } from '@/modules/chat/composer/ChatCoreButton';
 import { CoreRings } from '@/modules/chat/composer/CoreRings';
 import type { CoreRing } from '@/modules/chat/composer/CoreRings';
-import { replyMaterialOf } from '@/modules/chat/transcript/replyMark';
+import { useCoreMaterials } from '@/shared/hooks/useCoreMaterials';
 import { CORE_BODY_SHARE, DEFAULT_EFFORT_VALUE } from '@/shared/constants';
 import { useChatCorePlace } from '@/shared/context/ChatCorePlaceContext';
 import { useCoreDrawing } from '@/shared/context/CoreDrawingContext';
@@ -104,7 +104,7 @@ type ChatCoreProps = {
  * THE CHAT'S OWN CORE, beside the line the reader types in: the same instrument the companion is drawn with, one for each chat. The drawing
  * is the page's to give (`useCoreDrawing`): the instrument is the companion module's, which the chat cannot import without a cycle.
  *
- * IT SAYS FIVE THINGS WITHOUT A WORD. WHAT IT IS MADE OF is the model the chat runs on (`replyMaterialOf`). HOW RESTLESS ITS SURFACE IS is the
+ * IT SAYS FIVE THINGS WITHOUT A WORD. WHAT IT IS MADE OF is the core of the model the chat runs on (`useCoreMaterials`, the reader's own choice for each model). HOW RESTLESS ITS SURFACE IS is the
  * effort it is driven at. ITS FORM is what the chat is doing, and it is the whole of how a running turn is said (no line of words
  * stands over the box for it): a tide at rest; a polyhedron that holds and re-cuts while it thinks; a mouth opened toward the talk
  * while it reads; a tendril out toward the talk while it changes a file or sends an agent; lobes and spikes while its reply arrives;
@@ -141,6 +141,7 @@ export function ChatCore({
 }: ChatCoreProps) {
   const { t } = useTranslation('chat');
   const draw = useCoreDrawing();
+  const { materialOf } = useCoreMaterials();
   const hostWindow = useHostWindow();
   // The box the page keeps for the core apart from the line, or null: the core then stands in the line's own row.
   const place = useChatCorePlace();
@@ -199,7 +200,7 @@ export function ChatCore({
   const shownModel = preview?.ring === 'model' ? preview.value : modelAt;
   const shownEffort = preview?.ring === 'effort' ? preview.value : effortAtStop;
   const modelLabel = modelStops.find((stop) => stop.value === shownModel)?.label ?? shownModel;
-  const material = replyMaterialOf(`${shownModel} ${modelLabel}`);
+  const material = materialOf(`${shownModel} ${modelLabel}`);
   // How hard it is driven, 0 to 1: where the effort stands among the model's levels. The model's own default is driven at the middle.
   const effortAt = effortOptions.findIndex((option) => option.value === shownEffort);
   const drive = effortOptions.length === 0 ? 0 : effortAt < 0 ? 0.5 : effortOptions.length === 1 ? 1 : effortAt / (effortOptions.length - 1);

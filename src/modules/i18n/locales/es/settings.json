@@ -324,6 +324,26 @@
     }
   },
   "agents": {
+    "singleSession": {
+      "group": "Modo de ahorro de uso",
+      "master": {
+        "label": "Una sesión construye una funcionalidad",
+        "description": "Una sola sesión de Claude construye una funcionalidad completa a partir de su diseño: escenarios, construcción y, después, revisión y corrección. No se hace ningún corte en fases. Prometheus sigue escribiendo la documentación."
+      },
+      "cards": {
+        "label": "También las tarjetas de errores"
+      },
+      "inline": {
+        "label": "También las construcciones en línea"
+      },
+      "auto": {
+        "label": "Elegir el modelo automáticamente",
+        "description": "Según el número de archivos que nombra el diseño. La regla está en la fila Sesión única de Agent Chains."
+      },
+      "gatedOn": "Guardado como activado, pero retenido por el interruptor de arriba. Entra en vigor cuando ese se active. Puedes desactivarlo aquí.",
+      "gatedOff": "Retenido por el interruptor de arriba. Actívalo para cambiar esto.",
+      "unreadable": "No se pudieron leer los interruptores desde el servidor, así que su posición es desconocida. Esto no es lo mismo que apagado."
+    },
     "authStatus": {
       "checking": "Comprobando...",
       "connected": "Conectado",

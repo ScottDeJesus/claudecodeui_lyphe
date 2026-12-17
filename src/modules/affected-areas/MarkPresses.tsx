@@ -224,7 +224,8 @@ export function MarkPresses({ region, codebook, browsing, out, refusal, note, on
       </div>}
 
       {note !== '' && (
-        <p className="line-clamp-2 text-[12.5px] text-muted-foreground [overflow-wrap:anywhere]">{t('affectedAreas.mark.noteHeld', { note })}</p>
+        // Two lines of it, a meant cut: the note's own press, in the bar above, opens the whole of it.
+        <p data-cut="intended" className="line-clamp-2 text-[12.5px] text-muted-foreground [overflow-wrap:anywhere]">{t('affectedAreas.mark.noteHeld', { note })}</p>
       )}
       {busy && <p role="status" className="sr-only">{t('affectedAreas.mark.sending')}</p>}
       {refusal !== null && <MarkRefusal reason={refusal} />}

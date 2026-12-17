@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 
 import { CompanionAvatar } from '@/modules/companion/CompanionAvatar';
 import { useCompanion } from '@/modules/companion/context/CompanionContext';
-import { useCompanionMaterial } from '@/modules/companion/hooks/useCompanionMaterial';
 import { useCompanionPresence } from '@/modules/companion/hooks/useCompanionPresence';
 import { useFaceSentences } from '@/modules/companion/hooks/useFaceInputs';
+import { useCoreMaterials } from '@/shared/hooks/useCoreMaterials';
 import type { AstrolabeGauge, CompanionFaceLook } from '@/shared/types';
 
 type CompanionFaceProps = {
@@ -25,7 +25,8 @@ type CompanionFaceProps = {
  *
  * It reads what the face needs from the provider and from `useCompanionPresence`, the same presence the status line and the button's
  * label read (MAN-9089): her state, the page player's `analyser`, `level` and `progress` (stable functions, so a frame sixty times a
- * second redraws nothing in React), the sentences she says (`useFaceSentences`), the material he chose for her (`useCompanionMaterial`)
+ * second redraws nothing in React), the sentences she says (`useFaceSentences`), the core of the model the companion runs on (the shared
+ * `useCoreMaterials`, as every core's: the companion's core is no different from a chat's on that model)
  * and her name as he set it, the default while the page has not read it. The drawing is `CompanionAvatar`'s: the Astrolabe instrument.
  */
 export function CompanionFace({ size, look = null, bare = false, gauges }: CompanionFaceProps) {
@@ -33,7 +34,9 @@ export function CompanionFace({ size, look = null, bare = false, gauges }: Compa
   const { picture, voice, clientId, level, progress, mouth, analyser } = useCompanion();
   const presence = useCompanionPresence();
   const sentences = useFaceSentences({ picture, voice, clientId });
-  const { material } = useCompanionMaterial();
+  const { materialOf } = useCoreMaterials();
+  // Before the picture is read the model is not known: Fable's core stands until then.
+  const material = materialOf(picture?.settings.model ?? 'fable');
   const faceVoice = useMemo(() => ({ level, progress, mouth, analyser }), [level, progress, mouth, analyser]);
   const name = picture?.settings.name ?? t('companion.defaultName', { defaultValue: 'Kaylee' });
 

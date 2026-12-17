@@ -103,6 +103,8 @@ export function ContextCard({ context, linked }: ContextCardProps) {
               'm-0 w-full whitespace-pre-wrap border-l-2 border-border pl-3 text-[13.5px] leading-relaxed text-foreground outline-hidden [overflow-wrap:anywhere] focus-visible:outline-hidden',
               !whole && 'line-clamp-2',
             )}
+            // Held to two lines on purpose: Show all opens the rest.
+            data-cut={whole ? undefined : 'intended'}
           >
             {context.lossAccount}
           </blockquote>

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/utils';
 import { Badge, Meter, Tooltip } from '@/shared/ui';
 import type { TaskMasterTask } from '@/shared/types';
-import { taskStatusLabel, taskStatusTone } from '@/modules/task-master/utils/taskKanban';
+import { taskPriorityKey, taskStatusLabel, taskStatusTone } from '@/modules/task-master/utils/taskKanban';
 
 type TaskCardProps = {
   task: TaskMasterTask;
@@ -20,11 +20,13 @@ type TaskCardProps = {
  * High is amber, never red. Red is for something destroyed or refused, and a task nobody has
  * started is neither (doctrine §5, plan D9).
  */
-function priorityLine(priority: string | undefined, t: ReturnType<typeof useTranslation<'tasks'>>['t']) {
+function priorityLine(task: TaskMasterTask, t: ReturnType<typeof useTranslation<'tasks'>>['t']) {
+  const priority = taskPriorityKey(task.priority);
   if (priority === 'high') return { text: `▲ ${t('priorities.high')}`, className: 'text-warn-ink' };
   if (priority === 'medium') return { text: `▲ ${t('priorities.medium')}`, className: 'text-muted-foreground' };
   if (priority === 'low') return { text: t('priorities.low'), className: 'text-ink-faint' };
-  return { text: t('priorities.unset'), className: 'text-ink-faint' };
+  // A priority outside the three is shown as tasks.json spells it, like the detail modal does.
+  return { text: priority, className: 'text-ink-faint' };
 }
 
 function getSubtaskProgress(task: TaskMasterTask): { completed: number; total: number; percentage: number } {
@@ -40,7 +42,7 @@ function getSubtaskProgress(task: TaskMasterTask): { completed: number; total: n
 function TaskCard({ task, onClick = null, showParent = false, className = '' }: TaskCardProps) {
   const { t } = useTranslation('tasks');
   const progress = getSubtaskProgress(task);
-  const priority = priorityLine(task.priority, t);
+  const priority = priorityLine(task, t);
 
   return (
     <div
@@ -62,7 +64,8 @@ function TaskCard({ task, onClick = null, showParent = false, className = '' }: 
         <span className={cn('ml-auto text-[11px]', priority.className)}>{priority.text}</span>
       </div>
 
-      <h3 className="line-clamp-2 text-sm font-medium leading-snug text-foreground">{task.title}</h3>
+      {/* Two lines where the card opens its task, which prints the title whole; a card that opens nothing shows all of it. */}
+      <h3 data-cut="intended" className={cn('break-words text-sm font-medium leading-snug text-foreground', onClick && 'line-clamp-2')}>{task.title}</h3>
 
       {showParent && task.parentId && (
         <p className="text-xs text-ink-faint">{t('card.partOf', { id: task.parentId })}</p>

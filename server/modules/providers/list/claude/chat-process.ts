@@ -34,6 +34,7 @@ import { isBehindInstalled } from '@/shared/version-order.js';
 
 import { compactionTakenOverOf } from './claude-compaction-seams.js';
 import { accountRespawn } from './claude-launch-account.js';
+import type { ChatLeanLaunch } from '@/shared/lean-context-types.js';
 
 // The queue and the idle closer moved to the shared module; the runtime still reads them here.
 export { createIdleCloser, createPromptQueue, resolveIdleCloseMs } from '@/shared/prompt-stream.js';
@@ -73,6 +74,13 @@ export type LaunchProfile = {
    * started in. A profile recorded before this field existed has none, and reads as not in Code Mode.
    */
   codeMode: boolean;
+  /**
+   * Whether the process was launched with Lean context (its API traffic through the service, `claude-lean-seams.ts`), and
+   * whether that launch dropped thinking blocks from finished turns. Both are launch arguments: a difference replaces the
+   * process. A profile recorded before these fields existed has none, and reads as off.
+   */
+  lean: boolean;
+  leanDropThinking: boolean;
   /**
    * The digest of the tool-set map APPLIED to this process: '' for none, null when not known (a
    * re-adopted process, or a sync that failed, went unanswered or left a server unconnected, which
@@ -140,7 +148,8 @@ export function launchProfileOf(
   account: string | null = null,
   accountSlug: string | null = null,
   codeMode = false,
-  mcpSignIn: Record<string, string> | null = null
+  mcpSignIn: Record<string, string> | null = null,
+  lean: ChatLeanLaunch = { on: false }
 ): LaunchProfile {
   const permissionMode = sdkOptions.permissionMode ?? 'default';
   return {
@@ -156,6 +165,8 @@ export function launchProfileOf(
     ultracode: typeof sdkOptions.settings === 'object' && sdkOptions.settings?.ultracode === true,
     compactionTakenOver: compactionTakenOverOf(sdkOptions.settings),
     codeMode,
+    lean: lean.on === true,
+    leanDropThinking: lean.on === true && lean.dropThinking,
     toolsets,
     allowedTools: [...(sdkOptions.allowedTools ?? [])],
     disallowedTools: [...(sdkOptions.disallowedTools ?? [])],
@@ -179,6 +190,15 @@ export type LiveChanges = {
 };
 
 export type LivePlan = { respawn: string; changes: null } | { respawn: null; changes: LiveChanges };
+
+/** The respawn reason for a changed Lean launch argument, else null; a profile recorded without the fields reads off. */
+function leanRespawn(live: LaunchProfile, next: LaunchProfile): string | null {
+  const wasOn = live.lean === true;
+  const isOn = next.lean === true;
+  if (wasOn !== isOn) return isOn ? 'Lean context was turned on' : 'Lean context was turned off';
+  if ((live.leanDropThinking === true) !== (next.leanDropThinking === true)) return 'Lean context: Drop thinking changed';
+  return null;
+}
 
 const sameList = (a: string[], b: string[]): boolean =>
   a.length === b.length && a.every((entry, index) => entry === b[index]);
@@ -235,6 +255,9 @@ export function planLiveChanges(
   if ((live.selfHostedEffort ?? null) !== nextSelfHostedEffort) {
     return { respawn: `the thinking level changed to ${nextSelfHostedEffort ?? 'none'}`, changes: null };
   }
+  // Lean context is one more launch argument: the process's API traffic goes through the service from its first request.
+  const leanChange = leanRespawn(live, next);
+  if (leanChange) return { respawn: leanChange, changes: null };
   if (live.unknown) {
     // Re-adopted: nothing to diff against, so apply every live setter once. A bypass request
     // on a process that was not launched with it fails at the SDK and falls back to a respawn.

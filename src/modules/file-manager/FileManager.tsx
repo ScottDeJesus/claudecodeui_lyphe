@@ -113,6 +113,16 @@ export function FileManager({ root, openRequest, onRequestHandled, onFileOpen }:
   // rather than reached for through `parentElement`: the pane then moves one node it was GIVEN,
   // which is the whole difference between this and `scrollIntoView`.
   const paneScrollRef = useRef<HTMLDivElement>(null);
+  // A crumb pressed while the arranger stands on the preview — where choosing a file leaves it
+  // wherever the panes stack — would re-read a listing nobody can see. The folder asked for is
+  // brought back on screen with it: one write to the arranger's own `scrollTop`, which side by
+  // side has nothing to move.
+  const showFolder = useCallback((directory: string) => {
+    enter(directory);
+    if (paneScrollRef.current) {
+      paneScrollRef.current.scrollTop = 0;
+    }
+  }, [enter]);
   // Every way into a file — the tree, the rows below, an open request from chat, git or the
   // palette — arrives here first, because a file may only take the place of another file once the
   // open session's unsaved text has been saved, dropped, or deliberately kept.
@@ -302,23 +312,28 @@ export function FileManager({ root, openRequest, onRequestHandled, onFileOpen }:
           The COLUMN GRID is a separate thing and never fits: it re-flows to 338 here and is CLIPPED
           by this section's `overflow-hidden`, so the Permissions head is truncated at 320 as it is
           at every width — the tree has no horizontal scroll to reach it with. Narrowing this pane
-          again means re-measuring the controls, not the grid. */}
-      <section aria-label="Project files" className={cn('flex h-[210px] flex-none flex-col overflow-hidden rounded-xl border border-border bg-card md:h-auto md:w-[320px]', editing && 'max-md:hidden')}>
+          again means re-measuring the controls, not the grid.
+          Below `md` the pane steps aside once a file is chosen, as it does for the editor: at 210px
+          it showed a row and a half of the folder the listing under it lists whole, over a preview
+          that needs the room. */}
+      <section aria-label="Project files" className={cn('flex h-[210px] flex-none flex-col overflow-hidden rounded-xl border border-border bg-card md:h-auto md:w-80', (editing || selectedPath !== null) && 'max-md:hidden')}>
         <FileTree selectedProject={root} onFileOpen={onFileOpen} />
       </section>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card">
-        <div className="flex flex-none flex-wrap items-center gap-2.5 border-b border-border px-3.5 py-2.5">
-          <FileBreadcrumb projectName={projectName} currentDir={currentDir} onNavigate={enter} />
+        {/* Below `md` Refresh and Upload stand 44px tall, Verve's touch minimum, as the preview header's
+            buttons do; the row gives the 8px back out of its own padding. */}
+        <div className="flex flex-none flex-wrap items-center gap-2.5 border-b border-border px-3.5 py-2.5 max-md:py-1.5">
+          <FileBreadcrumb projectName={projectName} currentDir={currentDir} onNavigate={showFolder} />
           <div className="ml-auto flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={refresh}>Refresh</Button>
+            <Button variant="outline" size="sm" className="max-md:h-11" onClick={refresh}>Refresh</Button>
             {/* Withheld when the read was refused and nothing of this project has resolved: the
                 upload would target the project root and the server CREATES a target it cannot
                 reach, so offering it beside "Directory not found" is both a claim that cannot be
                 taken and a write nobody asked for. A refusal that still has rows (walking into a
                 walled subfolder) leaves the reader in a real folder, and keeps the offer. */}
             {!(error && !listing) && (
-              <Button size="sm" onClick={() => uploadInputRef.current?.click()}>Upload files</Button>
+              <Button size="sm" className="max-md:h-11" onClick={() => uploadInputRef.current?.click()}>Upload files</Button>
             )}
           </div>
         </div>

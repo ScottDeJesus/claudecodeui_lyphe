@@ -1,7 +1,11 @@
+import type { LeanServiceClient } from '@/modules/lean-context/index.js';
+
 import { createCodeModeReader } from './code-mode.js';
+import { createLeanContextReader } from './lean-context.js';
 import { createPromptCacheReader } from './prompt-cache.js';
 import { createRepeatsReader } from './repeats.js';
 import { createRndReader } from './rnd.js';
+import { createSavingModeReader } from './saving-mode.js';
 import { createScorecardReader } from './scorecard.js';
 import { createUsageReader } from './usage.js';
 import { createWebWalkReader } from './web-walk.js';
@@ -19,6 +23,9 @@ export type AnalyticsSources = {
   scorecardBin: string;
   usageBin: string;
   promptCacheBin: string;
+  savingModeBin: string;
+  leanTurnsBin: string;
+  leanClient: LeanServiceClient;
 };
 
 /**
@@ -26,7 +33,8 @@ export type AnalyticsSources = {
  * adds a file beside `code-mode.ts` whose reader calls its owning module's door, and its row here;
  * the service and the routes need no change.
  */
-export function createAnalyticsReaders({ codeModeBin, webWalkBin, healRepeatsBin, dispatcherBin, scorecardBin, usageBin, promptCacheBin }: AnalyticsSources): AnalyticsReaders {
+export function createAnalyticsReaders(sources: AnalyticsSources): AnalyticsReaders {
+  const { codeModeBin, webWalkBin, healRepeatsBin, dispatcherBin, scorecardBin, usageBin, promptCacheBin, savingModeBin, leanTurnsBin, leanClient } = sources;
   return {
     'code-mode': createCodeModeReader(codeModeBin),
     'web-walk': createWebWalkReader(webWalkBin),
@@ -35,5 +43,7 @@ export function createAnalyticsReaders({ codeModeBin, webWalkBin, healRepeatsBin
     'soul-scorecard': createScorecardReader(scorecardBin),
     'skill-usage': createUsageReader(usageBin),
     'prompt-cache': createPromptCacheReader(promptCacheBin),
+    'saving-mode': createSavingModeReader(savingModeBin),
+    'lean-context': createLeanContextReader({ bin: leanTurnsBin, client: leanClient }),
   };
 }

@@ -7,6 +7,7 @@ import { chatMarks, subagentDots } from '@/modules/sidebar/utils/simpleChatMarks
 import { useSessionHostLiveSet } from '@/shared/context/SessionHostLivenessContext';
 import { useAwaitingInputSessionIdSet, useBusySessionIdSet, useSubagentRunningSessionIdSet } from '@/shared/context/SessionProtectionContext';
 import { useSubagentModelsBySession } from '@/shared/context/subagentModelsContext';
+import { useCoreMaterials } from '@/shared/hooks/useCoreMaterials';
 import type { HoopSlot, HoopSlotState, RecentConversationListItem } from '@/shared/types';
 import { Hoop } from '@/shared/ui';
 
@@ -71,6 +72,8 @@ export function SessionsHalo({ enabled, width, lean, names, reading, link, coreR
   const awaitingInputSessionIds = useAwaitingInputSessionIdSet();
   const subagentRunningSessionIds = useSubagentRunningSessionIdSet();
   const subagentModels = useSubagentModelsBySession();
+  // A helper's bead wears its model's core.
+  const { materialOf } = useCoreMaterials();
   const liveHostSessionIds = useSessionHostLiveSet();
   // The feed keeps the chat the hoop stands in in view; at the station no chat is open, so it is asked to keep none.
   const { items } = useSimpleChatList(current, enabled);
@@ -87,7 +90,7 @@ export function SessionsHalo({ enabled, width, lean, names, reading, link, coreR
       // Only a Claude chat can have a session host, so only one can be asleep, and none is until the server's first census has arrived.
       const asleep = liveHostSessionIds !== null && chat.provider === 'claude' && !liveHostSessionIds.has(chat.sessionId);
       const state: HoopSlotState = marks.awaitingInput ? 'waiting' : marks.running ? 'working' : asleep ? 'asleep' : 'idle';
-      const beads = subagentDots(marks.subagents, subagentModels.get(chat.sessionId));
+      const beads = subagentDots(marks.subagents, subagentModels.get(chat.sessionId), materialOf);
       // How it stands, in the board's own words: its state, then a reply unread and subagents at work.
       const words = [
         state === 'waiting' ? t('simpleList.awaitingInput') : state === 'working' ? t('simpleList.running') : state === 'idle' ? t('board.idle') : t('board.asleep'),
@@ -108,7 +111,7 @@ export function SessionsHalo({ enabled, width, lean, names, reading, link, coreR
     const inFolders = items.flatMap((item) => (item.kind === 'folder' ? item.folder.chats.map((chat) => slotOf(chat, item.folder.folderId, item.folder.name)) : []));
     const loose = items.flatMap((item) => (item.kind === 'chat' ? [slotOf(item.chat, null, null)] : []));
     return [...inFolders, ...loose];
-  }, [items, busySessionIds, awaitingInputSessionIds, subagentRunningSessionIds, subagentModels, liveHostSessionIds, t]);
+  }, [items, busySessionIds, awaitingInputSessionIds, subagentRunningSessionIds, subagentModels, materialOf, liveHostSessionIds, t]);
 
   return (
     <Hoop

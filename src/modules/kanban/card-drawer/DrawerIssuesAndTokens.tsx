@@ -3,6 +3,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { KanbanMutations } from '@/modules/kanban/hooks/useKanbanMutations';
+import { LineField } from '@/modules/kanban/card-drawer/LineField';
 import type { KanbanCardDetail } from '@/shared/kanban-types';
 import { Button, KeyValueList, Rule } from '@/shared/ui';
 import { formatRelativeTime } from '@/shared/utils';
@@ -122,16 +123,13 @@ export function DrawerIssuesAndTokens({ detail, writes }: DrawerIssuesAndTokensP
         )}
 
         <div className="bug-add">
-          <input
+          <LineField
             id={issueId}
             value={issue}
-            onChange={(event) => setIssue(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.nativeEvent.isComposing) void fileIssue();
-            }}
+            onValue={setIssue}
+            onEnter={() => void fileIssue()}
             placeholder={t('kanban.issues.filePlaceholder')}
             aria-label={t('kanban.issues.file')}
-            className="bug-field"
           />
           {issue.trim().length > 0 && (
             <Button variant="outline" size="icon" className="size-7 shrink-0 finger:size-11" aria-label={t('kanban.issues.file')} title={t('kanban.issues.file')} onClick={() => void fileIssue()}>

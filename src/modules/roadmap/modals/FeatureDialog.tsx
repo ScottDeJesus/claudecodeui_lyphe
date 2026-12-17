@@ -201,7 +201,7 @@ export function FeatureDialog({ name, onOpenCard, onClose }: FeatureDialogProps)
               <ArrowLeft aria-hidden="true" />
             </Button>
             <div className="min-w-0 flex-1">
-              <p className="line-clamp-2 break-words text-sm text-muted-foreground">
+              <p className="break-words text-sm text-muted-foreground">
                 {t('roadmap.dialog.feature.path', { epic: epic.title, milestone: milestone.title })}
               </p>
               <DialogTitle id={titleId} className="not-sr-only mt-1 break-words font-serif text-[1.75rem]/[1.15] font-normal text-foreground">

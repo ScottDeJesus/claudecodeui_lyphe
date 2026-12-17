@@ -1,4 +1,52 @@
 {
+  "arete": {
+    "removed": {
+      "files_one": "{{count}} archivo",
+      "files_many": "{{count}} archivos",
+      "files_other": "{{count}} archivos"
+    }
+  },
+  "dispatcher": {
+    "now": {
+      "next": "Siguiente",
+      "more": "+{{count}} más",
+      "ruling": "esperando la decisión del diseñador",
+      "waiting": "en espera hasta {{time}}"
+    },
+    "gates": {
+      "name": "Pasos de {{plan}}",
+      "gate": {
+        "scenarios": "Escenarios",
+        "build": "Construcción",
+        "review": "Revisión y corrección",
+        "docs": "Documentación"
+      },
+      "state": {
+        "next": "Siguiente",
+        "live": "En curso",
+        "done": "Hecho",
+        "failed": "Falló",
+        "waiting": "En espera"
+      },
+      "sentBack": "devuelto",
+      "read": "Leer la transcripción de {{gate}}"
+    },
+    "single": {
+      "tag": "Sesión única",
+      "files_one": "{{count}} archivo",
+      "files_many": "{{count}} archivos",
+      "files_other": "{{count}} archivos",
+      "auto": {
+        "atOrMore_one": "{{model}} · {{count}} archivo, {{at}} o más",
+        "atOrMore_many": "{{model}} · {{count}} archivos, {{at}} o más",
+        "atOrMore_other": "{{model}} · {{count}} archivos, {{at}} o más",
+        "under_one": "{{model}} · {{count}} archivo, menos de {{at}}",
+        "under_many": "{{model}} · {{count}} archivos, menos de {{at}}",
+        "under_other": "{{model}} · {{count}} archivos, menos de {{at}}"
+      },
+      "row": "{{model}} · definido en Agent Chains"
+    }
+  },
   "buildFreshness": {
     "ready": "Hay una nueva versión lista",
     "reload": "Recargar"
@@ -474,6 +522,11 @@
     }
   },
   "agentLaunch": {
+      "single": {
+        "title": "Modo de ahorro de uso",
+        "name": "Sesión única",
+        "auto": "Con la elección automática activada: con {{at}} archivos o más se ejecuta en {{large}}; con menos, en {{small}}."
+      },
       "lanes": {
         "agent": "Llamada de agente",
         "dispatcher": "Despachador",

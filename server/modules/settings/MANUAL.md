@@ -2,7 +2,7 @@
 
 ## MAN-8702 — settings
 
-The `/api/settings` module: thin transport in `settings.routes.ts` over `settings.service.ts`, and beside them one small file per host-wide switch — a flag file read and written whole (the two DeepSeek switches, park-at-peak, the pacer's weekly stop, Dactyls, Custom compaction, main-session Dactyls, the heal reflex's four and JEV) — plus `dispatcher-kick.ts`, the one kick every switch write ends with (MAN-1497), and `claude-api-keys.ts`, the Claude API keys' relay over the `claude-api` door (MAN-8701), and `gemini-plan-cap.ts`, the Gemini budget's cap file — one dollar amount, no off state (MAN-8963), and `pipeline-crew.ts`, the crew switch's client of the dispatcher's `pipeline` verb, which keeps no flag of its own, and `code-mode.ts`, the Code Mode switches' client of the `code-mode` verb, which reads and writes no flag file of its own (MAN-10079). `settings.module.ts` wires the router, and `index.ts` is the barrel other modules reach it through.
+The `/api/settings` module: thin transport in `settings.routes.ts` over `settings.service.ts`, and beside them one small file per host-wide switch — a flag file read and written whole (the two DeepSeek switches, park-at-peak, the pacer's weekly stop, Dactyls, Custom compaction, main-session Dactyls, the heal reflex's four and JEV) — plus `dispatcher-kick.ts`, the one kick every switch write ends with (MAN-1497), and `claude-api-keys.ts`, the Claude API keys' relay over the `claude-api` door (MAN-8701), and `gemini-plan-cap.ts`, the Gemini budget's cap file — one dollar amount, no off state (MAN-8963), and `pipeline-crew.ts`, the crew switch's client of the dispatcher's `pipeline` verb, which keeps no flag of its own, and `single-session-switches.ts` with `single-session-patch.ts`, the Usage-saving mode's four flag files and their PUT (MAN-10815), and `code-mode.ts`, the Code Mode switches' client of the `code-mode` verb, which reads and writes no flag file of its own (MAN-10079). `settings.module.ts` wires the router, and `index.ts` is the barrel other modules reach it through.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/
 
@@ -98,3 +98,37 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/gemini-p
 Client: `api.settings.pipelineCrew()` / `savePipelineCrew({ by })`; the row is MAN-10624.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/pipeline-crew.ts
+
+## MAN-10815 — Single-session switches — the four flag files, GET and PUT /api/settings/single-session, the client store
+
+Usage-saving mode (single session) switches: four host flag files, `GET`/`PUT /api/settings/single-session`, one client store. Screens: MAN-10814. House side reads them in `plan_runner/single/switch.py` (MAN-10808) through `plan_runner.state.reads_on`.
+
+## flag files (`server/modules/settings/single-session-switches.ts`)
+| key | file | live field | meaning |
+|---|---|---|---|
+| `master` | `single_session.flag` | none | the mode; off ⇒ no scope counts |
+| `cards` | `single_session_cards.flag` | `cardsLive` | bug and change cards walk as one session |
+| `inline` | `single_session_inline.flag` | `inlineLive` | inline builds run as one session |
+| `auto` | `single_session_auto.flag` | `autoLive` | model picked from the file count the design names |
+
+- Folder: `SINGLE_SESSION_FLAG_DIR` read at call time, else `~/.claude/state`. `SINGLE_SESSION_SCOPES[key].filePath` is a function for that reason.
+- `<scope>Live = master && scope`, derived server-side once.
+- `readSingleSessionSwitches()` reads all four together → `{ master, cards, inline, auto, cardsLive, inlineLive, autoLive }`; `writeSingleSessionSwitch(key, enabled)` writes one. Both go only through `readFlagFile` / `writeFlagFile` (`deepseek-flash-switch.ts`).
+- No write kicks the dispatcher: the files are read when a design's cut is owed and when a chain is prepared.
+
+## routes (`settings.routes.ts` → `settings.service.ts` `getSingleSession` / `setSingleSession`)
+- `GET /api/settings/single-session` → the read above.
+- `PUT /api/settings/single-session` body: any of `master`, `cards`, `inline`, `auto`, each boolean. Logic in `single-session-patch.ts` `applySingleSessionPatch(input, store)`.
+  - A non-boolean field or a body naming none: `400 INVALID_SINGLE_SESSION_SWITCH_STATE`, before any write (`cards must be a boolean`, `master, cards, inline, auto must be a boolean`).
+  - A failed write puts back every file the request moved.
+  - The answer is read back from disk.
+
+## client
+| name | file | role |
+|---|---|---|
+| `api.settings.singleSession()`, `saveSingleSession(patch)` | `src/shared/api.ts` | GET, PUT sending only the named switches |
+| `SingleSessionSwitchState` | `src/shared/types.ts` | the answer's type |
+| `singleSessionSwitchesStore.ts` | `src/shared/hooks/` | the one module state, with the Jev store's contract (MAN-631) |
+| `useSingleSessionSwitches.ts` | `src/shared/hooks/` | the hook the Settings group draws from |
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/single-session-patch.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/single-session-switches.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/hooks/singleSessionSwitchesStore.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/hooks/useSingleSessionSwitches.ts

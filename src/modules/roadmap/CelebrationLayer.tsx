@@ -47,14 +47,14 @@ const SCOPE_FRAME: Record<CelebrationLayerProps['scope'], ScopeFrame> = {
     inset: 'p-4 md:p-10',
     width: 'max-w-xl',
     banner: 'px-8 pb-5 pt-8 md:px-12 md:pb-6 md:pt-10',
-    title: 'text-[2.5rem]/[1.1] max-md:line-clamp-4 md:text-5xl/[1.05]',
+    title: 'text-[2.5rem]/[1.1] max-md:line-clamp-4 md:text-5xl/[1.05]', // a meant cut, data-cut="intended" on the h2: the roadmap under the splash names the milestone whole
     reach: 320,
   },
   frame: {
     inset: 'p-3',
     width: '',
     banner: 'px-5 pb-3 pt-6',
-    title: 'line-clamp-3 text-[2rem]/[1.1]',
+    title: 'line-clamp-3 text-[2rem]/[1.1]', // a meant cut, as the face's: the h2 carries data-cut="intended"
     reach: 150,
   },
 };
@@ -348,7 +348,7 @@ export function CelebrationLayer({ moment, onSkip, scope }: CelebrationLayerProp
                 </span>
                 {t('roadmap.celebrate.milestoneReached')}
               </p>
-              <h2 className={cn('mt-3 text-balance font-serif text-foreground', frame.title)}>{moment.title}</h2>
+              <h2 data-cut="intended" className={cn('mt-3 text-balance font-serif text-foreground', frame.title)}>{moment.title}</h2>
               {figures.length > 0 && (
                 <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 text-sm text-muted-foreground">
                   {figures.map((figure, index) => (

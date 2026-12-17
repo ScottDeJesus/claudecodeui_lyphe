@@ -13,6 +13,7 @@ import { useDrawerReading } from '@/modules/kanban/card-drawer/useDrawerReading'
 import type { KanbanMutations } from '@/modules/kanban/hooks/useKanbanMutations';
 import { kindWordKey, walkNoteOf, type KanbanLinkedTitle, type KanbanWalk } from '@/modules/kanban/utils/walkModel';
 import { SubagentTranscriptView } from '@/modules/chat';
+import { SingleTag } from '@/modules/dispatcher';
 import type { KanbanLaneSpec } from '@/modules/kanban/utils/lanePolicy';
 import type { KanbanBoardEvent, KanbanCardDetail } from '@/shared/kanban-types';
 import { api, readApiJson } from '@/shared/api';
@@ -218,7 +219,7 @@ export function KanbanCardDrawer({ cardId, autonomy, writes, walk, titleOf, onOp
   const detail = read.detail;
   const kind = detail === null ? null : kindWordKey(detail.tags, walk);
 
-  // A card just made is named first: once it is read, its title field (the first field of its sections) takes the focus with the
+  // A card just made is named first: once it is read, its title field (`data-bug-title`, in its sections) takes the focus with the
   // placeholder name selected, so typing replaces it. Once per card.
   const sectionsRef = useRef<HTMLDivElement>(null);
   const namedRef = useRef<string | null>(null);
@@ -230,7 +231,7 @@ export function KanbanCardDrawer({ cardId, autonomy, writes, walk, titleOf, onOp
     if (!fresh || detail === null || namedRef.current === detail.id) return undefined;
     namedRef.current = detail.id;
     const timer = window.setTimeout(() => {
-      const field = sectionsRef.current?.querySelector<HTMLInputElement>('input');
+      const field = sectionsRef.current?.querySelector<HTMLTextAreaElement>('[data-bug-title]');
       field?.focus({ preventScroll: true });
       field?.select();
     }, 60);
@@ -239,7 +240,8 @@ export function KanbanCardDrawer({ cardId, autonomy, writes, walk, titleOf, onOp
 
   // A card that waits on an answer opens with its question right under its name. It is the one thing
   // the card was opened to get done, and under a priority, tags, a body and attachments it starts
-  // below the fold of a phone.
+  // below the fold of a phone. So it would under a whole description, which `DrawerTitle` holds to
+  // a three-line lead while the sheet asks.
   // The latch, set in the render the first read arrives in — the same adjust-on-change the clear
   // above is, and for the same reason: an effect would paint one frame in the other order first.
   if (detail !== null && leadsWithQuestion === null) {
@@ -268,12 +270,15 @@ export function KanbanCardDrawer({ cardId, autonomy, writes, walk, titleOf, onOp
       <DrawerAttachments key={`attachments-${detail.id}`} ref={attachmentsRef} detail={detail} writes={writes} />,
     ];
     const questions = <DrawerQuestions key={`questions-${detail.id}`} detail={detail} writes={writes} />;
+    const single = walk === null ? null : walk.single;
     const ledger = [
+      // How the walk is run stands over the steps it walks: one session has them all, and this is how its model was picked.
+      single !== null && <SingleTag key={`single-${detail.id}`} files={single.files} pick={single} />,
       <DrawerChecklist key={`checklist-${detail.id}`} detail={detail} writes={writes} walk={walk} onReadStage={readStage} />,
       walk !== null && <DrawerScenarios key={`scenarios-${detail.id}`} walk={walk} />,
       <DrawerIssuesAndTokens key={`ledger-${detail.id}`} detail={detail} writes={writes} />,
     ];
-    const name = <DrawerTitle key={`title-${detail.id}`} detail={detail} writes={writes} />;
+    const name = <DrawerTitle key={`title-${detail.id}`} detail={detail} writes={writes} asking={asking} />;
     if (!autonomy) sections.push(name, ...card);
     else if (asking) sections.push(name, questions, ...card, ...ledger);
     else sections.push(name, ...card, questions, ...ledger);

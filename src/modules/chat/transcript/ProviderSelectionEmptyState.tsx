@@ -31,10 +31,11 @@ import {
 } from "@/shared/ui";
 import { useHostWindow } from '@/shared/context/HostWindowContext';
 import { useSimpleChatListPreferences } from "@/shared/hooks/useSimpleChatListPreferences";
-import { useLeanContextNewChatPreference } from "@/shared/hooks/useLeanContextNewChatPreference";
 import ModelLibraryPanel from "@/modules/chat/modals/ModelLibraryPanel";
 import { useSignedOutProviders } from "@/modules/chat/hooks/useSignedOutProviders";
 import { writeSelectedProvider } from '@/shared/selectedProvider';
+import NewChatLeanSwitches from "@/modules/chat/transcript/NewChatLeanSwitches";
+import { useLeanContext } from "@/modules/chat/hooks/useLeanContext";
 import { formatShortcut } from '@/shared/utils';
 
 const PROVIDER_META: { id: LLMProvider; name: string }[] = [
@@ -172,9 +173,8 @@ export default function ProviderSelectionEmptyState({
   });
 
   const currentModel = providerModels[provider];
-  // The local row (the server's QWEN_COLAB_MODEL_VALUE) is the one model Lean context serves.
-  const leanShown = provider === "claude" && currentModel === "qwen-colab";
-  const leanContextNewChat = useLeanContextNewChatPreference();
+  // What a new Claude chat starts with for Lean, and whether the picked model takes it (the service's reading, asked when the model changes).
+  const lean = useLeanContext({ provider, model: currentModel, chatId: null, sessionLean: null, isLoading: false });
 
   const currentModelLabel = useMemo(() => {
     const config = getModelConfig(provider, providerModelCatalog);
@@ -285,7 +285,7 @@ export default function ProviderSelectionEmptyState({
                   variant="ghost"
                   size="sm"
                   onClick={openModelLibrary}
-                  className="h-8 shrink-0 rounded-lg px-2.5 text-xs"
+                  className="h-8 finger:h-11 shrink-0 rounded-lg px-2.5 text-xs"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {t("providerSelection.addModel", { defaultValue: "Add model" })}
@@ -358,27 +358,15 @@ export default function ProviderSelectionEmptyState({
             </DialogContent>
           </Dialog>
 
-          {/* Lean context is the local row's alone, so its switch stands only while that row is picked: one row under the card,
-              as wide as the card, the word where the card's words start and the switch at the row's end. */}
-          {leanShown && (
-            <label
-              className="mx-auto mt-3 flex max-w-xs cursor-pointer items-center justify-between gap-3 pl-10 pr-3"
-              title={t("input.leanContextTooltip")}
-            >
-              <span className="min-w-0">
-                <span className="block text-xs font-medium text-foreground">
-                  <span className="sm:hidden">{t("input.leanContextShort")}</span>
-                  <span className="hidden sm:inline">{t("input.leanContext")}</span>
-                </span>
-                {/* A finger has no hover: the card's own second-line size says what the switch does, where the title cannot. */}
-                <span className="mt-0.5 block text-[11px] text-muted-foreground">{t("input.leanContextHint")}</span>
-              </span>
-              <Switch
-                checked={leanContextNewChat.enabled}
-                onChange={leanContextNewChat.setEnabled}
-                label={t("input.leanContext")}
-              />
-            </label>
+          {/* Under the model: what a new Claude chat starts with. The switches hold the remembered default, the one every new chat opens on. */}
+          {provider === "claude" && (
+            <NewChatLeanSwitches
+              lean={lean.defaults.lean}
+              dropThinking={lean.defaults.dropThinking}
+              available={lean.available}
+              onLean={lean.setDefaultLean}
+              onDropThinking={lean.setDefaultDropThinking}
+            />
           )}
 
           <Dialog

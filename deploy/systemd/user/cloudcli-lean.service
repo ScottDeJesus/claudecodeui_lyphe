@@ -1,0 +1,25 @@
+# Run ONE of this and the system unit cloudcli-lean.service (same address); a box that runs the system unit keeps it.
+# DEPLOY (a user unit: no sudo, the unit runs as the user who installs it):
+#   npm run build:engine
+#   deploy/systemd/install-user.sh cloudcli-lean.service
+#   systemctl --user enable --now cloudcli-lean
+# A change to the service lands with `systemctl --user restart cloudcli-lean`; a build alone does not restart it.
+[Unit]
+Description=CloudCLI lean-context (the local service that keeps a Lean chat's finished turns short in what its model is sent, 127.0.0.1:18470)
+After=network.target
+
+[Service]
+Type=simple
+Environment=LEAN_CONTEXT_STORE_DIR=__HOME__/.cloudcli/lean-context
+# A chat's upstream must be listed here: Anthropic's API, and the self-hosted Qwen row's endpoint. 8091 is qwen-colab-endpoint.ts's built-in
+# default; 8090 is the llama-chat address .env sets today (QWEN_COLAB_BASE_URL). An endpoint moved elsewhere is named here too, or its Lean
+# chats are refused with the service's upstream line.
+Environment=LEAN_CONTEXT_UPSTREAMS=https://api.anthropic.com,http://127.0.0.1:8090,http://127.0.0.1:8091
+ExecStart=__REPO__/rust/target/release/lean-context
+Restart=always
+RestartSec=1
+# Exit 2 is a refused configuration (a non-loopback address, no upstream): starting again changes nothing.
+RestartPreventExitStatus=2
+
+[Install]
+WantedBy=default.target

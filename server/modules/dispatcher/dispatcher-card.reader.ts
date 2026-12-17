@@ -1,5 +1,6 @@
 import type { DispatcherCard, DispatcherCardCase, DispatcherCardStage, DispatcherCardState } from '@/shared/types.js';
 
+import { pickSince } from './dispatcher-single.reader.js';
 import { countOrNullSince, countSince, each, field, isCount, isCountOrNull, isRecord, isText, isTextOrNull, need, oneOf } from './dispatcher-state.transport.js';
 
 /**
@@ -78,6 +79,8 @@ export function cardOf(raw: unknown): DispatcherCard {
     chain_id: need(field(card, 'chain_id'), isTextOrNull, `${where}.chain_id`),
     cases: each(field(card, 'cases'), `${where}.cases`, (entry) => caseOf(entry, `${where}.cases[]`)),
     stages: each(field(card, 'stages'), `${where}.stages`, (entry) => stageOf(entry, `${where}.stages[]`)),
+    // The single session's pick (`report_cards`), read tolerantly: null for a card in sessions of its own and for a build older than the key.
+    single: pickSince(field(card, 'single'), `${where}.single`),
   };
 }
 

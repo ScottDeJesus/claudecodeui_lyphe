@@ -12,6 +12,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { CannotRun } from "./case.mjs";
+import { sheetNames } from "./kit_sheets.mjs";
 import { scratchDir } from "./scratch.mjs";
 
 export const REPO = path.resolve(fileURLToPath(new URL("../..", import.meta.url)));
@@ -57,4 +59,26 @@ export async function buildStylesheet(t, file) {
     for (const name of fs.readdirSync(assets)) if (name.endsWith(".css")) css += fs.readFileSync(path.join(assets, name), "utf8");
   }
   return { vite, status: run.status, signal: run.signal, printed, css };
+}
+
+/**
+ * The stylesheet the running app serves as /app.css, in the app's cascade order: the kit's verve sheets first (main.tsx evaluates App,
+ * which reaches src/shared/ui/index.ts, before its own imports), then tokens.css, then src/index.css. A harness bundle maps .css to
+ * empty, so none of these would reach the page otherwise.
+ * Returns the css text; throws CannotRun when Vite 8 is missing or the build fails.
+ */
+export async function appStylesheet(t) {
+  const [first, ...rest] = sheetNames();
+  const root = await scratchDir(t, "app-css");
+  const sheets = (names) => names.map((n) => path.join(REPO, "src/shared/ui/verve", n + ".css"));
+  const entryCss = path.join(root, "app.css");
+  const imports = [...sheets(rest), ...sheets([first]), path.join(REPO, "src/index.css")];
+  fs.writeFileSync(entryCss, imports.map((p) => "@import " + JSON.stringify(p) + ";").join("\n") + "\n");
+  const built = await buildStylesheet(t, entryCss);
+  if (!built.vite) throw new CannotRun("no Vite 8 or later in node_modules/vite");
+  if (built.status !== 0 || !built.css) {
+    const lastLine = (built.printed.trim().split("\n").slice(-1)[0] || "").slice(0, 160);
+    throw new CannotRun("Vite " + built.vite.version + " did not build the app's stylesheet (exit " + built.status + "): " + lastLine);
+  }
+  return built.css;
 }

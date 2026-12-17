@@ -29,6 +29,28 @@
 .bug-opening .bug-field:focus { outline: none; border-bottom-color: var(--accent); }
 .bug-opening .bug-field[data-quiet='true'] { color: var(--ink-mid); }
 .bug-opening textarea.bug-field { min-height: 42px; max-height: 240px; overflow-y: auto; }
+/* One line that wraps (`LineField`): the title, a tag, a step, a note, an issue, an answer. A one-row textarea is one line while
+   its words fit and as many as they take when they do not, so a long one is read whole and nothing scrolls inside it. `:where`
+   adds no weight, so the phone block's 44 px floor below still outranks this rule. */
+.bug-opening textarea.bug-field:where([rows='1']) { min-height: 0; max-height: none; overflow-wrap: anywhere; }
+/* The lead of a card that waits on an answer (`DrawerTitle`, on the shell's latch): three lines and the head of a fourth, the
+   rest read by scrolling the field. Whole, it fills a plate one phone tall and the question starts under the fold. 73 px is the
+   3 px over the words, three 19 px lines, 12 px of the fourth and the hairline. */
+.bug-opening textarea.bug-field[data-asking='true'] { max-height: 73px; }
+/* A shade on the edge its words run under says there is more that way. The head of a fourth line cannot say it alone: the cut
+   falls on an empty line as often as not, and an empty line shows nothing. The two shades stand still on the field's edges;
+   two covers in the plate's own ground ride with the words (`local`), one at each end of them. So a lead that fits shows no
+   shade, one at its top shows the lower, and one read to its end shows the upper. */
+.bug-opening textarea.bug-field[data-asking='true'] {
+  --bug-lead-shade: color-mix(in srgb, var(--ink) 12%, transparent);
+  background-image:
+    linear-gradient(var(--surface) 50%, transparent), linear-gradient(transparent, var(--surface) 50%),
+    linear-gradient(var(--bug-lead-shade), transparent), linear-gradient(transparent, var(--bug-lead-shade));
+  background-repeat: no-repeat;
+  background-position: top, bottom, top, bottom;
+  background-size: 100% 24px, 100% 24px, 100% 12px, 100% 12px;
+  background-attachment: local, local, scroll, scroll;
+}
 /* index.css pins every textarea's ink and its placeholder's with !important (and the fill colour, which the placeholder inherits);
    a field here keeps the plate's own inks. */
 .ast-opening .bug-opening textarea.bug-field { color: var(--ink) !important; -webkit-text-fill-color: currentColor !important; caret-color: var(--ink) !important; }
@@ -119,10 +141,14 @@
 @media (pointer: coarse), (max-width: 767.98px) {
   .bug-opening .bug-row { min-height: 44px; }
   .bug-opening .bug-tag { min-height: 32px; }
-  /* A field is a press under a finger: 44 px tall with its words in the middle, the hairline still its bottom edge. A textarea
-     has no middle of its own, so its padding is what makes one line 44 px. */
-  .bug-opening .bug-field { min-height: 44px; padding: 1px 0 0; }
+  /* A field is a press under a finger: 44 px tall with its words in the middle, the hairline still its bottom edge. Every field
+     is a textarea, which has no middle of its own, so its padding is what makes one line 44 px: 12 px round the 19 px line of
+     the lead, the remarks and an answer, 10 and 9 round the title's 24, 13 round an add line's 17. */
   .bug-opening textarea.bug-field { min-height: 44px; padding: 12px 0; }
+  /* The asking lead keeps its three lines and 12 px of the fourth under a field's 12 px here: 82 px. */
+  .bug-opening textarea.bug-field[data-asking='true'] { max-height: 82px; }
+  .bug-opening textarea.bug-title { padding: 10px 0 9px; }
+  .bug-opening .bug-add > .bug-field { padding: 13px 0; }
 }
 
 /* A file held over the open bug: the plate is where it lands. */

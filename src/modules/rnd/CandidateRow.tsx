@@ -44,7 +44,7 @@ export function CandidateRow({ candidate, open, onOpen, rowRef, shared }: Candid
         onClick={onOpen}
       >
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-sm font-medium text-foreground">{candidate.title}</span>
+          <span data-cut="intended" className="line-clamp-2 text-sm font-medium text-foreground">{candidate.title}</span>
           <span className="mt-0.5 block truncate text-xs text-muted-foreground">
             {metaOf(candidate, t)}
           </span>

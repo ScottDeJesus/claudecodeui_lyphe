@@ -222,8 +222,8 @@ throws is answered with `INTERNAL_ERROR`.**
 
 | `type` | Payload | What the server does |
 | --- | --- | --- |
-| `chat.send` | `sessionId`, `content`, `options` | Resolves the session row, registers the run, dispatches to the provider runtime (`:142-154`) |
-| `chat.edit-send` | as above plus `anchorId` | Announces `history_truncated`, rewinds or resumes the provider transcript at the anchor, then dispatches (`:339-433`) |
+| `chat.send` | `sessionId`, `content`, `options` | Resolves the session row, registers the run, records the turn's model, effort, permission mode and (when `options.lean` is a boolean) Lean context words `options.lean` and `options.leanDropThinking` on the chat's row (`sessions.lean`, `sessions.lean_drop_thinking`, MAN-9085; a send with no boolean `lean` leaves them), dispatches to the provider runtime (`:142-154`) |
+| `chat.edit-send` | as above plus `anchorId`; its `options` carry `lean` and `leanDropThinking` the same way | Announces `history_truncated`, rewinds or resumes the provider transcript at the anchor, then dispatches (`:339-433`) |
 | `chat.steer` | `sessionId`, `messageId` (a UUID; one is made when it is not), `content`, `options.attachments` | Folds the message into the turn the session is running (`steerChatTurn`, which asks the runtime and writes nothing itself) and answers the sender `chat_steer_accepted { sessionId, messageId }`. The CLI echoes the message under `messageId` when it READS it, at its next tool call, and that echo is what every tab shows. Refused with `STEER_UNAVAILABLE` (carrying `messageId`) when no run is running or the runtime has no turn pending: the composer then queues the message as the next turn. Every other refusal (an empty message `MESSAGE_REQUIRED`, a missing session, a throw `INTERNAL_ERROR`) carries the `messageId` too, and the composer puts the text back (`handleChatSteer`, `:452-506`) |
 | `chat.abort` | `sessionId` | Aborts the runtime and emits the terminal `complete` on its behalf (`:513-527`) |
 | `chat.subscribe` | `sessions: [{ sessionId, lastSeq }]` | Records each session as open on this socket (a run that starts later joins it at its first event), acks with `chat_subscribed`, attaches this socket to a running run, replays what was missed |
@@ -3695,6 +3695,7 @@ section: 06-tool-view/002 The pieces
 | `src/modules/chat/tools/DiffStatsBadge.tsx` | The `+12 -3` counts on a diff header and on a collapsed group |
 | `src/modules/chat/tools/SubagentPanel.tsx` | The whole row for a call that spawned an agent, on the tool-row frame |
 | `src/modules/chat/tools/SubagentNote.tsx` | One prose or reasoning entry from an agent's own narration. Extracted out of `SubagentPanel.tsx` so it can be shared, verbatim, with the gutter's read-on-demand transcript view (§Subagents) |
+| `src/modules/chat/tools/SubagentTaskText.tsx` | An agent's task as the row's opened timeline prints it: six lines, a meant cut (`data-cut="intended"`), and under them a press that opens the whole prompt and folds it again, drawn only where six lines really cut it |
 | `src/modules/chat/tools/PlanDisplay.tsx` | ExitPlanMode card with the inline Build and Revise buttons |
 | `src/modules/chat/tools/ContentRenderers/` | The bodies a collapsible can contain |
 | `src/modules/chat/tools/InteractiveRenderers/AskUserQuestionPanel.tsx` | Keyboard-driven answer picker for an `AskUserQuestion` prompt — a run's own ask, drawn inline in the transcript |
@@ -4317,7 +4318,7 @@ cannot also open the row, and the row's key handler ignores keys whose target is
 so Enter on the X dismisses. Both surfaces supply
 them, addressing a row through `subagents/subagentRow.ts` (`rowId`/`rowRunning`/`rowLabel`), and both
 open `subagents/SubagentTranscriptView.tsx` tagged with the chat it was opened in, so a chat switch can
-never leave another conversation's transcript on screen. `src/modules/chat/subagents/SubagentWidgetBody.tsx`
+never leave another conversation's transcript on screen. The view's `label` and `onBack` are optional: with no `onBack` it draws no header, for a host that owns its own head (the plan card's gate dialog, MAN-10814). `src/modules/chat/subagents/SubagentWidgetBody.tsx`
 — which draws the same rows from the same derivation through `useSubagentWidgetRows` (`hooks/useSubagentWidgetRows.ts`),
 layering `usePinnedSubagentRows` over `useSubagentSource` — swaps its own body for the view;
 `PinnedSubagents.tsx`, having no room, opens it in a `Dialog` over the chat. Closing any `Dialog` with

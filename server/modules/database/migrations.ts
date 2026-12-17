@@ -34,6 +34,7 @@ import { migrateKanbanBoardDetector } from '@/modules/database/migrations-kanban
 import { migrateMemoryWithdrawnBy } from '@/modules/database/migrations-memory-withdrawn.js';
 import { migrateKanbanCardClientKey } from '@/modules/database/migrations-kanban-intake-key.js';
 import { migrateKanbanQuestionAdvice } from '@/modules/database/migrations-kanban-question-advice.js';
+import { addLeanContextSchema } from '@/modules/database/migrations-lean-context.js';
 import { visibleProjectPathSql } from '@/shared/hidden-project-paths.js';
 
 const SQLITE_UUID_SQL = `
@@ -554,18 +555,17 @@ const addSessionCodeModeColumn = (db: Database): void => {
 };
 
 /**
- * Adds `sessions.lean_context`: whether a Qwen chat's launches go through the lean-context service (1) or straight to its
- * endpoint (0). Every send that carries the composer's Lean choice writes it (`setSessionLeanContext`) and the chat's next
- * launch reads it (`claude-runtime.provider.js`); a Claude chat ignores it. Nothing is backfilled: every chat that existed
- * before reads 0, and Lean is on only once a send turns it on.
- *
- * Lean context took the composer's Plain chip's place, so Plain's remembered preference row goes in the same step.
+ * Lean context took the composer's Plain chip's place, so Plain's remembered preference row goes. Runs after
+ * `addLeanContextSchema`: it also carries the one flag an earlier build kept per chat (`sessions.lean_context`, set for a Qwen chat
+ * that ran through the lean service) onto the chat's `lean` word, for a chat that holds no word yet. The old column stays unread.
  */
-const addSessionLeanContextColumn = (db: Database): void => {
-  const columnNames = getTableInfo(db, 'sessions').map((column) => column.name);
-  addColumnToTableIfNotExists(db, 'sessions', columnNames, 'lean_context', 'INTEGER NOT NULL DEFAULT 0');
+const retirePlainModeAndCarryLeanFlag = (db: Database): void => {
   if (getTableInfo(db, 'user_preferences').length > 0) {
     db.prepare("DELETE FROM user_preferences WHERE preference_key = 'plainMode'").run();
+  }
+  const columnNames = getTableInfo(db, 'sessions').map((column) => column.name);
+  if (columnNames.includes('lean_context')) {
+    db.prepare('UPDATE sessions SET lean = 1 WHERE lean IS NULL AND lean_context = 1').run();
   }
 };
 
@@ -996,7 +996,8 @@ export const runMigrations = (db: Database) => {
     addSessionToolsetsColumn(db);
     addSessionCodeModeColumn(db);
     addSessionSwappedCodeModeColumn(db);
-    addSessionLeanContextColumn(db);
+    addLeanContextSchema(db);
+    retirePlainModeAndCarryLeanFlag(db);
     ensureProjectsForSessionPaths(db);
     // After the project rows exist: the rollout pin reads a chat's project to tell the feed's chats from the rest.
     addSessionPinnedColumn(db);

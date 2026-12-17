@@ -63,7 +63,7 @@ export function PlaceStrip({ counts, attention }: PlaceStripProps) {
     <div className="flex-none border-b border-border" data-place-strip={strip.group} data-place-face={strip.face} data-autopilot-strip={strip.group === 'autopilot' ? strip.face : undefined}>
       <div className={cn(SCREEN_FRAME, 'flex items-center py-2')}>
         {/* Under a finger each face is a 44 px press, its word on one line; a strip wider than a phone scrolls under its own edge. */}
-        <div className="scrollbar-none min-w-0 overflow-x-auto [&_[role=tab]]:whitespace-nowrap finger:[&_[role=tab]]:min-h-11">
+        <div className="scrollbar-none min-w-0 overflow-x-auto [&_[role=tab]]:whitespace-nowrap">
           <Tabs
             variant="segmented"
             ariaLabel={t('places.groups.' + strip.group, { defaultValue: group.label })}

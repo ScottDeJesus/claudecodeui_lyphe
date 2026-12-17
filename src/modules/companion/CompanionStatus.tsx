@@ -98,7 +98,7 @@ export function CompanionStatus({ presence, emphasis = 'panel' }: CompanionStatu
     <p role="status" data-tone={status.tone} data-companion-status="" className={cn('flex min-w-0 items-start gap-1.5', look.line)}>
       <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full bg-tone-dot', look.dot, status.moving && 'motion-safe:animate-pulse')} />
       {status.subject === undefined ? (
-        <span className="line-clamp-2 min-w-0 break-words">{t(status.key, { ...status.values, defaultValue: status.fallback })}</span>
+        <span className="min-w-0 break-words">{t(status.key, { ...status.values, defaultValue: status.fallback })}</span>
       ) : (
         <span className="flex min-w-0 flex-wrap overflow-hidden whitespace-pre">
           <Trans

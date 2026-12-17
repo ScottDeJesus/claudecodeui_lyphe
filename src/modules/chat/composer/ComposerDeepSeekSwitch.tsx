@@ -4,6 +4,7 @@ import { deepseekPeakStatus, deepseekRateChangeInWords } from '@/shared/deepseek
 import { useDeepSeekFlashSwitch } from '@/shared/hooks/useDeepSeekFlashSwitch';
 import { useRateChangeTick } from '@/shared/hooks/useRateChangeTick';
 import { Chip, ClaudeCodeMark, LLMProviderLogo } from '@/shared/ui';
+import { FINGER_CATCH } from '@/shared/ui/fingerCatch';
 
 /**
  * Used by ChatComposer, right after the Lean chip where that stands: the DeepSeek Flash switch the plan
@@ -81,7 +82,7 @@ export default function ComposerDeepSeekSwitch({ yieldsToVoice }: Props) {
   return (
     <Chip
       size="sm"
-      className={`vv-chip--compact hidden h-8 shrink-0 ${yieldsToVoice ? 'min-[388px]:inline-flex' : 'min-[352px]:inline-flex'}`}
+      className={`vv-chip--compact hidden h-8 shrink-0 ${FINGER_CATCH} ${yieldsToVoice ? 'min-[388px]:inline-flex' : 'min-[352px]:inline-flex'}`}
       selected={on}
       tone={on ? (peak ? 'warn' : 'positive') : undefined}
       indeterminate={unknown}

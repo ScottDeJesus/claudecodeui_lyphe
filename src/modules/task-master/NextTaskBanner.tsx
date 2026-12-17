@@ -90,7 +90,8 @@ export default function NextTaskBanner({ onShowAllTasks = null, onStartTask = nu
                 <span className="text-xs text-ink-faint">{t('nextTask.label')}</span>
                 <Badge tone={taskStatusTone(nextTask.status)}>{taskStatusLabel(nextTask.status, t)}</Badge>
               </div>
-              <p className="line-clamp-1 text-sm font-medium text-foreground">{nextTask.title}</p>
+              {/* One line of it, a meant cut: Open, beside it, shows the task whole. */}
+              <p data-cut="intended" className="line-clamp-1 text-sm font-medium text-foreground">{nextTask.title}</p>
             </div>
 
             <div className="flex shrink-0 items-center gap-2">

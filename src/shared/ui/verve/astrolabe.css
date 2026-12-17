@@ -88,7 +88,8 @@
 @keyframes ast-open { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
 @keyframes ast-fade-in { from { opacity: 0; } to { opacity: 1; } }
 .ast-opening-head { display: flex; align-items: center; gap: 8px; min-height: 24px; }
-.ast-opening-source { flex: 1; min-width: 0; color: var(--ink-muted); font-family: var(--font-mono); font-size: 10px; line-height: 14px; letter-spacing: 0.24em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The source line is drawn whole: a long one wraps under itself beside the way back, and an unbroken run (a path) breaks where the plate ends. */
+.ast-opening-source { flex: 1; min-width: 0; color: var(--ink-muted); font-family: var(--font-mono); font-size: 10px; line-height: 14px; letter-spacing: 0.24em; text-transform: uppercase; white-space: normal; overflow-wrap: anywhere; }
 /* The Opening's way back is the same press as every head's, at its head's start: the outline square (the kit's outline Button's
  * edge and ink), drawn 28 px on a plate this small. Under a finger the press itself is 44 px, the square still drawn 28 px in its
  * middle, and a negative margin keeps the head's line where it was. */
@@ -106,10 +107,10 @@
 @media (prefers-reduced-motion: reduce) { .ast-opening[data-ready="true"] .ast-opening-plate { animation: ast-fade-in var(--duration-fade) ease both; } }
 
 /* ---------------- KeyValueList ---------------- */
-/* --ast-kv-label is the label column, set by KeyValueList's labelWidth; the 78px it falls back to holds about eleven characters. A label sits on its value's first line, whatever the value's height. */
+/* --ast-kv-label is the label column, set by KeyValueList's labelWidth; the 78px it falls back to holds about eleven characters. A label sits on its value's first line, whatever the value's height. A value is drawn whole: it wraps under itself, and an unbroken run (a path) breaks where the column ends. */
 .ast-kv { display: grid; align-items: baseline; grid-template-columns: var(--ast-kv-label, 78px) minmax(0, 1fr); column-gap: 12px; row-gap: 3px; margin: 0; text-align: left; color: var(--ink-muted); font-family: var(--font-mono); font-size: 10.5px; line-height: 1.55; letter-spacing: 0.05em; }
 .ast-kv dt { margin: 0; text-transform: uppercase; }
-.ast-kv dd { margin: 0; min-width: 0; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ast-kv dd { margin: 0; min-width: 0; color: var(--ink); white-space: normal; overflow-wrap: anywhere; }
 
 /* ---------------- Excerpt ---------------- */
 /* Lines of text as they were written: each on its own row with its number in the gutter, between two hairlines. A line longer
@@ -203,7 +204,8 @@ button.ast-step-mark:hover .ast-step-ring { border-color: var(--ink); }
 .ast-file-chip[data-state="failed"] { flex-wrap: wrap; padding-block: 3px; border-color: var(--danger-dot); }
 .ast-file-thumb { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin: 0 0 0 -4px; overflow: hidden; color: var(--ink-muted); }
 .ast-file-thumb img { display: block; width: 22px; height: 22px; object-fit: cover; }
-.ast-file-name { min-width: 0; max-width: 200px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A file's name is shown whole and wraps inside its chip: two names that differ only at the tail must read apart. */
+.ast-file-name { min-width: 0; margin: 0; padding: 3px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 button.ast-file-name { cursor: pointer; }
 button.ast-file-name:hover { text-decoration: underline; text-underline-offset: 2px; }
 .ast-file-size { flex: none; color: var(--ink-muted); font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.04em; }
@@ -211,7 +213,7 @@ button.ast-file-name:hover { text-decoration: underline; text-underline-offset: 
 .ast-file-x:hover { color: var(--ink); }
 .ast-file-name:focus-visible, .ast-file-x:focus-visible { outline: 1px solid var(--focus); outline-offset: 2px; }
 .ast-file-said { flex-basis: 100%; margin: 0; color: var(--danger-ink); font-size: 12px; line-height: 17px; overflow-wrap: anywhere; }
-@media (pointer: coarse), (max-width: 767.98px) { .ast-file-chip { min-height: 44px; } .ast-file-x { width: 44px; height: 44px; } }
+@media (pointer: coarse), (max-width: 767.98px) { .ast-file-chip { min-height: 44px; } .ast-file-x { width: 44px; height: 44px; } button.ast-file-name { min-height: 44px; } }
 
 @media (prefers-reduced-motion: reduce) {
   .ast-hrule-line, .ast-step-glyph, .ast-trace-item, .ast-trace-bead, .ast-choice-opt-mark { animation: ast-fade-in var(--duration-fade) ease both !important; }

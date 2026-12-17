@@ -5,6 +5,7 @@ import type { DiffLine, LLMProvider, Project, SubagentActivity, SubagentInfo, Su
 import { Badge, LLMProviderLogo } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 import { SubagentNote } from '@/modules/chat/tools/SubagentNote';
+import { SubagentTaskText } from '@/modules/chat/tools/SubagentTaskText';
 import { ToolRenderer } from '@/modules/chat/tools/ToolRenderer';
 import { useIsExportingTranscript } from '@/modules/chat/context/TranscriptRenderContext';
 import { MarkdownContent } from '@/modules/chat/tools/ContentRenderers/MarkdownContent';
@@ -238,7 +239,7 @@ export const SubagentPanel = memo(({
           {prompt && (
             <div className="rounded border border-border/40 bg-muted/40 p-2 text-xs text-muted-foreground">
               <div className="mb-1 text-[10px] uppercase tracking-wide text-muted-foreground/60">Task</div>
-              <div className="line-clamp-6 whitespace-pre-wrap break-words">{prompt}</div>
+              <SubagentTaskText text={prompt} />
             </div>
           )}
 

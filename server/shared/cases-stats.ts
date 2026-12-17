@@ -6,10 +6,15 @@
  * to a default to hide the difference.
  */
 
-import { each, field, isCount, isRecord, isText, isTextOrNull, need } from '@/shared/document-fields.js';
+import { each, field, isCount, isCountOrNull, isRecord, isText, isTextOrNull, need, oneOf } from '@/shared/document-fields.js';
 
-/** One night of a suite's cases, as `cases stats --days N --json` prints it under a suite's `night`. */
-export type CasesSuiteNight = { day: string; ran: number; held: number; broken: number; cannot_run: number };
+const NIGHT_KINDS = ['affected', 'full'] as const;
+
+/** One night of a suite's cases, `kind` saying whether it ran the cases the day's changes picked (`affected`, with how many paths changed, cases they picked and open breaks re-checked) or every case (`full`), null when the night's stored point is not that day's; as `cases stats --days N --json` prints it under a suite's `night`. */
+export type CasesSuiteNight = {
+  day: string; ran: number; held: number; broken: number; cannot_run: number;
+  kind: 'affected' | 'full' | null; changed_paths: number | null; picked: number | null; rechecks: number | null;
+};
 
 /** One suite's counts, as `cases stats --days N --json` prints it in `suites`. */
 export type CasesSuiteStats = {
@@ -102,6 +107,10 @@ function readNight(raw: unknown, at: string, document: string): CasesSuiteNight 
     held: need(field(night, 'held'), isCount, `${at}.held`, document),
     broken: need(field(night, 'broken'), isCount, `${at}.broken`, document),
     cannot_run: need(field(night, 'cannot_run'), isCount, `${at}.cannot_run`, document),
+    kind: field(night, 'kind') == null ? null : oneOf(field(night, 'kind'), NIGHT_KINDS, `${at}.kind`, document),
+    changed_paths: need(field(night, 'changed_paths') ?? null, isCountOrNull, `${at}.changed_paths`, document),
+    picked: need(field(night, 'picked') ?? null, isCountOrNull, `${at}.picked`, document),
+    rechecks: need(field(night, 'rechecks') ?? null, isCountOrNull, `${at}.rechecks`, document),
   };
 }
 

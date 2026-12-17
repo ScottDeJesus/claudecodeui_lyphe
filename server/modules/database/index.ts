@@ -188,6 +188,10 @@ export type {
   SessionDraftRecord,
 } from '@/modules/database/repositories/session-drafts.db.js';
 export { sessionsDb } from '@/modules/database/repositories/sessions.db.js';
+export { leanStoreDeletesDb } from '@/modules/database/repositories/lean-store-deletes.db.js';
+// leanChatsDb: used by the analytics module's Lean context section to find Lean chats, ordinary chats on the same models, and their transcripts.
+export { leanChatsDb } from '@/modules/database/repositories/lean-chats.db.js';
+export type { LeanChatRecord } from '@/modules/database/repositories/lean-chats.db.js';
 export { onSessionArchiveChanged, onSessionsDeleted } from '@/modules/database/repositories/session-deletion.js';
 // sessionCompactionsDb: used by the compaction module to swap a chat onto its compacted session and back, to hold a
 // turn-end compaction until the context has grown past the latest one and to give a start-over its seed again

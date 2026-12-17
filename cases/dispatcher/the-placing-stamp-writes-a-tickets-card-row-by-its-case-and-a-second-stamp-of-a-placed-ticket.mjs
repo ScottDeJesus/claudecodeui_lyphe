@@ -12,13 +12,31 @@
 // protects: /home/lyphe/.claude/hooks/dispatcher/bug_place.py, /home/lyphe/.claude/hooks/dispatcher/store_tickets.py, /home/lyphe/.claude/hooks/dispatcher/store_cards.py, /home/lyphe/.claude/hooks/dispatcher/card_notes.py, /home/lyphe/.claude/hooks/dispatcher/cmd/bug.py, /home/lyphe/.claude/scripts/bug
 // writes: none
 
+import { execFileSync } from "node:child_process";
+import os from "node:os";
+import path from "node:path";
+
 import { broken, cannotRun, held, runCase } from "../lib/case.mjs";
 import { bug, bugHouse, rows, said } from "../lib/bug_house.mjs";
 
 const FILED = /^FILED ticket (\d+) — /m;
-const DIAGNOSED_STEPS = ["Diagnosed before it was filed", "Write the scenario, failing before the fix", "Fix", "Confirm: scenario passes, affected area passes"];
-const CURE_STEPS = ["Found by the night's run", "Cure the cause", "Confirm: each case holds"];
+// A flow's step titles are the dispatcher's own (`card_notes.steps_of`): this case promises the stamp writes THOSE onto the
+// row, so a reworded step can never break it. A flow that no longer has this many steps is a different promise.
+const DIAGNOSED_STEPS = flowSteps("diagnosed", 4);
+const CURE_STEPS = flowSteps("cure", 3);
 const WALK = "chain-case-placing-walk-1";
+
+/** The flow's step titles as the dispatcher defines them, or null when they cannot be read or are not `count` long. */
+function flowSteps(flow, count) {
+  const read = "import json, sys; sys.path.insert(0, sys.argv[1]); from dispatcher import card_notes; print(json.dumps(list(card_notes.steps_of(sys.argv[2]))))";
+  try {
+    const out = execFileSync("python3", ["-I", "-c", read, path.join(os.homedir(), ".claude", "hooks"), flow], { encoding: "utf8", timeout: 30000 });
+    const steps = JSON.parse(out);
+    return Array.isArray(steps) && steps.length === count ? steps : null;
+  } catch {
+    return null;
+  }
+}
 
 function board(repo, autonomy, name) {
   return { id: autonomy ? "b-on" : "b-off", name, repos: [repo], autonomy };
@@ -44,6 +62,7 @@ async function rowOf(house, ticketId) {
 }
 
 runCase(async (t) => {
+  if (!DIAGNOSED_STEPS || !CURE_STEPS) return cannotRun("the diagnosed and cure flows' step titles could not be read from card_notes.steps_of, or their counts changed");
   const house = await bugHouse(t, "placing-stamp");
   const ids = {
     cerberus: await fileOne(house, ["--title", "Disk check is red", "--source", "cerberus", "--key", "check:box/disk"], "red for 61 minutes\n"),

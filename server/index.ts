@@ -15,6 +15,7 @@ import { startTranscriptEngine, transcriptEngineStatus } from '@/modules/transcr
 import { AppError, findApplicationRoot, getModuleDirectory, IS_PLATFORM, terminalTextStyles } from '@/shared/utils.js';
 import { createAppsModule } from '@/modules/apps/index.js';
 import { createCodeModeModule } from '@/modules/code-mode/index.js';
+import { createLeanContextModule } from '@/modules/lean-context/index.js';
 import { createToolsetsModule } from '@/modules/toolsets/index.js';
 import {
     closeSessionsWatcher,
@@ -94,7 +95,6 @@ import { createGeminiUsageModule } from './modules/gemini-usage/index.js';
 import { createRoutesUsageModule } from './modules/routes-usage/index.js';
 import { createCerberusModule, createDiagnosisMcpRouter } from './modules/cerberus/index.js';
 import { createCompanionModule } from './modules/companion/index.js';
-import { startLeanStoreCleanup } from './modules/self-hosted/index.js';
 import { createChatNamer } from './modules/chat-names/index.js';
 import { createDispatchSoulsModule } from './modules/dispatch-souls/index.js';
 import { createHealModule } from './modules/heal/index.js';
@@ -403,6 +403,10 @@ app.use('/api/toolsets-cmd', toolsets.commandRouter);
 // route; the switch is the house's (`code-mode set chats on|off`, the Settings card).
 createCodeModeModule();
 
+// Lean context for chats: registers its two hooks with the Claude runtime, subscribes to chat deletions (a deleted chat's store is
+// removed from the service, from a ledger when the service is down) and mounts the reading route (protected).
+createLeanContextModule(app);
+
 // A turn the Claude CLI starts on its own (a finished background task waking it) opens a run like a message's, so the
 // chat reads as working everywhere `chatRunRegistry.isProcessing` is asked, and its end clears it.
 providerRuntimeService.useChatTurns({ openUnaskedTurn: chatRunRegistry.openUnaskedRun });
@@ -578,8 +582,6 @@ const companion = createCompanionModule({
   // A handover boot's sessions hold every push until the takeover: the retiring server may still be finishing her turn on the one conversation.
   awaitingTakeover: handover,
 });
-// A deleted chat's lean store goes with it, on the same announcement Kaylee's deleted-chat feed rides (`self-hosted/lean-store-cleanup.ts`).
-startLeanStoreCleanup();
 app.use('/api/companion', authenticateToken, companion.router);
 
 // The estate map — every tracked file in the four crawled repos — and the watcher that rebuilds it

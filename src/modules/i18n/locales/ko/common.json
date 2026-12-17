@@ -1,4 +1,44 @@
 {
+  "arete": {
+    "removed": {
+      "files_other": "파일 {{count}}개"
+    }
+  },
+  "dispatcher": {
+    "now": {
+      "next": "다음",
+      "more": "+{{count}}개 더",
+      "ruling": "설계자의 결정을 기다리는 중",
+      "waiting": "{{time}}까지 대기 중"
+    },
+    "gates": {
+      "name": "{{plan}}의 단계",
+      "gate": {
+        "scenarios": "시나리오",
+        "build": "빌드",
+        "review": "리뷰 및 수정",
+        "docs": "문서"
+      },
+      "state": {
+        "next": "다음",
+        "live": "실행 중",
+        "done": "완료",
+        "failed": "실패",
+        "waiting": "대기 중"
+      },
+      "sentBack": "되돌려 보냄",
+      "read": "{{gate}} 기록 읽기"
+    },
+    "single": {
+      "tag": "단일 세션",
+      "files_other": "파일 {{count}}개",
+      "auto": {
+        "atOrMore_other": "{{model}} · 파일 {{count}}개, {{at}}개 이상",
+        "under_other": "{{model}} · 파일 {{count}}개, {{at}}개 미만"
+      },
+      "row": "{{model}} · Agent Chains에서 설정"
+    }
+  },
   "buildFreshness": {
     "ready": "새 버전이 준비되었습니다",
     "reload": "새로고침"
@@ -470,6 +510,11 @@
     }
   },
   "agentLaunch": {
+      "single": {
+        "title": "사용량 절약 모드",
+        "name": "단일 세션",
+        "auto": "자동 선택이 켜져 있으면: 파일이 {{at}}개 이상이면 {{large}}, 그보다 적으면 {{small}}에서 실행됩니다."
+      },
       "lanes": {
         "agent": "에이전트 호출",
         "dispatcher": "디스패처",

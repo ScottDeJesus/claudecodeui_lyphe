@@ -61,6 +61,14 @@ const inPage = async (sid) => {
   const scroller = () => [...document.querySelectorAll("*")].filter((n) => n.scrollHeight > n.clientHeight + 200 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)).sort((a, b) => b.scrollHeight - a.scrollHeight)[0];
   for (let waited = 0; waited < 20000 && !(document.querySelector("form textarea") && document.querySelector(".chat-message")); waited += 250) await sleep(250);
   await sleep(800);
+  // A disabled button takes no press (index.css no longer forces pointer-events on buttons), and Send is disabled over an empty field,
+  // where a hit test lands on its row: Send is judged with a word in the field, which sends nothing.
+  const field = document.querySelector("form textarea");
+  if (field) {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(field, "x");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    await sleep(300);
+  }
   const out = {};
   for (let pass = 0; pass < 8; pass++) {
     for (const [kind, find] of Object.entries(kinds)) {

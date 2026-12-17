@@ -6,6 +6,7 @@ import { useHostWindow } from '@/shared/context/HostWindowContext';
 import type { PermissionMode, ProviderModelOption } from '@/shared/types';
 import { DEFAULT_EFFORT_VALUE } from '@/shared/constants';
 import { Chip } from '@/shared/ui';
+import { FINGER_CATCH } from '@/shared/ui/fingerCatch';
 import { resolveModelLabel } from '@/shared/modelLabels';
 import { permissionMark } from '@/modules/chat/utils/permissionMarks';
 import { useComposerMenuAnchor } from '@/modules/chat/hooks/useComposerMenuAnchor';
@@ -163,7 +164,7 @@ function ComposerModelMenu({
           updateAnchor();
           setIsOpen((current) => !current);
         }}
-        className="shrink-0"
+        className={`shrink-0 ${FINGER_CATCH}`}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-label={ariaLabel}

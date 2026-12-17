@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { TaskBoardSortField, TaskBoardSortOrder, TaskBoardView, TaskKanbanColumn, TaskMasterTask } from '@/shared/types';
-import { buildKanbanColumns } from '@/modules/task-master/utils/taskKanban';
+import { buildKanbanColumns, taskPriorityKey, taskStatusKey } from '@/modules/task-master/utils/taskKanban';
 import { sortTasks, toggleSortOrder } from '@/modules/task-master/utils/taskSorting';
 
 type UseTaskBoardStateOptions = {
@@ -37,17 +37,17 @@ export function useTaskBoardState({ tasks, defaultView = 'kanban' }: UseTaskBoar
   const [showFilters, setShowFilters] = useState(false);
 
   const statuses = useMemo(() => {
-    return [...new Set(tasks.map((task) => task.status).filter(Boolean))] as string[];
+    return [...new Set(tasks.map((task) => taskStatusKey(task.status)))].sort();
   }, [tasks]);
 
   const priorities = useMemo(() => {
-    return [...new Set(tasks.map((task) => task.priority).filter(Boolean))] as string[];
+    return [...new Set(tasks.map((task) => taskPriorityKey(task.priority)))].sort();
   }, [tasks]);
 
   const filteredTasks = useMemo(() => {
     const filtered = tasks.filter((task) => {
-      const status = task.status ?? 'pending';
-      const priority = task.priority ?? 'medium';
+      const status = taskStatusKey(task.status);
+      const priority = taskPriorityKey(task.priority);
 
       const matchesStatus = statusFilter === 'all' || status === statusFilter;
       const matchesPriority = priorityFilter === 'all' || priority === priorityFilter;

@@ -13,7 +13,7 @@ import {
   settleEntryPatch,
   unreflectedEntries,
 } from '@/shared/preferenceEntryPatch';
-import type { ClaudeSettings, CompanionMaterial, PreferenceEntryPatch } from '@/shared/types';
+import type { ClaudeSettings, CoreMaterials, PreferenceEntryPatch } from '@/shared/types';
 
 /**
  * The one reader and writer for the settings that used to live in browser
@@ -49,16 +49,16 @@ export type UserPreferences = {
   chatFontSize: number;
   /** The memory of the Roadmap tab's In flight face, four entry lists written by entry patch (`writeUserPreferenceEntries`): `{ collapsedCards: string[], hiddenPlans: {name, at}[], cardOrder: {name, rank}[], askDrafts: AskDraft[] }` — the folded cards, the plans the operator dismissed (done cards put away — a hide of an unfinished plan is the dispatcher's, not kept here), the rank of each card the operator has moved (a plan's or an arc's name, higher first), and the half-typed answer to each open ask (`name` the ask's `askIdentity`, then a round's picks or a lock's Rework notes). See `shared/hooks/useCardFold.ts`, `modules/dispatcher/hiddenPlans.ts`, `modules/dispatcher/cardOrderEntries.ts` and `modules/dispatcher/askDrafts.ts`. */
   dispatcher: unknown;
-  /** The Lean context choice a new Qwen chat starts with: the new-session switch writes it, the chat's first send carries it as `leanContext`. See `useLeanContextNewChatPreference`. */
-  leanContextNewChat: boolean;
   /** The name of the roadmap on screen in the Roadmap tab and its widget, or null before one is chosen. Written WHOLE — the last device to choose wins — and a name the picture no longer holds reads as the first roadmap. See `modules/roadmap/hooks/useRoadmap.ts`. */
   roadmapSelected: string | null;
   /** The completion each roadmap last celebrated for this user, one entry list written by entry patch (`writeUserPreferenceEntries`): `{ seen: { name: string, at: string }[] }` — `name` the roadmap's, `at` the dispatcher's UTC string of the newest `shipped_at`, `completed_at` or `reached_at` played. Phone and desktop share it, so a completion plays once between them — provided a writer never sends an `at` older than the one it read: the merge replaces the named entry and does not compare (see `ENTRY_LISTED_KEYS` in `user-preferences.db.ts`). See `modules/roadmap/hooks/useCelebrations.ts`. */
   roadmapSeen: unknown;
   /** The folders pinned on the Files tab's strip, one entry list written by entry patch (`writeUserPreferenceEntries`): `{ pinned: string[] }` — each entry a folder's absolute path, which is also its own key, in pin order (the newest last). Pins follow the operator to every device, and a pin made on one must survive a stale device's write: `{ pinned: { [path]: path } }` adds a pin and `{ pinned: { [path]: null } }` removes it, neither touching another. See `modules/file-manager/hooks/useFilesPins.ts`. */
   filesPins: unknown;
-  /** The material Kaylee's face is drawn in — `mercury` (chrome, the default), `tube` (amber glass), `wire` (cyan wireframe) or `plasma` (a violet charge in dark glass) — written WHOLE from her Settings card. See `modules/companion/hooks/useCompanionMaterial.ts`. */
-  companionMaterial: CompanionMaterial;
+  /** Which core each model wears (`CoreMaterials`: Fable, Opus, Sonnet, Haiku and every other model, each one of the six materials), written WHOLE from the Cores card on the Appearance tab; a family it does not name wears its default. Read through the shared `useCoreMaterials`, by every core: a chat's, a helper's, an agent's at work and the companion's, by its model. It took the place of `companionMaterial`, the companion's own material, on 2026-12-16 (the operator: they are all cores). */
+  coreMaterials: Partial<CoreMaterials>;
+  /** What a new Claude chat starts with for Lean context: `{ lean, dropThinking }`, both false until set. Written whole, only by the new-chat screen's switches. See `modules/chat/hooks/useLeanContext.ts`. */
+  leanContextDefaults: { lean: boolean; dropThinking: boolean };
 };
 
 export type UserPreferenceKey = keyof UserPreferences;
@@ -103,11 +103,11 @@ const LEGACY_STORAGE_KEYS: Record<UserPreferenceKey, string | null> = {
   simpleChatProjectId: null,
   chatFontSize: null,
   dispatcher: null,
-  leanContextNewChat: null,
   roadmapSelected: null,
   roadmapSeen: null,
   filesPins: null,
-  companionMaterial: null,
+  coreMaterials: null,
+  leanContextDefaults: null,
 };
 
 const PREFERENCE_KEYS = Object.keys(LEGACY_STORAGE_KEYS) as UserPreferenceKey[];

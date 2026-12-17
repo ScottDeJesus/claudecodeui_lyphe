@@ -182,12 +182,12 @@ function LessonRow({ lesson, refusal, writing, busy, body, onOpen, onApprove, on
             </span>
             {/* Clamped while closed — the list is for deciding WHICH to read — and whole once open. */}
             {lesson.summary && (
-              <span className={cn('mt-0.5 block break-words text-xs text-foreground/80', !expanded && 'line-clamp-2')}>
+              <span data-cut="intended" className={cn('mt-0.5 block break-words text-xs text-foreground/80', !expanded && 'line-clamp-2')}>
                 {lesson.summary}
               </span>
             )}
             {lesson.trigger && (
-              <span className={cn('mt-1 block break-words text-xs text-muted-foreground', !expanded && 'line-clamp-2')}>
+              <span data-cut="intended" className={cn('mt-1 block break-words text-xs text-muted-foreground', !expanded && 'line-clamp-2')}>
                 {`${t('memory.lessons.when', { defaultValue: 'When' })}: ${lesson.trigger}`}
               </span>
             )}

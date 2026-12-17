@@ -819,6 +819,10 @@ export const api = {
     jev: () => get('/api/settings/jev'),
     saveJev: (patch: { master?: boolean; prompts?: boolean; toolOutput?: boolean }) =>
       put('/api/settings/jev', patch),
+    // The Usage-saving mode switches: flag files on this host, the Jev pair's shape. `saveSingleSession` sends only the switches named.
+    singleSession: () => get('/api/settings/single-session'),
+    saveSingleSession: (patch: { master?: boolean; cards?: boolean; inline?: boolean; auto?: boolean }) =>
+      put('/api/settings/single-session', patch),
 
     push: {
       vapidPublicKey: () => get('/api/settings/push/vapid-public-key'),
@@ -1425,6 +1429,9 @@ export const api = {
     // as a 409. `overrideOff` puts the hold back (`… --off`). The pacer's gate only — no model word moves.
     override: (name: string) => post(`/api/dispatcher/plans/${encodeURIComponent(name)}/override`, {}),
     overrideOff: (name: string) => post(`/api/dispatcher/plans/${encodeURIComponent(name)}/override-off`, {}),
+    // A feature already cut into steps, none started, on Claude, built in ONE session instead (`dispatcher single <plan> --by app:card`):
+    // `MOVED <plan> — …`, or the dispatcher's REFUSED line (a feature already building, one already in one session, one on DeepSeek) as a 409.
+    single: (name: string) => post(`/api/dispatcher/plans/${encodeURIComponent(name)}/single`, {}),
     // The same lift for an EPIC's own queued outings (`dispatcher override <arc> --by app:card`) — its design before any plan of
     // it exists, its whole-arc cut, a tell, its judgment — and its undo. Never its plans' phases: each plan card lifts its own.
     arcOverride: (name: string) => post(`/api/dispatcher/arcs/${encodeURIComponent(name)}/override`, {}),
@@ -1551,6 +1558,13 @@ export const api = {
       put('/api/agent-launch/rows/' + encodeURIComponent(name), change, { timeoutMs: AGENT_LAUNCH_WRITE_TIMEOUT_MS }),
     saveDefaults: (change: AgentLaunchDefaultsChange) =>
       put('/api/agent-launch/defaults', change, { timeoutMs: AGENT_LAUNCH_WRITE_TIMEOUT_MS }),
+    // A profile's name rides in the body, never in the path.
+    saveProfile: (name: string, replace: boolean) =>
+      put('/api/agent-launch/profiles', { name, replace }, { timeoutMs: AGENT_LAUNCH_WRITE_TIMEOUT_MS }),
+    loadProfile: (name: string) =>
+      post('/api/agent-launch/profiles/load', { name }, { timeoutMs: AGENT_LAUNCH_WRITE_TIMEOUT_MS }),
+    deleteProfile: (name: string) =>
+      post('/api/agent-launch/profiles/delete', { name }, { timeoutMs: AGENT_LAUNCH_WRITE_TIMEOUT_MS }),
   },
 
   // The R&D place (src/modules/rnd): the picture, and one dispatcher rnd verb per write. A refusal is the dispatcher's own sentence
@@ -1813,6 +1827,14 @@ export const api = {
     // the whole payload is one object and the tab reads it whole — every figure it draws is already
     // in the body, and no number is derived on this side. `feed` is the newest-first tail length.
     usage: (range: DeepseekRange, feed: number) => get(`/api/deepseek/usage?range=${range}&feed=${feed}`),
+  },
+
+  // Lean context: what the composer's chip draws for one provider and model (and, once the chat has an id, its freed figure) —
+  // `{ available, why, running, freedTokens, keys }` (server/shared/lean-context-types.ts `LeanReading`). The server asks the local
+  // service; nothing here polls, the chat hook asks on a chat, model or turn-end event.
+  leanContext: {
+    reading: ({ provider, model, sessionId }: { provider: string; model: string; sessionId?: string | null }) =>
+      get(`/api/lean-context/reading${query({ provider, model, sessionId })}`),
   },
 };
 

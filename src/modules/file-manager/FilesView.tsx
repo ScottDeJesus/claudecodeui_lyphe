@@ -72,8 +72,13 @@ function deepestRootHolding(roots: FilesRoot[], path: string): FilesRoot | null 
  * chip (the root the selection fell back to, announced as pressed), an answered pin on the new
  * root's chip, and a pin closed with no answer back on "Pin a folder".
  *
- * The chips wrap rather than scroll: a root half off the edge reads as a broken row, not as more to
- * come. The strip stands on the body's own ground at the body's own inset, so its chips line up with
+ * From `md` up the chips wrap rather than scroll: there is room for the rows, and every root stays
+ * in sight. Below `md` the strip is ONE row that scrolls sideways, because each wrapped row was 50px
+ * of a phone's screen held above whatever the reader had opened: two rows stood 108 of 844px over a
+ * file's preview. Its trailing edge fades, so a root half off it reads as more to come rather than
+ * as a broken row, and the selected root is brought inside it whenever the roots redraw.
+ *
+ * The strip stands on the body's own ground at the body's own inset, so its chips line up with
  * the panes under it and the panes' top padding is the whole gap between them — no rule, which
  * would be a second line a few pixels above the panes' own edges.
  */
@@ -211,6 +216,23 @@ export function FilesView({ roots, projectChoices, openRequest, onRequestHandled
     unpinFolder(selectedRoot.fullPath);
   }, [selectedRoot]);
 
+  // Below `md` the strip is one row that scrolls sideways, so the selected root can lie past an
+  // edge: a stored selection on a fresh mount, a root an open request moved to, a chip pressed half
+  // in view. It is brought inside with one bounded write to the strip's own `scrollLeft`, never
+  // `scrollIntoView`, which moves every scroller above it. The fade owns the strip's last 28px, so
+  // a chip under it is not inside yet; the chip lands at the strip's own 14px inset. A strip that
+  // wraps has nothing to scroll and is left alone.
+  useEffect(() => {
+    const strip = stripRef.current;
+    const chip = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!strip || !chip || strip.scrollWidth <= strip.clientWidth) return;
+    const stripBox = strip.getBoundingClientRect();
+    const chipBox = chip.getBoundingClientRect();
+    if (chipBox.left < stripBox.left || chipBox.right > stripBox.right - 28) {
+      strip.scrollLeft += chipBox.left - stripBox.left - 14;
+    }
+  }, [roots, selectedRoot]);
+
   // One chip for the strip and the empty state alike: the way to add a folder is the same mark
   // wherever it is offered. Solid-edged, because a dashed chip edge is Verve's unknown state.
   const pinChip = (
@@ -230,14 +252,14 @@ export function FilesView({ roots, projectChoices, openRequest, onRequestHandled
     <div className="flex h-full min-h-0 flex-col bg-background">
       {selectedRoot ? (
         <>
-          <div ref={stripRef} role="group" aria-label="Folders" className="flex flex-none flex-wrap items-center gap-1.5 px-3.5 pt-3.5 md:px-4 md:pt-4">
+          <div ref={stripRef} role="group" aria-label="Folders" className="flex flex-none flex-wrap items-center gap-1.5 px-3.5 pt-3.5 max-md:flex-nowrap max-md:overflow-x-auto max-md:[mask-image:linear-gradient(to_right,#000_calc(100%_-_1.75rem),transparent)] max-md:pr-7 max-md:pb-1 md:px-4 md:pt-4 finger:[scrollbar-width:none]">
             {roots.map((root) => (
               <Chip
                 key={root.projectId}
                 size="sm"
                 selected={root.projectId === selectedRoot.projectId}
                 title={root.fullPath}
-                className="max-w-full finger:min-h-11"
+                className="max-w-full max-md:flex-none finger:min-h-11"
                 onClick={() => selectFilesRoot(root.fullPath)}
               >
                 {root.pinned && <Pin className="size-3 flex-none" aria-hidden="true" />}
@@ -245,7 +267,7 @@ export function FilesView({ roots, projectChoices, openRequest, onRequestHandled
               </Chip>
             ))}
             {/* The two actions keep one line: Unpin never wraps alone, and it stretches to the chip's height. */}
-            <div className="flex items-stretch gap-1.5">
+            <div className="flex items-stretch gap-1.5 max-md:flex-none">
               {pinChip}
               {anyPinned && (
                 // Neutral ink and a neutral hover, not the ghost's accent: taking a folder off the strip is

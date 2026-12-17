@@ -201,7 +201,14 @@ function ListRow({ slot, open, onOpen }: { slot: HoopSlot; open: boolean; onOpen
       {open && <span aria-hidden="true" className="absolute inset-y-2 -left-3 w-0.5 rounded-full" style={{ background: 'var(--accent)' }} />}
       <SlotTile slot={slot} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={cn('line-clamp-2 break-words text-sm leading-[18px]', titleTone, open && 'font-medium')}>{slot.title}</span>
+        <span
+          // Two lines on purpose: the press opens the thing, and its Opening carries the title whole.
+          data-cut="intended"
+          title={slot.title}
+          className={cn('line-clamp-2 break-words text-sm leading-[18px]', titleTone, open && 'font-medium')}
+        >
+          {slot.title}
+        </span>
         {slot.words !== '' && (
           <span
             data-hoop-row-working={slot.state === 'working' ? '' : undefined}
@@ -214,7 +221,7 @@ function ListRow({ slot, open, onOpen }: { slot: HoopSlot; open: boolean; onOpen
             {slot.state === 'working' && (
               <span aria-hidden="true" className="size-1.5 flex-none rounded-full motion-safe:animate-[vv-pulse_2.4s_ease-in-out_infinite]" style={{ background: 'var(--accent)' }} />
             )}
-            <span className="truncate">{slot.words}</span>
+            <span className="truncate" data-cut="intended" title={slot.words}>{slot.words}</span>
           </span>
         )}
       </span>

@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { CaseCureBadge, CaseSentence } from '@/modules/test-suite';
+import { CaseCureBadge, CaseSentence, nightLine } from '@/modules/test-suite';
 import type { BugDashboardPart, CasesRegressionTicket, CasesStats, CasesSuiteStats, DataTableColumn } from '@/shared/types';
 import { Badge, Banner, DataTable, EmptyState, Rule } from '@/shared/ui';
 import { formatShortDate } from '@/shared/utils';
@@ -93,13 +93,7 @@ export function DashboardCases({ cases, days, onOpenCard }: DashboardCasesProps)
         <span className="block min-w-44">
           {suite.night === null
             ? t('kanban.dashboard.cases.noNight')
-            : t('kanban.dashboard.cases.night', {
-                date: formatShortDate(suite.night.day) ?? suite.night.day,
-                ran: suite.night.ran.toLocaleString(),
-                held: suite.night.held.toLocaleString(),
-                broken: suite.night.broken.toLocaleString(),
-                cannotRun: suite.night.cannot_run.toLocaleString(),
-              })}
+            : nightLine(suite.night, t)}
         </span>
       ),
     },

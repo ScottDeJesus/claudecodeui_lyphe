@@ -14,10 +14,22 @@
          can do their job — an @import inside CSS is discovered a round trip later. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- The stylesheet link is non-blocking: a plain rel=stylesheet in <head> holds the first paint until Google
+         answers, so a slow or unreachable fonts.googleapis.com left the page blank. media=print keeps it off the
+         render path; onload turns it on, and text shows in the tokens.css fallback fonts until Geist arrives. -->
     <link
       href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&display=swap"
+        rel="stylesheet"
+        media="all"
+      />
+    </noscript>
 
     <!-- PWA Manifest -->
     <link rel="manifest" href="%ACCENT_ASSETS%/manifest.json" crossorigin="use-credentials"  />

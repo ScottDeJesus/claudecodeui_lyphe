@@ -28,6 +28,16 @@ export const getSuggestionRootPath = (inputPath: string): string => {
   return lastSeparatorIndex === 0 ? '/' : trimmedPath.slice(0, lastSeparatorIndex);
 };
 
+const WORKSPACE_ROOT_FOLDER = '~';
+const HTTP_FORBIDDEN = 403;
+
+// The server browses only inside its workspace root (the home folder by default) and answers 403 for any folder
+// outside it, "/" and "/home" included. A typed prefix of the root ("/hom", "/home/ly") names such a parent, and the
+// root's own children are then the ones that can start with what was typed. Answers the one folder to browse next, or
+// null when the failure is not a refusal or the refused folder already was the root.
+export const getSuggestionRetryPath = (browsedPath: string, status: number | undefined): string | null =>
+  status === HTTP_FORBIDDEN && browsedPath !== WORKSPACE_ROOT_FOLDER ? WORKSPACE_ROOT_FOLDER : null;
+
 // Handles root edge cases for Unix-like and Windows paths. `topPath` is the top folder the server lets a browser show
 // (the browse answer's `root`, null when it names none): the server refuses the folder above it, so it has no parent to offer.
 export const getParentPath = (currentPath: string, topPath: string | null = null): string | null => {

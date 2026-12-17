@@ -50,9 +50,20 @@ const TASK_STATUS_TONE = new Map<string, Tone>([
  * folded into a known one: its column heading and its badge show what the file says. The
  * tone, the badge and the columns all read a status through here, so they cannot disagree.
  */
-function taskStatusKey(status: unknown): string {
+export function taskStatusKey(status: unknown): string {
   const written = String(status ?? '').trim();
   return written === '' ? 'pending' : written;
+}
+
+/**
+ * The priority a task is filed under: its own as tasks.json spells it, less any padding, or
+ * `medium` when it has none (missing or blank). The filter, the sorter, the card and the
+ * detail modal all read a priority through here, so a task with none is the same "medium"
+ * to every one of them.
+ */
+export function taskPriorityKey(priority: unknown): string {
+  const written = String(priority ?? '').trim();
+  return written === '' ? 'medium' : written;
 }
 
 /** The tone of a task status: neutral for one outside the seven. */

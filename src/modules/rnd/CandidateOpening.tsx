@@ -94,10 +94,11 @@ function factsOf(candidate: RndCandidate, t: TFunction, onOpenLauncher: () => vo
   // A spike that never answers stays spiking until he presses again: how long it has been out is the one sign of that.
   if (candidate.word === 'spiking' && candidate.spike !== null) facts.push([t('rnd.opening.spikeStarted'), formatRelativeTime(candidate.spike.started_at)]);
   // A spike started from a chat has no chat of its own: its work ran as a background agent of the chat that launched it.
+  // The chat's name is as long as its owner made it: the link wraps under itself, as every value of the list does.
   if (candidate.spike !== null && candidate.spike.launched_from !== null) {
     const name = candidate.spike.launched_from_name;
     facts.push([t('rnd.opening.launchedFrom'), name === null ? said(t('rnd.opening.launchedFromElsewhere')) : (
-      <Button variant="link" className="finger:h-11" onClick={onOpenLauncher} data-rnd-launcher="">{name}</Button>
+      <Button variant="link" className="h-auto min-h-10 max-w-full text-left [overflow-wrap:anywhere] whitespace-normal finger:min-h-11" onClick={onOpenLauncher} data-rnd-launcher="">{name}</Button>
     )]);
   }
   if (candidate.verdict !== null) {

@@ -1,154 +1,147 @@
-//! The lean MCP server at /c/{chat}/mcp: fetch and search, the two tools through which the model reads back what a
-//! short form stands for. Each chat gets its own rmcp streamable-HTTP service on its first MCP request, so every
-//! request acts on that chat's store, and loses it, sessions and all, at the chat's delete. Nothing here writes a
-//! store or calls a model. The tools are the child modules fetch and search; the contract is in MANUAL.md.
+//! The `lean` MCP server: stateless JSON-RPC 2.0 over POST, every reply `application/json`, no session.
 
-mod fetch;
-mod search;
+use axum::http::StatusCode;
+use axum::response::Response;
+use serde_json::{json, Value};
 
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
-
-use axum::extract::{Request, State};
-use axum::response::{IntoResponse, Response};
-use rmcp::model::{
-    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation, JsonObject, ListToolsResult,
-    PaginatedRequestParams, ServerCapabilities, ServerConfig,
-};
-use rmcp::service::RequestContext;
-use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
-use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
-use rmcp::{ErrorData as McpError, RoleServer, ServerHandler};
-use serde_json::Value;
-
-use crate::store::{lock, ChatId, Stores};
-use crate::{proxy, AppState};
+use crate::respond::{accepted, json_text};
+use crate::short::clip;
+use crate::stores::{ChatId, Stores};
+use crate::tool::{Args, ToolResult};
+use crate::{fetch, search};
 
 const SERVER_NAME: &str = "lean";
+const INSTRUCTIONS: &str = "Earlier turns of this chat are kept lean. While a turn runs, every tool result and input in it is whole, a fetch result included, exactly as the tool returned it, and your answers in that turn were written from the whole content. Only after a turn ends are its long tool results and long input values moved to this chat's store, with short forms left in their place, so a short form in an earlier turn is not what you saw then and your earlier answers stand. [lean k7] ... stands for a tool result kept in this chat's store, and [lean k7 · N chars] for a long input value kept there. fetch with the key (k7) returns the original call and its result, and from_line and max_lines read part of it; fetch only when you need the content again, not to re-check an earlier answer. search finds keys by words. A [lean k7] line inside a task notification stands for a background agent's report kept in the store the same way.";
+const FETCH_DESCRIPTION: &str = "Return the original call and result kept in this chat's store for a key such as k7. from_line and max_lines read part of it.";
+const SEARCH_DESCRIPTION: &str = "Find keys by words: one line per key whose text contains the query.";
+const ECHO_MAX_CHARS: usize = 64;
 
-/// What the CLI puts before the model: the four things it needs to use the two tools.
-const INSTRUCTIONS: &str = "Earlier turns of this chat are kept lean: their long tool results and long input values \
-are kept in this chat's store, and short forms travel in their place. [lean k7] ... stands for a tool result kept in \
-this chat's store, and [lean k7 · N chars] for a long input value kept there. fetch with the key (k7) returns the \
-original call and its result, and from_line and max_lines read part of it. search finds keys by words.";
+const PARSE_ERROR: i64 = -32700;
+const INVALID_REQUEST: i64 = -32600;
+const METHOD_NOT_FOUND: i64 = -32601;
+const INVALID_PARAMS: i64 = -32602;
+const INTERNAL_ERROR: i64 = -32603;
 
-type LeanService = StreamableHttpService<LeanServer, LocalSessionManager>;
-/// A tool's answer: a blocking read of one chat's store.
-type ToolAnswer = fn(&Stores, &ChatId, &JsonObject) -> CallToolResult;
-
-/// Every chat's MCP service, made on the chat's first MCP request and dropped, with its sessions, at the chat's delete.
-pub struct McpServers {
-    stores: Arc<Stores>,
-    chats: Mutex<HashMap<String, LeanService>>,
+/// What goes back to the caller: a status and, except for a notification, a JSON body.
+pub struct Reply {
+    pub status: StatusCode,
+    pub body: Option<String>,
 }
 
-impl McpServers {
-    pub fn new(stores: Arc<Stores>) -> Self {
-        Self { stores, chats: Mutex::new(HashMap::new()) }
+impl Reply {
+    pub fn into_response(self) -> Response {
+        match self.body {
+            Some(body) => json_text(self.status, body),
+            None => accepted(),
+        }
     }
 
-    /// Drops the chat's service and every MCP session open on it.
-    pub fn forget(&self, chat: &ChatId) {
-        lock(&self.chats).remove(chat.as_str());
+    fn result(id: &Value, result: Value) -> Reply {
+        let body = json!({"jsonrpc": "2.0", "id": id, "result": result});
+        Reply { status: StatusCode::OK, body: Some(body.to_string()) }
     }
 
-    fn service(&self, chat: &ChatId) -> LeanService {
-        let mut chats = lock(&self.chats);
-        let service = chats.entry(chat.as_str().to_owned()).or_insert_with(|| new_service(chat.clone(), Arc::clone(&self.stores)));
-        service.clone()
+    fn error(status: StatusCode, id: &Value, code: i64, message: &str) -> Reply {
+        let body = json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}});
+        Reply { status, body: Some(body.to_string()) }
     }
 }
 
-/// /c/{chat}/mcp: MCP over streamable HTTP, every request acting on that chat's store.
-pub async fn serve(State(state): State<Arc<AppState>>, request: Request) -> Response {
-    let chat = match proxy::chat_in_path(request.uri().path()) {
-        Ok((chat, _)) => chat,
-        Err(refusal) => return refusal,
+/// Answers one JSON-RPC message for a chat. Blocking: the store is read here.
+pub fn answer(stores: &Stores, chat: &ChatId, received: &[u8]) -> Reply {
+    let Ok(message) = serde_json::from_slice::<Value>(received) else {
+        return Reply::error(StatusCode::BAD_REQUEST, &Value::Null, PARSE_ERROR, "parse error");
     };
-    let service = state.mcp.service(&chat);
-    service.handle(request).await.into_response()
-}
-
-fn new_service(chat: ChatId, stores: Arc<Stores>) -> LeanService {
-    // Event driven, no timers (operator, 2026-10-06): a session lives until the chat's delete or a restart, never
-    // expires idle, and its stream carries no keep-alive ping.
-    let mut sessions = LocalSessionManager::default();
-    sessions.session_config.keep_alive = None;
-    sessions.session_config.init_timeout = None;
-    let config = StreamableHttpServerConfig::default().with_sse_keep_alive(None);
-    let factory = move || Ok(LeanServer { chat: chat.clone(), stores: Arc::clone(&stores) });
-    StreamableHttpService::new(factory, Arc::new(sessions), config)
-}
-
-/// One MCP session's server: the two tools over one chat's store.
-#[derive(Clone)]
-pub struct LeanServer {
-    chat: ChatId,
-    stores: Arc<Stores>,
-}
-
-impl ServerHandler for LeanServer {
-    fn get_info(&self) -> ServerConfig {
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new(SERVER_NAME, env!("CARGO_PKG_VERSION")))
-            .with_instructions(INSTRUCTIONS)
-    }
-
-    async fn list_tools(
-        &self,
-        _request: Option<PaginatedRequestParams>,
-        _context: RequestContext<RoleServer>,
-    ) -> Result<ListToolsResult, McpError> {
-        let mut page = ListToolsResult::default();
-        page.tools = vec![fetch::tool(), search::tool()];
-        Ok(page)
-    }
-
-    async fn call_tool(
-        &self,
-        request: CallToolRequestParams,
-        _context: RequestContext<RoleServer>,
-    ) -> Result<CallToolResponse, McpError> {
-        let answer: ToolAnswer = match &*request.name {
-            fetch::NAME => fetch::answer,
-            search::NAME => search::answer,
-            other => return Err(McpError::invalid_params(format!("lean has no tool {other}; its tools are fetch and search"), None)),
-        };
-        let arguments = request.arguments.unwrap_or_default();
-        let (chat, stores) = (self.chat.clone(), Arc::clone(&self.stores));
-        // SQLite and the store's lock block, so the read runs off the async workers, as the proxy's rewrite does.
-        let result = tokio::task::spawn_blocking(move || answer(&stores, &chat, &arguments))
-            .await
-            .map_err(|error| McpError::internal_error(format!("the store read did not finish: {error}"), None))?;
-        Ok(result.into())
+    let Some(object) = message.as_object() else {
+        return Reply::error(StatusCode::BAD_REQUEST, &Value::Null, INVALID_REQUEST, "a request is one JSON object");
+    };
+    let Some(id) = object.get("id") else {
+        return Reply { status: StatusCode::ACCEPTED, body: None };
+    };
+    let Some(method) = object.get("method").and_then(Value::as_str) else {
+        return Reply::error(StatusCode::OK, id, INVALID_REQUEST, "a request names its method");
+    };
+    let params = object.get("params");
+    match method {
+        "initialize" => initialize(id, params),
+        "ping" => Reply::result(id, json!({})),
+        "tools/list" => Reply::result(id, tools()),
+        "tools/call" => call(stores, chat, id, params),
+        other => Reply::error(StatusCode::OK, id, METHOD_NOT_FOUND, &format!("method not found: {}", clip(other, ECHO_MAX_CHARS))),
     }
 }
 
-/// An optional integer argument of 1 or more. A model may send it as a string of digits; that is read too.
-fn whole_number(arguments: &JsonObject, name: &str) -> Result<Option<usize>, String> {
-    let Some(value) = arguments.get(name).filter(|value| !value.is_null()) else { return Ok(None) };
-    let number = value.as_u64().or_else(|| value.as_str().and_then(|text| text.trim().parse().ok()));
-    number
-        .and_then(|number| usize::try_from(number).ok())
-        .filter(|number| *number >= 1)
-        .map(Some)
-        .ok_or_else(|| format!("{name} must be an integer of 1 or more, not {value}"))
+fn initialize(id: &Value, params: Option<&Value>) -> Reply {
+    let Some(asked) = params.and_then(|params| params.get("protocolVersion")).and_then(Value::as_str) else {
+        return Reply::error(StatusCode::OK, id, INVALID_PARAMS, "initialize needs a protocolVersion");
+    };
+    Reply::result(
+        id,
+        json!({
+            "protocolVersion": asked,
+            "capabilities": {"tools": {}},
+            "serverInfo": {"name": SERVER_NAME, "version": env!("CARGO_PKG_VERSION")},
+            "instructions": INSTRUCTIONS,
+        }),
+    )
 }
 
-/// Every run of whitespace, newlines included, as one space: a header or a hit is one line.
-fn one_line(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+fn tools() -> Value {
+    json!({"tools": [
+        {
+            "name": "fetch",
+            "description": FETCH_DESCRIPTION,
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "key": {"type": "string", "description": "A key such as k7."},
+                    "from_line": {"type": "integer", "minimum": 1, "description": "The first line to return, counting from 1."},
+                    "max_lines": {"type": "integer", "minimum": 1, "description": "The most lines to return."}
+                },
+                "required": ["key"]
+            }
+        },
+        {
+            "name": "search",
+            "description": SEARCH_DESCRIPTION,
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "Words or a fragment of text to look for."},
+                    "limit": {"type": "integer", "minimum": 1, "maximum": 25, "default": 10, "description": "The most keys to list."}
+                },
+                "required": ["query"]
+            }
+        }
+    ]})
 }
 
-/// A tool's error result: the model reads the problem and can ask again.
-fn refusal(problem: String) -> CallToolResult {
-    CallToolResult::error(vec![ContentBlock::text(problem)])
-}
-
-/// A json! object literal as the JsonObject a tool's input schema is.
-fn json_object(literal: Value) -> JsonObject {
-    match literal {
-        Value::Object(fields) => fields,
-        other => unreachable!("a tool's input schema is written as a JSON object, not {other}"),
+fn call(stores: &Stores, chat: &ChatId, id: &Value, params: Option<&Value>) -> Reply {
+    let Some(name) = params.and_then(|params| params.get("name")).and_then(Value::as_str) else {
+        return Reply::error(StatusCode::OK, id, INVALID_PARAMS, "tools/call needs a tool name");
+    };
+    let no_arguments = Args::new();
+    let args = match params.and_then(|params| params.get("arguments")) {
+        None | Some(Value::Null) => &no_arguments,
+        Some(Value::Object(args)) => args,
+        Some(_) => return Reply::error(StatusCode::OK, id, INVALID_PARAMS, "arguments must be an object"),
+    };
+    let store = match stores.existing(chat) {
+        Ok(store) => store,
+        Err(error) => return store_failed(chat, id, &error.to_string()),
+    };
+    let outcome = match name {
+        "fetch" => fetch::run(store.as_deref(), args),
+        "search" => search::run(store.as_deref(), args),
+        other => return Reply::error(StatusCode::OK, id, INVALID_PARAMS, &format!("unknown tool: {}", clip(other, ECHO_MAX_CHARS))),
+    };
+    match outcome {
+        Ok(result) => Reply::result(id, ToolResult::into_value(result)),
+        Err(error) => store_failed(chat, id, &error.to_string()),
     }
+}
+
+fn store_failed(chat: &ChatId, id: &Value, cause: &str) -> Reply {
+    eprintln!("lean-context: chat {}: store unavailable for a tool call: {cause}", chat.as_str());
+    Reply::error(StatusCode::OK, id, INTERNAL_ERROR, "the chat's store is unavailable")
 }

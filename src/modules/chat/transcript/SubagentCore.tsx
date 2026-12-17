@@ -1,4 +1,4 @@
-import { replyMaterialOf } from '@/modules/chat/transcript/replyMark';
+import { useCoreMaterials } from '@/shared/hooks/useCoreMaterials';
 import type { CoreDoing } from '@/modules/chat/utils/coreDoing';
 import { useCoreDrawing } from '@/shared/context/CoreDrawingContext';
 
@@ -16,7 +16,7 @@ type SubagentCoreProps = {
 };
 
 /**
- * A HELPER'S MARK ON ITS CARD: its own small core, made of its model's material (the app's one colour coding, `replyMaterialOf`)
+ * A HELPER'S MARK ON ITS CARD: its own small core, made of its model's core (the reader's own choice, `useCoreMaterials`)
  * and in the form of what it is doing, exactly as the chat's core is: the polyhedron while it thinks, the mouth while it reads,
  * the tendril while it changes something, lobes while its words arrive. The mouth and the tendril turn toward the card's own
  * words (three o'clock).
@@ -30,7 +30,7 @@ type SubagentCoreProps = {
  */
 export function SubagentCore({ model, doing }: SubagentCoreProps) {
   const draw = useCoreDrawing();
-  const material = replyMaterialOf(model);
+  const material = useCoreMaterials().materialOf(model);
   const drawn = doing !== null && draw !== null;
   return (
     <span

@@ -35,6 +35,8 @@ import type {
   AffectedAreasTrouble,
   AtWorkPlace,
   CompanionMaterial,
+  CoreMaterials,
+  CoreModel,
   FileStatusCode,
   LLMProvider,
   McpProvider,
@@ -911,6 +913,27 @@ export const INBOX_SPREAD = 'grid grid-cols-1 items-start gap-x-12 xl:grid-cols-
 
 // ---------------------------
 
+//----------------- WHICH CORE EACH MODEL WEARS ------------
+
+/**
+ * The six materials a core can be chosen to wear (Solder, worn by a model served from this box, is not among them), in the order they are offered (the Cores card on Settings' Appearance tab), and the
+ * whole list a stored choice is checked against (`useCoreMaterials`): a value this build does not know is not worn.
+ */
+export const COMPANION_MATERIALS: readonly CompanionMaterial[] = ['mercury', 'tube', 'wire', 'plasma', 'homemade', 'pixel'];
+
+/** The families a core is set by, in the order the Cores card lists them, the catch-all last. */
+export const CORE_MODELS: readonly CoreModel[] = ['fable', 'opus', 'sonnet', 'haiku', 'other'];
+
+/**
+ * What each family's cores wear until the reader sets another: Fable and every other model Mercury, Opus the tube, Sonnet the plasma,
+ * Haiku the wire (the coding the chats have worn since 2026-11-16). It is also the one coding the Analytics charts keep whatever is
+ * set, since each chart colour was chosen against the other three (`--chart-*`). Read by the shared `modelMaterialOf` and
+ * `useCoreMaterials`.
+ */
+export const DEFAULT_CORE_MATERIALS: CoreMaterials = { fable: 'mercury', opus: 'tube', sonnet: 'plasma', haiku: 'wire', other: 'mercury' };
+
+// ---------------------------
+
 //----------------- A HELPER'S DOT ------------
 
 /**
@@ -925,6 +948,8 @@ export const SUBAGENT_DOT_FILL: Record<CompanionMaterial, string> = {
   wire: 'var(--wire)',
   plasma: 'var(--plasma)',
   solder: 'var(--solder)',
+  homemade: 'var(--homemade)',
+  pixel: 'var(--pixel)',
 };
 
 /**
@@ -1045,3 +1070,11 @@ export const AT_WORK_PLACES: readonly AtWorkPlace[] = ['chats', 'kaylee', 'roadm
  * read from the picture). Read by the at-work module's floor (a place's label), list (a section's heading) and opening (its source line).
  */
 export const AT_WORK_PLACE_WORDS: Record<AtWorkPlace, string> = { chats: 'Chats', kaylee: 'Kaylee', roadmap: 'Roadmap', bugs: 'Bugs', heal: 'Heal', rnd: 'R&D' };
+
+//----------------- AGENT CHAINS: profiles ------------
+
+/**
+ * What `useAgentLaunch().saving` holds while a profile write (save, load or delete) is in flight, in place of a row's name or `'@defaults'`.
+ * Read by the hook, which sets it, and by the Agent Chains panel, whose Profiles strip is held while it stands.
+ */
+export const AGENT_LAUNCH_PROFILES_SAVING = '@profiles';

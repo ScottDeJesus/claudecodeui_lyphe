@@ -5,8 +5,8 @@
 // ascending, first when descending) and the known statuses keep their order; sorting by priority puts every such task below
 // 'low' (the unknown rank) and the known priorities keep their order.
 //
-// taskSorting.ts is compiled from disk with the repo's esbuild (through its tsx when the root has none) into a scratch folder this
-// case makes and removes, then imported. Nothing else is read or written.
+// taskSorting.ts is bundled from disk (with the taskKanban keys it imports through @/) by the repo's esbuild (through its tsx when the
+// root has none) into a scratch folder this case makes and removes, then imported. Nothing else is read or written.
 //
 // protects: src/modules/task-master/utils/taskSorting.ts
 // writes: none
@@ -86,8 +86,11 @@ runCase(async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "task-sorting-case-"));
   try {
     const out = path.join(dir, "taskSorting.mjs");
-    const built = await esbuild.transform(fs.readFileSync(path.join(REPO, SORTING), "utf8"), { loader: "ts", format: "esm" });
-    fs.writeFileSync(out, built.code);
+    const built = await esbuild.build({
+      entryPoints: [path.join(REPO, SORTING)], bundle: true, write: false, format: "esm", logLevel: "silent",
+      alias: { "@": path.join(REPO, "src") },
+    });
+    fs.writeFileSync(out, built.outputFiles[0].text);
     const { sortTasks } = await import(pathToFileURL(out).href);
     const ids = (tasks, field, order) => sortTasks(tasks, field, order).map((x) => x.id);
     const found = [];

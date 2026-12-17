@@ -98,6 +98,7 @@
           "server/shared/analytics-types.ts",
           "server/shared/toolset-types.ts",
           "server/shared/code-mode-types.ts",
+          "server/shared/lean-context-types.ts",
           "server/shared/claude-update-types.ts",
           "server/shared/claude-activity-types.ts",
           "server/shared/restart-hold-types.ts",
@@ -129,6 +130,8 @@
           "server/shared/api-compression.ts",
           "server/shared/project-display-name.ts",
           "server/shared/prompt-cache-types.ts",
+          "server/shared/saving-mode-types.ts",
+          "server/shared/lean-analytics-types.ts",
           "server/shared/git-branch-name.ts",
           "server/shared/unexpected-server-error.ts",
           "server/shared/dispatcher-roadmap-fingerprint.service.ts",
@@ -197,7 +200,9 @@
           "src/shared/sessionRecency.ts",
           "src/shared/projectNameHints.ts",
           "src/shared/cerberus-fix-types.ts",
-          "src/shared/prompt-cache-types.ts"
+          "src/shared/prompt-cache-types.ts",
+          "src/shared/saving-mode-types.ts",
+          "src/shared/lean-analytics-types.ts"
         ],
         "mode": "file"
       },

@@ -14,11 +14,16 @@ import { AppError } from '@/shared/utils.js';
 
 /** Session-row access the service needs, narrowed so tests can stub it. */
 type ProviderModelsSessionStore = {
-  getSessionById(sessionId: string): { model: string | null; effort: string | null; lean_context: number } | null;
+  getSessionById(sessionId: string): {
+    model: string | null;
+    effort: string | null;
+    lean: number | null;
+    lean_drop_thinking: number | null;
+  } | null;
   setSessionModel(sessionId: string, model: string): void;
   setSessionEffort(sessionId: string, effort: string): void;
-  setSessionLeanContext(sessionId: string, leanContext: boolean): void;
   setSessionPermissionMode(sessionId: string, mode: string): void;
+  setSessionLean(sessionId: string, lean: boolean, dropThinking: boolean): void;
 };
 
 /** SQLite catalog operations used by the Providers service and its unit fakes. */
@@ -220,7 +225,7 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
 
   const readRecordedSessionSelection = (
     sessionId: string,
-  ): { model: string | null; effort: string | null; leanContext: boolean } | null => {
+  ): { model: string | null; effort: string | null; lean: boolean | null; leanDropThinking: boolean | null } | null => {
     const session = sessions.getSessionById(sessionId);
     if (!session) {
       return null;
@@ -229,7 +234,8 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
     return {
       model: session.model?.trim() || null,
       effort: session.effort?.trim() || null,
-      leanContext: session.lean_context === 1,
+      lean: session.lean === null ? null : session.lean === 1,
+      leanDropThinking: session.lean_drop_thinking === null ? null : session.lean_drop_thinking === 1,
     };
   };
 
@@ -264,7 +270,8 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
       sessionId: normalizedSessionId,
       model: normalizedModel,
       effort: recordedSelection.effort,
-      leanContext: recordedSelection.leanContext,
+      lean: recordedSelection.lean,
+      leanDropThinking: recordedSelection.leanDropThinking,
       source: 'session',
     };
   };
@@ -298,25 +305,6 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
       effort: normalizedEffort,
       source: 'session',
     };
-  };
-
-  /**
-   * Records whether one session's Qwen launches go through the lean-context service.
-   *
-   * Like `setSessionEffort`, it ignores an id with no row yet: the next send records it once the row exists.
-   */
-  const setSessionLeanContext = (
-    provider: LLMProvider,
-    sessionId: string,
-    leanContext: boolean,
-  ): { provider: LLMProvider; sessionId: string; leanContext: boolean; source: 'session' } | null => {
-    const normalizedSessionId = sessionId.trim();
-    if (!normalizedSessionId || !readRecordedSessionSelection(normalizedSessionId)) {
-      return null;
-    }
-
-    sessions.setSessionLeanContext(normalizedSessionId, leanContext);
-    return { provider, sessionId: normalizedSessionId, leanContext, source: 'session' };
   };
 
   /**
@@ -376,7 +364,8 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
           sessionId: normalizedSessionId,
           model: recordedSelection.model,
           effort: recordedSelection.effort,
-          leanContext: recordedSelection.leanContext,
+          lean: recordedSelection.lean,
+          leanDropThinking: recordedSelection.leanDropThinking,
           source: 'session',
         };
       }
@@ -390,7 +379,8 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
           sessionId: normalizedSessionId,
           model: resolvedProviderModel,
           effort: recordedSelection?.effort ?? null,
-          leanContext: recordedSelection?.leanContext ?? false,
+          lean: recordedSelection?.lean ?? null,
+          leanDropThinking: recordedSelection?.leanDropThinking ?? null,
           source: 'provider',
         };
       }
@@ -400,7 +390,8 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
         sessionId: normalizedSessionId,
         model: normalizedRequestedModel || providerCatalog.DEFAULT,
         effort: recordedSelection?.effort ?? null,
-        leanContext: recordedSelection?.leanContext ?? false,
+        lean: recordedSelection?.lean ?? null,
+        leanDropThinking: recordedSelection?.leanDropThinking ?? null,
         source: normalizedRequestedModel ? 'session' : 'default',
       };
     }
@@ -411,7 +402,8 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
         sessionId: null,
         model: normalizedRequestedModel,
         effort: null,
-        leanContext: false,
+        lean: null,
+        leanDropThinking: null,
         source: 'session',
       };
     }
@@ -422,8 +414,40 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
       sessionId: null,
       model: providerCatalog.DEFAULT,
       effort: null,
-      leanContext: false,
+      lean: null,
+      leanDropThinking: null,
       source: 'default',
+    };
+  };
+
+  /**
+   * Records the chat's Lean context words (Lean on or off, Drop thinking on or off) one session's send carried.
+   *
+   * Called from `chat.send` and `chat.edit-send` when the send's `options.lean` is a boolean; a send that carries none
+   * writes nothing. Like the other recorders, it ignores an id with no row yet: the next send records it once the row exists.
+   */
+  const setSessionLean = (
+    provider: LLMProvider,
+    sessionId: string,
+    lean: boolean,
+    dropThinking: boolean,
+  ): { provider: LLMProvider; sessionId: string; lean: boolean; leanDropThinking: boolean; source: 'session' } | null => {
+    const normalizedSessionId = sessionId.trim();
+    if (!normalizedSessionId) {
+      return null;
+    }
+
+    if (!readRecordedSessionSelection(normalizedSessionId)) {
+      return null;
+    }
+
+    sessions.setSessionLean(normalizedSessionId, lean, dropThinking);
+    return {
+      provider,
+      sessionId: normalizedSessionId,
+      lean,
+      leanDropThinking: dropThinking,
+      source: 'session',
     };
   };
 
@@ -456,8 +480,8 @@ export const createProviderModelsService = (dependencies: ProviderModelsServiceD
     deleteCustomModel,
     setSessionModel,
     setSessionEffort,
-    setSessionLeanContext,
     setSessionPermissionMode,
+    setSessionLean,
     resolveSessionModel,
     resolveResumeModel,
   };

@@ -23,3 +23,17 @@ Measured 2026-10-24: FIFO at the flag path, HEAD copy of `heal-switch.ts` `no an
 | tempted to guard one flag family alone | don't: the one open in `readFlagText` covers all five files |
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/deepseek-flash-switch.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/gemini-plan-cap.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/heal-switch.ts
+
+## INV-12202 — probe — a Single session save through Edit Agent Chains drops "the single session" from launch.toml's header comment
+
+a Single session save through Edit Agent Chains drops "the single session" from launch.toml's header comment
+
+```probe
+bash "$D/p.sh"
+# expect: write.py header says "the single session": no (that is the defect); the working launch.toml header says it: no; git diff --stat names charters/launch.toml
+```
+
+measured 2026-12-16 by chain chain-single-session-builds--settings-fill-20261216-155102-b028, finding L1, LOW
+probe-key: 9d3fa1d3e7d1e9f71fc629e8e94f627e1b06aa7f
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/settings.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/settings.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/settings.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/single-session-patch.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/single-session-switches.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/hooks/useAgentLaunch.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/agents-settings/sections/content/SingleSessionContent.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/agent-launch-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/api.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/hooks/singleSessionSwitchesStore.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/hooks/useSingleSessionSwitches.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts

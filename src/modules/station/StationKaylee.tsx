@@ -269,9 +269,9 @@ export function StationKayleeView({
           {/* The mark is one line where the other forms have two: the state, then what was last heard, in the room that is left. */}
           {mark && yours !== null && <p data-station-kaylee-yours="" className="min-w-0 whitespace-pre-wrap break-words text-sm text-muted-foreground">{yoursWords}</p>}
           {failedSentence !== null && (
-            <p data-station-kaylee-failed="" data-tone="warn" title={failedSentence} className="flex min-w-0 items-start gap-1.5 text-xs leading-snug text-tone-ink">
+            <p data-station-kaylee-failed="" data-tone="warn" className="flex min-w-0 items-start gap-1.5 text-xs leading-snug text-tone-ink">
               <span aria-hidden="true">▲</span>
-              <span className="line-clamp-2 min-w-0 break-words">{failedSentence}</span>
+              <span className="min-w-0 break-words">{failedSentence}</span>
             </p>
           )}
         </div>

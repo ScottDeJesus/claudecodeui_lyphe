@@ -5,9 +5,12 @@ import { useTranslation } from 'react-i18next';
 import { AgentLaunchCerberus } from '@/modules/agent-launch/AgentLaunchCerberus';
 import { AgentLaunchDefaults } from '@/modules/agent-launch/AgentLaunchDefaults';
 import { AgentLaunchNotices } from '@/modules/agent-launch/AgentLaunchNotices';
+import { AgentLaunchProfiles } from '@/modules/agent-launch/AgentLaunchProfiles';
 import { AgentLaunchRowItem } from '@/modules/agent-launch/AgentLaunchRowItem';
+import { AgentLaunchSingle } from '@/modules/agent-launch/AgentLaunchSingle';
 import { useAgentLaunch } from '@/modules/agent-launch/hooks/useAgentLaunch';
-import type { AgentLaunchDefaultsChange, AgentLaunchRowChange } from '@/shared/agent-launch-types';
+import type { AgentLaunchDefaultsChange, AgentLaunchRow, AgentLaunchRowChange } from '@/shared/agent-launch-types';
+import { AGENT_LAUNCH_PROFILES_SAVING } from '@/shared/constants';
 import { Badge, Banner, Button, Card, ScrollArea, Spinner } from '@/shared/ui';
 
 /** What `saving` holds while the Defaults block, and not a row, is being written. */
@@ -62,7 +65,7 @@ type AgentLaunchPanelProps = {
 export function AgentLaunchPanel({ onClose, titleId }: AgentLaunchPanelProps) {
   const { t } = useTranslation();
   // The hook owns the read and every write; this panel draws what it last held and calls what it hands back.
-  const { census, error, saving, refresh, saveRow, saveDefaults } = useAgentLaunch();
+  const { census, error, saving, refresh, saveRow, saveDefaults, saveProfile, loadProfile, deleteProfile } = useAgentLaunch();
   // What the reader last handed to the hook — a row's name, DEFAULTS_SAVING or RELOADED — so an error that
   // arrives can say whose change it refused. Null until something is pressed, and then the banner's lead
   // line stands alone.
@@ -79,14 +82,28 @@ export function AgentLaunchPanel({ onClose, titleId }: AgentLaunchPanelProps) {
     setLast(RELOADED);
     refresh();
   };
+  const onSaveProfile = (name: string, replace: boolean): void => {
+    setLast(AGENT_LAUNCH_PROFILES_SAVING);
+    void saveProfile(name, replace);
+  };
+  const onLoadProfile = (name: string): void => {
+    setLast(AGENT_LAUNCH_PROFILES_SAVING);
+    void loadProfile(name);
+  };
+  const onDeleteProfile = (name: string): void => {
+    setLast(AGENT_LAUNCH_PROFILES_SAVING);
+    void deleteProfile(name);
+  };
   const errorLead =
     last === RELOADED
       ? t('agentLaunch.refused.notRead')
       : last === DEFAULTS_SAVING
         ? t('agentLaunch.refused.notSavedDefaults')
-        : last
-          ? t('agentLaunch.refused.notSavedRow', { name: last })
-          : t('agentLaunch.refused.notSaved');
+        : last === AGENT_LAUNCH_PROFILES_SAVING
+          ? t('agentLaunch.refused.notChangedProfiles')
+          : last
+            ? t('agentLaunch.refused.notSavedRow', { name: last })
+            : t('agentLaunch.refused.notSaved');
   const reloadLabel = t('agentLaunch.reload');
   // Souls alone: the R&D rows (kind 'rnd') are edited on the R&D place's own settings sheet, beside what they launch.
   const souls = census?.rows.filter((row) => row.kind === 'soul') ?? [];
@@ -117,6 +134,18 @@ export function AgentLaunchPanel({ onClose, titleId }: AgentLaunchPanelProps) {
 
   // Cerberus's diagnoser: its row in the census, and its two words, which always stand (a cleared pin is never sent).
   const diagnoserRow = census?.rows.find((row) => row.kind === 'diagnoser');
+  // The single session's row: the census's own, read as the diagnoser's is. Its two words always stand, as the sorter's do, so
+  // its save relays words alone.
+  // A census with no row of the kind (a table older than it) draws no section.
+  const singleRow: AgentLaunchRow | undefined = census?.rows.find((row) => row.kind === 'single');
+  const singleModels = census?.choices.single_models ?? [];
+  const onSaveSingle = (name: string, change: AgentLaunchRowChange): Promise<void> => {
+    const clean: AgentLaunchRowChange = {};
+    if (typeof change.model === 'string') clean.model = change.model;
+    if (typeof change.effort === 'string') clean.effort = change.effort;
+    if (clean.model === undefined && clean.effort === undefined) return Promise.resolve();
+    return onSaveRow(name, clean);
+  };
   const onSaveDiagnoser = (name: string, change: AgentLaunchRowChange): Promise<void> => {
     const clean: AgentLaunchRowChange = {};
     if (typeof change.model === 'string') clean.model = change.model;
@@ -126,7 +155,7 @@ export function AgentLaunchPanel({ onClose, titleId }: AgentLaunchPanelProps) {
   };
 
   return (
-    <div className="flex h-full flex-col [container-type:inline-size]" data-agent-launch-panel data-agent-state={census ? 'ready' : error ? 'unreadable' : 'loading'}>
+    <div className="[container-type:inline-size] flex h-full flex-col" data-agent-launch-panel data-agent-state={census ? 'ready' : error ? 'unreadable' : 'loading'}>
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
         <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-primary/25 bg-primary/10 text-primary">
           <BotIcon className="h-4 w-4" aria-hidden="true" />
@@ -141,7 +170,7 @@ export function AgentLaunchPanel({ onClose, titleId }: AgentLaunchPanelProps) {
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-muted-foreground hover:text-foreground"
+            className="h-8 w-8 text-muted-foreground hover:text-foreground finger:h-11 finger:w-11"
             aria-label={reloadLabel}
             title={reloadLabel}
             disabled={!census}
@@ -157,7 +186,7 @@ export function AgentLaunchPanel({ onClose, titleId }: AgentLaunchPanelProps) {
             <Button
               variant="ghost"
               size="icon"
-              className="text-muted-foreground hover:text-foreground"
+              className="text-muted-foreground hover:text-foreground finger:h-11 finger:w-11"
               aria-label={t('buttons.close')}
               onClick={onClose}
               autoFocus
@@ -210,8 +239,9 @@ export function AgentLaunchPanel({ onClose, titleId }: AgentLaunchPanelProps) {
                 on a phone has less than 14rem left of it, so the list ran out past the window (measured at 320 and at
                 360 × 1.072). Grown leftwards it stays inside; wider windows keep the kit's own placement. The class
                 name's underscores are escaped because Tailwind reads a bare `_` in an arbitrary variant as a space. */}
-            <div className="flex w-full min-w-0 flex-col gap-6 px-4 pb-64 pt-5 [@container(max-width:30rem)]:[&_.vv-select\_\_panel]:left-auto [@container(max-width:30rem)]:[&_.vv-select\_\_panel]:w-full [@container(min-width:48rem)]:px-6">
+            <div className="flex w-full min-w-0 flex-col gap-6 px-4 pt-5 pb-64 [@container(max-width:30rem)]:[&_.vv-select\_\_panel]:left-auto [@container(max-width:30rem)]:[&_.vv-select\_\_panel]:w-full [@container(min-width:48rem)]:px-6">
               <AgentLaunchNotices census={census} />
+              {census.profiles !== undefined && <AgentLaunchProfiles profiles={census.profiles} problem={census.profiles_problem ?? null} held={saving === AGENT_LAUNCH_PROFILES_SAVING} refused={error !== null && last === AGENT_LAUNCH_PROFILES_SAVING} onSave={onSaveProfile} onLoad={onLoadProfile} onDelete={onDeleteProfile} />}
               <AgentLaunchDefaults census={census} held={saving === DEFAULTS_SAVING} refused={error !== null && last === DEFAULTS_SAVING} onSave={onSaveDefaults} />
 
               <AgentLaunchSection id="agent-souls" title={t('agentLaunch.souls.title')} count={souls.length} hint={pinnedSouls > 0 ? t('agentLaunch.souls.pinned', { count: pinnedSouls }) : undefined}>
@@ -235,6 +265,20 @@ export function AgentLaunchPanel({ onClose, titleId }: AgentLaunchPanelProps) {
                       onSave={onSaveCardRow}
                     />
                   ))}
+                </AgentLaunchSection>
+              )}
+
+              {/* The single session's row and, under it, the automatic pick's rule. Drawn when the census holds the row of kind single. */}
+              {singleRow !== undefined && (
+                <AgentLaunchSection id="agent-single" title={t('agentLaunch.single.title')}>
+                  <AgentLaunchSingle
+                    census={census}
+                    row={singleRow}
+                    models={singleModels}
+                    held={saving === singleRow.name}
+                    refused={error !== null && last === singleRow.name}
+                    onSave={onSaveSingle}
+                  />
                 </AgentLaunchSection>
               )}
 
@@ -280,7 +324,7 @@ function AgentLaunchSection({ id, title, count, hint, children }: { id: string; 
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="flex min-w-0 flex-col gap-3" data-agent-section={id}>
       <div className="flex flex-wrap items-baseline gap-2">
-        <h3 id={`${id}-title`} className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{title}</h3>
+        <h3 id={`${id}-title`} className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h3>
         {count !== undefined && count > 0 && <Badge as="span" tone="neutral">{count}</Badge>}
         {hint && <span className="text-xs text-muted-foreground">· {hint}</span>}
       </div>

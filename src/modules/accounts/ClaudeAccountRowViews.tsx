@@ -58,6 +58,20 @@ function WarnWord({ children, why }: { children: string; why?: string }) {
   return <span data-tone="warn" title={why} className={cn(STATE_WORD_CLASS, 'text-tone-ink')}>{children}</span>;
 }
 
+/**
+ * An account's name, whole: it is what a person picks an account by, and the end of a sign-in address is the part that tells two
+ * accounts apart. It takes as many lines as it needs beside the rings and nothing cuts it: an address breaks before its "@" first, then
+ * wherever a line ends. The hover repeats the name and is never its only whole form. Used by AccountRowView and CandidateRow.
+ */
+function AccountName({ name }: { name: string }) {
+  const at = name.lastIndexOf('@');
+  return (
+    <div className="text-[13px] font-medium leading-tight text-foreground [overflow-wrap:anywhere]" title={name}>
+      {at > 0 ? <>{name.slice(0, at)}<wbr />{name.slice(at)}</> : name}
+    </div>
+  );
+}
+
 type AccountRowViewProps = {
   account: ClaudeAccountRow;
   nowMs: number;
@@ -113,7 +127,7 @@ export function AccountRowView({ account, nowMs, busy, held, switched, onUse, on
       <UsageRing usageWindow={week} now={nowMs} captioned owner={account.slug} />
       {fable && <UsageRing usageWindow={fable} now={nowMs} captioned owner={account.slug} shortName="fable" longName="Fable this week" handle="fable" />}
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="truncate text-[13px] font-medium leading-tight text-foreground" title={name}>{name}</div>
+        <AccountName name={name} />
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           {account.in_use && <span className={cn(STATE_WORD_CLASS, 'text-accent-ink')} title={switched ?? undefined}>In use</span>}
           {ageWords !== null && (
@@ -169,7 +183,7 @@ export function CandidateRow({ slug, email, nowMs, busy, onSetup }: { slug: stri
     <li data-account-candidate={slug} className="flex items-center gap-2 border-b border-border/60 py-2 last:border-b-0">
       <UsageRing usageWindow={null} now={nowMs} captioned owner={slug} />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="truncate text-[13px] font-medium leading-tight text-foreground" title={email ?? slug}>{email ?? slug}</div>
+        <AccountName name={email ?? slug} />
         <div className="flex">
           <RowAct icon={KeyRound} word="Set up" name={`Set up ${slug}`} busy={busy} onPress={() => onSetup(slug)} />
         </div>

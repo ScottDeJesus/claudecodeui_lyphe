@@ -20,7 +20,7 @@ const NOW_LIMIT = 3;
  *
  * A phase whose walk waits on its designer's ruling (`ruling` is `asked`) says so in place of its
  * assignee: the walk is not moving until he rules. A phase whose walk holds for a second its proof
- * needs (`waiting`) wears the instant in the reader's short clock, with the builder's own reason beside it.
+ * needs (`waiting`) wears the instant in the reader's short clock, with the builder's own reason on a line under it.
  *
  * Used by `PlanFace`, under the track and its receipt.
  */
@@ -75,7 +75,7 @@ function NowLine({ phase, lead }: { phase: DispatcherPhase; lead: string | null 
         as="span"
         tone={word.tone}
         aria-hidden="true"
-        className="size-6 flex-none justify-center rounded-full p-0 text-[11px] font-bold leading-none"
+        className="size-6 flex-none justify-center rounded-full p-0 text-[11px] leading-none font-bold"
       >
         {word.mark}
       </Badge>
@@ -83,7 +83,7 @@ function NowLine({ phase, lead }: { phase: DispatcherPhase; lead: string | null 
       {/* A phase not started wears its position AS its mark, so the eye does not read the number
           twice; the mark is hidden from a screen reader, so the number is spoken here instead. */}
       {word.key !== 'notStarted' ? (
-        <span className="flex-none font-mono tabular-nums text-muted-foreground">{phase.position}</span>
+        <span className="flex-none font-mono text-muted-foreground tabular-nums">{phase.position}</span>
       ) : (
         <span className="sr-only">{phase.position}</span>
       )}
@@ -96,28 +96,31 @@ function NowLine({ phase, lead }: { phase: DispatcherPhase; lead: string | null 
         </Badge>
       ) : phase.waiting != null ? (
         <>
-          {/* The title is the task's name and keeps its floor; on a phone the badge gives way first
-              and the reason, which a phone cannot hover, is left to the full task list. */}
+          {/* The title is the task's name and keeps its floor, so the badge is the one that gives way; the reason has the line below. */}
           <Badge as="span" tone="neutral" className="min-w-0 shrink truncate" title={t('dispatcher.now.waiting', { time: clockOf(phase.waiting.until) })} data-now-waiting>
             {t('dispatcher.now.waiting', { time: clockOf(phase.waiting.until) })}
           </Badge>
-          <span className="hidden min-w-0 max-w-[40%] shrink truncate text-muted-foreground sm:inline" title={phase.waiting.why}>
-            {phase.waiting.why}
-          </span>
         </>
       ) : (
         !hasCrewLine && (
-          <span className="min-w-0 max-w-[25%] shrink truncate font-mono text-muted-foreground" title={phase.assignee}>
+          <span className="max-w-[25%] min-w-0 shrink truncate font-mono text-muted-foreground" title={phase.assignee}>
             {phase.assignee}
           </span>
         )
       )}
       </div>
       {hasCrewLine && (
-        <span className="min-w-0 break-words pl-8 font-mono text-muted-foreground" data-now-crew>
+        <span className="min-w-0 pl-8 font-mono break-words text-muted-foreground" data-now-crew>
           {crew}
         </span>
       )}
+      {/* Why the walk holds, in the builder's own words, on a line of its own that wraps, as the crew is: a touch screen cannot
+          hover a cut word. */}
+      {phase.ruling !== 'asked' && phase.waiting?.why ? (
+        <span className="min-w-0 pl-8 break-words text-muted-foreground" data-now-why>
+          {phase.waiting.why}
+        </span>
+      ) : null}
     </li>
   );
 }

@@ -13,12 +13,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { broken, cannotRun, held, runCase } from "../lib/case.mjs";
-import { webWalk } from "../lib/web_walk.mjs";
+import { endCase, readWalk, webWalk } from "../lib/web_walk.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SAMPLE = path.join(REPO, "walk", "samples", "sheet-past-column-cv.xlsx");
 const PREFIX = "case-walk-file-preview-sample-";
-const lastLine = (s) => (String(s || "").trim().split("\n").filter(Boolean).pop() || "").slice(0, 300);
 
 function sampleOf() {
   const X = createRequire(path.join(REPO, "package.json"))("xlsx");
@@ -49,15 +48,9 @@ runCase(async () => {
     steps.push({ shot: "sheet" });
     const walk = { app: "cloudcli", sizes: ["desktop", "phone"], timeout_ms: 200000, steps };
     const ran = await webWalk(["run", "-"], { input: JSON.stringify(walk), env, timeoutMs: 240000 });
-    if (ran.error) return broken("web-walk run did not end: " + ran.error.message);
-    const a = ran.answer;
-    if (!a) return broken("web-walk run answered no JSON (exit " + ran.status + "): " + lastLine(ran.stderr || ran.stdout));
-    if (a.fault === "app-down" || a.fault === "sign-in") return cannotRun("the dev app could not be opened: " + String(a.summary || a.fault).slice(0, 240));
-    const failed = Array.isArray(a.failed) ? a.failed : [];
-    if (!a.ok || failed.length) {
-      const first = failed[0] ? failed[0].variant + " step " + failed[0].step + ": " + String(failed[0].why || "").slice(0, 220) : "";
-      return broken("file-preview with the registry's default file failed: " + (first || String(a.summary || "").slice(0, 300)));
-    }
+    const bad = readWalk(ran, "file-preview with the registry's default file");
+    if (bad) return endCase(bad);
+
     return held("file-preview opened the default sample (" + s.ref + ") at 1440x900 and 390x844 showing " + s.texts.length + " cells under " + s.letters.join(", "));
   } finally {
     if (path.basename(out).startsWith(PREFIX)) rmSync(out, { recursive: true, force: true });

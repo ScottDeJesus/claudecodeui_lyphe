@@ -121,7 +121,7 @@ export function BugBoardOpening({ board, onAutonomy, open, onDialog, onClearDone
           <span className={CAPTION}>{t('kanban.board.repos')}</span>
           {board.repos.length > 0 ? (
             <ul className="flex flex-col gap-0.5 font-mono text-[11px] leading-4 text-foreground">
-              {board.repos.map((repo) => <li key={repo} className="truncate" title={repo}>{repo}</li>)}
+              {board.repos.map((repo) => <li key={repo} className="[overflow-wrap:anywhere]">{repo}</li>)}
             </ul>
           ) : (
             <p className="text-xs text-muted-foreground">{t('kanban.ring.noRepos', { defaultValue: 'None yet — name one to let the board run itself.' })}</p>

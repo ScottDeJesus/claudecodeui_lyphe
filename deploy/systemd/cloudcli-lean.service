@@ -1,29 +1,38 @@
-# CloudCLI — lean-context, the service on the wire between a Lean chat's CLI and the model server.
+# CloudCLI — lean-context, the service on the wire between a Lean chat's CLI and its model server (127.0.0.1:18470).
 #
-# WHAT THIS IS. A Lean chat's CLI sends its model requests to http://127.0.0.1:8099/c/<chat>/, naming the model
-# server in X-Lean-Upstream. The service swaps the finished turns' recorded tool calls for stored short forms and
-# streams the reply back as received. One SQLite store per chat under ~/.cloudcli/lean (directory 700, files 600).
-# The contract, the rules and the store: rust/lean-context/MANUAL.md.
+# WHAT THIS IS. The system-unit twin of user/cloudcli-lean.service, for a box that already runs the service as a system unit
+# (the unit name, and so `sudo systemctl restart cloudcli-lean`, is unchanged). The binary takes no arguments: its address,
+# upstreams and store come from the environment below (rust/lean-context/src/config.rs). Run ONE of the two units, never
+# both: they listen on the same address.
 #
 # Restart=always is how the service comes back; nothing polls it. A new binary goes live with
 #   npm run build:engine && sudo systemctl restart cloudcli-lean
 #
-# DEPLOY (a NEW unit — needs a full install, not just daemon-reload):
+# MOVING FROM THE EARLIER UNIT (it passed `serve --listen 127.0.0.1:8099 --store-dir ~/.cloudcli/lean`, which the binary now
+# ignores): reinstall this template over it, so the server's own address (LEAN_CONTEXT_ADDR, default 127.0.0.1:18470) is the one
+# the service takes.
 #   deploy/systemd/install.sh cloudcli-lean.service
-#   sudo systemctl enable --now cloudcli-lean
-#   curl -s http://127.0.0.1:8099/health   # → {"ok":true,"version":"0.1.0"}
+#   sudo systemctl restart cloudcli-lean
+#   curl -s http://127.0.0.1:18470/health
 
 [Unit]
-Description=CloudCLI lean-context (keeps a Lean chat's finished turns lean on the way to the model server)
+Description=CloudCLI lean-context (the local service that keeps a Lean chat's finished turns short in what its model is sent, 127.0.0.1:18470)
 After=network.target
 
 [Service]
 Type=simple
 User=__USER__
 Group=__USER__
-ExecStart=__REPO__/rust/target/release/lean-context serve --listen 127.0.0.1:8099 --store-dir __HOME__/.cloudcli/lean
+Environment=LEAN_CONTEXT_STORE_DIR=__HOME__/.cloudcli/lean-context
+# A chat's upstream must be listed here: Anthropic's API, and the self-hosted Qwen row's endpoint. 8091 is qwen-colab-endpoint.ts's
+# built-in default; 8090 is the llama-chat address .env sets today (QWEN_COLAB_BASE_URL). An endpoint moved elsewhere is named here too,
+# or its Lean chats are refused with the service's upstream line.
+Environment=LEAN_CONTEXT_UPSTREAMS=https://api.anthropic.com,http://127.0.0.1:8090,http://127.0.0.1:8091
+ExecStart=__REPO__/rust/target/release/lean-context
 Restart=always
-RestartSec=2
+RestartSec=1
+# Exit 2 is a refused configuration (a non-loopback address, no upstream): starting again changes nothing.
+RestartPreventExitStatus=2
 # Each open chat store holds three files (database, -wal, -shm) until its chat is deleted; the default soft limit of
 # 1024 would turn Lean off, silently, for every chat past about 340.
 LimitNOFILE=65536

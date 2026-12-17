@@ -12,12 +12,11 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { broken, cannotRun, held, runCase } from "../lib/case.mjs";
-import { webWalk } from "../lib/web_walk.mjs";
+import { broken, held, runCase } from "../lib/case.mjs";
+import { endCase, readWalk, webWalk } from "../lib/web_walk.mjs";
 
 const PREFIX = "case-walk-files-listed-";
 const SPINNER = "Reading this folder";
-const lastLine = (s) => (String(s || "").trim().split("\n").filter(Boolean).pop() || "").slice(0, 300);
 const COUNT = "(page) => page.evaluate((t) => [...document.querySelectorAll('section[aria-label=\"Folder contents\"] span')].filter((s) => s.textContent.includes(t) && s.getClientRects().length > 0).length, " + JSON.stringify(SPINNER) + ")";
 
 function counts(read) {
@@ -42,13 +41,10 @@ runCase(async () => {
       ],
     };
     const ran = await webWalk(["run", "-"], { input: JSON.stringify(walk), env: { WEB_WALK_OUT: out }, timeoutMs: 240000 });
-    if (ran.error) return broken("web-walk run did not end: " + ran.error.message);
-    const a = ran.answer;
-    if (!a) return broken("web-walk run answered no JSON (exit " + ran.status + "): " + lastLine(ran.stderr || ran.stdout));
-    if (a.fault === "app-down" || a.fault === "sign-in") return cannotRun("the dev app could not be opened: " + String(a.summary || a.fault).slice(0, 240));
-    const failed = Array.isArray(a.failed) ? a.failed : [];
-    if (failed.length) return broken("the walk opening files under a 2 s API delay failed: " + failed[0].variant + " step " + failed[0].step + ": " + String(failed[0].why || "").slice(0, 220));
-    const seen = counts(a.read);
+    const bad = readWalk(ran, "the walk opening files under a 2 s API delay");
+    if (bad) return endCase(bad);
+    const seen = counts(ran.answer.read);
+
     if (!seen.length) return broken("the walk answered no count of the spinner: " + JSON.stringify(a.read || null).slice(0, 200));
     const showing = seen.filter(([, n]) => n > 0);
     if (showing.length) return broken("files was counted reached while its listing still read \"" + SPINNER + "…\" (" + showing.map(([k, n]) => k + ": " + n).join(", ") + ")");

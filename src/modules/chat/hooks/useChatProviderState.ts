@@ -13,6 +13,7 @@ import { DEFAULT_EFFORT_VALUE } from '@/shared/constants';
 import { readSelectedProvider, writeSelectedProvider } from '@/shared/selectedProvider';
 import { useProviderPermissionMode } from '@/modules/chat/hooks/useProviderPermissionMode';
 import { useReloadModelsOnCliChange } from '@/modules/chat/hooks/useReloadModelsOnCliChange';
+import type { LeanWord } from '@/modules/chat/hooks/useLeanContext';
 
 const FALLBACK_PROVIDER_EFFORT_VALUES: Partial<Record<LLMProvider, readonly string[]>> = {
   // Superset used only before the model catalog loads; `ultracode` belongs to the
@@ -107,8 +108,8 @@ type SessionSelectionApiResponse = {
     sessionId?: string | null;
     model?: string | null;
     effort?: string | null;
-    /** Whether the chat's Qwen launches go through Lean context, as its row records it (`sessions.lean_context`). */
-    leanContext?: boolean;
+    lean?: boolean | null;
+    leanDropThinking?: boolean | null;
     /**
      * `session` and `provider` are real answers for this session; `default`
      * means the backend had nothing recorded and returned the catalog default,
@@ -123,8 +124,16 @@ type SessionProviderSelection = {
   sessionId: string;
   model: string | null;
   effort: string | null;
-  leanContext: boolean;
+  /** The Lean words the chat's row holds; null before the chat has been given one. */
+  lean: boolean | null;
+  leanDropThinking: boolean | null;
 };
+
+/** The Lean words of a selection, so a change of model or effort keeps them. */
+const leanOf = (selection: SessionProviderSelection | null): Pick<SessionProviderSelection, 'lean' | 'leanDropThinking'> => ({
+  lean: selection?.lean ?? null,
+  leanDropThinking: selection?.leanDropThinking ?? null,
+});
 
 const getSessionSelectionKey = (provider: LLMProvider, sessionId: string): string => (
   `${provider}:${sessionId}`
@@ -482,7 +491,6 @@ export function useChatProviderState({ selectedSession, selectedProject: _select
     ? sessionSelection
     : null;
   const sessionModel = activeSessionSelection?.model ?? null;
-  const sessionLeanContext = activeSessionSelection?.leanContext ?? false;
 
   useEffect(() => {
     const requestId = sessionSelectionLoadRequestIdRef.current + 1;
@@ -516,7 +524,8 @@ export function useChatProviderState({ selectedSession, selectedProject: _select
           sessionId: selectedSessionId,
           model: body.success && resolvedModel && body.data?.source !== 'default' ? resolvedModel : null,
           effort: body.success ? resolvedEffort : null,
-          leanContext: body.success === true && body.data?.leanContext === true,
+          lean: body.success ? body.data?.lean ?? null : null,
+          leanDropThinking: body.success ? body.data?.leanDropThinking ?? null : null,
         });
       } catch (error) {
         if (
@@ -530,7 +539,8 @@ export function useChatProviderState({ selectedSession, selectedProject: _select
             sessionId: selectedSessionId,
             model: null,
             effort: null,
-            leanContext: false,
+            lean: null,
+            leanDropThinking: null,
           });
         }
       }
@@ -591,9 +601,7 @@ export function useChatProviderState({ selectedSession, selectedProject: _select
         effort: current?.provider === targetProvider && current.sessionId === normalizedSessionId
           ? current.effort
           : body.data?.effort?.trim() || null,
-        leanContext: current?.provider === targetProvider && current.sessionId === normalizedSessionId
-          ? current.leanContext
-          : body.data?.leanContext === true,
+        ...leanOf(current?.provider === targetProvider && current.sessionId === normalizedSessionId ? current : null),
       }));
     }
     return { scope: 'session' as const, model: storedModel };
@@ -630,7 +638,7 @@ export function useChatProviderState({ selectedSession, selectedProject: _select
       sessionId: normalizedSessionId,
       model: previousSelection?.model ?? null,
       effort,
-      leanContext: previousSelection?.leanContext ?? false,
+      ...leanOf(previousSelection),
     });
 
     try {
@@ -656,9 +664,7 @@ export function useChatProviderState({ selectedSession, selectedProject: _select
             ? current.model
             : previousSelection?.model ?? null,
           effort: storedEffort,
-          leanContext: current?.provider === targetProvider && current.sessionId === normalizedSessionId
-            ? current.leanContext
-            : previousSelection?.leanContext ?? false,
+          ...leanOf(current?.provider === targetProvider && current.sessionId === normalizedSessionId ? current : previousSelection),
         }));
       }
 
@@ -803,13 +809,20 @@ export function useChatProviderState({ selectedSession, selectedProject: _select
     remove: removeCustomModel,
   }), [createCustomModel, removeCustomModel, updateCustomModel]);
 
+  // The Lean words the open chat's row holds: off when the row holds none (a chat with an id is not a new chat, so the
+  // remembered default never speaks for it), null while the selection has not answered.
+  const sessionLean = useMemo<LeanWord | null>(() => (
+    activeSessionSelection
+      ? { lean: activeSessionSelection.lean === true, dropThinking: activeSessionSelection.leanDropThinking === true }
+      : null
+  ), [activeSessionSelection]);
+
   return {
     provider,
     setProvider,
     providerModels,
     setStoredProviderModel,
     currentProviderEffort,
-    sessionLeanContext,
     currentProviderEffortOptions,
     currentProviderModel,
     currentProviderModelOptions,
@@ -829,5 +842,6 @@ export function useChatProviderState({ selectedSession, selectedProject: _select
     supportsMessageEditing,
     supportsSessionForking,
     supportsSteering,
+    sessionLean,
   };
 }

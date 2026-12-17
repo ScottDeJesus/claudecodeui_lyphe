@@ -23,8 +23,10 @@ type SessionRow = {
   effort: string | null;
   /** Permission mode this session's last send ran under; NULL until the app records one. */
   permission_mode: string | null;
-  /** `1` when this chat's Qwen launches go through the lean-context service, `0` when not; a Claude chat ignores it. */
-  lean_context: number;
+  /** Lean context: `1` on, `0` off, NULL until a send records the chat's word. */
+  lean: number | null;
+  /** Lean context's Drop thinking: `1` on, `0` off, NULL until a send records the chat's word. */
+  lean_drop_thinking: number | null;
   /** The app session this one was branched from; NULL unless it is a fork. */
   forked_from_session_id: string | null;
   /** Set when this session was created from the simple chat list. NULL = not tagged. */
@@ -54,7 +56,7 @@ type RecentSessionsPage = {
 };
 
 const SESSION_ROW_COLUMNS =
-  'session_id, provider, provider_session_id, project_path, jsonl_path, custom_name, name_given, model, effort, permission_mode, lean_context, forked_from_session_id, simple_list_at, simple_list_rank, icon, last_completed_at, last_read_at, pinned, highlight, isArchived, created_at, updated_at';
+  'session_id, provider, provider_session_id, project_path, jsonl_path, custom_name, name_given, model, effort, permission_mode, lean, lean_drop_thinking, forked_from_session_id, simple_list_at, simple_list_rank, icon, last_completed_at, last_read_at, pinned, highlight, isArchived, created_at, updated_at';
 
 /**
  * The same list, addressed to the `sessions` table, for the queries that join `projects` — both
@@ -239,7 +241,7 @@ export const sessionsDb = {
    * Unlike `createAppSession` this writes `provider_session_id` and
    * `jsonl_path` immediately, because a fork's transcript file exists before
    * the row does — and the filesystem watcher would otherwise index it as an
-   * unrelated session under its own id. The new row carries the source's `code_mode` and `lean_context`.
+   * unrelated session under its own id. The new row carries the source's `code_mode` and its two Lean words (`lean`, `lean_drop_thinking`).
    */
   createForkedSession(input: {
     sessionId: string;
@@ -263,8 +265,8 @@ export const sessionsDb = {
       // The fork resumes the source's transcript, which was taught the source's tools, so it is born in the source's mode (a source with no word gives NULL, as the source has)
       // and with its Lean flag, since that transcript may call the two lean tools (0 when the source has no row: the column is NOT NULL).
       db.prepare(
-        `INSERT INTO sessions (session_id, provider, provider_session_id, custom_name, project_path, jsonl_path, model, effort, forked_from_session_id, code_mode, lean_context, isArchived, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT code_mode FROM sessions WHERE session_id = ?), COALESCE((SELECT lean_context FROM sessions WHERE session_id = ?), 0), 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
+        `INSERT INTO sessions (session_id, provider, provider_session_id, custom_name, project_path, jsonl_path, model, effort, forked_from_session_id, code_mode, lean, lean_drop_thinking, isArchived, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT code_mode FROM sessions WHERE session_id = ?), (SELECT lean FROM sessions WHERE session_id = ?), (SELECT lean_drop_thinking FROM sessions WHERE session_id = ?), 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
       ).run(
         input.sessionId,
         input.provider,
@@ -274,6 +276,7 @@ export const sessionsDb = {
         input.jsonlPath,
         input.model,
         input.effort,
+        input.forkedFromSessionId,
         input.forkedFromSessionId,
         input.forkedFromSessionId,
         input.forkedFromSessionId,
@@ -579,19 +582,6 @@ export const sessionsDb = {
   },
 
   /**
-   * Records whether one chat's Qwen launches go through the lean-context service (`sessions.lean_context`).
-   * Written by every send that carries the composer's Lean choice; the chat's next launch reads it.
-   */
-  setSessionLeanContext(sessionId: string, leanContext: boolean): void {
-    const db = getConnection();
-    db.prepare(
-      `UPDATE sessions
-       SET lean_context = ?
-       WHERE session_id = ?`
-    ).run(leanContext ? 1 : 0, sessionId);
-  },
-
-  /**
    * Records the permission mode one session's last send ran under.
    *
    * Written on every send beside `model` and `effort`, so a send the companion relays can run in
@@ -605,6 +595,21 @@ export const sessionsDb = {
        SET permission_mode = ?
        WHERE session_id = ?`
     ).run(mode, sessionId);
+  },
+
+  /**
+   * Records the chat's Lean context words: whether Lean is on and whether Drop thinking is on.
+   *
+   * Written on every send that carries them, beside `permission_mode`; a send that carries none leaves
+   * both columns as they are. The next launch reads the row, so a flip takes effect on the chat's next turn.
+   */
+  setSessionLean(sessionId: string, lean: boolean, dropThinking: boolean): void {
+    const db = getConnection();
+    db.prepare(
+      `UPDATE sessions
+       SET lean = ?, lean_drop_thinking = ?
+       WHERE session_id = ?`
+    ).run(lean ? 1 : 0, dropThinking ? 1 : 0, sessionId);
   },
 
   /**

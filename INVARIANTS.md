@@ -22807,3 +22807,31 @@ measured 2026-12-14 by chain chain-a-waiting-question-takes-a-recommendation-202
 probe-key: 540edfa9f906ff11569a7b9226b9a5d4db984306
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/database/repositories/kanban-questions.db.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.apply.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.cards.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban-dispatch/kanban-dispatch.notes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/kanban/kanban-questions.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/kanban-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/kanban-types.ts, /home/lyphe/.claude/hooks/dispatcher/card_notes.py, /home/lyphe/.claude/hooks/dispatcher/cmd/card.py, /home/lyphe/.claude/hooks/dispatcher/cmd/card_recommend_act.py, /home/lyphe/.claude/hooks/dispatcher/store_cards.py
+
+## INV-12199 — probe — a write that takes over `saving` lifts the strip's hold early: the open name field closes and the profile refusal is attributed to the other write
+
+a write that takes over `saving` lifts the strip's hold early: the open name field closes and the profile refusal is attributed to the other write
+
+```probe
+bash "$D/p.sh"
+# expect: with a profile PUT delayed 2.5 s then 400, and a Defaults chip pressed meanwhile: fieldWhileProfileOut 0 (field closed while the profile write is still out) and bannerLead "Not saved — the launch table refused the change to the defaults:"; cured: field stays 1 and the lead is "Nothing changed — the launch table refused the profile change:"
+```
+
+measured 2026-12-16 by chain chain-agent-chain-profiles--strip-fill-20261216-001200-2575, finding L1, LOW
+probe-key: f5020076532b53b0b89e8e4758b533028bd29ece
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchProfiles.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/agent-launch-types.ts
+
+## INV-12200 — probe — a step whose own wait timed out reads CANNOT RUN, and no repetition turns it BROKEN (web_walk.mjs isReachFailure / waitedOutLine)
+
+a step whose own wait timed out reads CANNOT RUN, and no repetition turns it BROKEN (web_walk.mjs isReachFailure / waitedOutLine)
+
+```probe
+cd /home/lyphe/.claude/claudecodeui_lyphe && ~/.claude/scripts/cases kit -- node /home/lyphe/.claude/state/pipeline-reviews/card-b-153-c-2812/athena-probe-readwalk.mjs 2>&1 | grep "click-timeout" || echo none
+# expect: while the rule stands the line shows "verdict":"cannotRun" for a click that timed out on a missing Download button
+```
+
+measured 2026-12-16 by chain chain-card-b-153-c-2812-20261216-073823-0adb, finding L2, LOW
+probe-key: cafc91e872accf0cc219793b89adb09b74b97d5a
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/cases/lib/files_names.mjs, /home/lyphe/.claude/claudecodeui_lyphe/cases/lib/files_phone_preview.mjs, /home/lyphe/.claude/claudecodeui_lyphe/cases/lib/web_walk.mjs, /home/lyphe/.claude/claudecodeui_lyphe/cases/walk/a-walk-that-opens-settings-then-another-place-reaches-it-at-phone-and-desktop.mjs, /home/lyphe/.claude/claudecodeui_lyphe/cases/walk/restorly-walk-job-section-entries-open-with-their-own-section-selected.mjs, /home/lyphe/.claude/claudecodeui_lyphe/cases/walk/restorly-walk-schedule-variant-entries-draw-something-the-plain-schedule-does-not.mjs, /home/lyphe/.claude/claudecodeui_lyphe/cases/walk/web-walk-file-preview-opens-the-registrys-default-sheet-past-column-cv-sample-at-phone-and-desktop.mjs, /home/lyphe/.claude/claudecodeui_lyphe/cases/walk/web-walk-files-screen-is-reached-only-once-its-folder-listing-is-drawn.mjs, /home/lyphe/.claude/claudecodeui_lyphe/cases/walk/web-walk-git-screen-is-reached-only-once-the-git-state-is-read-never-on-its-reading-spinner.mjs, /home/lyphe/.claude/claudecodeui_lyphe/cases/walk/web-walk-opens-cloudcli-files-screen-at-phone-and-desktop.mjs, /home/lyphe/.claude/claudecodeui_lyphe/cases/walk/web-walk-opens-cloudcli-git-screen-at-phone-and-desktop.mjs

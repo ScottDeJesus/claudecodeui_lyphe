@@ -4,6 +4,7 @@ import { cpuWaitSince, each, countOrNullSince, countSince, field, flagSince, isC
 import { askingSince } from './dispatcher-ask.reader.js';
 import { decidedSince, rulingSince, waitingSince } from './dispatcher-decided.reader.js';
 import { plannerSince } from './dispatcher-planner.reader.js';
+import { gatesSince, singleSince } from './dispatcher-single.reader.js';
 
 /**
  * One plan of the dispatcher's document, read field by field into the types the card draws.
@@ -209,6 +210,10 @@ export function planOf(raw: unknown): DocumentPlan {
     // (`line_gate.hold`), or `null`. Read tolerantly like `posture`: a build older than the field
     // writes none, and the card then draws no line.
     queue_hold: textSince(field(plan, 'queue_hold'), 'plan.queue_hold'),
+    // The single session's cut and pick and its four gates (`report_gates`), read tolerantly as `posture` is: null for every other
+    // plan, and for a build older than the keys.
+    single: singleSince(field(plan, 'single'), `plan.single of ${name}`),
+    gates: gatesSince(field(plan, 'gates'), `plan.gates of ${name}`),
     // The PACER's clause for the first of the plan's OWN asks it holds — any ready phase, else a queued planner outing aimed at
     // the plan (`report.plan_dict.pace_hold`, `pace_report.plan_hold`; an outing aimed at its epic is the arc's, `arc.pace_hold`)
     // — with its `pace:` lead, drawn in the same row as the queue's hold, beside it

@@ -77,7 +77,9 @@ export type ChatWebSocketDependencies = {
  * providers barrel here closed a runtime import loop (providers -> websocket -> providers), so whichever side loaded first ran
  * the other's top-level code before its own exports existed.
  */
-export type SessionChoiceRecorder = Pick<typeof providerModelsService, 'setSessionModel' | 'setSessionEffort' | 'setSessionPermissionMode' | 'setSessionLeanContext'>;
+export type SessionChoiceRecorder = Pick<typeof providerModelsService, 'setSessionModel' | 'setSessionEffort' | 'setSessionPermissionMode' | 'setSessionLean'>;
+/** The two Lean context options a `chat.send` or `chat.edit-send` may carry in `options`; a send with no boolean `lean` records neither. */
+type LeanSendOptions = { lean?: boolean; leanDropThinking?: boolean };
 type ChatEditDoors = Pick<typeof sessionsService, 'resolveEditAnchor' | 'providerRewindsForEdit' | 'rewindSessionForEdit'>;
 
 /** What a turn needs beyond the runtime: where it records the model, effort, permission mode and Lean flag it runs with. */
@@ -285,14 +287,15 @@ async function dispatchRun(
   if (typeof clientOptions.effort === 'string' && clientOptions.effort.trim()) {
     dependencies.models.setSessionEffort(provider, sessionId, clientOptions.effort);
   }
-  // Lean rides every send as a boolean (the composer's chip, the new-session switch); the chat's next launch reads it off the row.
-  if (typeof clientOptions.leanContext === 'boolean') {
-    dependencies.models.setSessionLeanContext(provider, sessionId, clientOptions.leanContext);
-  }
   // The permission mode rides beside them: a send the companion relays reads the chat's recorded
   // mode instead of launching in `default`, which on a live process would flip a bypass chat.
   if (typeof clientOptions.permissionMode === 'string' && clientOptions.permissionMode.trim()) {
     dependencies.models.setSessionPermissionMode(provider, sessionId, clientOptions.permissionMode);
+  }
+  // Lean context's two words ride beside them. A send that carries no boolean `lean` leaves the row as it is.
+  const leanOptions: LeanSendOptions = clientOptions;
+  if (typeof leanOptions.lean === 'boolean') {
+    dependencies.models.setSessionLean(provider, sessionId, leanOptions.lean, leanOptions.leanDropThinking === true);
   }
 
   const uniqueAttachments = readVerifiedAttachments(clientOptions);

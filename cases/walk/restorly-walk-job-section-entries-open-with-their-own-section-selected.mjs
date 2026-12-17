@@ -10,12 +10,11 @@ import os from "node:os";
 import path from "node:path";
 
 import { broken, cannotRun, held, runCase } from "../lib/case.mjs";
+import { endCase, readWalk, webWalk } from "../lib/web_walk.mjs";
 
-const WEB = path.join(os.homedir(), ".claude", "scripts", "web-walk");
 const RCURL = "/opt/eis-app/scripts/rcurl.sh";
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/;
 const firstLine = (s) => String(s || "").trim().split("\n")[0].slice(0, 240);
-const lastLine = (s) => String(s || "").split("\n").map((l) => l.trim()).filter(Boolean).pop() || "";
 
 function run(cmd, args, env, timeout) {
   return new Promise((resolve) => {
@@ -25,12 +24,12 @@ function run(cmd, args, env, timeout) {
   });
 }
 
-async function walkOne(out, screen, extra, probe) {
+function walkOne(out, screen, extra, probe) {
   const file = path.join(out, screen + ".json");
   writeFileSync(file, JSON.stringify({ app: "restorly", timeout_ms: 90000, ...extra, steps: [{ open: screen }, { step: "seen", run: probe }] }));
-  const r = await run(WEB, ["run", file, "--out", path.join(out, screen)], { ...process.env, WEB_WALK_OUT: out }, 115000);
-  try { return JSON.parse(lastLine(r.stdout)); } catch { return { ok: false, fault: { kind: "walk", why: "no answer line (exit " + r.code + "): " + firstLine(r.stderr) } }; }
+  return webWalk(["run", file, "--out", path.join(out, screen)], { env: { WEB_WALK_OUT: out }, timeoutMs: 115000 });
 }
+
 
 const SECTIONS = { "job-coordination": "Coordination", "job-work": "Work", "job-carrier": "Carrier", "job-money": "Money", "job-file": "File", "job-activity": "Activity" };
 const PROBE = "async ({page}) => { await page.waitForTimeout(1500); return await page.locator('[data-screen-label=\"Job\"] [role=\"tab\"][aria-selected=\"true\"]').evaluateAll((els) => els.filter((e) => e.offsetParent).map((e) => (e.textContent || '').trim())); }";
@@ -41,15 +40,15 @@ runCase(async () => {
   if (!job) return cannotRun("rcurl.sh /api/eis/jobs listed no job: " + firstLine(jobs.stderr || jobs.stdout));
   const out = mkdtempSync(path.join(os.tmpdir(), "case-restorly-job-sections-"));
   try {
-    const answers = await Promise.all(Object.keys(SECTIONS).map((s) => walkOne(out, s, { with: { job } }, PROBE)));
+    const ran = await Promise.all(Object.keys(SECTIONS).map((s) => walkOne(out, s, { with: { job } }, PROBE)));
     const wrong = [];
     const names = Object.keys(SECTIONS);
     for (let i = 0; i < names.length; i++) {
-      const a = answers[i];
       const label = SECTIONS[names[i]];
-      if (a.fault && (a.fault.kind === "app-down" || a.fault.kind === "sign-in")) return cannotRun(names[i] + ": " + a.fault.kind + " — " + firstLine(a.fault.why));
-      if (!a.ok) { wrong.push(names[i] + ": the walk failed — " + firstLine((a.failed && a.failed[0] && a.failed[0].why) || (a.fault && a.fault.why))); continue; }
-      const sel = a.read && a.read.seen;
+      const bad = readWalk(ran[i], names[i]);
+      if (bad && bad.verdict === "cannotRun") return endCase(bad);
+      if (bad) { wrong.push(names[i] + ": " + firstLine(bad.why)); continue; }
+      const sel = ran[i].answer.read && ran[i].answer.read.seen;
       if (!(Array.isArray(sel) && sel.length === 1 && sel[0].startsWith(label))) wrong.push(names[i] + " selected " + JSON.stringify(sel) + ", not " + label);
     }
     if (wrong.length) return broken("job " + job + ": " + wrong.join("; "));

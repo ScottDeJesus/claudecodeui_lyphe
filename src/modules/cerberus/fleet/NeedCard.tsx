@@ -85,6 +85,8 @@ export function NeedCard({ need, leaving, onOpen, onMute, wholeValue = false }: 
       {check.value !== null && (
         <p
           title={wholeValue ? undefined : check.value}
+          // The tab's cut is meant: the whole stands on hover and in the sheet the card's press opens.
+          data-cut={wholeValue ? undefined : 'intended'}
           className={cn('pl-[34px] text-[13px] text-secondary-foreground [overflow-wrap:anywhere]', !wholeValue && 'line-clamp-2')}
         >
           {check.value}

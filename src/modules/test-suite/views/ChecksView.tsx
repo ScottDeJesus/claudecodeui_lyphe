@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CaseRow } from '@/modules/test-suite/CaseRow';
+import { nightLine } from '@/modules/test-suite/nightLine';
 import { useSuiteCases } from '@/modules/test-suite/hooks/useSuiteCases';
 import { caseKey, RUN_WORD_KEYS, TRIGGER_KEYS } from '@/modules/test-suite/suiteWords';
 import type { CaseKey } from '@/modules/test-suite/suiteWords';
@@ -73,13 +74,7 @@ export function ChecksView({ summary, turn, onOpen }: ChecksViewProps) {
                   <span className="min-w-0 break-words text-muted-foreground">
                     {suite.night === null
                       ? t('kanban.dashboard.cases.noNight')
-                      : t('kanban.dashboard.cases.night', {
-                          date: formatShortDate(suite.night.day) ?? suite.night.day,
-                          ran: suite.night.ran.toLocaleString(),
-                          held: suite.night.held.toLocaleString(),
-                          broken: suite.night.broken.toLocaleString(),
-                          cannotRun: suite.night.cannot_run.toLocaleString(),
-                        })}
+                      : nightLine(suite.night, t)}
                   </span>
                 </li>
               ))}

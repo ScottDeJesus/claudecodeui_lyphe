@@ -585,6 +585,26 @@
     }
   },
   "agents": {
+    "singleSession": {
+      "group": "Usage-saving mode",
+      "master": {
+        "label": "One session builds a feature",
+        "description": "One Claude session builds a whole feature from its design: scenarios, build, then review and fix. No phase cut is made. Prometheus still writes the docs."
+      },
+      "cards": {
+        "label": "Bug cards too"
+      },
+      "inline": {
+        "label": "Inline builds too"
+      },
+      "auto": {
+        "label": "Pick the model automatically",
+        "description": "From the number of files the design names. The rule is on the Single session row in Edit Agent Chains."
+      },
+      "gatedOn": "Stored on, but held off by the switch above. It takes effect when that is turned on. You can turn it off here.",
+      "gatedOff": "Held off by the switch above. Turn that on to change this.",
+      "unreadable": "The switches could not be read from the server, so their position is unknown. This is not the same as off."
+    },
     "authStatus": {
       "checking": "Checking...",
       "connected": "Connected",

@@ -208,7 +208,8 @@ export function FacePhoto({
             </Button>
           </div>
           {note !== '' && (
-            <p className="line-clamp-2 text-[12.5px] text-muted-foreground [overflow-wrap:anywhere]">{t('affectedAreas.missed.noteHeld', { note })}</p>
+            // Two lines of it, a meant cut: the note's own press, in the bar above, opens the whole of it.
+            <p data-cut="intended" className="line-clamp-2 text-[12.5px] text-muted-foreground [overflow-wrap:anywhere]">{t('affectedAreas.missed.noteHeld', { note })}</p>
           )}
           {saving && <p role="status" className="sr-only">{t('affectedAreas.missed.saving')}</p>}
           {refusal !== null && <MarkRefusal reason={refusal} />}

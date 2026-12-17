@@ -26,9 +26,10 @@ import {
   PromptInputButton,
   PromptInputSubmit,
 } from '@/shared/ui';
+import { FINGER_CATCH } from '@/shared/ui/fingerCatch';
 import { useVoiceInput } from '@/modules/chat/hooks/useVoiceInput';
 import type { CoreDoing } from '@/modules/chat/utils/coreDoing';
-import type { PendingSteer, QueuedDraft, ScheduledMessage, SlashCommand,PendingPermissionRequest,PermissionMode,ProviderModelOption } from '@/shared/types';
+import type { LLMProvider, PendingSteer, QueuedDraft, ScheduledMessage, SlashCommand,PendingPermissionRequest,PermissionMode,ProviderModelOption } from '@/shared/types';
 import CommandMenu from '@/modules/chat/composer/CommandMenu';
 import { ComposerAttachmentTray } from '@/modules/chat/composer/ComposerAttachmentTray';
 import { ComposerDropOverlay } from '@/modules/chat/composer/ComposerDropOverlay';
@@ -44,6 +45,9 @@ import { ScheduledMessageList } from '@/modules/chat/composer/ScheduledMessageLi
 import { ChatCore } from '@/modules/chat/composer/ChatCore';
 import { TurnRail } from '@/modules/chat/transcript/TurnRail';
 import ComposerDeepSeekSwitch from '@/modules/chat/composer/ComposerDeepSeekSwitch';
+import ComposerLeanChip from '@/modules/chat/composer/ComposerLeanChip';
+import { useLeanContext } from '@/modules/chat/hooks/useLeanContext';
+import type { LeanWord } from '@/modules/chat/hooks/useLeanContext';
 import ComposerModelMenu from '@/modules/chat/composer/ComposerModelMenu';
 import ComposerPermissionMenu from '@/modules/chat/composer/ComposerPermissionMenu';
 import type { SessionToolsetsState } from '@/modules/chat/hooks/useSessionToolsets';
@@ -103,9 +107,10 @@ type ChatComposerProps = {
   exportSurface?: ChatExportSurface | null;
   /** The chat's subagents, drawn as dots round its core (`ChatCore`'s `helpers`), given the radius of the core's outer ring in px. */
   pinnedAgents?: (ringRadius: number) => ReactNode;
-  leanContext: boolean;
-  onToggleLeanContext: () => void;
-  leanContextAvailable: boolean;
+  /** The chat's provider: only a Claude chat draws the Lean chip. */
+  provider: LLMProvider;
+  /** The Lean word the open chat's row holds, or null when it holds none yet. */
+  sessionLean: LeanWord | null;
   hasInput: boolean;
   onClearInput: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement> | MouseEvent<HTMLButtonElement> | TouchEvent<HTMLButtonElement>) => void;
@@ -201,9 +206,8 @@ export default function ChatComposer({
   onToggleCommandMenu,
   exportSurface,
   pinnedAgents,
-  leanContext,
-  onToggleLeanContext,
-  leanContextAvailable,
+  provider,
+  sessionLean,
   hasInput,
   onClearInput,
   onSubmit,
@@ -390,6 +394,13 @@ export default function ChatComposer({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
   const settingsId = useId();
+  // The chat's Lean word and the service's reading of it; `chip` is null on a chat that is not Claude's, which draws no chip.
+  const leanContext = useLeanContext({ provider, model, chatId: sessionId, sessionLean, isLoading });
+  const lean = leanContext.chip;
+  // A press on the chip while the model does not take Lean is answered where the composer says its other refusals: the line over the box.
+  const leanRefusal = leanContext.refusing
+    ? leanContext.why ?? t('input.leanModelLine', { defaultValue: 'Lean context works on Opus and Fable chats only.' })
+    : null;
   // A question of the chat's that waits on the reader (the session protection's own set): with a pending permission, what draws the core in.
   const awaitingInput = useAwaitingInputSessionIdSet().has(sessionId ?? '');
   // How full the context window is, for the core's hairline: what is used of the whole, or null while either is not known.
@@ -473,7 +484,7 @@ export default function ChatComposer({
         <div
           id={settingsId}
           data-chat-settings=""
-          className="mx-auto mb-2 flex max-w-[var(--chat-measure,54.25rem)] flex-wrap items-center gap-1.5 [container-type:inline-size]"
+          className="mx-auto mb-2 flex max-w-[var(--chat-measure,54.25rem)] flex-wrap items-center gap-1.5 [container-type:inline-size] finger:gap-3"
         >
           <ComposerModelMenu
             effort={effort}
@@ -500,21 +511,24 @@ export default function ChatComposer({
             />
           )}
 
-          {/* A pressed chip, not an icon: the state has to be readable at a glance, and "on" for a mode is a word plus a fill. Lean
-              context is the local row's alone, so the chip stands only where the chat runs on it; the DeepSeek chip's phone words. */}
-          {leanContextAvailable && (
-            <Chip size="sm" className="h-8" selected={leanContext} onClick={onToggleLeanContext} title={t('input.leanContextTooltip')}>
-              <span className="sm:hidden">{t('input.leanContextShort')}</span>
-              <span className="hidden sm:inline">{t('input.leanContext')}</span>
-            </Chip>
-          )}
 
           {/* Beside Lean because it is the same kind of thing, a mode the reader flips. It carries its own server read. */}
           <ComposerDeepSeekSwitch yieldsToVoice={false} />
 
+          {/* The chat's own Lean word, after the house's switch: a mode the reader flips, with Drop thinking beside it while it is on. */}
+          {lean && (
+            <ComposerLeanChip
+              {...lean}
+              onToggle={leanContext.toggleLean}
+              onToggleDropThinking={leanContext.toggleDropThinking}
+              onRefused={leanContext.refuse}
+            />
+          )}
+
           {/* Crossed tools, not a speech bubble: this opens the SKILLS/commands menu. */}
           <PromptInputButton
             tooltip={{ content: t('input.showAllCommands') }}
+            className={FINGER_CATCH}
             onClick={onToggleCommandMenu}
           >
             <PencilRulerIcon />
@@ -606,7 +620,7 @@ export default function ChatComposer({
         >
           {isDragActive && <ComposerDropOverlay />}
 
-          <ComposerAttachmentTray files={attachedFiles} onRemove={onRemoveAttachment} refused={refused} />
+          <ComposerAttachmentTray files={attachedFiles} onRemove={onRemoveAttachment} refused={refused ?? leanRefusal} />
 
           <input {...getInputProps()} />
 

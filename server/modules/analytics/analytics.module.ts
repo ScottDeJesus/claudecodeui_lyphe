@@ -3,6 +3,8 @@ import path from 'node:path';
 
 import type { Router } from 'express';
 
+import { createLeanServiceClient, resolveServiceUrl } from '@/modules/lean-context/index.js';
+
 import { dispatcherBin } from '../../shared/dispatcher-command.js';
 
 import { createAnalyticsRouter } from './analytics.routes.js';
@@ -31,6 +33,12 @@ const DEFAULT_SKILL_USAGE_BIN = path.join(os.homedir(), '.claude', 'scripts', 's
 /** The house's prompt-cache verb (the Prompt cache section), through `PROMPT_CACHE_BIN`. */
 const DEFAULT_PROMPT_CACHE_BIN = path.join(os.homedir(), '.claude', 'scripts', 'prompt-cache');
 
+/** The house's saving-mode verb (the Usage-saving mode section), through `SAVING_MODE_BIN`. */
+const DEFAULT_SAVING_MODE_BIN = path.join(os.homedir(), '.claude', 'scripts', 'saving-mode');
+
+/** The house's lean-turns verb (the Lean context section's cost comparison), through `LEAN_TURNS_BIN`. */
+const DEFAULT_LEAN_TURNS_BIN = path.join(os.homedir(), '.claude', 'scripts', 'lean-turns');
+
 /** `~` expanded here, because `execFile` does not know the tilde and a path it cannot resolve never answers. */
 function expandHome(value: string): string {
   if (value === '~') return os.homedir();
@@ -50,7 +58,13 @@ export function createAnalyticsModule(): AnalyticsModule {
   const scorecardBin = expandHome(process.env.SOUL_SCORECARD_BIN || DEFAULT_SOUL_SCORECARD_BIN);
   const usageBin = expandHome(process.env.SKILL_USAGE_BIN || DEFAULT_SKILL_USAGE_BIN);
   const promptCacheBin = expandHome(process.env.PROMPT_CACHE_BIN || DEFAULT_PROMPT_CACHE_BIN);
+  const savingModeBin = expandHome(process.env.SAVING_MODE_BIN || DEFAULT_SAVING_MODE_BIN);
+  const leanTurnsBin = expandHome(process.env.LEAN_TURNS_BIN || DEFAULT_LEAN_TURNS_BIN);
+  // The Lean service at the address the Lean module reads (`LEAN_CONTEXT_ADDR`), asked only what a Lean chat's store set aside.
+  const leanClient = createLeanServiceClient(resolveServiceUrl(process.env.LEAN_CONTEXT_ADDR));
   // The dispatcher's entry point comes through its own door, the one place that knows it (`DISPATCHER_BIN` moves it).
-  const service = createAnalyticsService(createAnalyticsReaders({ codeModeBin, webWalkBin, healRepeatsBin, dispatcherBin: dispatcherBin(), scorecardBin, usageBin, promptCacheBin }));
+  const service = createAnalyticsService(createAnalyticsReaders({
+    codeModeBin, webWalkBin, healRepeatsBin, dispatcherBin: dispatcherBin(), scorecardBin, usageBin, promptCacheBin, savingModeBin, leanTurnsBin, leanClient,
+  }));
   return { router: createAnalyticsRouter(service) };
 }

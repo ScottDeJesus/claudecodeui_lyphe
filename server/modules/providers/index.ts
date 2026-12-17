@@ -18,7 +18,7 @@ export { readClaudeModelsDefinition } from './list/claude/claude-model-catalog.j
 // CLAUDE_MODEL_VALUE_BY_ALIAS, ClaudeModelAlias, readAccountDefaultModelAlias: used by the companion module's
 // `send_to_session` / `create_session`: their `model` offers the house's model names (the table's keys) and carries the value
 // a chat runs on (the table's value); left out for a new chat, the chat runs on the account's default model.
-export { CLAUDE_MODEL_VALUE_BY_ALIAS } from './list/claude/claude-model-options.js';
+export { CLAUDE_MODEL_VALUE_BY_ALIAS, leanModelAllowed, leanServesModel } from './list/claude/claude-model-options.js';
 export type { ClaudeModelAlias } from './list/claude/claude-model-options.js';
 export { readAccountDefaultModelAlias } from './list/claude/claude-account-default-model.js';
 

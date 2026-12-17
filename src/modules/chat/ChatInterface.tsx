@@ -38,7 +38,6 @@ import {
   useSessionProtectionActions,
 } from '@/shared/context/SessionProtectionContext';
 import { useCliVersion } from '@/shared/hooks/useCliVersion';
-import { useChatLeanContext } from '@/modules/chat/hooks/useChatLeanContext';
 import { Banner, Button } from '@/shared/ui';
 import ChatMessagesPane from '@/modules/chat/transcript/ChatMessagesPane';
 import PinnedSubagents from '@/modules/chat/transcript/PinnedSubagents';
@@ -150,7 +149,6 @@ function ChatInterface({
     providerModels,
     setStoredProviderModel,
     currentProviderEffort,
-    sessionLeanContext,
     currentProviderEffortOptions,
     currentProviderModel,
     currentProviderModelOptions,
@@ -170,6 +168,7 @@ function ChatInterface({
     supportsMessageEditing,
     supportsSessionForking,
     supportsSteering,
+    sessionLean,
   } = useChatProviderState({
     selectedSession,
     selectedProject,
@@ -237,24 +236,14 @@ function ChatInterface({
   // the catalog, and handed to the strip.
   const resolveModelLabel = useModelLabelResolver(provider, providerModelCatalog);
 
-  // The chat's Lean context choice: its row's flag, a flip the next send carries, or the new-chat preference before the
-  // chat exists. A chat minted here keeps the choice its first send carried (adoptNewChatLeanContext, below).
-  const { leanContext, toggleLeanContext, leanContextAvailable, adoptNewChatLeanContext } = useChatLeanContext(
-    provider,
-    currentProviderModel,
-    currentSessionId ?? null,
-    sessionLeanContext,
-  );
-
   // Brand-new conversation: the composer allocated a stable session id via
   // the session gateway before the first send. Record it locally and put it
   // in the URL — this id never changes again, so there is no later handoff.
   const handleSessionEstablished = useCallback<NonNullable<ChatInterfaceProps['onSessionEstablished']>>((sessionId, context) => {
-    adoptNewChatLeanContext(sessionId);
     setCurrentSessionId(sessionId);
     onSessionEstablished?.(sessionId, context);
     onNavigateToSession?.(sessionId);
-  }, [adoptNewChatLeanContext, setCurrentSessionId, onSessionEstablished, onNavigateToSession]);
+  }, [setCurrentSessionId, onSessionEstablished, onNavigateToSession]);
 
   const {
     input,
@@ -323,7 +312,7 @@ function ChatInterface({
     cyclePermissionMode,
     currentProviderModel,
     currentProviderEffort,
-    leanContext,
+    sessionLean,
     isLoading: isProcessing,
     processingSessions,
     canAbortSession,
@@ -669,9 +658,8 @@ function ChatInterface({
           onScheduleMessage={handleScheduleMessage}
           onCancelScheduledMessage={cancelScheduledMessage}
           onToggleCommandMenu={handleToggleCommandMenu}
-          leanContext={leanContext}
-          onToggleLeanContext={toggleLeanContext}
-          leanContextAvailable={leanContextAvailable}
+          provider={provider}
+          sessionLean={sessionLean}
           hasInput={Boolean(input.trim())}
           onClearInput={handleClearInput}
           onSubmit={handleSubmit}

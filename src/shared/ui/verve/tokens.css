@@ -115,7 +115,9 @@
   --signal-b:#3b88a3;
   --signal-loop:#252b31;
   --signal-halo:#6c879e;
-  /* the other three materials, which a core swaps in: the companion's by its setting, a chat's by its model */
+  /* the other materials a core can be made of: every core wears the one its model is set to (the Cores card on Appearance), the
+     companion's by the model it runs on. A material's bare name is its mark colour (a reply's loop, a helper's dot); its `signal-*`
+     by day are inks for the page; its body is always lit in the night's (the instrument reads them off `.dark`). */
   --tube:#a33a00;--tube-tint:rgba(163, 58, 0, 0.12);--tube-ground:#f1ede7;
   --tube-signal-a:#c2540e;--tube-signal-b:#b4813f;--tube-signal-loop:#3a2a1f;--tube-signal-halo:#c46a2a;
   --wire:#00657a;--wire-tint:rgba(0, 101, 122, 0.12);--wire-ground:#e9eff2;
@@ -124,6 +126,10 @@
   --plasma-signal-a:#6d4fd6;--plasma-signal-b:#8a78c4;--plasma-signal-loop:#2a2540;--plasma-signal-halo:#7a62c8;
   --solder:#1a4d20;--solder-tint:rgba(26, 77, 32, 0.12);--solder-ground:#eaf0e9;
   --solder-signal-a:#a85a2a;--solder-signal-b:#4f8f1f;--solder-signal-loop:#1f3324;--solder-signal-halo:#2f8f5a;--chart-solder:#508137;
+  --homemade:#7d4f22;--homemade-tint:rgba(125, 79, 34, 0.12);--homemade-ground:#f2ede6;
+  --homemade-signal-a:#9a6230;--homemade-signal-b:#a08446;--homemade-signal-loop:#3a2a1b;--homemade-signal-halo:#c97a24;
+  --pixel:#b0145f;--pixel-tint:rgba(176, 20, 95, 0.12);--pixel-ground:#f3ecf0;
+  --pixel-signal-a:#c81d6f;--pixel-signal-b:#d6589a;--pixel-signal-loop:#3a1028;--pixel-signal-halo:#d63a86;
 }
 
 /* ---------- colours: NIGHT ---------- */
@@ -183,6 +189,12 @@
   --plasma-signal-a:#a98bff;--plasma-signal-b:#e3d9ff;--plasma-signal-loop:#ece8ff;--plasma-signal-halo:#8f6bff;
   --solder:#a7e79d;--solder-tint:rgba(167, 231, 157, 0.14);--solder-ground:#060a07;
   --solder-signal-a:#e8935a;--solder-signal-b:#c8f58a;--solder-signal-loop:#e4f5e0;--solder-signal-halo:#22a35b;--chart-solder:#508b3c;
+  /* Homemade's body: kraft paper (a), masking tape (b) and the lamp inside (halo) */
+  --homemade:#dcaa72;--homemade-tint:rgba(220, 170, 114, 0.14);--homemade-ground:#0c0a08;
+  --homemade-signal-a:#ab7d52;--homemade-signal-b:#e6d5a8;--homemade-signal-loop:#f1dfc4;--homemade-signal-halo:#ffb14d;
+  /* Pixel's body: its middle tone (a) and its light tone (b); its shadow and outline are drawn from the middle one */
+  --pixel:#ff6fb0;--pixel-tint:rgba(255, 111, 176, 0.14);--pixel-ground:#0c070a;
+  --pixel-signal-a:#f0428f;--pixel-signal-b:#ff9ccb;--pixel-signal-loop:#ffd6ea;--pixel-signal-halo:#ff4f9e;
 }
 
 /* the chrome ramp: the Mercury material's five stops, the same under any light */

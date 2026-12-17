@@ -189,9 +189,15 @@ function RuleCard({ rule, review, projectName, goToShelf }: { rule: HealRule; re
   return (
     <Card className="flex min-w-0 flex-col gap-2.5 px-4 py-3" data-heal-rule={rule.id} data-heal-rule-state={state.key}>
       <div className="flex min-w-0 flex-col gap-1.5">
-        <h4 id={quoteId} className={cn('break-words text-sm font-medium leading-snug', heading === null && 'line-clamp-2')} title={heading === null ? shelfLine ?? undefined : undefined}>
-          {heading === null ? shelfLine : t('heal.rules.quoted', { quote: heading, defaultValue: '“{{quote}}”' })}
-        </h4>
+        {heading === null ? (
+          // No words of his to lead with, so the shelf's own line leads: two lines until pressed open, as it is under a quote.
+          <details className="group min-w-0">
+            <summary className="flex cursor-pointer list-none items-start gap-1.5 finger:min-h-11 finger:py-1.5 [&::-webkit-details-marker]:hidden">
+              <h4 id={quoteId} data-cut="intended" className="line-clamp-2 min-w-0 flex-1 break-words text-sm font-medium leading-snug group-open:line-clamp-none">{shelfLine}</h4>
+              <ChevronDownIcon className="details-chevron mt-0.5 h-3.5 w-3.5 flex-none text-muted-foreground" aria-hidden="true" />
+            </summary>
+          </details>
+        ) : <h4 id={quoteId} className="break-words text-sm font-medium leading-snug">{t('heal.rules.quoted', { quote: heading, defaultValue: '“{{quote}}”' })}</h4>}
         <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1 text-xs">
           <span className="inline-flex items-center gap-1.5 text-muted-foreground" title={t('heal.rules.shelf.title', { defaultValue: 'Where it lands' })}>
             <ShelfIcon className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
@@ -208,8 +214,8 @@ function RuleCard({ rule, review, projectName, goToShelf }: { rule: HealRule; re
           // The Memory door's chevron says it opens and turns once it has (`.details-chevron`, index.css), beside the text
           // and never inside it, where the clamp would clip it.
           <details className="group min-w-0 text-xs text-muted-foreground" data-heal-rule-shelf>
-            <summary className="flex cursor-pointer list-none items-start gap-1.5 [&::-webkit-details-marker]:hidden">
-              <span id={shelfId} className="line-clamp-2 min-w-0 flex-1 break-words group-open:line-clamp-none">{shelfLine}</span>
+            <summary className="flex cursor-pointer list-none items-start gap-1.5 finger:min-h-11 finger:py-1.5 [&::-webkit-details-marker]:hidden">
+              <span id={shelfId} data-cut="intended" className="line-clamp-2 min-w-0 flex-1 break-words group-open:line-clamp-none">{shelfLine}</span>
               <ChevronDownIcon className="details-chevron mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden="true" />
             </summary>
           </details>
