@@ -85,6 +85,15 @@ function isWalkerAlive(dir: string, chainId: string): boolean {
 }
 
 /**
+ * Whether a chain folder's walker still walks, however old the folder: `listLaunchDirs`' `stillOut` for a reader of chains.
+ * A chain's folder is written at each stage boundary, and a single-session gate has no wall cap, so a chain whose gate has
+ * outrun a reader's window is still being walked. Used by `run-reads.service.ts` (`readChainsHoldingLaunches`).
+ */
+export function isChainStillWalking(dir: string): boolean {
+  return isWalkerAlive(dir, path.basename(dir));
+}
+
+/**
  * One chain's record, or `null` when its `chain.json` is absent, torn or not a chain's.
  *
  * A stage with no usable launch id (a stage not yet launched, a malformed entry) is left out of

@@ -603,7 +603,13 @@
       },
       "gatedOn": "Stored on, but held off by the switch above. It takes effect when that is turned on. You can turn it off here.",
       "gatedOff": "Held off by the switch above. Turn that on to change this.",
-      "unreadable": "The switches could not be read from the server, so their position is unknown. This is not the same as off."
+      "unreadable": "The switches could not be read from the server, so their position is unknown. This is not the same as off.",
+      "ceiling": {
+        "label": "Stop a gate after a set time",
+        "description": "A single-session gate has no time limit: it runs while it keeps working, and one that does nothing for 30 minutes is stopped and resumed once. Turn this on to also stop a gate once it has run the hours set here, whatever it is doing. It is not resumed. A gate already running keeps the limit it started with.",
+        "field": "Hours",
+        "unreadable": "The time limit could not be read from the server, so whether it is on is unknown. This is not the same as off."
+      }
     },
     "authStatus": {
       "checking": "Checking...",

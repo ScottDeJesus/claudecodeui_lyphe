@@ -515,7 +515,7 @@ governs: /home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/round-strip.mjs
 |---|---|---|
 | `SAFE_RECORD_ID` = `^[A-Za-z0-9_-]+$`, no length cap | `SAFE_ID_RE` in `hooks/plan_runner/state_lock.py` | A looser launcher id is skipped, so its chain lights no dot; a stricter one lets the reader join an id the launcher refuses. A length cap here drops every chain with a long slug. |
 | `isWalkerAlive`: `/proc/<pid>/cmdline` carries `chain-run` AND the chain id | `walker_alive` in `hooks/plan_runner/solo/chain_state.py` | A weaker test pins the dot on over a killed walker; a stronger one blinks it. |
-| `RUNNING_WINDOW_S` = 6 h | `LAUNCH_KEEP_S` in `dispatch-souls.module.ts`; stays above `HOUR_S` and `PLANNER_CAP_S` in `solo/record.py` | Raise either cap past 6 h and a live soul leaves the dot mid-run. |
+| `RUNNING_WINDOW_S` = 6 h | `LAUNCH_KEEP_S` in `dispatch-souls.module.ts` | The window bounds a folder's age only for launches NOT still out. A launch with no receipt whose launcher or child is the process it recorded (`isLaunchStillOut`) is asked about however old its folder, and so is a chain whose walker lives (`isChainStillWalking`): a single-session gate has no wall cap. Drop either test and a gate past 6 h leaves the dot mid-run. |
 | `chainsRootBeside(soulsRoot)` = sibling `dispatch-chains` | `chains_dir()` in `solo/chain_state.py` | A probe's `DISPATCH_SOULS_STATE_DIR` stops moving the chains with the souls. |
 
 - The souls root comes only from `dispatchSoulsStateDir()` (`server/shared/utils.ts`); never re-read `DISPATCH_SOULS_STATE_DIR` or hardcode the default.

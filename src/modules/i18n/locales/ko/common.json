@@ -525,5 +525,10 @@
         "arete": "Arete 실행",
         "diagnosis": "Cerberus 진단"
       }
+    },
+  "analytics": {
+    "sections": {
+      "savingMode": "사용량 절약 모드"
     }
+  }
 }

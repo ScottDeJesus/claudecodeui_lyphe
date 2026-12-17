@@ -61,8 +61,9 @@ function carriesMark(spec: unknown): boolean {
  * The window is the chain DIRECTORY's mtime, the same bound the dot's reader uses
  * (`listLaunchDirs`): a chain's record is rewritten at each stage boundary, so its mtime is never
  * older than the newest stage it holds — a window that reaches back to a launch therefore reaches
- * back to the chain that minted it. A torn or missing record is a chain that names nothing this
- * pass; the next pass reads it again.
+ * back to the chain that minted it. A launch the lane keeps past the window because it is still out
+ * (a single-session gate has no wall cap) is judged by its own mark, which decides. A torn or missing
+ * record is a chain that names nothing this pass; the next pass reads it again.
  *
  * Consumed by `soul-launch.service.ts`'s lane snapshot, by `running-launchers.service.ts` (the purple
  * dot) and by the providers module's chat-list reader (`session-soul-launches.service.ts`), each of

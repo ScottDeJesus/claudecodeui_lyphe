@@ -17977,7 +17977,7 @@ Single session = a plan one session builds whole (house side: MAN-10813 walk, MA
 `KanbanCardDrawer.tsx` draws `SingleTag` (through the dispatcher barrel) over the checklist when `walk.single` is not null; a card with no pick wears no tag.
 
 ## Settings group — Usage-saving mode
-`SingleSessionContent.tsx`, mounted by `AgentCategoryContentSection.tsx` directly under `RunnerModelContent`, above `ClaudeApiKeysContent`. Strings: `agents.singleSession.*` (`group`, `master.*`, `cards.label`, `inline.label`, `auto.*`, `gatedOn`, `gatedOff`, `unreadable`, `busyElsewhere`) in en, es, ko `settings.json`.
+`SingleSessionContent.tsx`, mounted by `AgentCategoryContentSection.tsx` directly under `RunnerModelContent`, above `ClaudeApiKeysContent`. Strings: `agents.singleSession.*` (`group`, `master.*`, `cards.label`, `inline.label`, `auto.*`, `gatedOn`, `gatedOff`, `unreadable`, `busyElsewhere`, `ceiling.*`) in en, es, ko `settings.json`. The card's last row is the gate ceiling, `SingleSessionCeilingRow` (MAN-10823).
 - State and writes: `useSingleSessionSwitches` (`refresh`, `setMaster`, `setScope`) over `api.settings.singleSession()` / `saveSingleSession()`; no stand-in. A stored on can be turned off while the master is off (one-direction gate); each narrower row keeps its own sentence and adds its hold after it; the master's busy hold is `busyElsewhere`. The server and store: MAN-10815.
 
 ## Agent Chains row

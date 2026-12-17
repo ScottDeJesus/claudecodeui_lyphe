@@ -62,6 +62,8 @@ const INIT_EVENT_MARK = /"subtype"\s*:\s*"init"/;
 /** The needle `/proc/<pid>/cmdline` must carry for a pid to still be the process we recorded. */
 const LAUNCHER_NEEDLE = 'soul-run';
 const CHILD_NEEDLE = 'claude';
+/** The variable `souls._child_env` sets on every child to its launch id: the child's identity, read from its environ. */
+const RUN_ID_VARIABLE = 'PLAN_RUNNER_RUN_ID';
 
 /** A bulleted item in a brief: how the conductor writes the body of a block it heads with a banner. */
 const BULLET = /^[-*]\s/;
@@ -84,8 +86,12 @@ export type SoulLaunchFiles = {
   servedModel: string;
 };
 
-/** A `readdir` failure — a state root that does not exist yet — is an empty lane, not a fault. */
-export function listLaunchDirs(root: string, notOlderThanMs: number): string[] {
+/**
+ * The folders of `root` written to since `notOlderThanMs`, ascending by name. `stillOut`, handed by a caller that lists
+ * LAUNCHES (`isLaunchStillOut`), keeps a folder past the window while it answers true; a caller listing chains hands none.
+ * A `readdir` failure — a state root that does not exist yet — is an empty lane, not a fault.
+ */
+export function listLaunchDirs(root: string, notOlderThanMs: number, stillOut?: (dir: string) => boolean): string[] {
   let entries: fs.Dirent[];
   try {
     entries = fs.readdirSync(root, { withFileTypes: true });
@@ -96,17 +102,15 @@ export function listLaunchDirs(root: string, notOlderThanMs: number): string[] {
   const names: string[] = [];
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
-    // AGED OUT BY THE DIRECTORY'S OWN mtime, before a single file inside it is opened. That stamp
-    // is NOT the launch's last activity — writing a file does not touch its parent's mtime, only
-    // creating, removing or renaming one there does — so what it holds is when this directory's
-    // ENTRIES were last written: the spec, the pids and the brief at launch, and the receipt at
-    // the end. For a running launch it is therefore frozen at its start, which is exactly the age
-    // this window wants, and it is safe against a live soul only because the two constants are
-    // ordered: the launcher caps every child at one hour (`solo/record.py:HOUR_S`) and this window
-    // is six. RAISE THE CAP PAST THE WINDOW and a soul still out would be dropped from the lane
-    // mid-run, with the strip's row going with it.
+    // AGED OUT BY THE DIRECTORY'S OWN mtime, before a single file inside it is opened — unless it is still out. That
+    // stamp is NOT the launch's last activity — writing a file does not touch its parent's mtime, only creating,
+    // removing or renaming one there does — so what it holds is when this directory's ENTRIES were last written: the
+    // spec, the pids and the brief at launch, and the receipt at the end. For a running launch it is therefore frozen at
+    // its start, and a single-session gate has no wall cap, so a folder past the window is still listed while
+    // `stillOut` says so: one stat of its receipt, and the pid reads only for the rare folder without one.
     try {
-      if (fs.statSync(path.join(root, entry.name)).mtimeMs < notOlderThanMs) continue;
+      const dir = path.join(root, entry.name);
+      if (fs.statSync(dir).mtimeMs < notOlderThanMs && !(stillOut?.(dir) ?? false)) continue;
     } catch {
       continue; // vanished between the listing and the stat
     }
@@ -284,6 +288,36 @@ export function readLaunchSpec(dir: string): unknown {
  */
 export function hasLaunchReceipt(dir: string): boolean {
   return fs.existsSync(path.join(dir, RESULT_FILE));
+}
+
+/**
+ * Whether a launch folder is still OUT: no receipt yet, and its launcher or its child still the very process this launch
+ * started, by IDENTITY, the launcher's own rule (`solo/record.py:owns`): the wrapper carries `soul-run` and this launch's id
+ * as argv entries of its own, the child `PLAN_RUNNER_RUN_ID=<launch id>` as an entry of its environ. Never `owns`' needle:
+ * this is asked of folders of every age, a pid that old has long been another process's, and every process under
+ * `~/.claude` carries "claude".
+ *
+ * Used by the launch listings (`soul-launch.service.ts`'s full read, `running-launchers.service.ts`'s dot) as
+ * `listLaunchDirs`' `stillOut`, and by the lane's cache (`launch-read-cache.ts`) for a root it lists whole: a single-session
+ * gate has no wall cap, so a launch is carried while its process lives, however old its folder.
+ */
+export function isLaunchStillOut(dir: string): boolean {
+  if (hasLaunchReceipt(dir)) return false;
+  const launchId = path.basename(dir);
+  return hasOwnEntries(dir, LAUNCHER_PID_FILE, 'cmdline', [LAUNCHER_NEEDLE, launchId])
+    || hasOwnEntries(dir, CHILD_PID_FILE, 'environ', [`${RUN_ID_VARIABLE}=${launchId}`]);
+}
+
+/** Whether the pid in `<dir>/<pidFile>` names a process whose `/proc/<pid>/<procFile>` holds each of `entries` as an entry of its own. */
+function hasOwnEntries(dir: string, pidFile: string, procFile: 'cmdline' | 'environ', entries: readonly string[]): boolean {
+  try {
+    const pid = Number(fs.readFileSync(path.join(dir, pidFile), 'utf8').trim());
+    if (!Number.isInteger(pid) || pid <= 0) return false;
+    const own = fs.readFileSync(`/proc/${pid}/${procFile}`, 'utf8').split('\0');
+    return entries.every((entry) => own.includes(entry));
+  } catch {
+    return false;
+  }
 }
 
 /**

@@ -537,5 +537,10 @@
         "arete": "Ejecución de Arete",
         "diagnosis": "Diagnóstico de Cerberus"
       }
+    },
+  "analytics": {
+    "sections": {
+      "savingMode": "Modo de ahorro de uso"
     }
+  }
 }

@@ -6,7 +6,7 @@ import { chainsRootBeside, readChainRecord } from './chain-record.transport.js';
 import { isDispatcherWork, readDispatcherChainLaunchIds } from './dispatcher-work.service.js';
 import { classifyLaunch } from './soul-launch.service.js';
 import { laneReadCacheFor } from './launch-read-cache.js';
-import { hasLaunchReceipt, listLaunchDirs, readLaunchFiles, readLaunchSpec, type SoulLaunchFiles } from './soul-launch.transport.js';
+import { hasLaunchReceipt, isLaunchStillOut, listLaunchDirs, readLaunchFiles, readLaunchSpec, type SoulLaunchFiles } from './soul-launch.transport.js';
 
 /**
  * Which conversations have a dispatched soul or chain OUT right now — the half of the sidebar's
@@ -45,14 +45,11 @@ import { hasLaunchReceipt, listLaunchDirs, readLaunchFiles, readLaunchSpec, type
  */
 
 /**
- * How far back a record may have been written and still be asked about.
- *
- * Six hours, the lane's own keep (`LAUNCH_KEEP_S` in the composition root), and above every cap the
- * launcher puts on a child: one hour for a soul, four for a planner (`solo/record.py:HOUR_S`,
- * `PLANNER_CAP_S`). That ordering is what makes the bound honest — a launch directory's mtime is
- * frozen at its start, so a soul still out is never older than its cap, and RAISING the cap past
- * this window would drop a live soul from the dot mid-run. A chain's directory is rewritten at every
- * stage boundary, so its mtime is at most one stage old; the same window covers it with room to spare.
+ * How far back a record may have been written and still be asked about: six hours, the lane's own keep (`LAUNCH_KEEP_S`
+ * in the composition root). A launch still out is asked about however old its folder (`listLaunchDirs`' `stillOut`, the
+ * lane's held reading): a single-session gate has no wall cap, and a running launch's folder mtime is frozen at its start.
+ * A chain's directory is rewritten at every stage boundary, so a chain past the window is one whose stage has run longer
+ * than it; that stage's own launch, still out, keeps its chat's dot lit.
  */
 const RUNNING_WINDOW_S = 6 * 60 * 60;
 
@@ -122,7 +119,7 @@ function listRunningSouls(
  */
 function listUnreceiptedLaunches(soulsRoot: string, nowS: number): Array<{ launchId: string; spec: unknown }> {
   const launches: Array<{ launchId: string; spec: unknown }> = [];
-  for (const launchId of listLaunchDirs(soulsRoot, (nowS - RUNNING_WINDOW_S) * 1000)) {
+  for (const launchId of listLaunchDirs(soulsRoot, (nowS - RUNNING_WINDOW_S) * 1000, isLaunchStillOut)) {
     try {
       const launchDir = path.join(soulsRoot, launchId);
       const spec = readLaunchSpec(launchDir);

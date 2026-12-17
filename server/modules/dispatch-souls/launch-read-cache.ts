@@ -5,7 +5,7 @@ import type { SoulLaunchSnapshot } from '@/shared/types.js';
 
 import { chainsRootBeside, readChainRecord } from './chain-record.transport.js';
 import type { LaunchMove } from './launch-watch.service.js';
-import { readLaunchFiles, type SoulLaunchFiles } from './soul-launch.transport.js';
+import { isLaunchStillOut, readLaunchFiles, type SoulLaunchFiles } from './soul-launch.transport.js';
 
 /**
  * The souls lane's memory between readings, so a reading costs what moved and not what exists.
@@ -68,6 +68,16 @@ export function createLaunchReadCache(): LaunchReadCache {
   const dispatcherLaunchIdsByChainId = new Map<string, readonly string[]>();
   const chainsToReread = new Set<string>();
 
+  /**
+   * `names` with every launch this cache holds that is still out, however old its folder (a single-session gate has no
+   * wall cap, and a running launch's folder mtime is frozen at its start); ascending by name, as `listLaunchDirs` answers.
+   */
+  const withLaunchesStillOut = (names: readonly string[]): string[] => {
+    const listed = new Set(names);
+    for (const [launchId, files] of filesByLaunchId) if (isHeldStillOut(files)) listed.add(launchId);
+    return [...listed].sort();
+  };
+
   const forgetEverything = (): void => {
     for (const index of [launchIndex, chainIndex]) {
       index.mtimeMsByName = null;
@@ -99,7 +109,18 @@ export function createLaunchReadCache(): LaunchReadCache {
         }
       }
     },
-    listLaunchDirs: (soulsRoot, notOlderThanMs) => listIndexed(launchIndex, soulsRoot, notOlderThanMs),
+    listLaunchDirs(soulsRoot, notOlderThanMs) {
+      const listedWhole = launchIndex.mtimeMsByName === null;
+      const inWindow = listIndexed(launchIndex, soulsRoot, notOlderThanMs);
+      // A root listed whole asks the disk once for the folders past the window that are still out; after that the held
+      // reading answers (`withLaunchesStillOut`), since a launch with no receipt is read again at every reading.
+      const pastWindow = listedWhole && launchIndex.mtimeMsByName !== null
+        ? [...launchIndex.mtimeMsByName]
+          .filter(([name, mtimeMs]) => mtimeMs < notOlderThanMs && isLaunchStillOut(path.join(soulsRoot, name)))
+          .map(([name]) => name)
+        : [];
+      return withLaunchesStillOut([...inWindow, ...pastWindow]);
+    },
     launchFiles(dir, launchId, servedModelByLaunchId) {
       const held = filesByLaunchId.get(launchId);
       if (held !== undefined && held.result !== null && !launchesToReread.has(launchId)) return held;
@@ -129,7 +150,7 @@ export function createLaunchReadCache(): LaunchReadCache {
     heldLaunches(notOlderThanMs) {
       if (launchIndex.mtimeMsByName === null) return null;
       const held: SoulLaunchFiles[] = [];
-      for (const launchId of namesInWindow(launchIndex.mtimeMsByName, notOlderThanMs)) {
+      for (const launchId of withLaunchesStillOut(namesInWindow(launchIndex.mtimeMsByName, notOlderThanMs))) {
         const files = filesByLaunchId.get(launchId);
         if (files !== undefined) held.push(files);
       }
@@ -228,6 +249,11 @@ function restat(mtimes: Map<string, number>, root: string, name: string): void {
   } catch {
     mtimes.delete(name); // unreadable is not a folder any reading could read either
   }
+}
+
+/** A launch as last read with no receipt and its launcher or child still the process it recorded. */
+function isHeldStillOut(files: SoulLaunchFiles): boolean {
+  return files.result === null && (files.launcherAlive || files.childAlive);
 }
 
 /** Ascending by name, as `listLaunchDirs` answers: the launcher's ids are timestamps, so this is by start. */

@@ -16,6 +16,7 @@ import { getParkAtPeakState, setParkAtPeakState } from './park-at-peak-switch.js
 import { getCpuLimitState, getCpuLoadState, setCpuLimitState } from './cpu-limit.js';
 import { getPipelineCrewState, setPipelineCrewState } from './pipeline-crew.js';
 import { getWeeklyStopState, setWeeklyStopState } from './weekly-stop.js';
+import { getSingleSessionCeilingState, setSingleSessionCeilingState } from './single-session-ceiling.js';
 import { applySingleSessionPatch } from './single-session-patch.js';
 import type { SingleSessionStore } from './single-session-patch.js';
 
@@ -581,6 +582,13 @@ export function createSettingsService(dependencies: SettingsDependencies) {
     },
     async setSingleSession(input: unknown) {
       return applySingleSessionPatch(input, dependencies.singleSession);
+    },
+    /** The single-session gates' ceiling beside the switches (`single-session-ceiling.ts` holds the body): whole hours, or `null` for off. */
+    async getSingleSessionCeiling() {
+      return getSingleSessionCeilingState();
+    },
+    async setSingleSessionCeiling(hoursInput: unknown) {
+      return setSingleSessionCeilingState(hoursInput);
     },
     getVapidPublicKey() {
       return { publicKey: dependencies.getVapidPublicKey() };
