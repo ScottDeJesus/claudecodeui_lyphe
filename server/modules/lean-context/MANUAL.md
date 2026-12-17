@@ -8,11 +8,11 @@ Lean context for chats, CloudCLI's side: the two hooks the Claude runtime asks t
 | --- | --- |
 | `lean-context.lines.ts` | `DOWN_LINE`, `UPSTREAM_LINE` (a template with `<origin>`; `upstreamLineFor(origin)`), `REMOTE_LINE`, `MODEL_LINE` — the four sentences, word for word as the design writes them; exported from the barrel |
 | `lean-context.config.ts` | `resolveServiceUrl(LEAN_CONTEXT_ADDR)` (default `127.0.0.1:18470`, the twin of the service's own; a value that is not a bare `host:port` is warned about and the default used), `CHAT_ID_PATTERN` |
-| `lean-context.client.ts` | the one door to the service: `health()` (2 s), `stats(chatId)` (2 s), `deleteStore(chatId)` (5 s; `LeanDeleteOutcome`: `deleted` on a 200, `refused` on any other status, `unreachable` on no answer in time). Parses once; a down, slow or foreign answer is null (health, stats) or `unreachable` (delete), never a throw |
+| `lean-context.client.ts` | the one door to the service: `health()` (2 s), `stats(chatId)` (2 s; `LeanChatStats` = `{ keys, freedTokens, freedChars }`, `freedChars` null when the service sends no `freed_chars`), `deleteStore(chatId)` (5 s; `LeanDeleteOutcome`: `deleted` on a 200, `refused` on any other status, `unreachable` on no answer in time). Parses once; a down, slow or foreign answer is null (health, stats) or `unreachable` (delete), never a throw |
 | `lean-context.ledger.ts` | `enqueue(ids)`, `drain()` over `leanStoreDeletesDb` |
 | `lean-context.service.ts` | `launchFor`, `ready`, `reading` |
 | `lean-context.routes.ts` | `GET /reading` — parse, call, answer |
-| `lean-context.module.ts`, `index.ts` | `createLeanContextModule(app)`, called from `server/index.ts` beside `createCodeModeModule()`: `providerRuntimeService.useChatLean`, the `onSessionsDeleted` subscription, one drain at boot, the route mounted at `/api/lean-context` behind `authenticateToken` |
+| `lean-context.module.ts`, `index.ts` | `createLeanContextModule(app)`, called from `server/index.ts` beside `createCodeModeModule()`: `providerRuntimeService.useChatLean`, the `onSessionsDeleted` subscription, one drain at boot, the route mounted at `/api/lean-context` behind `authenticateToken`. The barrel also exports `createLeanServiceClient`, `resolveServiceUrl` and `LeanServiceClient`, which the Analytics Lean context reader (MAN-10819) uses |
 
 The shapes are `ChatLeanLaunch`, `ChatLeanHooks` and `LeanReading` in `server/shared/lean-context-types.ts`. The runtime imports nothing from this module.
 

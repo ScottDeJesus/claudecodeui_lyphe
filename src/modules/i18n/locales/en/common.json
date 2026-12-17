@@ -6704,6 +6704,114 @@
         "duration": "Working time"
       }
     },
+    "change": {
+      "against": "against {{value}} ordinary",
+      "even": "no change",
+      "noOrdinary": "no ordinary build or chat to compare"
+    },
+    "savingMode": {
+      "unknown": "—",
+      "about": "Builds made whole by one session against ordinary pipeline builds, finished in the last {{days}} days. Each figure is the median per build.",
+      "fairness": "Builds differ in size, so cost per file is the fairer comparison. Files are counted the way the automatic model pick counts the files a design or brief names, and each single-session build is set beside ordinary builds of the same size.",
+      "basis": "Cost is Claude usage at list price, compactions included: {{tally}} launches read from their session's running total, {{priced}} priced from their recorded tokens, where no running total was kept.",
+      "leftOut": "Left out: {{noRecord}} builds whose records were cleared, {{otherProvider}} that ran on another provider, {{unreadable}} unreadable.",
+      "kept": "Build records are kept about two weeks, so builds before {{date}} are not counted.",
+      "kinds": {
+        "feature": "Features",
+        "card": "Bug cards",
+        "inline": "Inline builds"
+      },
+      "kindWords": {
+        "feature": "Feature",
+        "card": "Bug card",
+        "inline": "Inline build"
+      },
+      "counts": "{{single}} single · {{ordinary}} ordinary",
+      "noSingle": "No single-session builds yet. The ordinary pipeline's medians stand alone.",
+      "ordinaryMedian_one": "ordinary, {{count}} build",
+      "ordinaryMedian_other": "ordinary, median of {{count}} builds",
+      "figures": {
+        "cost": "Cost per build",
+        "costPerFile": "Cost per file",
+        "tokensRead": "Tokens read",
+        "tokensWritten": "Tokens written",
+        "time": "Working time"
+      },
+      "gatesTitle": "Single-session gates",
+      "gatesLabel": "The single sessions' gates over the last {{days}} days, medians per build",
+      "gates": {
+        "scenarios": "Scenarios",
+        "build": "Build",
+        "review": "Review and fix",
+        "docs": "Docs"
+      },
+      "buildsTitle": "Single-session builds",
+      "buildsLabel": "Single-session builds over the last {{days}} days",
+      "noBuildsTitle": "No single-session builds yet",
+      "noBuildsMessage": "When one session builds a feature, bug card or inline build, it is listed here beside ordinary builds of the same size.",
+      "columns": {
+        "gate": "Gate",
+        "builds": "Builds",
+        "cost": "Cost",
+        "tokensRead": "Tokens read",
+        "tokensWritten": "Tokens written",
+        "time": "Working time",
+        "build": "Build",
+        "kind": "Kind",
+        "model": "Model",
+        "files": "Files",
+        "perFile": "Per file",
+        "sameSize": "Ordinary, same size",
+        "tokens": "Tokens read · written",
+        "sentBack": "Sent back",
+        "compacted": "Compacted"
+      },
+      "sameSize": "{{cost}} per file ({{band}})",
+      "band": "{{from}}–{{to}} files",
+      "bandOpen": "{{from}}+ files",
+      "tokens": "{{read}} · {{written}}",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "leanContext": {
+      "unknown": "—",
+      "costTitle": "What a turn costs",
+      "costAbout": "Median per turn over the last {{days}} days: Lean chats against the newest {{ordinary}} ordinary chats on the same models. Re-reading is the conversation read again; fresh reading is what the model had not read before.",
+      "noChats": "No chats on a Lean model in the last {{days}} days",
+      "noLean": "No Lean chats on this model yet. The ordinary chats' medians stand alone.",
+      "arms": "Lean: chats {{leanChats}}, turns {{leanTurns}} · Ordinary: chats {{chats}}, turns {{turns}}",
+      "ordinaryMedian": "ordinary, median per turn",
+      "figures": {
+        "cost": "Cost per turn",
+        "reReading": "Re-reading",
+        "freshReading": "Fresh reading",
+        "written": "Tokens written"
+      },
+      "unread_one": "{{count}} chat's record could not be read.",
+      "unread_other": "{{count}} chats' records could not be read.",
+      "down": "The Lean service is not answering, so what it set aside is not shown; the costs above come from the chats' own records.",
+      "freedTitle": "What Lean set aside",
+      "freedAbout": "Tokens freed and items stored are each chat's whole store as the Lean service counts it now; fetches are counted over the last {{days}} days.",
+      "noLeanChats": "No Lean chats yet.",
+      "totals": {
+        "freed": "Tokens freed",
+        "stored": "Items stored",
+        "fetches": "Fetched back",
+        "share": "Came back"
+      },
+      "shareNote": "of what was set aside",
+      "columns": {
+        "chat": "Chat",
+        "model": "Model",
+        "turns": "Turns",
+        "cost": "Cost per turn",
+        "freed": "Tokens freed",
+        "stored": "Items stored",
+        "fetches": "Fetched back",
+        "share": "Came back"
+      },
+      "chatsLabel": "Lean chats over the last {{days}} days"
+    },
     "promptCache": {
       "unknown": "—",
       "empty": "No launch counted in the last {{days}} days",
@@ -6786,10 +6894,12 @@
     },
     "sections": {
       "codeMode": "Code Mode",
+      "leanContext": "Lean context",
       "outcomes": "Cost per outcome",
       "promptCache": "Prompt cache",
       "repeats": "Repeats",
       "rnd": "R&D",
+      "savingMode": "Usage-saving mode",
       "scorecard": "Soul scorecard",
       "usage": "Skill and guard usage",
       "webWalk": "Web walks"

@@ -10,7 +10,8 @@ const DELETE_TIMEOUT_MS = 5_000;
 const SERVICE_NAME = 'lean-context';
 
 export type LeanServiceHealth = { upstreams: string[] };
-export type LeanChatStats = { keys: number; freedTokens: number };
+/** `freedChars` is null when the service does not count it. */
+export type LeanChatStats = { keys: number; freedTokens: number; freedChars: number | null };
 export type LeanDeleteOutcome = 'deleted' | 'refused' | 'unreachable';
 
 export type LeanServiceClient = {
@@ -35,7 +36,7 @@ export function createLeanServiceClient(serviceUrl: string): LeanServiceClient {
     async stats(chatId) {
       const body = await getJson(`${chatUrl(chatId)}/stats`, STATS_TIMEOUT_MS);
       if (!isRecord(body) || !isCount(body.keys) || !isCount(body.freed_tokens)) return null;
-      return { keys: body.keys, freedTokens: body.freed_tokens };
+      return { keys: body.keys, freedTokens: body.freed_tokens, freedChars: isCount(body.freed_chars) ? body.freed_chars : null };
     },
 
     async deleteStore(chatId) {

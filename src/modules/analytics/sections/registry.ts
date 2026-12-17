@@ -74,6 +74,20 @@ export const ANALYTICS_SECTIONS: AnalyticsSection[] = [
     Body: lazy(() => import('@/modules/analytics/sections/prompt-cache/PromptCacheSection').then((m) => ({ default: m.PromptCacheSection }))),
   },
   {
+    id: 'saving-mode',
+    titleKey: 'analytics.sections.savingMode',
+    windows: [7, 30, 90],
+    defaultDays: 30,
+    Body: lazy(() => import('@/modules/analytics/sections/saving-mode/SavingModeSection').then((m) => ({ default: m.SavingModeSection }))),
+  },
+  {
+    id: 'lean-context',
+    titleKey: 'analytics.sections.leanContext',
+    windows: [7, 30, 90],
+    defaultDays: 30,
+    Body: lazy(() => import('@/modules/analytics/sections/lean-context/LeanContextSection').then((m) => ({ default: m.LeanContextSection }))),
+  },
+  {
     id: 'skill-usage',
     titleKey: 'analytics.sections.usage',
     windows: [7, 30, 90],
