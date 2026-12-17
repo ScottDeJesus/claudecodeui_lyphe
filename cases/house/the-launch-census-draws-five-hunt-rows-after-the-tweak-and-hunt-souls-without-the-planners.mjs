@@ -24,6 +24,8 @@ const KINDS = ["security", "behaviour", "ui", "data", "code"];
 const SOULS = { security: "argus", behaviour: "athena", ui: "iris", data: "sherlock", code: "daedalus" };
 const NOTE = "a Claude child launched read-only: the DeepSeek switch does not reach it";
 const PLANNERS = ["eupalinos", "odysseus"];
+// The single-session builder never hunts either (hooks/launch_table/hunts.py HUNT_REFUSED_SOULS).
+const NEVER_HUNT = [...PLANNERS, "penelope"];
 
 // Whether a shim's own top-level `tools:` line grants Bash; a shim with no such line inherits every tool.
 function grantsBash(name) {
@@ -108,7 +110,7 @@ runCase(async (t) => {
   const shims = census.rows.filter((row) => row.kind === "soul").map((row) => row.name).sort();
   const choices = census.choices && Array.isArray(census.choices.hunt_souls) ? [...census.choices.hunt_souls].sort() : null;
   const bashless = shims.filter((name) => !grantsBash(name));
-  const expected = shims.filter((name) => !PLANNERS.includes(name) && !bashless.includes(name));
+  const expected = shims.filter((name) => !NEVER_HUNT.includes(name) && !bashless.includes(name));
   if (!choices) wrong.push("choices.hunt_souls is missing");
   else if (JSON.stringify(choices) !== JSON.stringify(expected)) {
     wrong.push(`choices.hunt_souls is ${JSON.stringify(choices)}, not every shim but the planners and the Bash-less ${JSON.stringify(bashless)}: ${JSON.stringify(expected)}`);
