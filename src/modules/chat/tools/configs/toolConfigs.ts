@@ -51,7 +51,7 @@ const DESCRIPTIVE_INPUT_KEYS = [
   'prompt', 'description', 'name', 'selector', 'text', 'skill', 'id',
 ] as const;
 
-/** Builds a one-line summary of an unmapped tool's input. */
+/** Builds a one-line summary of an unmapped tool's input; a call that states its intent is summarized by it, whole. */
 function summarizeToolInput(input: unknown): string {
   if (typeof input === 'string') {
     return input.length > 80 ? `${input.slice(0, 80)}…` : input || 'Parameters';
@@ -61,6 +61,10 @@ function summarizeToolInput(input: unknown): string {
   }
 
   const record = input as Record<string, unknown>;
+  const intent = record.intent;
+  if (typeof intent === 'string' && intent.trim()) {
+    return intent.replace(/\s+/g, ' ').trim();
+  }
   for (const key of DESCRIPTIVE_INPUT_KEYS) {
     const value = record[key];
     if (typeof value === 'string' && value.trim()) {
