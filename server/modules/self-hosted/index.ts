@@ -26,3 +26,4 @@ export {
   leanMcpServer,
 } from './lean-context.js';
 export { startLeanStoreCleanup } from './lean-store-cleanup.js';
+export { applyQwenLeanLaunch, narrowQwenCodeModeLaunch } from './qwen-lean-launch.js';

@@ -11,8 +11,29 @@ The Qwen row is named "Qwen4 (Local)" (`QWEN_COLAB_LABEL`, which also names the 
 | `qwen-colab-endpoint.ts` | the Qwen row's endpoint, model, window and thinking levels; `qwenColabLaunchEnv`; `readQwenColabServedWindow`; `assertQwenColabAnswers`; `QwenColabOfflineError` |
 | `lean-context.ts` | the service's address and contract: `LEAN_CONTEXT_URL`, `leanBaseUrl`, `leanMcpServer`, `LEAN_MCP_SERVER_NAME`, `LEAN_TOOL_NAMES`, `isLeanLaunch`, `assertLeanAnswers`, `LeanContextOfflineError`, `deleteLeanStore` |
 | `lean-store-cleanup.ts` | `startLeanStoreCleanup`: a deleted chat's store goes with it |
+| `qwen-lean-launch.ts` | `applyQwenLeanLaunch`, `narrowQwenCodeModeLaunch`, `QWEN_LEAN_TOOLS`, `QWEN_LEAN_SKILLS`: what a Qwen chat's CLI carries |
 
-## The Lean launch
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/self-hosted/
+
+## MAN-758 — self-hosted — the Qwen launch and the Lean launch through lean-context: env, MCP — What a Qwen launch carries
+section: self-hosted — the Qwen launch and the Lean launch through lean-context: env, MCP server, pre-flight and the store cleanup/001 What a Qwen launch carries
+
+Every chat on the Qwen row (`resolveSdkOptions`, `launchModel === QWEN_COLAB_MODEL_VALUE`, Lean or not) is launched lean (operator, 2026-12-16: no agents, few tools, no skill shelf; it is not smart enough to orchestrate). A Claude chat's launch and first request are unchanged.
+| piece | value |
+|---|---|
+| tools | `tools: ['Bash', 'Read', 'Edit', 'Write', 'Skill']` (SDK option). No Agent, Workflow, ScheduleWakeup, ListAgents, ReportFindings, ToolSearch, AskUserQuestion; so no agent roster and no deferred tool names |
+| skills | `skills: ['remember', 'recall']` (SDK option; they are the commands `~/.claude/commands/remember.md` and `recall.md`). `Skill` stays in the tool list for these two and costs about 610 tokens (tool 443, list 128, prompt line 39); delete `'Skill'` from `QWEN_LEAN_TOOLS` and set `QWEN_LEAN_SKILLS` to `[]` to drop all skills |
+| MCP | `mcpServers: {}` with `strictMcpConfig: true`, set right after the chat's MCP file is read, so the file, the chat's tool sets and the settings files add no server. The docstore's server alone costs about 12,700 tokens: a Qwen chat reaches the docstore through its CLI in Bash. What the launch adds afterwards stays: `lean` (`applyLeanLaunch`) and `cm` (Code Mode) |
+| tool sets | `toolsets: { digest: toolsetDigest(null), servers: null }`, as a Code Mode chat has, so the live sync adds no server to a running Qwen chat |
+| Code Mode | asked as for any chat. `applyCodeModeLaunch` replaces the tool list and the map with its own (`cm`, `mcp__cm__search`, `mcp__cm__execute`); `narrowQwenCodeModeLaunch` then cuts the list to `QWEN_LEAN_TOOLS` and drops the `--agents` file. Bash, Read, Edit and Write are NOT put back beside `cm` (a script makes the edits). A Qwen chat with Code Mode on carries `Skill`, `mcp__cm__search`, `mcp__cm__execute` and Code Mode's own system prompt |
+| hooks | one signal, `hooks/qwen_launch.py` (`ANTHROPIC_AUTH_TOKEN` is `PLACEHOLDER_AUTH_TOKEN`, set by `qwenColabLaunchEnv`): the SessionStart hooks `load_main_shelves.py` (RULES.md and REQUIREMENTS.md), `operator_words.py` (retired-words line) and `docstore_start.py` (atlas; the usage record is kept) inject nothing into it, and `main_session_dactyls.py` tells it no dactyl charter, so its Edit and Write are its own |
+Measured 2026-12-16 through `queryClaudeSDK` against a recorder and counted with Qwen's tokenizer (`POST /tokenize`): Qwen chat 8,419 tokens (Bash, Edit, Read, Skill, Write); with Lean 8,969 (adds `mcp__lean__fetch`, `mcp__lean__search`); with Code Mode 12,202 (Skill, `mcp__cm__execute`, `mcp__cm__search`; its system prompt is 5,892); the same Claude chat 30,585 before and after. CloudCLI's own system-prompt append (about 760 tokens) and the two CLAUDE.md files (3,689) are part of the 8,419.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/self-hosted/
+
+## MAN-759 — self-hosted — the Qwen launch and the Lean launch through lean-context: env, MCP — The Lean launch
+section: self-hosted — the Qwen launch and the Lean launch through lean-context: env, MCP server, pre-flight and the store cleanup/002 The Lean launch
+
 A Qwen chat whose row holds `sessions.lean_context = 1` (written on every send: the sessions.lean_context manual beside this one) launches through the lean-context service (`rust/lean-context`, unit `cloudcli-lean.service`, `127.0.0.1:8099`, manual MAN-744), which forwards to the Qwen endpoint with the chat's finished tool calls kept short.
 | piece | value |
 |---|---|
@@ -35,7 +56,11 @@ A Qwen chat whose row holds `sessions.lean_context = 1` (written on every send: 
 - Each deleted id runs `deleteLeanStore(id)` unawaited: the announcement is synchronous, inside the delete. A rejected promise is logged `[lean-context] The lean store of deleted chat <id> could not be deleted:` with the error.
 - `deleteLeanStore(chatId)`: an id outside the pattern touches nothing. Otherwise `DELETE <LEAN_CONTEXT_URL>/c/<chatId>` (3 s): the service closes the store and removes its files, 204 also with no store; any other non-2xx answer throws. A refused or broken connection means no service runs and none holds the store, so it unlinks `~/.cloudcli/lean/<chatId>.sqlite`, `-wal` and `-shm` itself, a missing file being no error: only those three named files, never a directory. A service silent past 3 s is busy and still holds the files: the call rejects and leaves them to it, and the cleanup logs the rejection.
 
-## The window
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/self-hosted/
+
+## MAN-760 — self-hosted — the Qwen launch and the Lean launch through lean-context: env, MCP — The window
+section: self-hosted — the Qwen launch and the Lean launch through lean-context: env, MCP server, pre-flight and the store cleanup/003 The window
+
 `qwenColabContextWindow()` feeds `CLAUDE_CODE_AUTO_COMPACT_WINDOW` (`qwenColabLaunchEnv`) and `SUMMARIZE_CALL_TOKENS` (half of it, `qwenColabSummarizeEnv`). In order: `QWEN_COLAB_CONTEXT_WINDOW` when it is a positive whole number (the override, read at each launch); else the window the endpoint last reported; else 131072.
 - Measured with the tier (window of 2026-12-15): while `llama-chat-tier` is the one running (`sudo systemctl start llama-chat-tier`, 262,144 tokens, K/V on the SSD) `/v1/models` reports its `meta.n_ctx`, so the chat's window follows it with no env change; `sudo systemctl start llama-chat` returns the 131,072 window of b13084 (read back after the window: `n_ctx` 131072). Qwen4 on the tier read 82.7 / 80.6 / 76.2 t/s and wrote 12.2 / 10.8 / 9.9 t/s at 65,536 / 100,000 / 131,072 tokens; the manual MAN-434 holds the table.
 - The served window: `readQwenColabServedWindow()` (exported through `index.ts`) does `GET <qwenColabBaseUrl()>/v1/models` within 3 s, one try, and keeps `data[0].meta.n_ctx` in a module-level value when it is a positive whole number. A failed, slow or odd answer keeps what was there and never throws or refuses a launch: the `/health` pre-flight still decides that.

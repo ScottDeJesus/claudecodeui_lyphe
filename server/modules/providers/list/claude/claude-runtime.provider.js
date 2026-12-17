@@ -51,6 +51,7 @@ import { capToolResult } from '@/shared/message-unification.js';
 import { userFacingEnv } from '@/shared/child-env.js';
 import { chosenAccount } from '@/modules/accounts/index.js';
 import {
+  applyQwenLeanLaunch,
   assertLeanAnswers,
   assertQwenColabAnswers,
   isLeanLaunch,
@@ -60,6 +61,7 @@ import {
   LEAN_TOOL_NAMES,
   LeanContextOfflineError,
   leanMcpServer,
+  narrowQwenCodeModeLaunch,
   QWEN_COLAB_MODEL_VALUE,
   QwenColabOfflineError,
   qwenColabEffortOf,
@@ -924,6 +926,10 @@ async function resolveSdkOptions(options, context, providerSessionId = context.r
   if (mcpServers && !mcpUnreadable) {
     sdkOptions.mcpServers = mcpServers;
   }
+  // A Qwen chat carries only the lean launch's tools, skills and servers (self-hosted/qwen-lean-launch.ts), whatever the
+  // chat's MCP file and tool sets name; read from here on, the map holds nothing for the sign-in read to look at.
+  const isQwenChat = launchModel === QWEN_COLAB_MODEL_VALUE;
+  if (isQwenChat) applyQwenLeanLaunch(sdkOptions);
   // Read from the config dir this process's own env names, for the servers it was given plus the
   // ones the CLI loads itself (mcp-sign-in.ts). With the MCP map unreadable there is no list of
   // servers to read for, so there is no reading. Read before Code Mode replaces the map with `cm`, so
@@ -941,12 +947,15 @@ async function resolveSdkOptions(options, context, providerSessionId = context.r
     model: String(sdkOptions.model || options.model || ''),
   });
   applyCodeModeLaunch(sdkOptions, codeMode);
+  if (isQwenChat && codeMode.on) narrowQwenCodeModeLaunch(sdkOptions);
   applyLeanLaunch(sdkOptions, leanChatId);
   if (codeMode.on) {
     const codeModeServers = { baseServers, setNames: Object.keys(launch.servers ?? {}) };
     return { sdkOptions, mcpUnreadable, mcpSignIn, toolsets: { digest: toolsetDigest(null), servers: null }, codeMode: true, codeModeServers, codeModeLaunch: codeMode };
   }
-  return { sdkOptions, mcpUnreadable, mcpSignIn, toolsets: { digest: toolsetDigest(launch.servers), servers: launch.servers }, codeMode: false, codeModeServers: { baseServers, setNames: Object.keys(launch.servers ?? {}) }, codeModeLaunch: codeMode };
+  // A Qwen chat holds no tool-set server, so the live sync has nothing to add to it.
+  const toolsets = isQwenChat ? { digest: toolsetDigest(null), servers: null } : { digest: toolsetDigest(launch.servers), servers: launch.servers };
+  return { sdkOptions, mcpUnreadable, mcpSignIn, toolsets, codeMode: false, codeModeServers: { baseServers, setNames: Object.keys(launch.servers ?? {}) }, codeModeLaunch: codeMode };
 }
 
 /**
