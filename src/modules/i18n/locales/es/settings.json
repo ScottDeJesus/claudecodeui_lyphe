@@ -342,7 +342,13 @@
       },
       "gatedOn": "Guardado como activado, pero retenido por el interruptor de arriba. Entra en vigor cuando ese se active. Puedes desactivarlo aquí.",
       "gatedOff": "Retenido por el interruptor de arriba. Actívalo para cambiar esto.",
-      "unreadable": "No se pudieron leer los interruptores desde el servidor, así que su posición es desconocida. Esto no es lo mismo que apagado."
+      "unreadable": "No se pudieron leer los interruptores desde el servidor, así que su posición es desconocida. Esto no es lo mismo que apagado.",
+      "ceiling": {
+        "label": "Detener una etapa tras un tiempo fijo",
+        "description": "Una etapa de sesión única no tiene límite de tiempo: sigue mientras trabaja, y una que no hace nada durante 30 minutos se detiene y se reanuda una vez. Activa esto para detener también una etapa cuando lleve las horas indicadas aquí, haga lo que haga. No se reanuda. Una etapa que ya está en marcha conserva el límite con el que empezó.",
+        "field": "Horas",
+        "unreadable": "No se pudo leer el límite de tiempo desde el servidor, así que no se sabe si está activado. Esto no es lo mismo que apagado."
+      }
     },
     "authStatus": {
       "checking": "Comprobando...",

@@ -4,7 +4,8 @@
 // The souls lane reads on a write, and only two things move its picture with nothing written: a launch leaving the
 // six-hour window, and a launcher that died with no receipt. Its backstop is therefore a function of the picture it
 // holds (launch-clock.service.ts, nextLaunchReadMs): null with no launches, the milliseconds to the first carried
-// launch's (ended_at ?? started_at) + keepS plus one second and never negative, capped at LIVENESS_MS (30 s) only while
+// launch's (ended_at ?? started_at) + keepS plus one second and never negative (a running launch has no edge: it is carried
+// while its process lives, a single-session gate having no wall cap), capped at LIVENESS_MS (30 s) only while
 // a launch runs. This case holds that function to a table, then builds a polled lane (polled-lane.service.ts) whose
 // backstopMs is a function and holds the lane to handing it the picture it holds, reading again after each number and
 // arming nothing once it answers null.
@@ -43,7 +44,9 @@ runCase(async () => {
     ["no launches", [], null],
     ["one launch ended 100 s ago", [launch("done", 200, 100)], 901000],
     ["one launch running for 10 s", [launch("running", 10, null)], 30000],
-    ["one launch running 5 s short of its keep edge", [launch("running", 995, null)], 6000],
+    ["one launch running 5 s short of its start's keep edge: a running launch has no edge", [launch("running", 995, null)], 30000],
+    ["one launch running long past its start's keep edge", [launch("running", 3000, null)], 30000],
+    ["a running launch beside one ended 100 s ago", [launch("running", 3000, null), launch("done", 200, 100)], 30000],
     ["one launch ended past its keep edge", [launch("done", 3000, 2000)], 0],
     ["two ended launches, 100 s and 500 s ago", [launch("done", 200, 100), launch("failed", 600, 500)], 501000],
   ];

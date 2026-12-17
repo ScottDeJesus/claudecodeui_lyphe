@@ -131,4 +131,30 @@ Usage-saving mode (single session) switches: four host flag files, `GET`/`PUT /a
 | `singleSessionSwitchesStore.ts` | `src/shared/hooks/` | the one module state, with the Jev store's contract (MAN-631) |
 | `useSingleSessionSwitches.ts` | `src/shared/hooks/` | the hook the Settings group draws from |
 
+The gate ceiling is not a fifth switch: it has its own file, routes and row (MAN-10823).
+
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/single-session-patch.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/single-session-switches.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/hooks/singleSessionSwitchesStore.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/hooks/useSingleSessionSwitches.ts
+
+## MAN-10823 — Single-session ceiling — the file, GET and PUT /api/settings/single-session-ceiling, the client row
+
+The single-session ceiling: the operator's one wall clock on a gate, off by default. The house reads it in `single/switch.py` `ceiling_hours()` (MAN-10808) when each gate starts (clock: MAN-10822); CloudCLI reads and writes the same file.
+
+## file
+- `single_session_ceiling.flag` in the switches' folder (`SINGLE_SESSION_FLAG_DIR`, else `~/.claude/state`), read at call time.
+- ONE grammar on both sides: the file's first word is the hours while on (digits, a decimal part read); `off`, any other word, an empty file, a file over 64 bytes (`FLAG_MAX_BYTES`) or no file is off; `0` is off.
+- Save writes whole hours or `off`; off keeps no hours.
+
+## routes (`settings.routes.ts` → `settings.service.ts` `getSingleSessionCeiling` / `setSingleSessionCeiling` → `single-session-ceiling.ts` `getSingleSessionCeilingState` / `setSingleSessionCeilingState`)
+- `GET /api/settings/single-session-ceiling` → `{ hours: number | null }`.
+- `PUT /api/settings/single-session-ceiling` body `{ hours }`: a whole number 1 to 720, or `null` for off. Anything else: `400 INVALID_SINGLE_SESSION_CEILING` (`hours must be a whole number from 1 to 720, or null for off`), nothing written. The answer is read back from the file.
+- No write kicks anything; the existing `/single-session` answer is unchanged (MAN-10815).
+
+## client
+| name | file | role |
+|---|---|---|
+| `api.settings.singleSessionCeiling()`, `saveSingleSessionCeiling({hours})` | `src/shared/api.ts` | GET, PUT |
+| `useSingleSessionCeiling` | `src/modules/settings/hooks/useSingleSessionCeiling.ts` | `reading`, `unreadable`, `saving`, `notSaved`, `save(hours \| null)`, `refresh`; exports `CEILING_DEFAULT_HOURS` 72, `CEILING_HOURS_MIN` 1, `CEILING_HOURS_MAX` 720; a body with no `hours` key is "could not ask", never off |
+| `SingleSessionCeilingRow` | `.../agents-settings/sections/content/SingleSessionCeilingRow.tsx` | the last row of `SingleSessionContent`'s card; `data-single-session-ceiling` = `unknown` \| `off` \| `on`; switch on saves 72, off saves `null`; hours field id `single-session-ceiling-hours` |
+- Strings: `agents.singleSession.ceiling.{label,description,field,unreadable}` in en, es, ko `settings.json`.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/single-session-ceiling.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/hooks/useSingleSessionCeiling.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/agents-settings/sections/content/SingleSessionCeilingRow.tsx

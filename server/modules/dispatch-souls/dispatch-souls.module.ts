@@ -22,7 +22,8 @@ import { snapshotLaunches } from './soul-launch.service.js';
 import { announceSoulLaunchesChanged } from './soul-launch-changes.js';
 
 /**
- * How long an ended launch stays on the lane after its receipt.
+ * How long an ended launch stays on the lane after its receipt. A launch still out stays however long it has been out
+ * (`classifyLaunch`): a single-session gate has no wall cap.
  *
  * Six hours and not the launcher's fortnight: a launch directory is kept for 14 days because a
  * conductor may still resume it, while this lane feeds the chat's pinned rows with a two-hour

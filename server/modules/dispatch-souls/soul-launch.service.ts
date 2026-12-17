@@ -5,7 +5,7 @@ import type { SoulLaunchSnapshot, SoulLaunchState } from '@/shared/types.js';
 import { isDispatcherWork, readDispatcherChainLaunchIds } from './dispatcher-work.service.js';
 import { readCpuWaitMarker, type CpuWaitMarker } from './cpu-wait.transport.js';
 import type { LaunchReadCache } from './launch-read-cache.js';
-import { listLaunchDirs, readLaunchFiles, type SoulLaunchFiles } from './soul-launch.transport.js';
+import { isLaunchStillOut, listLaunchDirs, readLaunchFiles, type SoulLaunchFiles } from './soul-launch.transport.js';
 
 /**
  * What the launcher's files MEAN: which launches this lane carries, what each one is doing, and
@@ -208,11 +208,11 @@ export function classifyLaunch(
       : 'failed';
 
   const endedAt = ended ? readNumber(field(result, 'ended_at'), startedAt) : null;
-  // An ended launch is carried for `keepS` from its OWN end; a launch that died with no receipt
-  // has nothing but its start to age against, and is carried from there. Past the window it is
-  // omitted whether or not it was dismissed: the state root holds a fortnight of launches and
-  // this lane is a pin list, not an archive.
-  if (now - (endedAt ?? startedAt) >= keepS) return null;
+  // A launch still out is carried however long it has been out: a single-session gate has no wall cap. An ended launch
+  // is carried for `keepS` from its OWN end; a launch that died with no receipt has nothing but its start to age
+  // against, and is carried from there. Past the window it is omitted whether or not it was dismissed: the state root
+  // holds a fortnight of launches and this lane is a pin list, not an archive.
+  if (state !== 'running' && now - (endedAt ?? startedAt) >= keepS) return null;
 
   const provider = providerOf(spec, result, ended);
   return {
@@ -304,7 +304,7 @@ export function snapshotLaunches(
     ? readDispatcherChainLaunchIds(stateDir, windowStartMs)
     : readCache.dispatcherChainLaunchIds(stateDir, windowStartMs);
   const listedLaunchIds = readCache === undefined
-    ? listLaunchDirs(stateDir, windowStartMs)
+    ? listLaunchDirs(stateDir, windowStartMs, isLaunchStillOut)
     : readCache.listLaunchDirs(stateDir, windowStartMs);
   for (const name of listedLaunchIds) {
     const dir = path.join(stateDir, name);

@@ -823,6 +823,9 @@ export const api = {
     singleSession: () => get('/api/settings/single-session'),
     saveSingleSession: (patch: { master?: boolean; cards?: boolean; inline?: boolean; auto?: boolean }) =>
       put('/api/settings/single-session', patch),
+    // The gates' ceiling beside them: whole hours while on, `null` for off; both answer `{ hours }` read back off the file.
+    singleSessionCeiling: () => get('/api/settings/single-session-ceiling'),
+    saveSingleSessionCeiling: (state: { hours: number | null }) => put('/api/settings/single-session-ceiling', state),
 
     push: {
       vapidPublicKey: () => get('/api/settings/push/vapid-public-key'),

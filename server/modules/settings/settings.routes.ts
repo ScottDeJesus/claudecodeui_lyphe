@@ -190,6 +190,9 @@ export function createSettingsRouter(
   router.put('/jev', respond((req) => service.setJev(req.body)));
   router.get('/single-session', respond(() => service.getSingleSession()));
   router.put('/single-session', respond((req) => service.setSingleSession(req.body)));
+  // The gates' ceiling beside the switches, host-wide too: one value on the PUT body, whole hours or `null` for off.
+  router.get('/single-session-ceiling', respond(() => service.getSingleSessionCeiling()));
+  router.put('/single-session-ceiling', respond((req) => service.setSingleSessionCeiling(req.body?.hours)));
   router.get('/push/vapid-public-key', respond(() => service.getVapidPublicKey()));
   router.post('/push/subscribe', respond((req) => service.subscribeToPush(userId(req), req.body ?? {})));
   router.post('/push/unsubscribe', respond((req) => service.unsubscribeFromPush(

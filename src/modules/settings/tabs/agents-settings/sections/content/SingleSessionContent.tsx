@@ -2,6 +2,7 @@ import { Merge, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import SettingsToggle from '@/modules/settings/SettingsToggle';
+import SingleSessionCeilingRow from '@/modules/settings/tabs/agents-settings/sections/content/SingleSessionCeilingRow';
 import { SINGLE_SESSION_SCOPES, useSingleSessionSwitches } from '@/shared/hooks/useSingleSessionSwitches';
 import type { SingleSessionScopeName } from '@/shared/hooks/useSingleSessionSwitches';
 import { Button, SettingRow, SettingsCard, SettingsSection } from '@/shared/ui';
@@ -22,6 +23,9 @@ type ScopeRow = { label: string; description: string | null };
  *
  * NO POSITION IS NEVER DRAWN AS OFF. While the read is out or has failed the rows carry no switch; they say which of the two it
  * is, and the master row offers the one press that can help: ask again.
+ *
+ * THE CEILING CLOSES THE CARD (`SingleSessionCeilingRow`): the operator's backstop on a single-session gate's time. It is a setting
+ * of its own, not a narrowing of the mode, so it is drawn on the card's own ground and the master does not hold it.
  *
  * `data-single-session-switch` names each row for the browser harness (`master`, `cards`, `inline`, `auto`), and `data-gated`
  * says how the master holds a narrower one (`on`: stored on and held, `off`: off and held).
@@ -113,6 +117,8 @@ export default function SingleSessionContent() {
             </SettingRow>
           );
         })}
+
+        <SingleSessionCeilingRow />
       </SettingsCard>
     </SettingsSection>
   );

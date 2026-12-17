@@ -5,7 +5,7 @@ import { field, isCount, isRecord, isText } from '@/shared/document-fields.js';
 import type { SoulLaunchState } from '@/shared/types.js';
 import { dispatchSoulsStateDir, expandHome } from '@/shared/utils.js';
 
-import { chainsRootBeside, readChainRecord, SAFE_RECORD_ID } from './chain-record.transport.js';
+import { chainsRootBeside, isChainStillWalking, readChainRecord, SAFE_RECORD_ID } from './chain-record.transport.js';
 import { classifyLaunch } from './soul-launch.service.js';
 import { listLaunchDirs, readJson, readLaunchFiles } from './soul-launch.transport.js';
 
@@ -265,14 +265,15 @@ export function readSoulRun(launchId: string): SoulRun | null {
  * For each launch of `launchIds` that a chain's stage launched, that chain's id: the join the lane's snapshots lack (a launch
  * carries no chain id, only the chain's record lists its stages). It reads the chain records written to since
  * `notOlderThanMs` — a chain's directory is rewritten at every stage boundary, so a window that reaches a launch reaches
- * its chain — and answers a map from launch id to chain id; a launch no chain holds is a soul alone and is absent.
+ * its chain — and every chain whose walker still walks however old its folder (`isChainStillWalking`: a single-session
+ * gate can outrun the window), and answers a map from launch id to chain id; a launch no chain holds is a soul alone.
  * Consumed by the companion's `eyes/run-list.ts`, to list a chat's chain as one run and not as one row per stage.
  */
 export function readChainsHoldingLaunches(launchIds: ReadonlySet<string>, notOlderThanMs: number): Map<string, string> {
   const chainOfLaunch = new Map<string, string>();
   if (launchIds.size === 0) return chainOfLaunch;
   const chainsRoot = chainsRootBeside(dispatchSoulsStateDir());
-  for (const chainId of listLaunchDirs(chainsRoot, notOlderThanMs)) {
+  for (const chainId of listLaunchDirs(chainsRoot, notOlderThanMs, isChainStillWalking)) {
     const chain = readChainRecord(chainsRoot, chainId);
     if (chain === null) continue;
     for (const launchId of chain.launchIds) {

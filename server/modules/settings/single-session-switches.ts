@@ -21,7 +21,8 @@ import { readFlagFile, writeFlagFile } from './deepseek-flash-switch.js';
 const FLAG_DIR_ENV = 'SINGLE_SESSION_FLAG_DIR';
 const MASTER_FLAG_NAME = 'single_session.flag';
 
-function flagDir(): string {
+/** The switches' folder, read at every call; `single-session-ceiling.ts` keeps its file here too. */
+export function flagDir(): string {
   return process.env[FLAG_DIR_ENV] || path.join(os.homedir(), '.claude', 'state');
 }
 
