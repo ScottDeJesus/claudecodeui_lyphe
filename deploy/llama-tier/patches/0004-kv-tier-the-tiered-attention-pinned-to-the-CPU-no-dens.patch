@@ -1,4 +1,4 @@
-From 0000000000000000000000000000000000000004 Mon Sep 17 00:00:00 2001
+From b1e64cbe629d36c70e6cc46fb6c284ec63613dd7 Mon Sep 17 00:00:00 2001
 From: llama-tier <llama-tier@localhost>
 Date: Tue, 15 Dec 2026 08:00:00 +0000
 Subject: [PATCH 4/4] kv-tier: the tiered attention pinned to the CPU, no dense branch under a tier
@@ -17,10 +17,10 @@ tier opens, and the dense branch of build_attn_qsa throws the same error in plac
  5 files changed, 74 insertions(+), 3 deletions(-)
 
 diff --git a/src/llama-context.cpp b/src/llama-context.cpp
-index 51b8dab..3a04abc 100644
+index 825170a..862b28d 100644
 --- a/src/llama-context.cpp
 +++ b/src/llama-context.cpp
-@@ -710,7 +710,10 @@ llama_context::~llama_context() {
+@@ -733,7 +733,10 @@ llama_context::~llama_context() {
  
  void llama_context::resolve_fused_ops(const llama_memory_context_i * mctx, uint32_t n_seqs) {
      const char * func = __func__;
@@ -31,7 +31,7 @@ index 51b8dab..3a04abc 100644
          if (!enabled) {
              return;
          }
-@@ -743,6 +746,9 @@ void llama_context::resolve_fused_ops(const llama_memory_context_i * mctx, uint3
+@@ -766,6 +769,9 @@ void llama_context::resolve_fused_ops(const llama_memory_context_i * mctx, uint3
              }
  
              if (device_fused != device_layer) {
@@ -41,7 +41,7 @@ index 51b8dab..3a04abc 100644
                  LLAMA_LOG_WARN("%s: layer %d is assigned to device %s but %s "
                          "is assigned to device %s (usually due to missing support)\n",
                          func, node.il,
-@@ -763,8 +769,18 @@ void llama_context::resolve_fused_ops(const llama_memory_context_i * mctx, uint3
+@@ -786,8 +792,18 @@ void llama_context::resolve_fused_ops(const llama_memory_context_i * mctx, uint3
          }
      };
  
@@ -60,7 +60,7 @@ index 51b8dab..3a04abc 100644
          cparams.auto_fa = false;
      }
  
-@@ -772,6 +788,7 @@ void llama_context::resolve_fused_ops(const llama_memory_context_i * mctx, uint3
+@@ -795,6 +811,7 @@ void llama_context::resolve_fused_ops(const llama_memory_context_i * mctx, uint3
      if (cparams.auto_fkvr) {
          cparams.fused_kv_rows = cparams.flash_attn;
          resolve(llm_fused_op_flash_attn_kv_rows_probe, cparams.fused_kv_rows);
@@ -68,7 +68,7 @@ index 51b8dab..3a04abc 100644
          cparams.auto_fkvr = false;
      }
  
-@@ -786,6 +803,7 @@ void llama_context::resolve_fused_ops(const llama_memory_context_i * mctx, uint3
+@@ -809,6 +826,7 @@ void llama_context::resolve_fused_ops(const llama_memory_context_i * mctx, uint3
      if (cparams.auto_ftkm) {
          LLAMA_LOG_INFO("%s: resolving fused top-k mask support:\n", func);
          resolve(llm_fused_op_top_k_mask_probe, cparams.fused_top_k_mask);
@@ -76,7 +76,7 @@ index 51b8dab..3a04abc 100644
          cparams.auto_ftkm = false;
      }
  
-@@ -3390,6 +3408,16 @@ llm_graph_cb llama_context::graph_get_cb() const {
+@@ -3570,6 +3588,16 @@ llm_graph_cb llama_context::graph_get_cb() const {
              ggml_set_name(cur, name);
          }
  
@@ -220,10 +220,10 @@ index 1355454..c457d13 100644
          if (parts.size() % 2 == 1) {
              joined.push_back(parts.back());
 diff --git a/src/models/qwen4exp.cpp b/src/models/qwen4exp.cpp
-index 5b2dcdb..e69015a 100644
+index ad35f7d..5f8db12 100644
 --- a/src/models/qwen4exp.cpp
 +++ b/src/models/qwen4exp.cpp
-@@ -1278,6 +1278,11 @@ ggml_tensor * llama_model_qwen4exp::graph::build_attn_qsa(
+@@ -1285,6 +1285,11 @@ ggml_tensor * llama_model_qwen4exp::graph::build_attn_qsa(
          }
          cur = ggml_view_2d(ctx0, cur, cur->ne[0], n_tokens, cur->nb[1], 0);
      } else {

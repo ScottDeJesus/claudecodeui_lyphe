@@ -1,8 +1,7 @@
-From c9065a6f6e8028ab5b0701f32d1bc3f76a647d40 Mon Sep 17 00:00:00 2001
+From 25183e7fcca746bbc3d6d0ef135ece4a529714d1 Mon Sep 17 00:00:00 2001
 From: llama-tier <llama-tier@localhost>
 Date: Tue, 15 Dec 2026 07:00:00 +0000
-Subject: [PATCH 2/4] kv-tier: the hook, the context and the memory over the
- store
+Subject: [PATCH 2/4] kv-tier: the hook, the context and the memory over the store
 
 src/llama-kv-tier.{h,cpp} hold the hook between llama.cpp and the store. The context opens the store when the memory is
 made and refuses what the tier cannot serve (n_seq_max other than 1, a non-unified cache, flash attention off, K or V
@@ -34,10 +33,10 @@ passes as upstream.
  create mode 100644 src/llama-kv-tier.h
 
 diff --git a/src/llama-context.cpp b/src/llama-context.cpp
-index 40f04b4..51b8dab 100644
+index 63363e7..825170a 100644
 --- a/src/llama-context.cpp
 +++ b/src/llama-context.cpp
-@@ -574,6 +574,20 @@ llama_context::llama_context(
+@@ -580,6 +580,20 @@ llama_context::llama_context(
              /*.no_alloc  =*/ model.no_alloc(),
          };
  
@@ -58,7 +57,7 @@ index 40f04b4..51b8dab 100644
          memory.reset(model.create_memory(params_mem, cparams));
      }
  
-@@ -723,6 +737,11 @@ void llama_context::resolve_fused_ops(const llama_memory_context_i * mctx, uint3
+@@ -746,6 +760,11 @@ void llama_context::resolve_fused_ops(const llama_memory_context_i * mctx, uint3
              // but is still wrong for cases like --no-kv-offload.
              ggml_backend_dev_t device_layer = model.dev_layer(node.il);
  
@@ -70,7 +69,7 @@ index 40f04b4..51b8dab 100644
              if (device_fused != device_layer) {
                  LLAMA_LOG_WARN("%s: layer %d is assigned to device %s but %s "
                          "is assigned to device %s (usually due to missing support)\n",
-@@ -875,6 +894,10 @@ void llama_context::sched_reserve() {
+@@ -1008,6 +1027,10 @@ void llama_context::sched_reserve() {
  
      resolve_fused_ops(mctx.get(), n_seqs);
  
@@ -78,10 +77,10 @@ index 40f04b4..51b8dab 100644
 +        kv_tier->require_row_lists(cparams);
 +    }
 +
-     // reserve worst-case graph
-     int n_splits_pp        = -1;
-     int n_nodes_pp         = -1;
-@@ -1938,6 +1961,8 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+     // the MoE cache borrows the part of the compute buffer that only the large ubatches use
+     // only the main decoder uses the borrowed layers
+     std::vector<std::pair<ggml_backend_t, size_t>> borrow_need;
+@@ -2114,6 +2137,8 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
          //LLAMA_LOG_INFO("graph set inputs time: %.3f ms\n", (ggml_time_us() - t_start_us)/1000.0);
      }
  
@@ -90,7 +89,7 @@ index 40f04b4..51b8dab 100644
      const auto status = graph_compute(res->get_gf(), ubatch.n_tokens > 1);
      if (status != GGML_STATUS_SUCCESS) {
          LLAMA_LOG_ERROR("%s: failed to compute graph, compute status: %d\n", __func__, status);
-@@ -1945,6 +1970,16 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+@@ -2121,6 +2146,16 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
          return nullptr;
      }
  
@@ -108,7 +107,7 @@ index 40f04b4..51b8dab 100644
  
      return res;
 diff --git a/src/llama-context.h b/src/llama-context.h
-index b036d46..64fe0e6 100644
+index 2da9e49..a997e4d 100644
 --- a/src/llama-context.h
 +++ b/src/llama-context.h
 @@ -6,6 +6,7 @@
@@ -119,7 +118,7 @@ index b036d46..64fe0e6 100644
  #include "llama-memory.h"
  #include "llama-moe-cache.h"
  
-@@ -346,6 +347,9 @@ private:
+@@ -358,6 +359,9 @@ private:
  
      llama_cross cross; // TODO: tmp for handling cross-attention - need something better probably
  
@@ -130,7 +129,7 @@ index b036d46..64fe0e6 100644
      llama_moe_cache_ptr moe_cache;
  
 diff --git a/src/llama-kv-cache.cpp b/src/llama-kv-cache.cpp
-index 7acee23..65161d4 100644
+index 129bb6d..34819d0 100644
 --- a/src/llama-kv-cache.cpp
 +++ b/src/llama-kv-cache.cpp
 @@ -1,4 +1,5 @@
@@ -383,7 +382,7 @@ index 7acee23..65161d4 100644
      if (!v_trans) {
          for (uint32_t s = 0; s < sinfo.n_stream(); ++s) {
              const int64_t offs = sinfo.strm[s]*get_size();
-@@ -3188,6 +3312,9 @@ bool llama_kv_cache_context::apply() {
+@@ -3195,6 +3319,9 @@ bool llama_kv_cache_context::apply() {
      }
  
      kv->apply_ubatch(sinfos[i_cur], ubatches[i_cur]);
@@ -393,7 +392,7 @@ index 7acee23..65161d4 100644
      n_kv      = kv->get_n_kv(sinfos[i_cur]);
      n_kv_rows = kv->get_n_kv_rows(ubatches[i_cur]);
  
-@@ -3212,6 +3339,10 @@ uint32_t llama_kv_cache_context::get_n_kv_rows() const {
+@@ -3219,6 +3346,10 @@ uint32_t llama_kv_cache_context::get_n_kv_rows() const {
      return n_kv_rows;
  }
  
@@ -1186,10 +1185,10 @@ index 37d01ed..a15b4a8 100644
  
  // the tensor contexts and backend buffers of a memory instance
 diff --git a/src/llama-model.cpp b/src/llama-model.cpp
-index f2a21cd..203ec80 100644
+index 0d41abe..1a1e479 100644
 --- a/src/llama-model.cpp
 +++ b/src/llama-model.cpp
-@@ -3552,7 +3552,8 @@ llama_memory_i * llama_model::create_memory(const llama_memory_params & params,
+@@ -3572,7 +3572,8 @@ llama_memory_i * llama_model::create_memory(const llama_memory_params & params,
                              /* unified           */ cparams.kv_unified,
                              /* filter_attn       */ std::move(filter_attn),
                              /* filter_recr       */ std::move(filter_recr),
@@ -1199,6 +1198,3 @@ index f2a21cd..203ec80 100644
                      } else {
                          res = new llama_memory_hybrid(
                              /* model             */ *this,
--- 
-2.53.0
-

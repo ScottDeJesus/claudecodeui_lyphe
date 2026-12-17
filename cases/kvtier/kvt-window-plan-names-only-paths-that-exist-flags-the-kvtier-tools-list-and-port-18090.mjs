@@ -1,7 +1,7 @@
-// protects: rust/kv-tier/src/bin/kvt-window, deploy/llama-tier/llama-chat-tier.service, /opt/llama.cpp-b13313-kvtier
+// protects: rust/kv-tier/src/bin/kvt-window, deploy/llama-tier/llama-chat-tier.service, /opt/llama.cpp-b13396-kvtier
 // writes: none
 // kvt-window run --out <scratch> --plan -> every absolute path it names outside the scratch folder exists, every long flag
-// it hands a tool of /opt/llama.cpp-b13313-kvtier is one that tool's --help lists, and every llama-server it names is on
+// it hands a tool of /opt/llama.cpp-b13396-kvtier is one that tool's --help lists, and every llama-server it names is on
 // 127.0.0.1:18090, never llama-chat's 8090. CASE_KVT_WINDOW points the case at another binary (to show it can fail).
 
 import { spawnSync } from "node:child_process";
@@ -13,7 +13,7 @@ import { broken, held, runCase } from "../lib/case.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const BIN = process.env.CASE_KVT_WINDOW || path.join(REPO, "rust/kv-tier/target/release/kvt-window");
-const DIR = "/opt/llama.cpp-b13313-kvtier";
+const DIR = "/opt/llama.cpp-b13396-kvtier";
 const ENV = { ...process.env, LD_LIBRARY_PATH: DIR };
 const PATH_RE = /(?<![\w.$~-])\/(?:opt|home|etc|usr|sys|proc|var)\/[^\s"'`,;)\]}]+/g;
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

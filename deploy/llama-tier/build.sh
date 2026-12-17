@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the tiered llama.cpp (the pinned upstream + deploy/llama-tier/patches/*.patch + the kv-tier store)
-# and installs it into /opt/llama.cpp-b13313-kvtier. Documented in docstore row MAN-746.
+# and installs it into /opt/llama.cpp-b13396-kvtier. Documented in docstore row MAN-746.
 #
 # Safe to run again: every step converges (apt is skipped when installed, the clone is reset to the pin,
 # patches are re-applied on the clean tree, cmake/ninja rebuild what changed, the install overwrites).
@@ -12,9 +12,9 @@
 set -euo pipefail
 
 readonly UPSTREAM_URL="https://github.com/ggml-org/llama.cpp"
-readonly PIN_COMMIT="505128bff4ebd6af81fbc312b9fe8f02ede5e622"
-readonly PIN_BUILD_NUMBER="13313"   # a depth-1 clone has one commit, so git cannot count the build number
-readonly INSTALL_DIR="/opt/llama.cpp-b13313-kvtier"
+readonly PIN_COMMIT="1d6ca271c632aba11d94a1246e1336da5986b678"
+readonly PIN_BUILD_NUMBER="13396"   # a depth-1 clone has one commit, so git cannot count the build number
+readonly INSTALL_DIR="/opt/llama.cpp-b13396-kvtier"
 readonly INSTALL_OWNER="lyphe:lyphe"
 readonly APT_PACKAGES=(libvulkan-dev glslc spirv-headers cmake ninja-build)
 readonly CARGO="$HOME/.cargo/bin/cargo"

@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use crate::unitfile::{exec_start_flags, flag_value, set_flag};
 use crate::Result;
 
-pub const BUILD_DIR: &str = "/opt/llama.cpp-b13313-kvtier";
+pub const BUILD_DIR: &str = "/opt/llama.cpp-b13396-kvtier";
 /// llama-chat's own build: the base the tiered build is compared against.
 pub const CHAT_BUILD_DIR: &str = "/opt/llama.cpp-b13084";
 pub const STANDIN_MODEL: &str = "/home/data/llama/kv-tier/standin-qwen4exp-8l.gguf";

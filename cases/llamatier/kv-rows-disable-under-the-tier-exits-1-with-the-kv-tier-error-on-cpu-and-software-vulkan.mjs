@@ -1,4 +1,4 @@
-// protects: deploy/llama-tier/patches, deploy/llama-tier/build.sh, /opt/llama.cpp-b13313-kvtier
+// protects: deploy/llama-tier/patches, deploy/llama-tier/build.sh, /opt/llama.cpp-b13396-kvtier
 // writes: none
 // With the tier build installed, the same tiered start of the stand-in with LLAMA_KV_ROWS_DISABLE=1, once on the CPU (-dev none -ngl 0) and once on Mesa's software Vulkan0 alone -> each ends exit 1 with a kv-tier error line naming LLAMA_KV_ROWS_DISABLE, never a signal, an assert or qwen4exp.cpp's abort.
 // Read only for the box: two refused starts of the stand-in, on the CPU and on llvmpipe (never the Radeon); scratch tier folders removed.

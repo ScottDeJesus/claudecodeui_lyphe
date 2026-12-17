@@ -2,8 +2,8 @@
 // writes: none
 // The tier's manual row (ssd-context-store phase 4's docs): docstore search kv-tier finds the row titled 'kv-tier — the SSD context
 // store and the tiered llama.cpp build', and its body carries a build section (a heading naming the build) that names
-// deploy/llama-tier/build.sh, the pin 505128bf, ~/.cache/llama-tier, the patches folder, GGML_VULKAN and the install at
-// /opt/llama.cpp-b13313-kvtier. Read through the docstore verbs, never written.
+// deploy/llama-tier/build.sh, the pin 1d6ca271, ~/.cache/llama-tier, the patches folder, GGML_VULKAN and the install at
+// /opt/llama.cpp-b13396-kvtier. Read through the docstore verbs, never written.
 
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -48,7 +48,7 @@ runCase(async () => {
   if (end < 0) end = lines.length;
   const part = lines.slice(at, end).join("\n");
   const wrong = [];
-  for (const word of ["deploy/llama-tier/build.sh", "505128bf", ".cache/llama-tier", "patches", "GGML_VULKAN", "/opt/llama.cpp-b13313-kvtier"])
+  for (const word of ["deploy/llama-tier/build.sh", "1d6ca271", ".cache/llama-tier", "patches", "GGML_VULKAN", "/opt/llama.cpp-b13396-kvtier"])
     if (!part.includes(word)) wrong.push("its build section never names " + word);
   if (wrong.length) return broken(wrong.join("; "));
   return held(hit.token + " carries " + JSON.stringify(lines[at].trim()) + " naming build.sh, the pin, the clone, the patches, GGML_VULKAN and the install");

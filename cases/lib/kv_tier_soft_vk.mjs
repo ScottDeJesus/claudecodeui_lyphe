@@ -1,4 +1,4 @@
-// kv_tier_soft_vk.mjs — runs of the installed tier build (/opt/llama.cpp-b13313-kvtier) on the stand-in, on the CPU or on
+// kv_tier_soft_vk.mjs — runs of the installed tier build (/opt/llama.cpp-b13396-kvtier) on the stand-in, on the CPU or on
 // Mesa's software Vulkan device (llvmpipe) alone, for the llamatier placement cases. The Radeon is never opened: every
 // Vulkan run names lvp's ICD alone, and a device list whose Vulkan0 is not llvmpipe stops the case before any model loads.
 // Every run first reads MemAvailable and keeps 4 GiB free after the stand-in's size (earlyoom takes llama-server at 6%).
@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-export const BUILD = "/opt/llama.cpp-b13313-kvtier";
+export const BUILD = "/opt/llama.cpp-b13396-kvtier";
 export const STANDIN = "/home/data/llama/kv-tier/standin-qwen4exp-8l.gguf";
 export const TIER_ROOT = "/home/data/llama/kv-tier";
 export const LVP_ICD = "/usr/share/vulkan/icd.d/lvp_icd.json";
@@ -75,7 +75,7 @@ function noCnv() {
 /** The phase's tiered start: -c 4096 -b 512 -ub 512, flash attention on, unified, pool 80 MiB, 16 tokens at --temp 0. */
 export function tierArgs(dir, device, more = []) {
   const dev = device === "soft" ? ["-dev", "Vulkan0", "-ngl", "99"] : ["-dev", "none", "-ngl", "0"];
-  return ["-m", STANDIN, ...dev, "-c", "4096", "-b", "512", "-ub", "512", "--flash-attn", "on", "--kv-unified",
+  return ["-m", STANDIN, ...dev, "-c", "4096", "-b", "512", "-ub", "512", "--flash-attn", "on", "--kv-unified", "-lv", "4", /* the row-list line is logged at debug verbosity */
     "--kv-tier-dir", dir, "--kv-tier-pool-mib", "80", "-n", "16", "--temp", "0", ...noCnv(), "-p", PROMPT, ...more];
 }
 

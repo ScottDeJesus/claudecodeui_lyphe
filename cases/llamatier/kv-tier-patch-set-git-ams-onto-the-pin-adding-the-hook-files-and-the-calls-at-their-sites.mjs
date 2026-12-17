@@ -1,7 +1,7 @@
 // protects: deploy/llama-tier/patches, deploy/llama-tier/build.sh
 // writes: none
 // The patch set (ssd-context-store phase 6, interface C): every deploy/llama-tier/patches/*.patch is named NNNN-*.patch and is
-// git format-patch output; a scratch clone sharing ~/.cache/llama-tier/src's objects, detached at the pin 505128bf, takes the set
+// git format-patch output; a scratch clone sharing ~/.cache/llama-tier/src's objects, detached at the pin 1d6ca271, takes the set
 // with git am in name order (as build.sh does); the result adds src/llama-kv-tier.h and src/llama-kv-tier.cpp (one of them includes
 // kv_tier.h), touches the upstream files where a call must sit, and its added lines carry the three flags with their env names,
 // option(LLAMA_KV_TIER ... OFF) with KV_TIER_LIB, the store calls the memory, context and graph need, the cut as a ggml_custom_4d,
@@ -17,7 +17,7 @@ import { broken, cannotRun, held, runCase } from "../lib/case.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const PATCHES = path.join(REPO, "deploy/llama-tier/patches");
-const PIN = "505128bff4ebd6af81fbc312b9fe8f02ede5e622";
+const PIN = "1d6ca271c632aba11d94a1246e1336da5986b678";
 const CLONE = path.join(process.env.HOME || os.homedir(), ".cache/llama-tier/src");
 const PREFIX = path.join(os.tmpdir(), "case-kvt-patches-");
 const COMMITTER = { GIT_COMMITTER_NAME: "case", GIT_COMMITTER_EMAIL: "case@localhost" };

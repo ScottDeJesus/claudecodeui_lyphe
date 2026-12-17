@@ -1,6 +1,6 @@
 // protects: deploy/llama-tier/llama-chat-tier.service, /etc/systemd/system/llama-chat.service.d/thinking-off.conf
 // writes: none
-// The tier unit's ExecStart and thinking-off.conf's ExecStart -> split both into words and set aside --ctx-size, -ub and the three --kv-tier flags -> every other word is the same in the same order, the binary is /opt/llama.cpp-b13313-kvtier/llama-server, --ctx-size is 524288, -ub is 512, 256 or 128, --kv-tier-dir /home/data/llama/kv-tier, --kv-tier-pool-mib 1024, --kv-tier-lookahead off|on|ab, and a comment carries the -ub arithmetic against 131,072 with the 256 MiB margin.
+// The tier unit's ExecStart and thinking-off.conf's ExecStart -> split both into words and set aside --ctx-size, -ub and the three --kv-tier flags -> every other word is the same in the same order, the binary is /opt/llama.cpp-b13396-kvtier/llama-server, --ctx-size is 524288, -ub is 512, 256 or 128, --kv-tier-dir /home/data/llama/kv-tier, --kv-tier-pool-mib 1024, --kv-tier-lookahead off|on|ab, and a comment carries the -ub arithmetic against 131,072 with the 256 MiB margin.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -10,7 +10,7 @@ import { runCase, held, broken } from "../lib/case.mjs";
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const TIER = process.env.CASE_TIER_UNIT || path.join(REPO, "deploy/llama-tier/llama-chat-tier.service");
 const CONF = "/etc/systemd/system/llama-chat.service.d/thinking-off.conf";
-const SERVER = "/opt/llama.cpp-b13313-kvtier/llama-server";
+const SERVER = "/opt/llama.cpp-b13396-kvtier/llama-server";
 const OWN = new Set(["--ctx-size", "-c", "-ub", "--ubatch-size", "--kv-tier-dir", "--kv-tier-pool-mib", "--kv-tier-lookahead"]);
 
 function execStart(text) {

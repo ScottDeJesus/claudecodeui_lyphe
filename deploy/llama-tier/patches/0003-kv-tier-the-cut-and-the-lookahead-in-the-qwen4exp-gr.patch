@@ -1,4 +1,4 @@
-From fae6b98b78ecf5efa13d96f027b2f617d18f32a3 Mon Sep 17 00:00:00 2001
+From 164abce9b7f26261ad1cee483e74230e016a2c99 Mon Sep 17 00:00:00 2001
 From: llama-tier <llama-tier@localhost>
 Date: Tue, 15 Dec 2026 07:00:00 +0000
 Subject: [PATCH 3/4] kv-tier: the cut and the lookahead in the qwen4exp graph
@@ -171,7 +171,7 @@ index 0000000..1355454
 +    return parts[0];
 +}
 diff --git a/src/models/qwen4exp.cpp b/src/models/qwen4exp.cpp
-index f8b5b05..5b2dcdb 100644
+index c907e0f..ad35f7d 100644
 --- a/src/models/qwen4exp.cpp
 +++ b/src/models/qwen4exp.cpp
 @@ -1,4 +1,6 @@
@@ -181,7 +181,7 @@ index f8b5b05..5b2dcdb 100644
  #include "llama-impl.h"
  #include "llama-memory-hybrid-idx.h"
  #include "llama-memory-recurrent.h"
-@@ -536,7 +538,8 @@ llama_model_qwen4exp::graph::graph(const llm_graph_params & params) :
+@@ -543,7 +545,8 @@ llama_model_qwen4exp::graph::graph(const llm_graph_params & params) :
          if (hparams.is_recr(il)) {
              cur = build_layer_attn_linear(inp->get_recr(), cur, il);
          } else {
@@ -191,7 +191,7 @@ index f8b5b05..5b2dcdb 100644
          }
  
          if (il == n_layer - 1 && crop_before_nextn(inp_out_ids)) {
-@@ -824,6 +827,10 @@ public:
+@@ -831,6 +834,10 @@ public:
          res &= n_new             == mctx->get_n_kpool_new();
          res &= n_group           == sel_group(params.cparams, params.ubatch);
  
@@ -202,7 +202,7 @@ index f8b5b05..5b2dcdb 100644
          return res;
      }
  
-@@ -863,6 +870,8 @@ public:
+@@ -870,6 +877,8 @@ public:
      uint32_t n_sel = 0;
      uint32_t n_kv  = 0;
      uint32_t n_group = 0; // see sel_group
@@ -211,7 +211,7 @@ index f8b5b05..5b2dcdb 100644
  };
  
  llama_model_qwen4exp::llm_graph_input_kpool * llama_model_qwen4exp::graph::build_inp_kpool(const llama_memory_hybrid_idx_context * mctx_hyb) {
-@@ -896,6 +905,9 @@ llama_model_qwen4exp::llm_graph_input_kpool * llama_model_qwen4exp::graph::build
+@@ -903,6 +912,9 @@ llama_model_qwen4exp::llm_graph_input_kpool * llama_model_qwen4exp::graph::build
      inp->n_sel = kpool*std::min<uint32_t>(n_pool, hparams.indexer_top_k / kpool) + kpool - 1;
      inp->n_group = llm_graph_input_kpool::sel_group(cparams, ubatch);
  
@@ -221,7 +221,7 @@ index f8b5b05..5b2dcdb 100644
      inp->new_pool_idxs = ggml_new_tensor_2d(ctx0, GGML_TYPE_I32, kpool, inp->n_new);
      ggml_set_input(inp->new_pool_idxs);
      // one view for all layers: each view of a host input is a separate upload
-@@ -1078,7 +1090,10 @@ ggml_tensor * llama_model_qwen4exp::graph::build_qsa_mask(
+@@ -1085,7 +1097,10 @@ ggml_tensor * llama_model_qwen4exp::graph::build_qsa_mask(
          ggml_tensor *           cur,
          ggml_tensor *           inp_pos,
          ggml_tensor **          sel_rows,
@@ -233,7 +233,7 @@ index f8b5b05..5b2dcdb 100644
      const int64_t idx_dim = hparams.indexer_head_size;
      const int64_t n_idx_h = hparams.indexer_n_head;
      const int64_t kpool   = inp_kpool->kpool;
-@@ -1116,6 +1131,10 @@ ggml_tensor * llama_model_qwen4exp::graph::build_qsa_mask(
+@@ -1123,6 +1138,10 @@ ggml_tensor * llama_model_qwen4exp::graph::build_qsa_mask(
                  inp_kpool->n_kv, n_res, n_group, GGML_TYPE_I32); // [n_res, n_groups]
          cb(*sel_rows, "indexer_sel_rows", il);
  
@@ -244,7 +244,7 @@ index f8b5b05..5b2dcdb 100644
          ggml_tensor * sel = qsa_top_k_rows(ctx0, top_k, score, inp_kpool->pool_idxs, inp_kpool->tail_idxs,
                  inp_kpool->n_kv, n_res, n_group, type_mask); // [n_res, n_groups*n_group]
          cb(sel, "indexer_sel", il);
-@@ -1201,7 +1220,8 @@ ggml_tensor * llama_model_qwen4exp::graph::build_attn_qsa(
+@@ -1208,7 +1227,8 @@ ggml_tensor * llama_model_qwen4exp::graph::build_attn_qsa(
          ggml_tensor *             sel_rows,
          int64_t                   n_sel,
          float                     kq_scale,
@@ -254,7 +254,7 @@ index f8b5b05..5b2dcdb 100644
      // rotate q/k/v before they reach a quantized cache, as the dense path does. the indexer
      // has already scored with its own query in build_qsa_sel, so the selection is unaffected.
      if (inp->self_k_rot[il]) {
-@@ -1250,7 +1270,12 @@ ggml_tensor * llama_model_qwen4exp::graph::build_attn_qsa(
+@@ -1257,7 +1277,12 @@ ggml_tensor * llama_model_qwen4exp::graph::build_attn_qsa(
          q = ggml_pad(ctx0, q, 0, 0, n_group*sel_rows->ne[1] - n_tokens, 0);
          cb(q, "q_qsa", il);
  
@@ -268,7 +268,7 @@ index f8b5b05..5b2dcdb 100644
          cur = ggml_view_2d(ctx0, cur, cur->ne[0], n_tokens, cur->nb[1], 0);
      } else {
          // the selection replaces the kq_mask: split it into the streams of the K view
-@@ -1277,7 +1302,8 @@ ggml_tensor * llama_model_qwen4exp::graph::build_layer_attn(
+@@ -1284,7 +1309,8 @@ ggml_tensor * llama_model_qwen4exp::graph::build_layer_attn(
          llm_graph_input_kpool *   inp_kpool,
          ggml_tensor *             cur,
          ggml_tensor *             inp_pos,
@@ -278,7 +278,7 @@ index f8b5b05..5b2dcdb 100644
      const int64_t n_embd_head = hparams.n_embd_head_v();
      GGML_ASSERT(n_embd_head == hparams.n_embd_head_k());
  
-@@ -1339,7 +1365,7 @@ ggml_tensor * llama_model_qwen4exp::graph::build_layer_attn(
+@@ -1346,7 +1372,7 @@ ggml_tensor * llama_model_qwen4exp::graph::build_layer_attn(
          Vcur = ggml_pad(ctx0, Vcur, 0, 0, n_kv_pad, 0);
          cur = build_attn_mha(Qcur, Kcur, Vcur, sel, nullptr, nullptr, nullptr, nullptr, nullptr, 0, kq_scale, il);
      } else if (sel) {
@@ -287,7 +287,7 @@ index f8b5b05..5b2dcdb 100644
      } else {
          cur = build_attn(inp,
                      nullptr, nullptr,
-@@ -1359,6 +1385,51 @@ ggml_tensor * llama_model_qwen4exp::graph::build_layer_attn(
+@@ -1366,6 +1392,51 @@ ggml_tensor * llama_model_qwen4exp::graph::build_layer_attn(
      return cur;
  }
  
@@ -339,6 +339,3 @@ index f8b5b05..5b2dcdb 100644
  ggml_tensor * llama_model_qwen4exp::graph::build_layer_attn_linear(
          llm_graph_input_rs * inp,
          ggml_tensor *        cur,
--- 
-2.53.0
-

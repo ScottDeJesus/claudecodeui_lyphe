@@ -1,8 +1,7 @@
-From 185e4b620b2e14b9b3846942bb46a0448f34eaf8 Mon Sep 17 00:00:00 2001
+From 56d5ba057025fbefac204e9dc3410ace3f9f8845 Mon Sep 17 00:00:00 2001
 From: llama-tier <llama-tier@localhost>
 Date: Tue, 15 Dec 2026 07:00:00 +0000
-Subject: [PATCH 1/4] kv-tier: the flags, the context parameters, the CMake
- option and the Vulkan device-lost abort
+Subject: [PATCH 1/4] kv-tier: the flags, the context parameters, the CMake option and the Vulkan device-lost abort
 
 The SSD context store (rust/kv-tier of the CloudCLI repo) is switched on by --kv-tier-dir DIR (LLAMA_ARG_KV_TIER_DIR);
 --kv-tier-pool-mib N (LLAMA_ARG_KV_TIER_POOL_MIB, default 400) sizes its pool and --kv-tier-lookahead off|on|ab
@@ -27,10 +26,10 @@ a lost device otherwise leaves a server that answers ErrorDeviceLost forever.
  8 files changed, 94 insertions(+), 5 deletions(-)
 
 diff --git a/common/arg.cpp b/common/arg.cpp
-index 84c4138..0fd498b 100644
+index fba9105..e7998a9 100644
 --- a/common/arg.cpp
 +++ b/common/arg.cpp
-@@ -1719,7 +1719,7 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
+@@ -1749,7 +1749,7 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
          [](common_params & params, bool value) {
              params.kv_unified = value;
          }
@@ -39,7 +38,7 @@ index 84c4138..0fd498b 100644
      add_opt(common_arg(
          {"--cache-idle-slots"},
          {"--no-cache-idle-slots"},
-@@ -2414,6 +2414,38 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
+@@ -2444,6 +2444,38 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
              params.no_kv_offload = !value;
          }
      ).set_env("LLAMA_ARG_KV_OFFLOAD"));
@@ -79,7 +78,7 @@ index 84c4138..0fd498b 100644
          {"--repack"},
          {"-nr", "--no-repack"},
 diff --git a/common/common.cpp b/common/common.cpp
-index 5cd1fcb..184cef7 100644
+index d04911c..5de4081 100644
 --- a/common/common.cpp
 +++ b/common/common.cpp
 @@ -1778,6 +1778,11 @@ struct llama_context_params common_context_params_to_llama(const common_params &
@@ -95,7 +94,7 @@ index 5cd1fcb..184cef7 100644
      cparams.type_v = params.cache_type_v;
  
 diff --git a/common/common.h b/common/common.h
-index 84b507d..4c77819 100644
+index 80b972b..d66a88c 100644
 --- a/common/common.h
 +++ b/common/common.h
 @@ -610,6 +610,11 @@ struct common_params {
@@ -111,10 +110,10 @@ index 84b507d..4c77819 100644
      bool check_tensors     = false; // validate tensor data
      bool no_op_offload     = false; // globally disable offload host tensor operations to device
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index d724483..397078c 100644
+index 494a125..ff712b8 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -387,7 +387,7 @@ void ggml_vk_wait_for_fence(ggml_backend_vk_context * ctx) {
+@@ -392,7 +392,7 @@ void ggml_vk_wait_for_fence(ggml_backend_vk_context * ctx) {
          } catch (vk::DeviceLostError &) {
              ggml_vk_print_device_lost_info(ctx->device);
              GGML_LOG_ERROR("ggml_vulkan: getFenceStatus at %s:%d\n", __FILE__, __LINE__);
@@ -123,7 +122,7 @@ index d724483..397078c 100644
          }
          if (result == vk::Result::eSuccess) {
              break;
-@@ -16840,7 +16840,7 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
+@@ -17522,7 +17522,7 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
                  GGML_LOG_ERROR("ggml_vulkan: device lost on %s waiting for submission (nodes %d to %d):\n",
                          ctx->device->name.c_str(), start, end);
                  ggml_vk_print_node_list(cgraph, start, end);
@@ -132,7 +131,7 @@ index d724483..397078c 100644
              }
              ctx->device->device.resetFences({ ctx->fence });
              ctx->submit_pending = false;
-@@ -19076,7 +19076,7 @@ void vk_queue_handle_synchronized::submit(vk::ArrayProxy<const vk::SubmitInfo> s
+@@ -19815,7 +19815,7 @@ void vk_queue_handle_synchronized::submit(vk::ArrayProxy<const vk::SubmitInfo> s
          if (auto dev = device.lock()) {
              ggml_vk_print_device_lost_info(dev);
          }
@@ -141,7 +140,7 @@ index d724483..397078c 100644
      }
  }
  
-@@ -19092,7 +19092,7 @@ void vk_queue_handle_unsynchronized::submit(vk::ArrayProxy<const vk::SubmitInfo>
+@@ -19831,7 +19831,7 @@ void vk_queue_handle_unsynchronized::submit(vk::ArrayProxy<const vk::SubmitInfo>
          if (auto dev = device.lock()) {
              ggml_vk_print_device_lost_info(dev);
          }
@@ -211,10 +210,10 @@ index 426c487..e1a0f0a 100644
      set_target_properties(llama PROPERTIES POSITION_INDEPENDENT_CODE ON)
      target_compile_definitions(llama PRIVATE LLAMA_BUILD)
 diff --git a/src/llama-context.cpp b/src/llama-context.cpp
-index bed8b22..40f04b4 100644
+index f074ae5..63363e7 100644
 --- a/src/llama-context.cpp
 +++ b/src/llama-context.cpp
-@@ -397,6 +397,11 @@ llama_context::llama_context(
+@@ -403,6 +403,11 @@ llama_context::llama_context(
      cparams.moe_cache_size      = params.moe_cache_size;
      cparams.moe_cache_cpu_share = params.moe_cache_cpu_share;
  
@@ -226,7 +225,7 @@ index bed8b22..40f04b4 100644
      // resolved after flash attention, see resolve_fused_ops()
      {
          cparams.fused_kv_rows = false;
-@@ -4556,6 +4561,10 @@ llama_context_params llama_context_default_params() {
+@@ -4804,6 +4809,10 @@ llama_context_params llama_context_default_params() {
          /*.sampler                     =*/ nullptr,
          /*.n_sampler                   =*/ 0,
          /*.ctx_other                   =*/ nullptr,
@@ -238,7 +237,7 @@ index bed8b22..40f04b4 100644
  
      return result;
 diff --git a/src/llama-cparams.h b/src/llama-cparams.h
-index 096c3d8..f0bbed6 100644
+index c52bb44..bb246e6 100644
 --- a/src/llama-cparams.h
 +++ b/src/llama-cparams.h
 @@ -3,6 +3,7 @@
@@ -249,7 +248,7 @@ index 096c3d8..f0bbed6 100644
  #include <vector>
  
  #define LLAMA_MAX_SEQ 256
-@@ -76,4 +77,10 @@ struct llama_cparams {
+@@ -77,4 +78,10 @@ struct llama_cparams {
  
      // context whose h_nextn device buffer holds the state rows of a batch, see llama_set_ctx_state_src()
      llama_context * ctx_state_src;
@@ -260,6 +259,3 @@ index 096c3d8..f0bbed6 100644
 +    uint32_t    kv_tier_pool_mib;
 +    uint32_t    kv_tier_lookahead; // 0 off, 1 on, 2 ab
  };
--- 
-2.53.0
-

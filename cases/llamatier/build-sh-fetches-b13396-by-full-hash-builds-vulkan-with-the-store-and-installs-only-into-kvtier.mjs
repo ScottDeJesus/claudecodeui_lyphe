@@ -3,7 +3,7 @@
 // The tier's build script as the design's interface B has it: bash -n parses it, it runs under set -euo pipefail, installs the five
 // Vulkan tools with apt-get --no-install-recommends, fetches llama.cpp by the full pin hash at depth 1 into ~/.cache/llama-tier, resets
 // and applies patches/*.patch with git am before cmake -G Ninja with GGML_VULKAN=ON LLAMA_KV_TIER=ON KV_TIER_LIB=<libkv_tier.a>, builds
-// rust/kv-tier with ~/.cargo/bin/cargo --release --locked, installs into /opt/llama.cpp-b13313-kvtier chowned to lyphe, names
+// rust/kv-tier with ~/.cargo/bin/cargo --release --locked, installs into /opt/llama.cpp-b13396-kvtier chowned to lyphe, names
 // llama-chat-tier (the unit's place) and names /opt/llama.cpp-b13084 on no line that writes. Read from disk, never run.
 
 import { spawnSync } from "node:child_process";
@@ -15,7 +15,7 @@ import { broken, held, runCase } from "../lib/case.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SCRIPT = path.join(REPO, "deploy/llama-tier/build.sh");
-const PIN = "505128bff4ebd6af81fbc312b9fe8f02ede5e622";
+const PIN = "1d6ca271c632aba11d94a1246e1336da5986b678";
 const WRITES = /(^|[\s;&|(])(sudo\s+)?(rm|cp|mv|install|mkdir|chown|chmod|tee|ln|rsync|touch|truncate|dd)\s|>/;
 
 runCase(async () => {
@@ -36,7 +36,7 @@ runCase(async () => {
     [/\.cargo\/bin\/cargo/, "~/.cargo/bin/cargo"], [/--release/, "--release"], [/--locked/, "--locked"], [/kv-tier\/Cargo\.toml/, "rust/kv-tier/Cargo.toml"],
     [/-G\s*"?Ninja/, "cmake -G Ninja"], [/GGML_VULKAN=ON/, "GGML_VULKAN=ON"], [/LLAMA_KV_TIER=ON/, "LLAMA_KV_TIER=ON"],
     [/KV_TIER_LIB=/, "KV_TIER_LIB="], [/libkv_tier\.a/, "libkv_tier.a"],
-    [/\/opt\/llama\.cpp-b13313-kvtier/, "/opt/llama.cpp-b13313-kvtier"], [/\bchown\b/, "a chown"], [/\blyphe:lyphe\b|chown[^\n]*\blyphe\b/, "lyphe as the install's owner"],
+    [/\/opt\/llama\.cpp-b13396-kvtier/, "/opt/llama.cpp-b13396-kvtier"], [/\bchown\b/, "a chown"], [/\blyphe:lyphe\b|chown[^\n]*\blyphe\b/, "lyphe as the install's owner"],
   ];
   for (const [re, what] of need) if (!re.test(code)) wrong.push("never says " + what);
   if (!/llama-chat-tier/.test(text)) wrong.push("no place named for llama-chat-tier.service");

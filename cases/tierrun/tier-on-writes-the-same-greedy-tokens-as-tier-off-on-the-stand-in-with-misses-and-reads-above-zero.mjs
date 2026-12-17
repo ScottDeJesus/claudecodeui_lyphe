@@ -1,4 +1,4 @@
-// protects: deploy/llama-tier/patches, /opt/llama.cpp-b13313-kvtier, rust/kv-tier/src
+// protects: deploy/llama-tier/patches, /opt/llama.cpp-b13396-kvtier, rust/kv-tier/src
 // writes: none
 // The tier changes no token (interface C's showing, at a depth a case can afford): on the qwen4exp stand-in, CPU only (-dev none
 // -ngl 0), the installed llama-completion -c 8192 -fa on --temp 0 -n 32 over the first 16,000 characters of llama.cpp's own source at
@@ -15,9 +15,9 @@ import path from "node:path";
 import { broken, cannotRun, held, runCase } from "../lib/case.mjs";
 import { lastLine, makeScratch, removeScratch, runTool, shardPath, toolPath } from "../lib/kv_tier_standin.mjs";
 
-const DIR = "/opt/llama.cpp-b13313-kvtier";
+const DIR = "/opt/llama.cpp-b13396-kvtier";
 const STANDIN = "/home/data/llama/kv-tier/standin-qwen4exp-8l.gguf";
-const PIN = "505128bff4ebd6af81fbc312b9fe8f02ede5e622";
+const PIN = "1d6ca271c632aba11d94a1246e1336da5986b678";
 const GIB = 1024 ** 3;
 const HOME = process.env.HOME || os.homedir();
 const CLONE = path.join(HOME, ".cache/llama-tier/src");
@@ -27,7 +27,7 @@ const TIER_PREFIX = path.join(HOME, ".cache", "case-kvt-tier-");
 const memAvailable = () => Number(/MemAvailable:\s+(\d+) kB/.exec(fs.readFileSync("/proc/meminfo", "utf8"))[1]) * 1024;
 
 function complete(model, promptFile, extra) {
-  const args = ["-m", model, "-dev", "none", "-ngl", "0", "-c", "8192", "-fa", "on", "--temp", "0", "-n", "32", "-f", promptFile, ...extra];
+  const args = ["-m", model, "-dev", "none", "-ngl", "0", "-c", "8192", "-fa", "on", "--kv-unified", "--temp", "0", "-n", "32", "-f", promptFile, ...extra];
   const r = spawnSync(path.join(DIR, "llama-completion"), args, { cwd: DIR, env: { ...process.env, LD_LIBRARY_PATH: DIR }, encoding: "utf8", timeout: 130000, maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
   return { status: r.error ? r.error.code : r.status, signal: r.signal, out: String(r.stdout || ""), log: String(r.stderr || "") };
 }

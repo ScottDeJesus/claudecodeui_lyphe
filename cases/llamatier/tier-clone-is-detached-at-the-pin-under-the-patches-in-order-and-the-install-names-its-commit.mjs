@@ -1,7 +1,7 @@
 // protects: deploy/llama-tier/build.sh, deploy/llama-tier/patches/
 // writes: none
 // The tier's source is a plain clone at a detached commit (interface B): in ~/.cache/llama-tier/src HEAD is on no branch, HEAD~N (N the
-// .patch files in deploy/llama-tier/patches) is the pin 505128bff4eb, the N commits above it carry the patches' subjects in file-name
+// .patch files in deploy/llama-tier/patches) is the pin 1d6ca271c632, the N commits above it carry the patches' subjects in file-name
 // order (git am in name order), no tracked file differs from HEAD, and the installed llama-server's --version names HEAD or the
 // pin under it (build.sh sets LLAMA_BUILD_COMMIT to the pin's first 9): the install came from this tree. Read with git and --version, never written.
 
@@ -14,9 +14,9 @@ import { fileURLToPath } from "node:url";
 import { broken, held, runCase } from "../lib/case.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const PIN = "505128bff4ebd6af81fbc312b9fe8f02ede5e622";
+const PIN = "1d6ca271c632aba11d94a1246e1336da5986b678";
 const SRC = path.join(process.env.HOME || os.homedir(), ".cache/llama-tier/src");
-const SERVER = "/opt/llama.cpp-b13313-kvtier/llama-server";
+const SERVER = "/opt/llama.cpp-b13396-kvtier/llama-server";
 const git = (args) => spawnSync("git", ["-C", SRC, ...args], { encoding: "utf8", timeout: 60000 });
 
 runCase(async () => {

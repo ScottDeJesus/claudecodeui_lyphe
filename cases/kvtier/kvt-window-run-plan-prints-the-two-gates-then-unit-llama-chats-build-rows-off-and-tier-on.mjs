@@ -4,7 +4,7 @@
 // llama-chat, llama-chat-tier and kv-tier-window keep their state, start time and main pid, 18090's listener is unchanged and no results
 // line is written; it prints, in this order, gate 2 (the stand-in's llama-perplexity on -dev Vulkan0 with --kv-tier-dir, then its server at
 // 262144 with the tier), gate 3 (Qwen4, the model thinking-off.conf names, on 18090 with --kv-tier-lookahead ab), systemctl start then stop
-// of llama-chat-tier, step 5 (/opt/llama.cpp-b13084/llama-server with Qwen4 on 18090), step 6 (the b13313 server on Qwen4 without the tier,
+// of llama-chat-tier, step 5 (/opt/llama.cpp-b13084/llama-server with Qwen4 on 18090), step 6 (the b13396 server on Qwen4 without the tier,
 // LLAMA_KV_ROWS_DISABLE=1 named before llama-batched-bench) and step 7 (Qwen4 on 18090 with --kv-tier-dir); and it names neither
 // test-backend-ops nor 524288 nor 520000, and never starts or stops llama-chat itself.
 
@@ -49,9 +49,9 @@ runCase(async () => {
       ["systemctl start llama-chat-tier", (l) => /systemctl\s+start\s+llama-chat-tier/.test(l)],
       ["systemctl stop llama-chat-tier", (l) => /systemctl\s+stop\s+llama-chat-tier/.test(l)],
       ["step 5's /opt/llama.cpp-b13084/llama-server with Qwen4 on 18090", (l) => /\/opt\/llama\.cpp-b13084\/llama-server/.test(l) && q.test(l) && p18.test(l) && !/--kv-tier/.test(l)],
-      ["step 6's b13313 server on Qwen4 without the tier", (l) => /\/opt\/llama\.cpp-b13313-kvtier\/llama-server/.test(l) && q.test(l) && p18.test(l) && !/--kv-tier-dir/.test(l)],
+      ["step 6's b13396 server on Qwen4 without the tier", (l) => /\/opt\/llama\.cpp-b13396-kvtier\/llama-server/.test(l) && q.test(l) && p18.test(l) && !/--kv-tier-dir/.test(l)],
       ["llama-batched-bench", (l) => /llama-batched-bench/.test(l)],
-      ["step 7's Qwen4 on 18090 with the tier", (l) => /\/opt\/llama\.cpp-b13313-kvtier\/llama-server/.test(l) && q.test(l) && p18.test(l) && /--kv-tier-dir/.test(l)],
+      ["step 7's Qwen4 on 18090 with the tier", (l) => /\/opt\/llama\.cpp-b13396-kvtier\/llama-server/.test(l) && q.test(l) && p18.test(l) && /--kv-tier-dir/.test(l)],
     ];
     let from = 0;
     const at = [];
@@ -67,7 +67,7 @@ runCase(async () => {
     if (lines.some((l) => /\b(524288|520000)\b/.test(l))) wrong.push("the plan names " + (lines.find((l) => /\b(524288|520000)\b/.test(l)) || "").trim().slice(0, 160));
     if (lines.some((l) => /systemctl\s+(start|stop|restart)\s+llama-chat(\.service)?(\s|$)/.test(l))) wrong.push("the plan starts or stops llama-chat itself");
     if (wrong.length) return broken(wrong.join("; "));
-    return held("--plan prints gates 2 and 3, the unit, b13084, rows-off b13313 and the tier in order at lines " + at.map((i) => i + 1).join(", ") + "; nothing started, no results written");
+    return held("--plan prints gates 2 and 3, the unit, b13084, rows-off b13396 and the tier in order at lines " + at.map((i) => i + 1).join(", ") + "; nothing started, no results written");
   } finally {
     removeScratch(dir);
   }

@@ -1,4 +1,4 @@
-// protects: deploy/llama-tier/patches, /opt/llama.cpp-b13313-kvtier
+// protects: deploy/llama-tier/patches, /opt/llama.cpp-b13396-kvtier
 // writes: none
 // The tier's flags as the installed build holds them (interface C): llama-server, llama-completion and llama-perplexity --help, run
 // with LD_LIBRARY_PATH at the install as the unit runs them, list --kv-tier-dir with LLAMA_ARG_KV_TIER_DIR, --kv-tier-pool-mib with
@@ -10,7 +10,7 @@ import path from "node:path";
 
 import { broken, held, runCase } from "../lib/case.mjs";
 
-const DIR = "/opt/llama.cpp-b13313-kvtier";
+const DIR = "/opt/llama.cpp-b13396-kvtier";
 const ENV = { ...process.env, LD_LIBRARY_PATH: DIR };
 const last = (s) => String(s || "").trim().split("\n").pop();
 

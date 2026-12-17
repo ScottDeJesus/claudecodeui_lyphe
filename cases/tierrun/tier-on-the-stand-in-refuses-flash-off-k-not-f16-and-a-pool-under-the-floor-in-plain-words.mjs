@@ -1,4 +1,4 @@
-// protects: deploy/llama-tier/patches, /opt/llama.cpp-b13313-kvtier
+// protects: deploy/llama-tier/patches, /opt/llama.cpp-b13396-kvtier
 // writes: none
 // The tier refuses in plain words (interface C, the context): on the qwen4exp stand-in, CPU only (-dev none -ngl 0, MAN-434), the
 // installed llama-completion with --kv-tier-dir at a scratch folder on /home exits non-zero after the model loaded, never by signal,
@@ -15,7 +15,7 @@ import path from "node:path";
 import { broken, cannotRun, held, runCase } from "../lib/case.mjs";
 import { lastLine, makeScratch, removeScratch, runTool, shardPath, toolPath } from "../lib/kv_tier_standin.mjs";
 
-const DIR = "/opt/llama.cpp-b13313-kvtier";
+const DIR = "/opt/llama.cpp-b13396-kvtier";
 const STANDIN = "/home/data/llama/kv-tier/standin-qwen4exp-8l.gguf";
 const GIB = 1024 ** 3;
 const HOME = process.env.HOME || os.homedir();
@@ -28,7 +28,8 @@ const REFUSALS = [
 ];
 
 function complete(model, tierDir, extra) {
-  const args = ["-m", model, "-dev", "none", "-ngl", "0", "-c", "4096", "-n", "1", "--temp", "0", "-p", "Hello there.", "--kv-tier-dir", tierDir, ...extra];
+  const args = ["-m", model, "-dev", "none", "-ngl", "0", "-c", "4096", "-n", "1", "--temp", "0", "-p", "Hello there.", "--kv-unified", "-lv", "4", "--kv-tier-dir", tierDir, ...extra];
+  // --kv-unified: the tier refuses a non-unified cache first, which would hide the refusal under test; -lv 4: the load line (arch = qwen4exp) the check waits for is a debug-level line
   const r = spawnSync(path.join(DIR, "llama-completion"), args, { cwd: DIR, env: { ...process.env, LD_LIBRARY_PATH: DIR }, encoding: "utf8", timeout: 120000, maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
   return { status: r.error ? r.error.code : r.status, signal: r.signal, log: String(r.stderr || "") + "\n" + String(r.stdout || "") };
 }

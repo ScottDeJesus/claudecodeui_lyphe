@@ -1,7 +1,7 @@
-// protects: deploy/llama-tier/build.sh, /opt/llama.cpp-b13313-kvtier
+// protects: deploy/llama-tier/build.sh, /opt/llama.cpp-b13396-kvtier
 // writes: none
 // The installed tier build (interface B): with LD_LIBRARY_PATH at its folder, as the tier unit will run it, llama-server --version says
-// 13313 and --list-devices lists Vulkan0 as the Radeon (no model loaded); llama-server, llama-completion and llama-perplexity sit beside
+// 13396 and --list-devices lists Vulkan0 as the Radeon (no model loaded); llama-server, llama-completion and llama-perplexity sit beside
 // libllama, libggml-base, a libggml-cpu backend and libggml-vulkan (ggml loads its backends from the binary's folder, as in b13084);
 // the folder is lyphe's; and ldd finds every library, none from /opt/llama.cpp-b13084.
 
@@ -11,7 +11,7 @@ import path from "node:path";
 
 import { broken, held, runCase } from "../lib/case.mjs";
 
-const DIR = "/opt/llama.cpp-b13313-kvtier";
+const DIR = "/opt/llama.cpp-b13396-kvtier";
 const OLD = "/opt/llama.cpp-b13084";
 const ENV = { ...process.env, LD_LIBRARY_PATH: DIR };
 const lastLine = (s) => String(s || "").trim().split("\n").pop();
@@ -33,7 +33,7 @@ runCase(async () => {
   if (owner !== "lyphe") wrong.push(DIR + " is owned by " + owner);
   const ver = run(server, ["--version"]);
   const vline = (ver.out.match(/version:\s*[^\n]*/) || [""])[0].trim();
-  if (!/\b13313\b/.test(vline)) wrong.push("--version says " + JSON.stringify(vline || lastLine(ver.out)));
+  if (!/\b13396\b/.test(vline)) wrong.push("--version says " + JSON.stringify(vline || lastLine(ver.out)));
   const dev = run(server, ["--list-devices"]);
   const vk = (dev.out.match(/^\s*Vulkan0\b[^\n]*/m) || [""])[0].trim();
   if (!vk) wrong.push("--list-devices lists no Vulkan0 (exit " + dev.status + ": " + lastLine(dev.out) + ")");

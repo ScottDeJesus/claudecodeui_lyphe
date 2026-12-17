@@ -1,6 +1,6 @@
 // protects: deploy/llama-tier/llama-chat-tier.service, /etc/systemd/system/llama-chat.service, /etc/systemd/system/llama-chat.service.d/
 // writes: none
-// deploy/llama-tier/llama-chat-tier.service beside llama-chat.service and its drop-ins as systemd merges them -> compare key by key -> [Unit] has Conflicts=llama-chat.service, After with llama-chat.service and llama-chat's own After targets, its Wants and StartLimit values; [Service] has llama-chat's User, Group, SupplementaryGroups, HOME, OOMScoreAdjust, TimeoutStartSec, RestartSec, Restart=on-failure, ExecStartPost=/usr/local/bin/llama-chat-headroom, GDN_CHUNKED=1 and FA_SPARSE_DISABLE=1, WorkingDirectory and LD_LIBRARY_PATH /opt/llama.cpp-b13313-kvtier, and no setting names b13084.
+// deploy/llama-tier/llama-chat-tier.service beside llama-chat.service and its drop-ins as systemd merges them -> compare key by key -> [Unit] has Conflicts=llama-chat.service, After with llama-chat.service and llama-chat's own After targets, its Wants and StartLimit values; [Service] has llama-chat's User, Group, SupplementaryGroups, HOME, OOMScoreAdjust, TimeoutStartSec, RestartSec, Restart=on-failure, ExecStartPost=/usr/local/bin/llama-chat-headroom, GDN_CHUNKED=1 and FA_SPARSE_DISABLE=1, WorkingDirectory and LD_LIBRARY_PATH /opt/llama.cpp-b13396-kvtier, and no setting names b13084.
 // The tier's unit is compared key by key with llama-chat's unit and every drop-in as systemd would merge them.
 
 import fs from "node:fs";
@@ -12,7 +12,7 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const TIER = process.env.CASE_TIER_UNIT || path.join(REPO, "deploy/llama-tier/llama-chat-tier.service");
 const CHAT = "/etc/systemd/system/llama-chat.service";
 const DROPINS = "/etc/systemd/system/llama-chat.service.d";
-const KVTIER = "/opt/llama.cpp-b13313-kvtier";
+const KVTIER = "/opt/llama.cpp-b13396-kvtier";
 
 function parse(text, out = {}) {
   let sec = "";

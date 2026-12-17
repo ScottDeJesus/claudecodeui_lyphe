@@ -10,7 +10,7 @@ import path from "node:path";
 
 import { broken, cannotRun, held, runCase } from "../lib/case.mjs";
 
-const BIN = "/opt/llama.cpp-b13313-kvtier/llama-completion";
+const BIN = "/opt/llama.cpp-b13396-kvtier/llama-completion";
 const MODEL = "/home/data/llama/kv-tier/standin-qwen4exp-8l.gguf";
 const PREFIX = "/home/data/llama/kv-tier/case-kvt-stats-";
 const RUN_KIB = 1300 * 1024; // the stand-in at -c 2048 -ub 128 with an 80 MiB pool
