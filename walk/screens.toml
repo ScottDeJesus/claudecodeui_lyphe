@@ -259,7 +259,8 @@ landmark = { role = "heading", name = "Families", exact = true }
 [screen.analytics-rnd]
 says = "Analytics, the R&D section: each feature adopted from R&D, what it promised and its number now."
 from = "analytics"
-steps = [{ click = { role = "radio", name = "R&D" } }]
+# The heading draws only after GET /api/analytics/rnd answers, which a loaded box takes longer than a landmark's own wait to do.
+steps = [{ click = { role = "radio", name = "R&D" } }, { wait = { role = "heading", name = "Adopted from R&D", exact = false } }]
 landmark = { role = "heading", name = "Adopted from R&D", exact = false }
 
 [screen.analytics-outcomes]

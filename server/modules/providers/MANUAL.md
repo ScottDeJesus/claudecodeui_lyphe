@@ -460,7 +460,7 @@ Requirements:
 6) Ensure sessions use unique ids, safe path handling, and correct pagination.
 7) Keep `sessions` and `sessionSynchronizer` separate.
 8) Run:
-   - npx eslint <touched files>
+   - npx oxlint <touched files>
    - npx tsc --noEmit -p server/tsconfig.json
 ```
 
@@ -472,7 +472,7 @@ section: README/010 Validation
 After adding or changing a provider, run the relevant checks:
 
 ```bash
-npx eslint server/modules/providers/**/*.ts server/shared/types.ts server/shared/interfaces.ts
+npx oxlint server/modules/providers/ server/shared/types.ts server/shared/interfaces.ts
 npx tsc --noEmit -p server/tsconfig.json
 ```
 
