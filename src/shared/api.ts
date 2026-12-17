@@ -812,6 +812,10 @@ export const api = {
     jev: () => get('/api/settings/jev'),
     saveJev: (patch: { master?: boolean; prompts?: boolean; toolOutput?: boolean }) =>
       put('/api/settings/jev', patch),
+    // The Usage-saving mode switches: flag files on this host, the Jev pair's shape. `saveSingleSession` sends only the switches named.
+    singleSession: () => get('/api/settings/single-session'),
+    saveSingleSession: (patch: { master?: boolean; cards?: boolean; inline?: boolean; auto?: boolean }) =>
+      put('/api/settings/single-session', patch),
 
     push: {
       vapidPublicKey: () => get('/api/settings/push/vapid-public-key'),
@@ -1418,6 +1422,9 @@ export const api = {
     // as a 409. `overrideOff` puts the hold back (`… --off`). The pacer's gate only — no model word moves.
     override: (name: string) => post(`/api/dispatcher/plans/${encodeURIComponent(name)}/override`, {}),
     overrideOff: (name: string) => post(`/api/dispatcher/plans/${encodeURIComponent(name)}/override-off`, {}),
+    // A feature already cut into steps, none started, on Claude, built in ONE session instead (`dispatcher single <plan> --by app:card`):
+    // `MOVED <plan> — …`, or the dispatcher's REFUSED line (a feature already building, one already in one session, one on DeepSeek) as a 409.
+    single: (name: string) => post(`/api/dispatcher/plans/${encodeURIComponent(name)}/single`, {}),
     // The same lift for an EPIC's own queued outings (`dispatcher override <arc> --by app:card`) — its design before any plan of
     // it exists, its whole-arc cut, a tell, its judgment — and its undo. Never its plans' phases: each plan card lifts its own.
     arcOverride: (name: string) => post(`/api/dispatcher/arcs/${encodeURIComponent(name)}/override`, {}),

@@ -8,6 +8,7 @@ import EditModeContent from '@/modules/settings/tabs/agents-settings/sections/co
 import JevContent from '@/modules/settings/tabs/agents-settings/sections/content/JevContent';
 import PermissionsContent from '@/modules/settings/tabs/agents-settings/sections/content/PermissionsContent';
 import RunnerModelContent from '@/modules/settings/tabs/agents-settings/sections/content/RunnerModelContent';
+import SingleSessionContent from '@/modules/settings/tabs/agents-settings/sections/content/SingleSessionContent';
 
 /** The three modes Codex accepts, narrowed back out of the shared mode union before it is stored. */
 const toCodexPermissionMode = (mode: PermissionMode): CodexPermissionMode => (
@@ -60,6 +61,8 @@ export default function AgentCategoryContentSection({
               effort every soul launches at — and the switches below decide how those souls are run. */}
           <AgentChainsContent />
           <RunnerModelContent />
+          {/* Directly under the runner's rows: they say who runs a build, and this says how much of a feature one session of it does. */}
+          <SingleSessionContent />
           {/* The keys card directly under the model card: the model switch says who runs, and this
               says which wallet pays when the subscription cannot — and kicks the dispatcher so a
               held plan can be carried at once. */}

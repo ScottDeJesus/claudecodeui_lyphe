@@ -18,6 +18,7 @@ import {
 } from './deepseek-flash-switch.js';
 import { readJevSwitches, writeJevMasterSwitch, writeJevScopeSwitch } from './jev-switches.js';
 import { createSettingsRouter } from './settings.routes.js';
+import { readSingleSessionSwitches, writeSingleSessionSwitch } from './single-session-switches.js';
 import { createSettingsService } from './settings.service.js';
 
 const settingsService = createSettingsService({
@@ -62,6 +63,10 @@ const settingsService = createSettingsService({
     read: () => readJevSwitches(),
     writeMaster: (enabled) => writeJevMasterSwitch(enabled),
     writeScope: (scope, enabled) => writeJevScopeSwitch(scope, enabled),
+  },
+  singleSession: {
+    read: () => readSingleSessionSwitches(),
+    write: (key, enabled) => writeSingleSessionSwitch(key, enabled),
   },
   getVapidPublicKey: getPublicKey,
 });

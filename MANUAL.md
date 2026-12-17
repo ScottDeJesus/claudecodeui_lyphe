@@ -17939,3 +17939,48 @@ One user preference, `leanContextDefaults` = `{ lean, dropThinking }`, both fals
 `onRefused` sets `refusing` in the hook; ChatComposer then shows the reading's `why` (or `input.leanModelLine`) in the warn line over the box, where the attachments' refusals stand. It clears when the chat or model changes and when a turn starts.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/composer/ChatComposer.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/composer/ComposerLeanChip.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useChatComposerState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useChatProviderState.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/hooks/useLeanContext.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/NewChatLeanSwitches.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/ProviderSelectionEmptyState.tsx
+
+## MAN-10814 — Single session on the screens — gates, tag and hold on the plan card, the card drawer, the Usage-saving group and the Agent Chains row
+
+Single session = a plan one session builds whole (house side: MAN-10813 walk, MAN-10812 `report_gates`, MAN-10807 launch table `[single]`). CloudCLI draws it in four places. All four are live: the plan card, the card drawer and both readers read the house's files, the Settings group reads and writes the flag files (MAN-10815) and the Agent Chains row reads the launch table through the census. Every string is in en, es and ko.
+
+## wire shapes (`src/shared/types.ts`, mirrored in `server/shared/types.ts`)
+| type | shape |
+|---|---|
+| `DispatcherPick` | `{ by: 'auto' \| 'row', model, effort \| null, files, at }`; `auto` = sized by the automatic pick (`files` against threshold `at`, launch table `[single.auto]`), `row` = the Single session row's own model |
+| `DispatcherSingle` | `{ files, pick: DispatcherPick \| null }`; `pick` null until the session has launched |
+| `DispatcherGate` | `{ gate: 'scenarios' \| 'build' \| 'review' \| 'docs', state: 'next' \| 'live' \| 'done' \| 'failed' \| 'waiting', launch_id \| null, sent_back, runtime_s, spend and token fields }`, always in that order, derived at every read (INV-172) |
+| `DispatcherPlan.single` / `.gates` | `DispatcherSingle \| null` / `DispatcherGate[] \| null` |
+| `DispatcherCard.single` | `DispatcherPick \| null` |
+| `KanbanWalk.single` (`walkModel.ts`) | required `DispatcherPick \| null`; `useKanbanWalks.ts` sets it from `card.single` |
+| `AgentLaunchRow` | `kind: 'single'` (no shim) and `auto?: { at, large, small }`: the model and effort the one session launches at; both always stand (not pins) |
+
+- Readers (`dispatcher-single.reader.ts`): `pickSince` (`cardOf`, `dispatcher-card.reader.ts`), `singleSince` and `gatesSince` (`planOf`, `dispatcher-plan.reader.ts`). An absent or null key reads `null`; a key that is present but malformed is refused by name (bad `pick.by`, bad `gates[].state`). A gate's cache-read figure reads through `countOrNullSince`: missing is `null`, never 0. `PlanFace` reads `plan.gates ?? null`, so a server build without the keys draws the ordinary track.
+
+## the plan card
+| handle | on | says |
+|---|---|---|
+| `data-single-session` | `PlanCard` frame | the plan carries gates; `.verify/probe-dispatch-card-phases.mjs` reads it (MAN-6809); `.verify/single-session-card-scratch.sh` stands up a scratch CloudCLI over a scratch dispatcher home and `.verify/single-session-card-shot.mjs` screenshots the card and the Scenarios gate's transcript from it |
+| `data-single-tag`, `data-single-pick` (`auto` \| `row` \| `none`) | `SingleTag` | the tag and which form is drawn |
+| `data-gate`, `data-gate-state` | `PlanGates` row | one gate and its state |
+| `data-gate-read`, `data-gate-transcript`, `data-gate-transcript-close` | `PlanGates` | the read press, the open dialog, its Close |
+| `data-plan-hold` (`ruling` \| `waiting`) | `PlanHold` | which hold stands |
+
+1. `plan.gates` not null: `PlanFace` draws `SingleTag` (when `plan.single` is not null), `PlanGates`, and `PlanHold` while a task has `ruling === 'asked'` or `waiting != null`. It draws no `StatusFlow` track, caption, receipt, `PlanNow` or task list. `PlanCard` draws no done/total fraction.
+2. `PlanGates` names the four gates (`dispatcher.gates.gate.*`) and five states (`dispatcher.gates.state.*`: Next, Running, Done, Failed, Waiting) in typed tables of literal keys; a gate with no name is not drawn. State is a mark and a word, never colour alone; tone only on `live` (info), `waiting` (warn), `failed` (danger). After the word: runtime (`humanizeDuration`), `sent back` when the check after it returned the session, spend columns (`spendParts`, `SpendColumns`; `$` only where a vendor billed, INV-4299).
+3. The read press (page mark, 44px) opens the gate's newest launch transcript in a `Dialog`. The dialog has its own head: title (gate and plan, said once, as the dialog's name), `Running` while the launch is out, Close 44x44; Close returns focus to the read press. `SubagentTranscriptView` given no `label` and no `onBack` draws no header; its other callers pass both. A gate's runtime draws only when `runtime_s >= 1`.
+4. `PlanHold` stands under the gates: the ruling badge or the instant and the builder's reason, wrapped, with `PlanNow`'s words and tones (`dispatcher.now.ruling`, `dispatcher.now.waiting`). A single card's reason is not repeated in a Now line.
+5. `SingleTag` has four forms, each one whole sentence of its locale (plural on the sentence: `atOrMore_one/_other`, `under_one/_other`; es adds `_many`): auto large `Fable · 41 files, 38 or more`; auto small `Opus · 12 files, under 38`; row `Opus · set in Agent Chains`; none (before launch) `3 files`.
+6. The fake picture is `.verify/fixtures/single-session-plans.json`, served to web-walk in place of `/api/dispatcher/plans`: every gate state, all four tag forms; a failed gate sits on a stalled plan as the report sends it (status `stalled`, cause `ended_unrecorded`, task running and not busy); a finished plan has four gates done; gates carry real past launch ids, so the dialog reads a real transcript with no model call.
+
+## the card drawer
+`KanbanCardDrawer.tsx` draws `SingleTag` (through the dispatcher barrel) over the checklist when `walk.single` is not null; a card with no pick wears no tag.
+
+## Settings group — Usage-saving mode
+`SingleSessionContent.tsx`, mounted by `AgentCategoryContentSection.tsx` directly under `RunnerModelContent`, above `ClaudeApiKeysContent`. Strings: `agents.singleSession.*` (`group`, `master.*`, `cards.label`, `inline.label`, `auto.*`, `gatedOn`, `gatedOff`, `unreadable`, `busyElsewhere`) in en, es, ko `settings.json`.
+- State and writes: `useSingleSessionSwitches` (`refresh`, `setMaster`, `setScope`) over `api.settings.singleSession()` / `saveSingleSession()`; no stand-in. A stored on can be turned off while the master is off (one-direction gate); each narrower row keeps its own sentence and adds its hold after it; the master's busy hold is `busyElsewhere`. The server and store: MAN-10815.
+
+## Agent Chains row
+`AgentLaunchSingle.tsx`, mounted by `AgentLaunchPanel.tsx` as its own section "Usage-saving mode" after Board cards. `AgentLaunchRowItem` takes an optional `title` (the shown name, `agentLaunch.single.name`). The rule sentence is `agentLaunch.single.auto` (`{at}`, `{large}`, `{small}`); the section title is `agentLaunch.single.title`. The panel draws the section only when the census holds a row of kind `single` (`singleRow`); the model list is `census.choices.single_models` (optional in `AgentLaunchChoices`; `useAgentLaunch`'s shape check accepts it absent, and a table older than the row draws no section); a pick saves through `onSaveSingle` → `setRow('single', { model, effort })`. No stand-in row or model list remains. The panel's reload and close buttons are 44px under a finger.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/dispatcher-card.reader.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/dispatcher-plan.reader.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/dispatcher/dispatcher-single.reader.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/agent-launch/AgentLaunchSingle.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/PlanCard.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/PlanFace.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/PlanGates.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/PlanHold.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/dispatcher/SingleTag.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/card-drawer/KanbanCardDrawer.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/hooks/useKanbanWalks.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/kanban/utils/walkModel.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/agents-settings/sections/content/SingleSessionContent.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/fixtures/single-session-plans.json

@@ -28,6 +28,8 @@ export type AgentLaunchChoices = {
   tweak_models: string[];
   hunt_souls?: string[];
   diagnoser_models?: string[];
+  /** The models the single session's row accepts. Optional: a CLI older than the row prints none. */
+  single_models?: string[];
 };
 
 /**
@@ -114,10 +116,13 @@ export type AgentLaunchShim = {
  *
  * A DIAGNOSER ROW (`kind: 'diagnoser'`, named `diagnoser`, no shim) is the model and effort Cerberus's diagnoser launches at.
  * Its words are not pins, as the sorter's are not: both always stand, and its model is one of `choices.diagnoser_models`.
+ *
+ * THE SINGLE ROW (`kind: 'single'`, named `single`, no shim) is the model and effort the one session of Usage-saving mode launches
+ * at. Its words are not pins either: both always stand. `auto` is its alone: the automatic pick's rule.
  */
 export type AgentLaunchRow = {
   name: string;
-  kind: 'soul' | 'sorter' | 'tweak' | 'hunt' | 'rnd' | 'arete' | 'diagnoser';
+  kind: 'soul' | 'sorter' | 'tweak' | 'hunt' | 'rnd' | 'arete' | 'diagnoser' | 'single';
   /** A hunt row's wearer. Only a hunt row carries it. */
   soul?: string;
   description: string;
@@ -127,6 +132,8 @@ export type AgentLaunchRow = {
   effort_pinned: boolean;
   lanes: AgentLaunchLane[];
   shim: AgentLaunchShim | null;
+  /** The single row's alone: the automatic pick's rule, the launch table's `[single.auto]`. A design that names `at` files or more runs on `large`, a smaller one on `small`. */
+  auto?: { at: number; large: string; small: string };
 };
 
 /**

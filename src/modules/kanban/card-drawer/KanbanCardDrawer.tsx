@@ -13,6 +13,7 @@ import { useDrawerReading } from '@/modules/kanban/card-drawer/useDrawerReading'
 import type { KanbanMutations } from '@/modules/kanban/hooks/useKanbanMutations';
 import { kindWordKey, walkNoteOf, type KanbanLinkedTitle, type KanbanWalk } from '@/modules/kanban/utils/walkModel';
 import { SubagentTranscriptView } from '@/modules/chat';
+import { SingleTag } from '@/modules/dispatcher';
 import type { KanbanLaneSpec } from '@/modules/kanban/utils/lanePolicy';
 import type { KanbanBoardEvent, KanbanCardDetail } from '@/shared/kanban-types';
 import { api, readApiJson } from '@/shared/api';
@@ -269,7 +270,10 @@ export function KanbanCardDrawer({ cardId, autonomy, writes, walk, titleOf, onOp
       <DrawerAttachments key={`attachments-${detail.id}`} ref={attachmentsRef} detail={detail} writes={writes} />,
     ];
     const questions = <DrawerQuestions key={`questions-${detail.id}`} detail={detail} writes={writes} />;
+    const single = walk === null ? null : walk.single;
     const ledger = [
+      // How the walk is run stands over the steps it walks: one session has them all, and this is how its model was picked.
+      single !== null && <SingleTag key={`single-${detail.id}`} files={single.files} pick={single} />,
       <DrawerChecklist key={`checklist-${detail.id}`} detail={detail} writes={writes} walk={walk} onReadStage={readStage} />,
       walk !== null && <DrawerScenarios key={`scenarios-${detail.id}`} walk={walk} />,
       <DrawerIssuesAndTokens key={`ledger-${detail.id}`} detail={detail} writes={writes} />,

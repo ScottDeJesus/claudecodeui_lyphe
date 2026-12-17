@@ -85,7 +85,7 @@ export const WAITING_FEATURE: DispatcherPlan = {
   pace_hold: '', overridden: false, cpu_wait: null, planning_paused: null, created_at: ago(170), updated_at: ago(6), completed_at: null, prompted_at: ago(6),
   paused: false, launched: false, stalled: null, approved: null, accept_armed: null, design_loaded_at: ago(40),
   asking: ACCEPT, waits_on: ['kaylee-station--shell'], schedule: null, cost_usd: 0, paid_vendor: null, tokens: 0,
-  tokens_in: 0, tokens_out: 0, tokens_cache_read: null, runtime_s: 0, rounds: 0, events: [],
+  tokens_in: 0, tokens_out: 0, tokens_cache_read: null, runtime_s: 0, rounds: 0, events: [], single: null, gates: null,
   phases: [
     task('read', 1, 'Everything that needs him, read whole on the server', 'hephaestus'),
     task('open-checks', 2, 'A red check opens on its own stage', 'hephaestus'),

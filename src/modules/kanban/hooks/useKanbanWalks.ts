@@ -84,6 +84,7 @@ function walkOf(card: DispatcherCard): KanbanWalk {
     // The night's cure of a regression reads `Regression` where a flow's word is drawn.
     cure: card.flow === 'cure',
     flow: card.flow,
+    single: card.single,
     // aged is decided at lookup, against the card as the board holds it now.
     aged: null,
   };

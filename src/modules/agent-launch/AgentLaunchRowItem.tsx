@@ -15,6 +15,8 @@ const DESCRIPTION_CLAMP_CHARS = 70;
 
 type AgentLaunchRowItemProps = {
   row: AgentLaunchRow;
+  /** The name a reader is shown where it is not the table's own key (the single session's row, `single` in the table): the heading and the pickers' labels say it, and a save still names the row by its key. */
+  title?: string;
   /** The census's own vocabulary and defaults: every choice list and every "Default · …" comes from it. */
   census: AgentLaunchCensus;
   /** True while this row's save is in flight: its controls are held and say so. */
@@ -38,7 +40,8 @@ type AgentLaunchRowItemProps = {
 };
 
 /**
- * Used by `AgentLaunchPanel` for every soul, for the sorter and the tweak, and for the five bug hunts: one line of the launch table.
+ * Used by `AgentLaunchPanel` for every soul, for the sorter and the tweak, and for the five bug hunts, by `AgentLaunchCerberus` for the
+ * diagnoser and by `AgentLaunchSingle` for the single session: one line of the launch table.
  *
  * THREE THINGS: who it is (the name, with the description as secondary text, cut at two lines and
  * opened by a press, because a soul's description can run a page), what it launches at (the model and
@@ -69,7 +72,7 @@ type AgentLaunchRowItemProps = {
  * A shim that has fallen behind the table is marked on the row too, not only in the warnings above:
  * the warning says how many, the mark says which. So is a change the table refused.
  */
-export function AgentLaunchRowItem({ row, census, held, refused, models, required = false, effortFollows = false, souls, onSave }: AgentLaunchRowItemProps) {
+export function AgentLaunchRowItem({ row, title, census, held, refused, models, required = false, effortFollows = false, souls, onSave }: AgentLaunchRowItemProps) {
   const { t } = useTranslation();
   // Whether the description is opened past its two lines. It cannot be derived: it is the reader's own press.
   const [expanded, setExpanded] = useState(false);
@@ -80,6 +83,8 @@ export function AgentLaunchRowItem({ row, census, held, refused, models, require
   // What clearing the model pin would fall back to: the table's default, or for a hunt the model its soul's own row resolves to.
   const defaultModel = (souls && census.rows.find((other) => other.kind === 'soul' && other.name === row.soul)?.model) || census.defaults.model;
   const effortWord = row.effort ?? t('agentLaunch.row.noFlag');
+  // The row as a reader names it: its table key, unless the caller gave it a name.
+  const shownName = title ?? row.name;
   const save = (change: AgentLaunchRowChange) => {
     if (held) return;
     void onSave(row.name, change);
@@ -97,7 +102,7 @@ export function AgentLaunchRowItem({ row, census, held, refused, models, require
       <div className="flex min-w-0 flex-col gap-4 [@container(min-width:64rem)]:contents">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h4 className="text-sm font-medium">{row.name}</h4>
+            <h4 className="text-sm font-medium">{shownName}</h4>
             {held && (
               <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground" data-agent-saving>
                 <Spinner size={14} />
@@ -148,7 +153,7 @@ export function AgentLaunchRowItem({ row, census, held, refused, models, require
             )}
             <AgentLaunchChoice
               label={t('agentLaunch.row.model')}
-              ariaLabel={t('agentLaunch.row.modelLabel', { name: row.name })}
+              ariaLabel={t('agentLaunch.row.modelLabel', { name: shownName })}
               choices={models ?? census.choices.models}
               current={row.model}
               pinned={row.model_pinned}
@@ -168,7 +173,7 @@ export function AgentLaunchRowItem({ row, census, held, refused, models, require
             ) : (
               <AgentLaunchChoice
                 label={t('agentLaunch.row.effort')}
-                ariaLabel={t('agentLaunch.row.effortLabel', { name: row.name })}
+                ariaLabel={t('agentLaunch.row.effortLabel', { name: shownName })}
                 choices={census.choices.efforts}
                 current={row.effort}
                 pinned={row.effort_pinned}

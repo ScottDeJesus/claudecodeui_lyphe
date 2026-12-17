@@ -174,6 +174,8 @@ export function PlanCard({
       data-plan-name={plan.name}
       data-plan-status={plan.status}
       data-collapsed={String(collapsed)}
+      // The handle of a card one session builds whole: it paints four gates and no track (`PlanFace`).
+      data-single-session={plan.gates ? '' : undefined}
     >
       <Collapsible open={!collapsed} onOpenChange={toggle}>
         <CardHeader className="p-3">
@@ -182,7 +184,8 @@ export function PlanCard({
             title={<span className="font-mono">{plan.name}</span>}
             badge={<PlanStatusBadge plan={plan} />}
             clock={<PlanClock plan={plan} />}
-            progress={phaseProgress(plan)}
+            // A card one session builds draws no fraction: its one task is the whole feature, and its four gates are the count.
+            progress={plan.gates ? null : phaseProgress(plan)}
             lead={(
               <>
                 {description && <CardDescription text={description} />}

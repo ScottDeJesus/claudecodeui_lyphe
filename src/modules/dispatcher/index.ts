@@ -57,3 +57,7 @@ export { PlanningCard } from '@/modules/dispatcher/PlanningCard';
 // task. Read by the verbs' toasts and the plan card's captions inside this module, and by the roadmap
 // module's writes (`useRoadmapWrites`), whose refusal toast shows the dispatcher's first line through it.
 export { operatorWords } from '@/modules/dispatcher/operatorWords';
+// The tag of work one session does whole: a neutral badge and, beside it, how the session's model was picked, in words. The
+// plan card draws it over its gates inside this module; the kanban module's card drawer draws it over the checklist of a card
+// one session walks.
+export { SingleTag } from '@/modules/dispatcher/SingleTag';

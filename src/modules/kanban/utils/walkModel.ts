@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 
 import type { KanbanPriority } from '@/shared/kanban-types';
+import type { DispatcherPick } from '@/shared/types';
 
 /** One tie a card's tags name to another card, as the open bug's Links section lists it (`linksOf`). */
 type KanbanCardLink = {
@@ -69,6 +70,9 @@ export type KanbanWalk = {
   /** How a waiting card rides once ageing has moved it up: the whole days it has waited and the
    *  priority it is taken at. `null` for a card that rides at its own priority, or is not waiting. */
   aged: { waitedDays: number; ridesAs: KanbanPriority } | null;
+  /** The single session's pick when one session walks the card (the feed card's `single`), `null` when its stages sit in sessions
+   *  of their own. */
+  single: DispatcherPick | null;
 };
 
 /** A soul's name as a name: the feed spells it lower case. */

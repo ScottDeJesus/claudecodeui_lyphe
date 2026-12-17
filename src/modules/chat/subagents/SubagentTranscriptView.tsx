@@ -37,7 +37,9 @@ const EARLIER_STEP = 100;
  *
  * Drawn by the chat module's `transcript/PinnedSubagents.tsx`, in a dialog over the chat. Its other
  * caller, outside the chat, is the kanban card drawer, which opens a walk stage's soul transcript
- * (`{ kind: 'soul', id: <launch id> }`) here with no chat session — one view, two kinds, never a copy.
+ * (`{ kind: 'soul', id: <launch id> }`) here with no chat session — one view, two kinds, never a copy. The dispatcher's
+ * `PlanGates` reads a gate's launch the same way in a dialog of its own, which names the transcript and closes itself: it
+ * passes no `label` and no `onBack`, and the view then draws no header.
  */
 export function SubagentTranscriptView({
   sessionId,
@@ -48,9 +50,11 @@ export function SubagentTranscriptView({
 }: {
   sessionId: string | null;
   target: SubagentTranscriptTarget;
-  label: string;
+  /** What is being read, said in the view's own header. A host that names the transcript itself passes none. */
+  label?: string;
   running: boolean;
-  onBack: () => void;
+  /** The way back, drawn as the header's arrow. A host with its own way out passes none, and the view then draws no header. */
+  onBack?: () => void;
 }) {
   const { t } = useTranslation();
   // The result is already bare: the api member unwraps the one route that answers in an envelope.
@@ -109,6 +113,7 @@ export function SubagentTranscriptView({
         * the dialog's only exit. Painted on the surface both containers share. z-20, above the
         * z-10 sticky headers of open tool sections below it, which would otherwise paint over it
         * and take the tap as they scroll past. */}
+      {onBack !== undefined && (
       <div className="sticky top-0 z-20 flex min-w-0 items-center gap-2 bg-[var(--surface)] py-2">
         <Button
           data-testid="subagent-transcript-back"
@@ -126,6 +131,7 @@ export function SubagentTranscriptView({
           * two things they are looking at — a run still happening, or a record of one. */}
         {live ? <Badge tone="info">{t('gutters.subagents.live')}</Badge> : null}
       </div>
+      )}
 
       {result === null ? (
         failed ? (

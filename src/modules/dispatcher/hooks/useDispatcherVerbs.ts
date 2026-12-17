@@ -35,6 +35,8 @@ export type DispatcherPlanVerbs = ArmAcceptPlanVerbs & {
   /** The operator's lift of the pacer's hold for this plan, and its undo: the pacer's gate and nothing else. */
   override(): Promise<void>;
   overrideOff(): Promise<void>;
+  /** A feature already cut into steps, none started, moved to the one-session build: its approval and its place in the queue kept. */
+  single(): Promise<void>;
   /**
    * The operator's brake on THIS feature's designing and planning, and its lift, which sends back what the brake ended: the planning
    * record, never the walk's `stop` and `resume`. Each REPORTS BACK, as `answer` does — `true` exactly when the lane took the press
@@ -78,7 +80,7 @@ export type DispatcherArcVerbs = ArmAcceptArcVerbs & {
 };
 
 /**
- * Stop, Resume, Release, Schedule, Park, Unpark, Model, Drop, Resume planner, Override (and its undo), Pause planning, Resume planning and Answer for one
+ * Stop, Resume, Release, Schedule, Park, Unpark, Model, Drop, Resume planner, Override (and its undo), Build in one session, Pause planning, Resume planning and Answer for one
  * plan — or Stop, Resume, Model, Override (and its undo), Pause planning and Resume planning for one dispatch ARC — and what to say about each.
  *
  * ONE HOOK, TWO DOORS, because the two are the same act on the same store through the same verbs:
@@ -155,6 +157,7 @@ export function useDispatcherVerbs(
       if (verb === 'planner-resume') return t('dispatcher.plannerResume');
       if (verb === 'override') return t('dispatcher.override.press');
       if (verb === 'override-off') return t('dispatcher.override.off');
+      if (verb === 'single') return t('dispatcher.oneSession.press');
       if (verb === 'pause-planning') return t('dispatcher.planningPause.press');
       if (verb === 'resume-planning') return t('dispatcher.planningPause.resume');
       if (verb === 'schedule') return t('runner.schedule.refused');
@@ -246,6 +249,8 @@ export function useDispatcherVerbs(
     async () => { await send('override-off', () => (scope === 'arc' ? api.dispatcher.arcOverrideOff(name) : api.dispatcher.overrideOff(name))); },
     [name, scope, send],
   );
+  // The plan card's one-session build of a feature already cut: a plan's alone, no arc door opens on it.
+  const single = useCallback(async () => { await send('single', () => api.dispatcher.single(name)); }, [name, send]);
   // The operator's brake on one feature's or one epic's planning, and its lift: two doors of the dispatcher's own pair,
   // one `busy`. The dispatcher resolves the name and says why it refused; nothing is drawn until the next frame. Each hands back
   // whether the lane took the press, so the button can hold itself until the frame shows it (`PlanningPausePress`).
@@ -271,5 +276,5 @@ export function useDispatcherVerbs(
   const armVerbs = useArmAcceptVerbs(name, scope, send);
 
   if (scope === 'arc') return { stop, resume, override, overrideOff, pausePlanning, resumePlanning, setModel, ...armVerbs, busy };
-  return { stop, resume, release, schedule, park, unpark, drop, plannerResume, override, overrideOff, pausePlanning, resumePlanning, setModel, answer, ...armVerbs, busy };
+  return { stop, resume, release, schedule, park, unpark, drop, plannerResume, override, overrideOff, single, pausePlanning, resumePlanning, setModel, answer, ...armVerbs, busy };
 }

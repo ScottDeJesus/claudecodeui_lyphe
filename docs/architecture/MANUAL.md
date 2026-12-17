@@ -4318,7 +4318,7 @@ cannot also open the row, and the row's key handler ignores keys whose target is
 so Enter on the X dismisses. Both surfaces supply
 them, addressing a row through `subagents/subagentRow.ts` (`rowId`/`rowRunning`/`rowLabel`), and both
 open `subagents/SubagentTranscriptView.tsx` tagged with the chat it was opened in, so a chat switch can
-never leave another conversation's transcript on screen. `src/modules/chat/subagents/SubagentWidgetBody.tsx`
+never leave another conversation's transcript on screen. The view's `label` and `onBack` are optional: with no `onBack` it draws no header, for a host that owns its own head (the plan card's gate dialog, MAN-10814). `src/modules/chat/subagents/SubagentWidgetBody.tsx`
 — which draws the same rows from the same derivation through `useSubagentWidgetRows` (`hooks/useSubagentWidgetRows.ts`),
 layering `usePinnedSubagentRows` over `useSubagentSource` — swaps its own body for the view;
 `PinnedSubagents.tsx`, having no room, opens it in a `Dialog` over the chat. Closing any `Dialog` with

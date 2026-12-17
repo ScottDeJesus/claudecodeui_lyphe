@@ -3,10 +3,13 @@ import { useTranslation } from 'react-i18next';
 
 import { FaceTrigger } from '@/modules/dispatcher/FaceTrigger';
 import { PlanDecided } from '@/modules/dispatcher/PlanDecided';
+import { PlanGates } from '@/modules/dispatcher/PlanGates';
+import { PlanHold } from '@/modules/dispatcher/PlanHold';
 import { PlanNow } from '@/modules/dispatcher/PlanNow';
 import { operatorWords } from '@/modules/dispatcher/operatorWords';
 import { currentPhaseKey, phaseWord } from '@/modules/dispatcher/phaseWord';
 import { PlanPhaseRow } from '@/modules/dispatcher/PlanPhaseRow';
+import { SingleTag } from '@/modules/dispatcher/SingleTag';
 import { StatusFlow } from '@/modules/dispatcher/StatusFlow';
 import { clockOf, epochOf, phaseProgress, planStatusTone, scheduleClock } from '@/modules/dispatcher/dispatcherState';
 import { useDispatcherPlans } from '@/modules/dispatcher/hooks/useDispatcherPlans';
@@ -87,6 +90,9 @@ export function PlanClock({ plan }: { plan: DispatcherPlan }) {
  * builder, the designer or a rule took for him since he accepted, folded. A plan with none draws
  * nothing there.
  *
+ * A PLAN ONE SESSION BUILDS WHOLE DRAWS ITS GATES (`plan.gates` not null): the tag (`SingleTag`) and the four gates (`PlanGates`)
+ * stand where the track, the receipt and the task list would, and the rest of the face is unchanged.
+ *
  * Used by `PlanCard`, inside its card's body.
  */
 export function PlanFace({ plan }: { plan: DispatcherPlan }) {
@@ -119,36 +125,58 @@ export function PlanFace({ plan }: { plan: DispatcherPlan }) {
   ].filter(Boolean).join(' · ');
   const receipt = plan.phases.find((phase) => phase.key === selected) ?? null;
   const feed = plan.events.slice(-FEED_LIMIT).reverse();
+  // A plan one session builds whole carries its four gates, and they stand where the track, the receipt and the task list would.
+  // Read tolerantly, as `posture` is: a server build older than the two keys sends neither, and the plan then draws its track
+  // as every other plan does.
+  const gates = plan.gates ?? null;
+  const single = plan.single ?? null;
+  // The task of the plan held mid-walk, on its designer's ruling or on an instant its proof needs, or none: when a gate reads Waiting.
+  const heldPhase = plan.phases.find((phase) => phase.ruling === 'asked' || phase.waiting != null) ?? null;
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <StatusFlow
-          nodes={nodes}
-          doneCount={progress.done}
-          selected={receipt?.key ?? null}
-          current={currentPhaseKey(plan.phases)}
-          onSelect={(key) => setSelected((current) => (current === key ? null : key))}
-          ariaLabel={t('dispatcher.flow.name', { plan: plan.name })}
-        />
-        <p className="min-w-0 break-words text-xs text-muted-foreground" data-flow-caption>{caption}</p>
-      </div>
-
-      {/* The receipt, keyed by its phase so each node pressed opens its row fresh, stages open. */}
-      {receipt && (
-        <div className="min-w-0 rounded-lg border border-border motion-safe:animate-shape-item" data-flow-receipt={receipt.key}>
-          <PlanPhaseRow key={receipt.key} phase={receipt} open />
+      {/* A PLAN ONE SESSION BUILDS WHOLE DRAWS NO TRACK: its one task is the whole feature, so its four gates stand here, under
+          the tag that says one session has it and how its model was picked. Every other plan draws its track and its receipt. */}
+      {gates !== null ? (
+        <div className="flex min-w-0 flex-col gap-2.5">
+          {single !== null && <SingleTag files={single.files} pick={single.pick} />}
+          <PlanGates gates={gates} plan={plan.name} />
+          {/* What holds the walk, under the gate that reads Waiting: the instant and the builder's reason, or the ruling asked. */}
+          {heldPhase !== null && <PlanHold phase={heldPhase} />}
         </div>
+      ) : (
+        <>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <StatusFlow
+              nodes={nodes}
+              doneCount={progress.done}
+              selected={receipt?.key ?? null}
+              current={currentPhaseKey(plan.phases)}
+              onSelect={(key) => setSelected((current) => (current === key ? null : key))}
+              ariaLabel={t('dispatcher.flow.name', { plan: plan.name })}
+            />
+            <p className="min-w-0 text-xs break-words text-muted-foreground" data-flow-caption>{caption}</p>
+          </div>
+
+          {/* The receipt, keyed by its phase so each node pressed opens its row fresh, stages open. */}
+          {receipt && (
+            <div className="min-w-0 rounded-lg border border-border motion-safe:animate-shape-item" data-flow-receipt={receipt.key}>
+              <PlanPhaseRow key={receipt.key} phase={receipt} open />
+            </div>
+          )}
+        </>
       )}
 
-      <PlanNow plan={plan} />
+      {/* Under four gates the line would repeat them and the head, the one task being the feature: what a gate's word cannot
+          carry, the hold, stands under the gates instead (`PlanHold`). */}
+      {gates === null && <PlanNow plan={plan} />}
 
       {/* EVERY PHASE IS ON THE FACE ALREADY, as a node of the track, in both homes — so the full list
           is the second look, not the first, and it sits CLOSED. Closed is this face's own default
           (`listOpen`), stated here and taken from no prop: the tab and the gutter draw one face, and
           a home that could pass its own default could open or close the list for the other. A reader
           opens it on purpose; the card never does it for them. */}
-      {plan.phases.length > 0 && (
+      {gates === null && plan.phases.length > 0 && (
         <Collapsible open={listOpen} onOpenChange={setListOpen} className="min-w-0" data-dispatcher-phases>
           <FaceTrigger>{t('dispatcher.allPhases', { count: plan.phases.length })}</FaceTrigger>
           <CollapsibleContent className="min-w-0">
@@ -164,7 +192,7 @@ export function PlanFace({ plan }: { plan: DispatcherPlan }) {
         <CollapsibleContent className="min-w-0">
           <ul className="flex flex-col gap-0.5 py-1 font-mono text-xs text-muted-foreground">
             {feed.map((event) => (
-              <li key={event.id} className="whitespace-pre-wrap break-words px-2" data-dispatcher-event={event.kind}>
+              <li key={event.id} className="px-2 break-words whitespace-pre-wrap" data-dispatcher-event={event.kind}>
                 {[clockOf(event.at), event.kind, event.phase ?? '', event.detail ?? ''].filter(Boolean).join('  ')}
               </li>
             ))}

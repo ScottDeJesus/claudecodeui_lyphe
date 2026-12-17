@@ -40,6 +40,8 @@ function isCensus(body: unknown): body is AgentLaunchCensus {
     Array.isArray(choices.tweak_models) &&
     // Optional: a table older than the hunt rows carries no list, and then no hunt section is drawn.
     (choices.hunt_souls === undefined || Array.isArray(choices.hunt_souls)) &&
+    // Optional: a table older than the single session's row carries no list, and then no Single session section is drawn.
+    (choices.single_models === undefined || Array.isArray(choices.single_models)) &&
     // Optional: a CLI older than profiles prints no list, and then no Profiles strip is drawn.
     (body.profiles === undefined || Array.isArray(body.profiles)) &&
     isRecord(defaults) &&

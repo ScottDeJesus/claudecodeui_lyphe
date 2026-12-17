@@ -188,6 +188,8 @@ export function createSettingsRouter(
   // so no `userId` is read. A PUT carries only the switch or switches it means to move.
   router.get('/jev', respond(() => service.getJev()));
   router.put('/jev', respond((req) => service.setJev(req.body)));
+  router.get('/single-session', respond(() => service.getSingleSession()));
+  router.put('/single-session', respond((req) => service.setSingleSession(req.body)));
   router.get('/push/vapid-public-key', respond(() => service.getVapidPublicKey()));
   router.post('/push/subscribe', respond((req) => service.subscribeToPush(userId(req), req.body ?? {})));
   router.post('/push/unsubscribe', respond((req) => service.unsubscribeFromPush(

@@ -8,12 +8,28 @@ import { useDispatcherPlans } from '@/modules/dispatcher/hooks/useDispatcherPlan
 import { useDispatcherVerbs } from '@/modules/dispatcher/hooks/useDispatcherVerbs';
 import { usePutAway } from '@/modules/dispatcher/hooks/usePutAway';
 import { ModelPick } from '@/modules/dispatcher/ModelPick';
+import { OneSessionPress } from '@/modules/dispatcher/OneSessionPress';
 import { OverrideFold } from '@/modules/dispatcher/OverrideFold';
 import { planningPausedVia } from '@/modules/dispatcher/planningPress';
 import { ScheduleControl } from '@/modules/dispatcher/ScheduleControl';
 import { Button } from '@/shared/ui';
 import type { DispatcherPlan } from '@/shared/types';
 import { effectiveModelWord } from '@/shared/utils';
+
+/** The model word a one-session build runs on: the dispatcher cuts a feature single only on Claude (`single_cut.on_claude`). */
+const ONE_SESSION_MODEL = 'claude';
+
+/**
+ * Is "Build in one session" offered on this card: the feature has been cut into steps, none of them started, it is not
+ * already built in one session, and it builds on Claude. The dispatcher refuses any other press in its own sentence
+ * (`dispatcher single`), so this only keeps the button off the cards it could never move.
+ */
+function offersOneSession(plan: DispatcherPlan): boolean {
+  return plan.phases.length > 0
+    && plan.single === null
+    && plan.phases.every((phase) => phase.status === 'not started')
+    && plan.model === ONE_SESSION_MODEL;
+}
 
 /**
  * The plan card's `ActionBar`: the verbs that apply to a plan, chosen by its status, then its fold of overrides.
@@ -214,6 +230,17 @@ export function PlanControls({ plan }: { plan: DispatcherPlan }) {
           data-dispatcher-planner-resume>
           {t('dispatcher.plannerResume')}
         </Button>
+      </>
+    );
+  }
+
+  // A feature already cut into steps, none started, on Claude: the one-session build rides after its own verbs, whatever its
+  // status word (held, queued, hidden or waiting for its Accept), because moving it keeps that standing.
+  if (offersOneSession(plan)) {
+    verbs = (
+      <>
+        {verbs}
+        <OneSessionPress name={plan.name} />
       </>
     );
   }

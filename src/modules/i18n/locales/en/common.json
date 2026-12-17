@@ -1111,6 +1111,11 @@
     }
   },
   "agentLaunch": {
+    "single": {
+      "title": "Usage-saving mode",
+      "name": "Single session",
+      "auto": "With automatic picking on: {{at}} files and up runs on {{large}}, fewer on {{small}}."
+    },
     "title": "Agent Chains",
     "reload": "Read the launch table again",
     "reading": "Reading the launch table…",
@@ -2520,6 +2525,36 @@
     }
   },
   "dispatcher": {
+    "gates": {
+      "name": "Steps of {{plan}}",
+      "gate": {
+        "scenarios": "Scenarios",
+        "build": "Build",
+        "review": "Review and fix",
+        "docs": "Docs"
+      },
+      "state": {
+        "next": "Next",
+        "live": "Running",
+        "done": "Done",
+        "failed": "Failed",
+        "waiting": "Waiting"
+      },
+      "sentBack": "sent back",
+      "read": "Read the transcript of {{gate}}"
+    },
+    "single": {
+      "tag": "Single session",
+      "files_one": "{{count}} file",
+      "files_other": "{{count}} files",
+      "auto": {
+        "atOrMore_one": "{{model}} · {{count}} file, {{at}} or more",
+        "atOrMore_other": "{{model}} · {{count}} files, {{at}} or more",
+        "under_one": "{{model}} · {{count}} file, under {{at}}",
+        "under_other": "{{model}} · {{count}} files, under {{at}}"
+      },
+      "row": "{{model}} · set in Agent Chains"
+    },
     "decided": {
       "title": "Decided for you",
       "fresh": "new",
@@ -2642,6 +2677,10 @@
       "on": "Override on · starts even when the usage limit says wait",
       "off": "Turn off",
       "offTitle": "Hold this feature for the usage limit again"
+    },
+    "oneSession": {
+      "press": "Build in one session",
+      "pressTitle": "Build this whole feature in one session from its design, instead of step by step. Its approval and its place in the queue stay as they are."
     },
     "planningPause": {
       "press": "Pause planning",
