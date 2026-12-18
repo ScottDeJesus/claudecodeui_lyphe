@@ -180,14 +180,14 @@ function statusForVerb(result: DispatcherVerbResult): number {
  * A READ THAT FINDS NO PICTURE IS TOLD SO (`NOT_READ_YET` above), and the read waits a bound for one
  * first: the two together are what keep a handover from being drawn as an empty plan list.
  *
- * EIGHT OF THE NINETEEN ARE RELAYED TWICE, once under `/plans/:name` and once under `/arcs/:name`, because
+ * TEN OF THE NINETEEN ARE RELAYED TWICE, once under `/plans/:name` and once under `/arcs/:name`, because
  * the dispatcher's own doors open on both: `model`, `stop`, `resume`, the `arm-accept` /
- * `disarm-accept` pair, `override` (with its `override-off` undo) and the `pause-planning` / `resume-planning`
+ * `disarm-accept` pair, `override` (with its `override-off` undo), `single` and the `pause-planning` / `resume-planning`
  * pair take an arc's name as readily as a plan's. The two spellings are two routes
  * rather than one param because the NAME CLASSES differ (`PLAN_NAME` against `ARC_NAME` below) — a
  * fence that would be lost the moment one route accepted either adornment. `schedule` is a PLAN'S alone
  * here (the card's `Resume at …`): the deck's `Schedule start` is gone, though the terminal's
- * `dispatcher schedule <arc>` stays. `single` (the card's `Build in one session`) is a PLAN'S alone too. `queue` is the ARC'S ALONE: a feature holds no place in a queue of
+ * `dispatcher schedule <arc>` stays. `queue` is the ARC'S ALONE: a feature holds no place in a queue of
  * epics, so it has no plan route. `epics` `start`, `hide` and
  * `unhide` are the BOARD'S: the dial and the one Start name no plan and no arc, and Hide and Show carry any
  * number of plan and epic names in their body (one route each, because one press may carry the whole
@@ -430,6 +430,11 @@ export function createDispatcherRouter(dependencies: DispatcherRouterDependencie
   // whole-arc cut, a tell, its judgment — and for none of its plans' phases, which each plan card lifts for itself. The
   // same dispatcher verb as the plan's, resolved by the name; the two words are ours. A refusal (a finished epic, one
   // already past the pacer, `--off` on one that carries none) is a 409 whose body is the dispatcher's own sentence.
+  // The deck's `Build in one session` (`dispatcher single <arc> --by app:card`): every feature of the epic the plan card's own press would
+  // accept, moved in one locked write, each then built in its own new session in the epic's order (width: Settings → Usage-saving mode).
+  // A feature the press would refuse is left as it is with its reason; the press is refused (a 409 carrying the dispatcher's own lines)
+  // only when no feature moves.
+  router.post('/arcs/:name/single', arcRelay('single', () => ['--by', 'app:card']));
   router.post('/arcs/:name/override', arcRelay('override', () => ['--by', 'app:card']));
   router.post('/arcs/:name/override-off', arcRelay('override', () => ['--off', '--by', 'app:card']));
   // The epic's `Pause planning` and `Resume planning` on its Planning card line (`dispatcher pause-planning|resume-planning <arc>

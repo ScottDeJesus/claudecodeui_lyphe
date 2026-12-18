@@ -131,7 +131,7 @@ Usage-saving mode (single session) switches: four host flag files, `GET`/`PUT /a
 | `singleSessionSwitchesStore.ts` | `src/shared/hooks/` | the one module state, with the Jev store's contract (MAN-631) |
 | `useSingleSessionSwitches.ts` | `src/shared/hooks/` | the hook the Settings group draws from |
 
-The gate ceiling is not a fifth switch: it has its own file, routes and row (MAN-10823).
+The gate ceiling is not a fifth switch: it has its own file, routes and row (MAN-10823); nor is the epic width, the number of one epic's one-session features that may build at once (MAN-10825).
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/single-session-patch.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/single-session-switches.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/hooks/singleSessionSwitchesStore.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/hooks/useSingleSessionSwitches.ts
 
@@ -158,3 +158,25 @@ The single-session ceiling: the operator's one wall clock on a gate, off by defa
 - Strings: `agents.singleSession.ceiling.{label,description,field,unreadable}` in en, es, ko `settings.json`.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/single-session-ceiling.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/hooks/useSingleSessionCeiling.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/agents-settings/sections/content/SingleSessionCeilingRow.tsx
+
+## MAN-10825 — Single-session epic width — the file, GET and PUT /api/settings/single-session-epic-width, the client row
+
+`server/modules/settings/single-session-epic-width.ts`, `src/modules/settings/hooks/useSingleSessionEpicWidth.ts`, `.../sections/content/SingleSessionEpicWidthRow.tsx`: how many of ONE epic's one-session features may build at once. The dispatcher reads it in `plan_runner/single/switch.py` `epic_width()` at every start it takes up (`epic_single.hold`); CloudCLI reads and writes the same file. The gate ceiling beside it is MAN-10823.
+
+## file
+- `single_session_epic_width.flag` in the switches' folder (`SINGLE_SESSION_FLAG_DIR`, else `~/.claude/state`), read at call time.
+- ONE grammar on both sides: the file's first word is a whole number from 1 to 8 (`EPIC_WIDTH_MIN`, `EPIC_WIDTH_MAX`); any other word, an empty file, a file over 64 bytes, a number out of range or no file is 1 (`EPIC_WIDTH_DEFAULT`).
+
+## routes (`settings.routes.ts` → `settings.service.ts` `getSingleSessionEpicWidth` / `setSingleSessionEpicWidth` → `single-session-epic-width.ts`)
+- `GET /api/settings/single-session-epic-width` → `{ width: number }` (1 to 8; the default 1 while the file says nothing).
+- `PUT /api/settings/single-session-epic-width` body `{ width }`: a whole number 1 to 8. Anything else: `400 INVALID_SINGLE_SESSION_EPIC_WIDTH` (`width must be a whole number from 1 to 8`), nothing written. The answer is read back from the file. A write that landed kicks the dispatcher (`kickDispatcher`), since a raised width frees features the walk is holding; a lower width only holds the next start, and a session already building keeps going.
+
+## client
+| name | file | role |
+|---|---|---|
+| `api.settings.singleSessionEpicWidth()`, `saveSingleSessionEpicWidth({width})` | `src/shared/api.ts` | GET, PUT |
+| `useSingleSessionEpicWidth` | `src/modules/settings/hooks/useSingleSessionEpicWidth.ts` | `reading`, `unreadable`, `saving`, `notSaved`, `save(width)`, `refresh`; exports `EPIC_WIDTH_MIN` 1, `EPIC_WIDTH_MAX` 8; a body with no `width` is "could not ask", never 1 |
+| `SingleSessionEpicWidthRow` | `.../agents-settings/sections/content/SingleSessionEpicWidthRow.tsx` | the row above the ceiling in `SingleSessionContent`'s card (the master does not hold it); `data-single-session-epic-width` = `unknown` or the width; number field id `single-session-epic-width`, saves when left |
+- Strings: `agents.singleSession.epicWidth.{label,description,field,unreadable}` in en, es, ko `settings.json`.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/settings/single-session-epic-width.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/hooks/useSingleSessionEpicWidth.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/agents-settings/sections/content/SingleSessionEpicWidthRow.tsx

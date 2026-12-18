@@ -17,6 +17,7 @@ import { getCpuLimitState, getCpuLoadState, setCpuLimitState } from './cpu-limit
 import { getPipelineCrewState, setPipelineCrewState } from './pipeline-crew.js';
 import { getWeeklyStopState, setWeeklyStopState } from './weekly-stop.js';
 import { getSingleSessionCeilingState, setSingleSessionCeilingState } from './single-session-ceiling.js';
+import { getSingleSessionEpicWidthState, setSingleSessionEpicWidthState } from './single-session-epic-width.js';
 import { applySingleSessionPatch } from './single-session-patch.js';
 import type { SingleSessionStore } from './single-session-patch.js';
 
@@ -589,6 +590,17 @@ export function createSettingsService(dependencies: SettingsDependencies) {
     },
     async setSingleSessionCeiling(hoursInput: unknown) {
       return setSingleSessionCeilingState(hoursInput);
+    },
+    /** How many of one epic's one-session features may build at once (`single-session-epic-width.ts` holds the body): `{ width }`, 1 to 8. */
+    async getSingleSessionEpicWidth() {
+      return getSingleSessionEpicWidthState();
+    },
+    async setSingleSessionEpicWidth(widthInput: unknown) {
+      const state = await setSingleSessionEpicWidthState(widthInput);
+      // A raised width frees features the walk is holding ("<feature> still builds"), and the daemon takes them up on the kick rather than at the
+      // next unrelated event. A refused input has thrown by now and nothing was written, so no kick rides on a press that never moved the file.
+      void kickDispatcher();
+      return state;
     },
     getVapidPublicKey() {
       return { publicKey: dependencies.getVapidPublicKey() };

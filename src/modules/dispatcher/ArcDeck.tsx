@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { DispatchArcControls } from '@/modules/dispatcher/ArcControls';
+import { ArcSingleBuild } from '@/modules/dispatcher/ArcSingleBuild';
 import { arcAsks, askIdentity } from '@/modules/dispatcher/askState';
 import {
   cardDescription,
@@ -285,7 +286,7 @@ export function DispatchArcDeck({
       foldKey={dispatchArcFoldKey(arc.name)}
       // The flow and the strip are named by the bare name, as the head is, and the head's Epic tag says it is an epic.
       flow={{ nodes, doneCount, ariaLabel: t('dispatcher.flow.arc', { arc: arc.name }) }}
-      bodyTop={<DispatchArcControls arc={arc} />}
+      bodyTop={<><DispatchArcControls arc={arc} /><ArcSingleBuild arc={arc} /></>}
       asks={asks.length > 0
         ? asks.map((ask) => (
           <PlanAsk key={askIdentity(ask)} ask={ask} folded={collapsed} onUnfold={toggle} />

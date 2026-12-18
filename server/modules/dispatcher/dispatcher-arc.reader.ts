@@ -1,4 +1,4 @@
-import type { DispatcherArc, DispatcherArcNoRun, DispatcherArcQueue, DispatcherArcStatus } from '@/shared/types.js';
+import type { DispatcherArc, DispatcherArcNoRun, DispatcherArcQueue, DispatcherArcSingleBuild, DispatcherArcStatus, DispatcherSingleFeature } from '@/shared/types.js';
 
 import { countOrNullSince, countSince, cpuWaitSince, each, field, flagSince, isCount, isRecord, isText, isTextOrNull, isWholeFrom, modelSince, names, need, oneOf, planningPausedSince, textSince } from './dispatcher-state.transport.js';
 import { plannerSince } from './dispatcher-planner.reader.js';
@@ -60,6 +60,42 @@ function noRunOf(value: unknown, name: string): DispatcherArcNoRun | null {
     id: need(field(record, 'id'), isRowId, `arc.no_run.id of ${name}`),
     at: need(field(record, 'at'), isText, `arc.no_run.at of ${name}`),
     detail: need(field(record, 'detail'), isText, `arc.no_run.detail of ${name}`),
+  };
+}
+
+/** One feature of an epic's one-session builds, refused by name where it is not `{name, title, status}` of three texts. */
+function singleFeatureOf(value: unknown, where: string): DispatcherSingleFeature {
+  const feature = need(value, isRecord, where);
+  return {
+    name: need(field(feature, 'name'), isText, `${where}.name`),
+    title: need(field(feature, 'title'), isText, `${where}.title`),
+    status: need(field(feature, 'status'), isText, `${where}.status`),
+  };
+}
+
+/**
+ * An epic's one-session builds (`report_arcs.arc_dict.single_build`, `report_single.reading`), or `null` for a build OLDER than the key
+ * (absent): the deck then draws no press and no readout. A key that IS there and does not read is refused by name, with the epic it
+ * came from, as `queueOf` refuses a place. The dispatcher derives every list; nothing is ordered or counted here.
+ */
+function singleBuildOf(value: unknown, name: string): DispatcherArcSingleBuild | null {
+  if (value === undefined || value === null) return null;
+  const build = need(value, isRecord, `arc.single_build of ${name}`);
+  const where = (key: string) => `arc.single_build.${key} of ${name}`;
+  const features = (key: string) => each(field(build, key), where(key), (raw) => singleFeatureOf(raw, where(key)));
+  return {
+    width: need(field(build, 'width'), isCount, where('width')),
+    movable: need(field(build, 'movable'), isCount, where('movable')),
+    building: features('building'),
+    next: features('next'),
+    waiting: each(field(build, 'waiting'), where('waiting'), (raw) => ({
+      ...singleFeatureOf(raw, where('waiting')),
+      on: each(field(need(raw, isRecord, where('waiting')), 'on'), where('waiting.on'), (item) => singleFeatureOf(item, where('waiting.on'))),
+    })),
+    left: each(field(build, 'left'), where('left'), (raw) => ({
+      ...singleFeatureOf(raw, where('left')),
+      why: need(field(need(raw, isRecord, where('left')), 'why'), isText, where('left.why')),
+    })),
   };
 }
 
@@ -146,6 +182,8 @@ export function arcOf(raw: unknown): DispatcherArc {
     // epic itself — its design, its whole-arc cut. Carried as the document states it; `null` while none stands and for a build older than
     // the key. The endings notifier pushes each record once from it, under a mark of its own on `id` and `at` (`dispatcher-arc-alerts.service.ts`).
     no_run: noRunOf(field(arc, 'no_run'), name),
+    // The epic's one-session builds (`report_arcs.arc_dict.single_build`): its `Build in one session` count and the readout under the controls. Carried as stated.
+    single_build: singleBuildOf(field(arc, 'single_build'), name),
   };
 }
 

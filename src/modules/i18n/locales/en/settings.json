@@ -609,6 +609,12 @@
         "description": "A single-session gate has no time limit: it runs while it keeps working, and one that does nothing for 30 minutes is stopped and resumed once. Turn this on to also stop a gate once it has run the hours set here, whatever it is doing. It is not resumed. A gate already running keeps the limit it started with.",
         "field": "Hours",
         "unreadable": "The time limit could not be read from the server, so whether it is on is unknown. This is not the same as off."
+      },
+      "epicWidth": {
+        "label": "Features built at once in an epic",
+        "description": "How many of one epic's one-session features may build at once. At 1 they build strictly one after another, in the epic's order. Above 1, features that do not wait on each other may build side by side. A feature always waits for the features it consumes. Features built step by step and features outside an epic are not held by this.",
+        "field": "At once",
+        "unreadable": "The number could not be read from the server, so it is unknown. This is not the same as 1."
       }
     },
     "authStatus": {

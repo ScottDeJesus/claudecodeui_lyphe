@@ -2680,7 +2680,24 @@
     },
     "oneSession": {
       "press": "Build in one session",
-      "pressTitle": "Build this whole feature in one session from its design, instead of step by step. Its approval and its place in the queue stay as they are."
+      "pressTitle": "Build this whole feature in one session from its design, instead of step by step. Its approval and its place in the queue stay as they are.",
+      "arcPressTitle_one": "Moves {{count}} feature to a one-session build. It builds in its own new session, after every feature it consumes is done.",
+      "arcPressTitle_other": "Moves {{count}} features to one-session builds. They build one at a time, in the epic's order, each in its own new session and after every feature it consumes is done. A feature that has started building stays as it is.",
+      "arcPressTitleWide_one": "Moves {{count}} feature to a one-session build. It builds in its own new session, after every feature it consumes is done.",
+      "arcPressTitleWide_other": "Moves {{count}} features to one-session builds, in the epic's order, each in its own new session and after every feature it consumes is done. Up to {{width}} build at a time. A feature that has started building stays as it is."
+    },
+    "singleBuild": {
+      "head": "One-session builds",
+      "orderOne": "one at a time, in the epic's order",
+      "orderMany_one": "one at a time, in the epic's order",
+      "orderMany_other": "up to {{count}} at a time, in the epic's order",
+      "building": "Building now",
+      "next": "Next",
+      "waiting": "Waiting",
+      "left": "Left as they were",
+      "waitsFor": "{{title}} waits for {{names}}",
+      "paused": "paused",
+      "stalled": "stopped"
     },
     "planningPause": {
       "press": "Pause planning",

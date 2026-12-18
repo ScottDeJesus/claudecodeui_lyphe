@@ -819,6 +819,9 @@ export const api = {
     // The gates' ceiling beside them: whole hours while on, `null` for off; both answer `{ hours }` read back off the file.
     singleSessionCeiling: () => get('/api/settings/single-session-ceiling'),
     saveSingleSessionCeiling: (state: { hours: number | null }) => put('/api/settings/single-session-ceiling', state),
+    // How many of ONE epic's one-session features may build at once, 1 to 8: both answer `{ width }` read back off the file.
+    singleSessionEpicWidth: () => get('/api/settings/single-session-epic-width'),
+    saveSingleSessionEpicWidth: (state: { width: number }) => put('/api/settings/single-session-epic-width', state),
 
     push: {
       vapidPublicKey: () => get('/api/settings/push/vapid-public-key'),
@@ -1430,6 +1433,8 @@ export const api = {
     single: (name: string) => post(`/api/dispatcher/plans/${encodeURIComponent(name)}/single`, {}),
     // The same lift for an EPIC's own queued outings (`dispatcher override <arc> --by app:card`) — its design before any plan of
     // it exists, its whole-arc cut, a tell, its judgment — and its undo. Never its plans' phases: each plan card lifts its own.
+    // An epic's `Build in one session` (`dispatcher single <arc> --by app:card`): every feature the plan card's press would move, in one write.
+    arcSingle: (name: string) => post(`/api/dispatcher/arcs/${encodeURIComponent(name)}/single`, {}),
     arcOverride: (name: string) => post(`/api/dispatcher/arcs/${encodeURIComponent(name)}/override`, {}),
     arcOverrideOff: (name: string) => post(`/api/dispatcher/arcs/${encodeURIComponent(name)}/override-off`, {}),
     // The operator's brake on ONE feature's designing and planning (`dispatcher pause-planning <plan> --by app:card`): the dispatcher
