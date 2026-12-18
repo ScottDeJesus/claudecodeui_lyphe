@@ -7804,7 +7804,7 @@ async def main():
 asyncio.run(main())
 EOF
 cat > "$D/p.sh" <<'EOF'
-cd /opt/shadow-connector && venv/bin/python -I "$1/p.py" 2>&1 | tail -3
+cd /opt/shadow-connector && ~/.claude/scripts/sc-db py "$1/p.py" 2>&1 | tail -3
 EOF
 bash "$D/p.sh" "$D"
 # expect: "newest 60 tours: (14, 7) | newest 60 with panorama_count >= 12: (19, 8)" and a row line that says "19 of 60 recent tours" without "12+ panos" while the qualifier is missing (the tallies drift as tours arrive; the point is that the unfiltered sample does not give 19)
@@ -8402,7 +8402,7 @@ async def main():
     print('fresh: tours with a flag', tours, '| tours showing a removed material', removed, '| room-flags', flags)
 asyncio.run(main())
 PY
-venv/bin/python -I "$1/e.py"
+~/.claude/scripts/sc-db py "$1/e.py"
 printf 'INV-8544 says: '; ~/.claude/scripts/docstore get INV-8544 --text | grep -o -E "over the [0-9]+ tours whose job carries a flag: [0-9]+ show a removed material, [0-9]+ room-flags"
 EOF
 bash "$D/p.sh" "$D"
