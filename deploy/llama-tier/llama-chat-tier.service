@@ -50,6 +50,7 @@ Environment="GGML_VK_FA_SPARSE_DISABLE=1"
 # Re-derive the table when the model, llama-chat's -ub or the context changes.
 # --kv-unified: the tier refuses a non-unified cache, and --parallel 1 leaves it non-unified (the first window met that refusal).
 # --kv-tier-lookahead is the mode that measured faster at the deepest step the window reached (MAN-749).
+# --spec-type draft-mtp: the model's own next-token head drafts ahead; writing measured about 25 to 30% faster (2026-12-17).
 ExecStart=/opt/llama.cpp-b13396-kvtier/llama-server \
   --model /home/data/llama/models/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-abliterated-00001-of-00002.gguf \
   --alias qwen4-35b-a3b-abliterated \
@@ -60,7 +61,8 @@ ExecStart=/opt/llama.cpp-b13396-kvtier/llama-server \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --chat-template-kwargs "{\"reasoning_effort\":\"off\",\"enable_thinking\":null}" \
   --reasoning-budget -1 --reasoning-budget-message "Okay, I have thought enough. Time to answer." \
   --webui-config-file /home/data/llama/webui-settings.json --host 127.0.0.1 --port 8090 \
-  --kv-unified --kv-tier-dir /home/data/llama/kv-tier --kv-tier-pool-mib 1024 --kv-tier-lookahead off
+  --kv-unified --kv-tier-dir /home/data/llama/kv-tier --kv-tier-pool-mib 1024 --kv-tier-lookahead off \
+  --spec-type draft-mtp
 # Fails the start when the loaded model leaves under 4 GB available (MAN-434).
 ExecStartPost=/usr/local/bin/llama-chat-headroom
 OOMScoreAdjust=1000
