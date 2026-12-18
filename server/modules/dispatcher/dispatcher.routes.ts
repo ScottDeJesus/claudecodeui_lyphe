@@ -314,8 +314,8 @@ export function createDispatcherRouter(dependencies: DispatcherRouterDependencie
   router.post('/plans/:name/override', relay('override', () => ['--by', 'app:card']));
   router.post('/plans/:name/override-off', relay('override', () => ['--off', '--by', 'app:card']));
   // A feature already cut into steps, none started, on Claude, built in ONE session instead (`dispatcher single <plan>
-  // --by app:card`) — the card's `Build in one session`. The dispatcher replaces its steps with the one-session step, keeps
-  // its approval and its place in the queue, and kicks the daemon (`MOVED <plan> — …`). A feature already building, one
+  // --by app:card`) — the card's `Build in one session`. The dispatcher replaces its steps with the one-session step, keeps an approved feature's approval and its place in the queue,
+  // accepts a feature not yet approved as the card's Accept would, and kicks the daemon (`MOVED <plan> — …`). A feature already building, one
   // already in one session, one with no design and one on DeepSeek are each refused in one sentence, a 409 whose body is
   // that sentence, untouched. The dispatcher refuses the press inside a Claude session, and this lane's child environment
   // carries none (`sessionlessEnv`). `--by app:card` is ours, never the request's; no body travels.

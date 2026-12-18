@@ -2680,7 +2680,7 @@
     },
     "oneSession": {
       "press": "Build in one session",
-      "pressTitle": "Build this whole feature in one session from its design, instead of step by step. Its approval and its place in the queue stay as they are."
+      "pressTitle": "Build this whole feature in one session from its design, instead of step by step. This also accepts it: a feature not yet approved is approved and queued, and an approved one keeps its place in the queue."
     },
     "planningPause": {
       "press": "Pause planning",

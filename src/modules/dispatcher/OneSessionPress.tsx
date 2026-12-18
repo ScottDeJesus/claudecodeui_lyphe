@@ -7,9 +7,10 @@ import { Button } from '@/shared/ui';
  * Used by the dispatcher module's `PlanControls`: the plan card's "Build in one session", drawn on a feature already cut
  * into steps, none of them started, that builds on Claude (`offersOneSession` there decides when). The press runs
  * `dispatcher single <plan> --by app:card` through the plan's own verb route, as Override does: the steps are replaced by
- * one session's, and the feature's approval and its place in the queue stay as they were. Nothing optimistic: the card
- * redraws as the single-session card (its tag and four gates) from the next frame, and a refusal is the toast every verb
- * of the card speaks through, in the dispatcher's own sentence.
+ * one session's; an approved feature keeps its approval and its place in the queue, and one not yet approved is accepted
+ * by the press (the operator's ruling, 2026-12-17). Nothing optimistic: the card redraws as the single-session card
+ * (its tag and four gates) from the next frame, and a refusal is the toast every verb of the card speaks through,
+ * in the dispatcher's own sentence.
  *
  * Handles: `data-dispatcher-one-session` on the press.
  */

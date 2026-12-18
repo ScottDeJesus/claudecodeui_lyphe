@@ -35,7 +35,7 @@ export type DispatcherPlanVerbs = ArmAcceptPlanVerbs & {
   /** The operator's lift of the pacer's hold for this plan, and its undo: the pacer's gate and nothing else. */
   override(): Promise<void>;
   overrideOff(): Promise<void>;
-  /** A feature already cut into steps, none started, moved to the one-session build: its approval and its place in the queue kept. */
+  /** A feature already cut into steps, none started, moved to the one-session build: an approved one keeps its approval and its place in the queue, one not yet approved is accepted by the press. */
   single(): Promise<void>;
   /**
    * The operator's brake on THIS feature's designing and planning, and its lift, which sends back what the brake ended: the planning
