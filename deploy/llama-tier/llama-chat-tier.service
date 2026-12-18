@@ -30,6 +30,8 @@ Environment="HOME=/home/lyphe"
 # qwen4exp no longer uses.
 Environment="GGML_VK_DISABLE_GDN_CHUNKED=1"
 Environment="GGML_VK_FA_SPARSE_DISABLE=1"
+# GGML_VK_KEEPALIVE=10: a 4-byte write to the card every 10 s so it never idles. Test (2026-12-18) of whether the run-of-one-character fault comes from the card's idle power state: the same process went bad after idle stretches of 40 minutes and ten hours.
+Environment=GGML_VK_KEEPALIVE=10
 # The -ub rule: the largest of 512, 256, 128 whose predicted card memory at 524,288 tokens stays at least
 # 256 MiB under llama-chat's card memory at 131,072 (INV-1057: the Radeon is lent a fixed amount, and llama-chat
 # already fills it). All figures MiB.
