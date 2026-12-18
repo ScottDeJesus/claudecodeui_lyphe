@@ -22,10 +22,8 @@ Group=lyphe
 # Both groups, or Vulkan falls back to llvmpipe with no error (llama-chat.service says why).
 SupplementaryGroups=video render
 # ggml dlopen()s its backends relative to this directory.
-# Runs the b13313 build on the operator's word (2026-12-17): b13396 answers about one start in ten with a run of "3"
-# (upstream's fault, tickets 322 and 323). b13396 stays installed and build.sh stays pinned to it for when that is cured.
-WorkingDirectory=/opt/llama.cpp-b13313-kvtier
-Environment="LD_LIBRARY_PATH=/opt/llama.cpp-b13313-kvtier"
+WorkingDirectory=/opt/llama.cpp-b13396-kvtier
+Environment="LD_LIBRARY_PATH=/opt/llama.cpp-b13396-kvtier"
 Environment="HOME=/home/lyphe"
 # The same two switches as llama-chat (its base unit and fa-sparse-off.conf). The sparse flash-attention gather
 # is still re-tested before dropping the second: at b13396 it gates only attention without row lists, which
@@ -52,7 +50,7 @@ Environment="GGML_VK_FA_SPARSE_DISABLE=1"
 # Re-derive the table when the model, llama-chat's -ub or the context changes.
 # --kv-unified: the tier refuses a non-unified cache, and --parallel 1 leaves it non-unified (the first window met that refusal).
 # --kv-tier-lookahead is the mode that measured faster at the deepest step the window reached (MAN-749).
-ExecStart=/opt/llama.cpp-b13313-kvtier/llama-server \
+ExecStart=/opt/llama.cpp-b13396-kvtier/llama-server \
   --model /home/data/llama/models/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-abliterated-00001-of-00002.gguf \
   --alias qwen4-35b-a3b-abliterated \
   -ngl 99 -dev Vulkan0 --threads 8 --n-cpu-moe 10 --no-host \
