@@ -5,8 +5,8 @@ import type { LeanContextAnalytics } from '@/shared/lean-analytics-types';
 import { EmptyState, Rule } from '@/shared/ui';
 import { AnalyticsSectionFrame } from '@/modules/analytics/AnalyticsSectionFrame';
 import { useAnalyticsSection } from '@/modules/analytics/hooks/useAnalyticsSection';
+import { LeanCostCharts } from '@/modules/analytics/sections/lean-context/LeanCostCharts';
 import { LeanFreedPart } from '@/modules/analytics/sections/lean-context/LeanFreedPart';
-import { LeanModelBlock } from '@/modules/analytics/sections/lean-context/LeanModelBlock';
 
 const SERVICE_STATES = ['up', 'down'];
 
@@ -27,9 +27,10 @@ function narrowLeanContext(data: unknown): LeanContextAnalytics | null {
 
 /**
  * LEAN CONTEXT: what a turn of a Lean chat costs against a turn of an ordinary chat on the same model, cost first, from
- * `GET /api/analytics/lean-context?days=N` (the chats' own transcripts, read by the house's `lean-turns` verb; no model is called).
- * Then what Lean set aside, per chat and in total, as the Lean service counts it; when the service does not answer, one line says
- * so and the cost comparison stands. Used by the analytics module's section registry (`registry.ts`), loaded lazily.
+ * `GET /api/analytics/lean-context?days=N` (the chats' own transcripts, read by the house's `lean-turns` verb; no model is called),
+ * drawn as paired bars in the Code Mode section's language. Then what Lean set aside, per chat and in total, as one bar a chat cut
+ * at the share fetched back; when the service does not answer, one line says so and the cost comparison stands. Used by the
+ * analytics module's section registry (`registry.ts`), loaded lazily.
  */
 export function LeanContextSection({ days }: { days: number }) {
   const { reading, refresh } = useAnalyticsSection<LeanContextAnalytics>('lean-context', days, narrowLeanContext);
@@ -51,13 +52,11 @@ function LeanContextAnswer({ answer }: { answer: LeanContextAnalytics }) {
     <>
       <section className="flex min-w-0 flex-col gap-4" aria-labelledby={headingId} data-lean-part="cost">
         <Rule id={headingId}>{t('analytics.leanContext.costTitle')}</Rule>
-        <p className="text-xs text-muted-foreground">{t('analytics.leanContext.costAbout', { days, ordinary: answer.ordinary_chats })}</p>
-        {answer.models.length === 0 ? (
-          <EmptyState title={t('analytics.leanContext.noChats', { days })} />
-        ) : (
-          answer.models.map((row) => <LeanModelBlock key={row.model} row={row} />)
-        )}
-        {answer.unread > 0 && <p className="text-xs text-muted-foreground">{t('analytics.leanContext.unread', { count: answer.unread })}</p>}
+        {answer.models.length === 0 ? <EmptyState title={t('analytics.leanContext.noChats', { days })} /> : <LeanCostCharts models={answer.models} />}
+        <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+          {answer.models.length > 0 && <p>{t('analytics.leanContext.costAbout', { days, ordinary: answer.ordinary_chats })}</p>}
+          {answer.unread > 0 && <p>{t('analytics.leanContext.unread', { count: answer.unread })}</p>}
+        </div>
       </section>
       {answer.service === 'down' && (
         <p className="text-sm text-foreground" role="status" data-lean-service="down">

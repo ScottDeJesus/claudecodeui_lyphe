@@ -12,6 +12,9 @@ export type SavingArmName = 'single' | 'ordinary';
 /** A single session's four gates; a bug card's diagnosis is counted with its scenarios. */
 export type SavingGateName = 'scenarios' | 'build' | 'review' | 'docs';
 
+/** A single build's cost split by gate; `other` holds launches no gate names. Null where the gate ran no launch. */
+export type SavingGateCost = Record<SavingGateName | 'other', number | null>;
+
 /**
  * How a build's cost was found: `tally`, every launch from its session's running total (what a compaction used included);
  * `priced`, every launch priced from its recorded tokens because its stream was cleared; `mixed`, some of each.
@@ -21,6 +24,8 @@ export type SavingCostBasis = 'tally' | 'priced' | 'mixed';
 /** An arm's medians per build, or a change's signed percentages ((single - ordinary) / ordinary); null where there is none. */
 export type SavingFigures = {
   tokens_read: number | null;
+  /** Of tokens read, what the prompt cache served. */
+  tokens_cached: number | null;
   tokens_written: number | null;
   cost_usd: number | null;
   wall_s: number | null;
@@ -31,16 +36,6 @@ export type SavingArm = SavingFigures & { builds: number };
 
 /** One kind's two arms and the change between them. */
 export type SavingKindRow = { kind: SavingKind; single: SavingArm; ordinary: SavingArm; change: SavingFigures };
-
-/** One gate of the single sessions: medians per build over the builds that ran it. */
-export type SavingGate = {
-  gate: SavingGateName;
-  builds: number;
-  tokens_read: number | null;
-  tokens_written: number | null;
-  cost_usd: number | null;
-  wall_s: number | null;
-};
 
 /** A size band in files named; `to` is null for the last, open band. */
 export type SavingBand = { from: number; to: number | null };
@@ -57,6 +52,7 @@ export type SavingBuild = {
   model: string | null;
   files: number | null;
   tokens_read: number;
+  tokens_cached: number;
   tokens_written: number;
   cost_usd: number;
   wall_s: number;
@@ -65,6 +61,8 @@ export type SavingBuild = {
   band_cost_per_file: number | null;
   sent_back: number | null;
   compacted: boolean | null;
+  /** Set on single builds only. */
+  gate_cost: SavingGateCost | null;
   finished_at: number;
   cost_basis: SavingCostBasis;
 };
@@ -83,6 +81,5 @@ export type SavingModeAnalytics = {
   left_out: { no_record: number; other_provider: number; unreadable: number };
   launches: { tally: number; priced: number };
   kinds: SavingKindRow[];
-  gates: SavingGate[];
   builds: SavingBuild[];
 };

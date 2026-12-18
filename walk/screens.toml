@@ -288,13 +288,13 @@ steps = [{ click = { role = "radio", name = "Prompt cache" } }]
 landmark = { role = "heading", name = "Cache by soul, role and model", exact = true }
 
 [screen.analytics-saving-mode]
-says = "Analytics, the Usage-saving mode section: builds one session made whole against ordinary pipeline builds, per kind with signed changes, per gate, and each single-session build beside ordinary builds of its size."
+says = "Analytics, the Usage-saving mode section, drawn as charts: each kind's cost per build one session against the ordinary pipeline, then per file, tokens and time; each single-session build's cost by gate and per file beside ordinary builds of its size; cost over time."
 from = "analytics"
 steps = [{ click = { role = "radio", name = "Usage-saving mode" } }]
-landmark = { role = "heading", name = "Inline builds", exact = true }
+landmark = { role = "heading", name = "Cost per build", exact = true }
 
 [screen.analytics-lean-context]
-says = "Analytics, the Lean context section: what a turn of a Lean chat costs against an ordinary chat on the same model, then what Lean set aside per chat and in total."
+says = "Analytics, the Lean context section, drawn as charts: what a turn of a Lean chat costs against an ordinary chat on the same model, then what Lean set aside per chat and in total, cut at the share fetched back."
 from = "analytics"
 steps = [{ click = { role = "radio", name = "Lean context" } }]
 landmark = { role = "heading", name = "What a turn costs", exact = true }
