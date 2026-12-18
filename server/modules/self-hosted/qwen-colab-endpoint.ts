@@ -63,8 +63,9 @@ const NO_TIME_LIMIT_ENV = {
  */
 export const QWEN_COLAB_EFFORT_LEVELS = ['off', 'low', 'high', 'xhigh'] as const;
 export type QwenColabEffort = (typeof QWEN_COLAB_EFFORT_LEVELS)[number];
-/** The level a Qwen chat runs at until one is chosen: no thinking. */
-export const QWEN_COLAB_DEFAULT_EFFORT: QwenColabEffort = 'off';
+/** The level a Qwen chat runs at until one is chosen: high thinking. */
+/** High by the operator's word (2026-12-18): Swift-Qwen4 with high thinking fixed three of three test bugs with no looping. */
+export const QWEN_COLAB_DEFAULT_EFFORT: QwenColabEffort = 'high';
 
 export function qwenColabBaseUrl(): string {
   return process.env.QWEN_COLAB_BASE_URL?.trim().replace(/\/+$/, '') || DEFAULT_BASE_URL;

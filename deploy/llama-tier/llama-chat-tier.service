@@ -6,6 +6,10 @@ Description=llama.cpp chat server on the tiered build (Qwen4 at 524,288 tokens, 
 # fit this box. Installed by deploy/llama-tier/build.sh; never enabled, never started by the build.
 #   sudo systemctl start llama-chat-tier   stops llama-chat, then loads the tier build
 #   sudo systemctl start llama-chat        stops the tier build, then loads llama-chat
+# Port 8092, not 8090: qwen-watchdog (hooks/qwen_watchdog) holds 127.0.0.1:8090 in front of this server, relays every request
+# and restarts this unit when an answer turns to garbage (operator, 2026-12-18). llama-chat on the same port behind it.
+# A restart the watchdog (or the night lane) makes runs 'systemctl reset-failed' first, so it never spends the start limit
+# below; the limit stays for crash loops, where OnFailure= must still hand the card back.
 # OnFailure= hands the card back: when this unit ends failed (its restarts spent, or a start that never passed
 # llama-chat-headroom) systemd starts llama-chat, so a tier that cannot serve leaves no idle card.
 Conflicts=llama-chat.service
@@ -53,6 +57,7 @@ Environment="GGML_VK_FA_SPARSE_DISABLE=1"
 # --spec-type draft-mtp: the model's own next-token head drafts ahead, about 25 to 30% faster writing (operator: on). It needs card room
 # beside Laya and the 2B: with it at --n-cpu-moe 10 the card ran out after a reset (2026-12-18 10:02), so one more expert layer runs on the processor.
 # Swift-Qwen4 (SC117's uncensored GSQ-RCO IQ2_S) on the operator's word (2026-12-18); the plain IQ2_S and the 3-bit IQ3_XXS beside it are the ways back.
+# Thinking defaults to high for any request that names no effort (operator, 2026-12-18); a request's own effort still wins.
 ExecStart=/opt/llama.cpp-b13396-kvtier/llama-server \
   --model /home/data/llama/models/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ2_S-abliterated-00001-of-00002.gguf \
   --alias qwen4-35b-a3b-abliterated \
@@ -60,9 +65,9 @@ ExecStart=/opt/llama.cpp-b13396-kvtier/llama-server \
   -ot per_layer_token_embd=CPU --load-mode mmap --lazy-mode on --no-repack \
   --ctx-size 524288 -ub 256 --parallel 1 --flash-attn on --jinja \
   --cache-ram 0 --ctx-checkpoints 16 --checkpoint-min-step 1024 \
-  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --chat-template-kwargs "{\"reasoning_effort\":\"off\",\"enable_thinking\":null}" \
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --chat-template-kwargs "{\"reasoning_effort\":\"high\",\"enable_thinking\":null}" \
   --reasoning-budget -1 --reasoning-budget-message "Okay, I have thought enough. Time to answer." \
-  --webui-config-file /home/data/llama/webui-settings.json --host 127.0.0.1 --port 8090 \
+  --webui-config-file /home/data/llama/webui-settings.json --host 127.0.0.1 --port 8092 \
   --kv-unified --kv-tier-dir /home/data/llama/kv-tier --kv-tier-pool-mib 1024 --kv-tier-lookahead off \
   --spec-type draft-mtp
 # Fails the start when the loaded model leaves under 4 GB available (MAN-434).
