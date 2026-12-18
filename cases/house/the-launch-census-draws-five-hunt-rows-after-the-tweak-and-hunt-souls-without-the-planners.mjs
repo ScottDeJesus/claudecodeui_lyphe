@@ -1,13 +1,13 @@
 // The census (`launch-table show`, what Settings → Agents → Edit Agent Chains draws) over a scratch table
 // holding one hunt row with a model and four without: the five rows `hunt.security` … `hunt.code` come
-// right after the tweak row, each `kind: "hunt"` with its soul, the model and effort `resolve` answers for it,
+// right after the tweak row and the single session's row, each `kind: "hunt"` with its soul, the model and effort `resolve` answers for it,
 // a boolean `model_pinned`, and ONE lane `hunt` whose note is the read-only sentence; `choices.hunt_souls` is
 // every generated shim the census draws as a soul row, less the two planners and any shim whose own `tools:`
 // line grants no Bash (a hunt's ending teaches `bash()`), read here from the shim files themselves. A second scratch table whose
 // `[hunt.behaviour]` names a well-formed soul no shim carries must draw a sentence in `problems` naming that
 // row, as a pin with no shim does: the reader cannot know it, so the census is where it is said.
 //
-// protects: /home/lyphe/.claude/hooks/launch_table/census.py, /home/lyphe/.claude/hooks/launch_table/roster.py, /home/lyphe/.claude/hooks/launch_table/table.py
+// protects: /home/lyphe/.claude/hooks/launch_table/census.py, /home/lyphe/.claude/hooks/launch_table/roster.py, /home/lyphe/.claude/hooks/launch_table/table.py, /home/lyphe/.claude/hooks/launch_table/single.py
 // writes: none
 
 import { spawnSync } from "node:child_process";
@@ -86,8 +86,12 @@ runCase(async (t) => {
   const tweakAt = names.indexOf("tweak");
   const want = KINDS.map((kind) => `hunt.${kind}`);
   if (tweakAt === -1) wrong.push("the census has no tweak row");
-  else if (JSON.stringify(names.slice(tweakAt + 1, tweakAt + 6)) !== JSON.stringify(want)) {
-    wrong.push(`the rows after the tweak's are ${JSON.stringify(names.slice(tweakAt + 1, tweakAt + 6))}`);
+  else {
+    // The single session's row ("single") stands between the tweak's and the hunts'.
+    const after = names.slice(tweakAt + 1).filter((name) => name !== "single").slice(0, 5);
+    if (JSON.stringify(after) !== JSON.stringify(want) || names[tweakAt + 1] !== "single") {
+      wrong.push(`the rows after the tweak's are ${JSON.stringify(names.slice(tweakAt + 1, tweakAt + 7))}`);
+    }
   }
   for (const kind of KINDS) {
     const row = census.rows.find((each) => each.name === `hunt.${kind}`);
