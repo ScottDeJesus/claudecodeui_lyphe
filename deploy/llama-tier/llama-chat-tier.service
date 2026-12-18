@@ -52,9 +52,9 @@ Environment="GGML_VK_FA_SPARSE_DISABLE=1"
 # --kv-tier-lookahead is the mode that measured faster at the deepest step the window reached (MAN-749).
 # --spec-type draft-mtp: the model's own next-token head drafts ahead, about 25 to 30% faster writing (operator: on). It needs card room
 # beside Laya and the 2B: with it at --n-cpu-moe 10 the card ran out after a reset (2026-12-18 10:02), so one more expert layer runs on the processor.
-# Trying the 2-bit IQ2_S on the operator's word (2026-12-18); the 3-bit IQ3_XXS beside it is the way back.
+# Swift-Qwen4 (SC117's uncensored GSQ-RCO IQ2_S) on the operator's word (2026-12-18); the plain IQ2_S and the 3-bit IQ3_XXS beside it are the ways back.
 ExecStart=/opt/llama.cpp-b13396-kvtier/llama-server \
-  --model /home/data/llama/models/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-abliterated-00001-of-00002.gguf \
+  --model /home/data/llama/models/Swift-Qwen4-35B-A3B-GSQ-RCO-IQ2_S-abliterated-00001-of-00002.gguf \
   --alias qwen4-35b-a3b-abliterated \
   -ngl 99 -dev Vulkan0 --threads 8 --n-cpu-moe 11 --no-host \
   -ot per_layer_token_embd=CPU --load-mode mmap --lazy-mode on --no-repack \
