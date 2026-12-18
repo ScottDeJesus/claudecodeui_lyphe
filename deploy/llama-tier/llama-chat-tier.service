@@ -30,8 +30,6 @@ Environment="HOME=/home/lyphe"
 # qwen4exp no longer uses.
 Environment="GGML_VK_DISABLE_GDN_CHUNKED=1"
 Environment="GGML_VK_FA_SPARSE_DISABLE=1"
-# GGML_VK_KEEPALIVE=10: a 4-byte write to the card every 10 s so it never idles. Test (2026-12-18) of whether the run-of-one-character fault comes from the card's idle power state: the same process went bad after idle stretches of 40 minutes and ten hours.
-Environment=GGML_VK_KEEPALIVE=10
 # The -ub rule: the largest of 512, 256, 128 whose predicted card memory at 524,288 tokens stays at least
 # 256 MiB under llama-chat's card memory at 131,072 (INV-1057: the Radeon is lent a fixed amount, and llama-chat
 # already fills it). All figures MiB.
@@ -52,11 +50,12 @@ Environment=GGML_VK_KEEPALIVE=10
 # Re-derive the table when the model, llama-chat's -ub or the context changes.
 # --kv-unified: the tier refuses a non-unified cache, and --parallel 1 leaves it non-unified (the first window met that refusal).
 # --kv-tier-lookahead is the mode that measured faster at the deepest step the window reached (MAN-749).
-# --spec-type draft-mtp: the model's own next-token head drafts ahead; writing measured about 25 to 30% faster (2026-12-17).
+# --spec-type draft-mtp: the model's own next-token head drafts ahead, about 25 to 30% faster writing (operator: on). It needs card room
+# beside Laya and the 2B: with it at --n-cpu-moe 10 the card ran out after a reset (2026-12-18 10:02), so one more expert layer runs on the processor.
 ExecStart=/opt/llama.cpp-b13396-kvtier/llama-server \
   --model /home/data/llama/models/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-abliterated-00001-of-00002.gguf \
   --alias qwen4-35b-a3b-abliterated \
-  -ngl 99 -dev Vulkan0 --threads 8 --n-cpu-moe 10 --no-host \
+  -ngl 99 -dev Vulkan0 --threads 8 --n-cpu-moe 11 --no-host \
   -ot per_layer_token_embd=CPU --load-mode mmap --lazy-mode on --no-repack \
   --ctx-size 524288 -ub 256 --parallel 1 --flash-attn on --jinja \
   --cache-ram 0 --ctx-checkpoints 16 --checkpoint-min-step 1024 \
