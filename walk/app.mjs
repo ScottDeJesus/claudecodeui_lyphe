@@ -14,7 +14,6 @@ const UNFOLD_LIMIT_MS = 8_000;
 const RAIL_SETTLE_MS = 4_000;
 /** How many times unfold presses a door when no place shows after the press. */
 const UNFOLD_ATTEMPTS = 2;
-const FILES_LIMIT_MS = 15_000;
 /** The Files view's label (locales/en common.json tabs.files), typed into the command palette. */
 const FILES_VIEW_LABEL = 'Files';
 /** The Git view's label (locales/en common.json tabs.git), typed into the command palette. */
@@ -287,14 +286,15 @@ async function openFilesTab(page) {
  */
 async function openFile(page, params) {
   const strip = page.getByRole('group', { name: 'Folders', exact: true });
-  await strip.waitFor({ state: 'visible', timeout: FILES_LIMIT_MS });
+  await strip.waitFor({ state: 'visible', timeout: READY_LIMIT_MS });
   const roots = await strip.locator('button[title]').evaluateAll((chips) => chips.map((chip) => ({ path: chip.title, pressed: chip.getAttribute('aria-pressed') === 'true' })));
   const { root, segments } = placeOf(roots, String(params.file));
   if (!root.pressed) await strip.getByTitle(root.path, { exact: true }).click();
   const crumbs = page.getByRole('navigation', { name: 'Folder path', exact: true }).getByRole('button');
   if (await crumbs.count()) await crumbs.first().click();
   const listing = page.getByRole('region', { name: 'Folder contents', exact: true });
-  for (const segment of segments) await listing.getByTitle(segment, { exact: true }).first().click({ timeout: FILES_LIMIT_MS });
+  // A folder's read is as slow as the Files tab's own (openFilesTab waits READY_LIMIT_MS for it), so each press waits that long for its row.
+  for (const segment of segments) await listing.getByTitle(segment, { exact: true }).first().click({ timeout: READY_LIMIT_MS });
 }
 
 /** The strip folder holding the file and the names to press under it; throws naming the folders when none holds it. */

@@ -25,8 +25,6 @@ const BODY = String.raw`
   }, [INPUT]);
   await page.fill(INPUT, '/tmp/zzfake-one');
   await sleep(1000);
-  await page.keyboard.press('Escape');
-  await sleep(300);
   await page.fill(GH, 'https:/' + '/github.com/zzfake/zzfake');
   await sleep(1000);
   out.s1 = await readMarks();

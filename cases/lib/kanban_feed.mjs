@@ -27,7 +27,7 @@ const PRESENCE_FRAME = "chat.presence";
 export function walk({ board = BOARD.id, card, title = "", state = "walking", flow = "bug", hold = null, cases = [], stages = [] }) {
   return {
     board, card, title, state, flow, part: "whole", sorted_by: "jev", confidence: 0.9, hold, waits_on: null,
-    chain_id: `case-chain-${card}`, cases, stages,
+    chain_id: `case-chain-${card}`, cases, stages, single: null,
   };
 }
 

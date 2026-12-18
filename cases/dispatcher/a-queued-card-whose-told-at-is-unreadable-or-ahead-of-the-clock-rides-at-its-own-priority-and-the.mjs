@@ -3,7 +3,7 @@
 // launched in order. One unreadable row must not fail the whole take-up step (card_rule guards a step whole, so a
 // key that raises would launch nothing at all) nor the feed the board reads.
 //
-// protects: /home/lyphe/.claude/hooks/dispatcher/card_age.py, /home/lyphe/.claude/hooks/dispatcher/card_rule.py, /home/lyphe/.claude/hooks/dispatcher/report_cards.py
+// protects: /home/lyphe/.claude/hooks/dispatcher/card_age.py, /home/lyphe/.claude/hooks/dispatcher/card_rule.py, /home/lyphe/.claude/hooks/dispatcher/report_cards.py, /home/lyphe/.claude/hooks/autopilot/gate.py
 // writes: none
 
 import { broken, held, runCase } from "../lib/case.mjs";

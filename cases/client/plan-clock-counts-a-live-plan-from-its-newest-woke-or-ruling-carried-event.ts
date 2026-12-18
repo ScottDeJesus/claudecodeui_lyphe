@@ -1,11 +1,12 @@
-// protects: src/modules/dispatcher/PlanFace.tsx
+// protects: src/modules/dispatcher/PlanFace.tsx, src/modules/dispatcher/PlanGates.tsx
 // writes: none
 //
 // A walk resumed on its designer's ruling (ruling-carried) or at the end of a wait (woke) is a start of work, as
 // launched and relaunched are (gaps-finish-in-the-feature, phase cloudcli-wait): the live plan's clock counts from it.
 // The wait event itself starts nothing: the walk is holding.
 //
-// PlanFace.tsx is imported in node with its stylesheets answered empty and window and localStorage stood in, and its
+// PlanFace.tsx is imported in node with its stylesheets answered empty, the chat barrel (which PlanGates reaches for a helper's transcript, and whose
+// Vite-only imports node cannot load) answered with a stub, and window and localStorage stood in, and its
 // PlanClock rendered to static markup over en/common.json. Each events list is judged against the same clock rendered for
 // a plain launch at the second it should count from, so the clock's own wording never enters the check.
 
@@ -27,7 +28,7 @@ runCase(async () => {
   if (!existsSync(PIECE)) return broken("src/modules/dispatcher/PlanFace.tsx is not on disk");
   register(
     "data:text/javascript," +
-      encodeURIComponent("export async function load(url, context, next) { if (/\\.(css|svg|png)(\\?|$)/.test(url)) return { format: 'module', source: 'export default {}', shortCircuit: true }; return next(url, context); }"),
+      encodeURIComponent("export async function load(url, context, next) { if (/\\.(css|svg|png)(\\?|$)/.test(url)) return { format: 'module', source: 'export default {}', shortCircuit: true }; if (/\\/src\\/modules\\/chat\\/index\\.tsx?$/.test(url)) return { format: 'module', source: 'export const SubagentTranscriptView = () => null;', shortCircuit: true }; return next(url, context); }"),
   );
   const kept = new Map<string, string>();
   (globalThis as any).window ??= globalThis;
