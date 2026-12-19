@@ -119,6 +119,11 @@ says = "Cerberus: the fleet's health."
 steps = [{ click = { mark = "cerberus" } }, { wait = { role = "tab", name = "Cerberus", exact = false } }, { click = { role = "tab", name = "Cerberus", exact = false } }]
 landmark = { role = "heading", name = "Cerberus" }
 
+[screen.gina]
+says = "Cerberus, the Gina face: what Gina sent from the Daybook's ? button and what became of each note."
+steps = [{ click = { mark = "cerberus" } }, { wait = { role = "tab", name = "Gina", exact = false } }, { click = { role = "tab", name = "Gina", exact = false } }]
+landmark = { role = "heading", name = "Gina", exact = false }
+
 [screen.analytics]
 says = "The Analytics area: the house's measured figures by section."
 steps = [{ click = { mark = "insights" } }, { wait = { role = "tab", name = "Analytics", exact = false } }, { click = { role = "tab", name = "Analytics", exact = false } }]

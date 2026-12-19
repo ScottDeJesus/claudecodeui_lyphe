@@ -192,6 +192,8 @@
           "src/shared/carrier-bulletins-types.ts",
           "src/shared/upload-runs-types.ts",
           "src/shared/scheduling-report-types.ts",
+          "src/shared/daybook-feedback-types.ts",
+          "src/shared/daybook-feedback-words.ts",
           "src/shared/bulletin-compare-types.ts",
           "src/shared/codex-review-types.ts",
           "src/shared/shadow-scoreboard-types.ts",

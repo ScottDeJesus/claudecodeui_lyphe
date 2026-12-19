@@ -23,8 +23,9 @@ runCase(async () => {
   const faces = t.foot.match(/const FACES\s*=\s*\[([\s\S]*?)\]\s*as const/);
   const rows = faces ? [...faces[1].matchAll(/\{[^{}]*\}/g)].map((m) => m[0]) : [];
   const ids = rows.map((r) => (r.match(/id:\s*'([\w-]+)'/) || [])[1]);
-  if (rows.length !== 9 || ids[8] !== "proving") wrong.push("FACES holds " + JSON.stringify(ids) + ", not nine ending in proving");
+  if (rows.length !== 10 || ids[8] !== "proving" || ids[9] !== "gina") wrong.push("FACES holds " + JSON.stringify(ids) + ", not ten with proving ninth and gina tenth");
   else if (!/labelKey:\s*'cerberus\.provingViews\.tab'/.test(rows[8]) || !/hintKey:\s*'cerberus\.provingViews\.tabHint'/.test(rows[8]) || !/icon:\s*FlaskConical\b/.test(rows[8])) wrong.push("the Proving row is " + rows[8].replace(/\s+/g, " "));
+  if (rows.length === 10 && !(/labelKey:\s*'cerberus\.gina\.tab'/.test(rows[9]) && /hintKey:\s*'cerberus\.gina\.tabHint'/.test(rows[9]) && /icon:\s*MessageCircleQuestion\b/.test(rows[9]))) wrong.push("the Gina row is " + rows[9].replace(/\s+/g, " "));
   const kept = t.kept.match(/KEPT_VIEWS[^=]*=\s*\[([^\]]*)\]/);
   if (!kept || !/'proving'/.test(kept[1])) wrong.push("KEPT_VIEWS does not hold 'proving'");
   const at = [...t.panel.matchAll(/<KeptView\s+id="proving"/g)].map((m) => m.index);
@@ -49,5 +50,5 @@ runCase(async () => {
   if (words.tab !== "Proving") wrong.push("the tab reads " + JSON.stringify(words.tab));
   if (String(words.tabHint ?? "").replace(/’/g, "'") !== HINT) wrong.push("the hint reads " + JSON.stringify(words.tabHint));
   if (wrong.length) return broken(wrong.slice(0, 4).join("; "));
-  return held("strip: CerberusView, nine FACES ending in Proving, KEPT_VIEWS, one KeptView after Scheduling's; PROVING_VIEWS " + JSON.stringify(rowIds) + "; words Proving and its hint");
+  return held("strip: CerberusView, ten FACES with Proving ninth and Gina tenth, KEPT_VIEWS, one KeptView after Scheduling's; PROVING_VIEWS " + JSON.stringify(rowIds) + "; words Proving and its hint");
 });

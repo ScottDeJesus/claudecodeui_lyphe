@@ -3,14 +3,14 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { CerberusView } from '@/shared/types';
 
 /**
- * The views the tab keeps mounted (`hidden`) once shown, as Fleet is: Tours, Bulletins, Uploads, Scheduling and Proving hold a
+ * The views the tab keeps mounted (`hidden`) once shown, as Fleet is: Tours, Bulletins, Uploads, Scheduling, Proving and Gina hold a
  * place a person left (the open tour, pano and face; the open carrier and page; the window, the filters and the open run; the
- * window, the filters and the open entry; the chosen proving view and what was left in it) and read on open and on a press, never on a timer or while hidden, so left
- * mounted they cost nothing. Uploads and Scheduling read a third way too, when their feed tells them something moved, and
+ * window, the filters and the open entry; the chosen proving view and what was left in it; Waiting or All and the open note) and read on open and on a press, never on a timer or while hidden, so left
+ * mounted they cost nothing. Uploads, Scheduling and Gina read a third way too, when their feed tells them something moved, and
  * only while shown. Fleet is kept too, but it is always mounted and keeps its place in the document. History and Catalog
  * hold no place and are mounted only while they show.
  */
-const KEPT_VIEWS: readonly CerberusView[] = ['tours', 'bulletins', 'uploads', 'scheduling', 'proving'];
+const KEPT_VIEWS: readonly CerberusView[] = ['tours', 'bulletins', 'uploads', 'scheduling', 'proving', 'gina'];
 
 /**
  * What the Cerberus panel's kept views need from the panel: which views have been shown at least once, and where each

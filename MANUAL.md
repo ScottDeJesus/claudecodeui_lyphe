@@ -16258,7 +16258,7 @@ The pieces Cerberus's views share: the Uploads view composes them, and the Sched
 
 | file | gives | rules |
 |---|---|---|
-| `src/shared/hooks/useEventFeed.ts` | `useEventFeed<F>({ url, parse, active, name })` → `EventFeed<F>` `{ subscribe, redial }`; `FeedEvent<F>` = `{ kind: 'open' } \| { kind: 'frame'; frame: F }`; `useFeedEvents<F>(feed, listener)` | ONE `EventSource` per view, open only while `active`. Each (re)dial is told as `open` (the feed keeps no history, so a reader reads again). `url` and `parse` are held by ref, read at every dial, so inline functions never re-dial. A dial the lane REFUSES (a status: 503 while the engine boots, 401) is dialled again after 1 s doubling to 30 s — the browser never re-dials those and the backend offers no "I am back" event; `redial` dials a refused feed at once (Refresh, Try again). A listener that throws is isolated and logged. `name` fills the two console lines (`upload runs` for the Uploads view). |
+| `src/shared/hooks/useEventFeed.ts` | `useEventFeed<F>({ url, parse, eventNames?, active, name })` → `EventFeed<F>` `{ subscribe, redial }`; `FeedEvent<F>` = `{ kind: 'open' } \| { kind: 'frame'; frame: F }`; `useFeedEvents<F>(feed, listener)` | ONE `EventSource` per view, open only while `active`. Each (re)dial is told as `open` (the feed keeps no history, so a reader reads again). `url` and `parse` are held by ref, read at every dial, so inline functions never re-dial. A dial the lane REFUSES (a status: 503 while the engine boots, 401) is dialled again after 1 s doubling to 30 s — the browser never re-dials those and the backend offers no "I am back" event; `redial` dials a refused feed at once (Refresh, Try again). A listener that throws is isolated and logged. `name` fills the two console lines (`upload runs` for the Uploads view). `eventNames` lists the server's NAMED events (`event: note`) to hear beside the unnamed ones, since `onmessage` hears an unnamed event only; `parse(data, eventName)` is handed the name (`message` for an unnamed one). The Gina face's feed (`daybook feedback`) is the one that names events. |
 | `src/shared/hooks/useCoalescedCall.ts` | `useCoalescedCall(run, windowMs, active)` → the request | Many asks, one call: the first arms ONE timeout, the latest `run` fires once. Armed only by an event, never re-armed by itself, cleared when `active` goes false or the caller goes. |
 | `src/shared/ui/HowOften.tsx` (from `@/shared/ui`) | `<HowOften days hours words />` | `words` is the i18n key prefix whose leaves it reads (`noDay`, `busiestDay`, `daysLabel`, `dayTitle`, `dayTitleTests`, `legend.clean`/`.hiccup`/`.test`, `today`, `noHour`, `busiestHour`, `hoursLabel`, `hourTitle`); the Uploads view hands `cerberus.uploads.often`. Data attributes: `data-how-often` (root), `data-how-often-day`, `data-how-often-hour` (`.verify/uploads-fill-gate.mjs` selects the last two). Paints by tone names only; colour never stands alone. |
 | `src/shared/dayBuckets.ts` | `DayBucket`, `DayBucketItem` = `{ at, part: 'clean' \| 'hiccup' \| 'test' \| null }`, `bucketDays(items, days, now)`, `bucketHours(items)` | In the BROWSER's local time. Days: the window opens at `now` less `days` × 24 h, so it touches one local day more than `days` (a 7-day window has 8 buckets, a 90-day one 91), stepped by the calendar, today last (the day `now` falls on); an item counts in its `part`, a `null` part in no column, and an item older than the window or after `now` is in no day's column. A caller hands the window as the server answered it: the Uploads view passes `days` = `overview.window.days` and `now` = `overview.generated_at` as epoch ms, so the last column is the day its newest runs fell on. Hours: 24 counts, midnight first; every item but a `test` (a `null` included); an unreadable `at` is left out. A caller maps its own rows to items (the Uploads view: `useUploadsRead`'s `dayItemOf`). Listed in `.oxlintrc.json`'s `frontend-shared-file` boundaries element. |
@@ -18008,3 +18008,94 @@ Words: the `analytics.savingMode.*` and `analytics.leanContext.*` blocks of `src
 Rules: a figure is a cost, so lower is a saving; only single-session builds are drawn one by one (ordinary builds feed the baselines only); every figure drawn is the verb's, but for a build's change against its size band and the Lean bar's two lengths (freed × share), each worked from two of the verb's figures.
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/analytics/charts/PairBars.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/analytics/charts/RowMarks.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/analytics/charts/StackBars.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/analytics/charts/TimeDots.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/analytics/sections/figureWords.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/analytics/sections/lean-context/LeanContextSection.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/analytics/sections/lean-context/LeanCostCharts.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/analytics/sections/lean-context/LeanFreedPart.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/analytics/sections/saving-mode/SavingBuildCharts.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/analytics/sections/saving-mode/SavingKindCharts.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/analytics/sections/saving-mode/SavingModeSection.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/analytics/sections/saving-mode/SavingTimeCharts.tsx
+
+## MAN-10827 — The daybook-feedback lane — /api/daybook-feedback forwarded to the Daybook's internal feedback surface (:8020), and the three acts that decide a note
+
+`server/modules/daybook-feedback/` is the lane between the browser and the Daybook's internal door (Gina's app, `/home/lyphe/.claude/gina`, :8020), in the scheduling-report lane's shape (MAN-9996), plus the three acts that decide a note. Mounted in `server/index.ts` at `/api/daybook-feedback` behind `authenticateToken`, after the scheduling-report lane. The browser never holds the secret. Its client is `api.daybookFeedback`, for the Cerberus tab's Gina face.
+
+| File | Holds |
+|---|---|
+| `daybook-feedback.module.ts` | `createDaybookFeedbackModule()`; the ONLY reader of the environment for this lane; mounts the acts BEFORE the rows |
+| `daybook-feedback.routes.ts` | `createDaybookFeedbackRouter({ forward, stream })`: the three-row table and the id rule (`NOTE_ID_RULE`); the shared router (MAN-8908) does the rest |
+| `daybook-feedback.acts.ts` | `createDaybookFeedbackActsRouter`: the three act routes, the note read, the decision's write |
+| `daybook-feedback.inputs.ts` | each act's body, read into a typed input or the 422 sentence; pure |
+| `daybook-feedback.verbs.ts` | `fileBug`, `makeFeature` and Gina's board lookup |
+| `index.ts` | barrel the entrypoint imports |
+| `src/shared/daybook-feedback-words.ts` | `buildBugWords`, `describeWhereSheWas`: the Bug form's prefilled words (client side; the server never builds them); its view-name table is a `Map`, so a name like `constructor` reads as unknown |
+
+## Configuration (the lane adds three variables)
+| Variable | Default | Meaning |
+|---|---|---|
+| `DAYBOOK_URL` | `http://127.0.0.1:8020` | the Daybook's origin |
+| `DAYBOOK_ENV_FILE` | `/home/lyphe/.claude/gina/.internal.env` | file holding the Daybook's `EIS_INTERNAL_SECRET=` |
+| `DAYBOOK_FOLDER` | `/home/lyphe/.claude/gina` | the Daybook's folder: the path a Bug is filed for and the repo a Feature's plan names |
+The forwarder is built with `label: 'daybook-feedback'`; warnings read `[daybook-feedback] no usable internal secret in <file>: <cause>`.
+
+## Allowlist (3 rows in `ALLOWLIST`, GET only; upstream prefix `/api/internal/feedback`)
+A method+path not in the table is the lane's own 404 `{ error: 'not a route of the daybook-feedback lane' }`; it never reaches the Daybook. A query key that is not a row's is dropped, so an EventSource's `?token=` never leaves.
+| Method path | Query keys | Bound | Reply |
+|---|---|---|---|
+| `GET /notes` | `state` waiting\|all | 30 s | json |
+| `GET /notes/:id` | none; `:id` a whole number of 1-10 digits, no leading zero (`NOTE_ID_RULE` = `/^(?!0)\d{1,10}$/`) | 30 s | json |
+| `GET /feed` | none | 10 s to connect | stream |
+A failed check is the lane's 422 `{ error: '<name> must be <expects>' }`; the lane's own faults are `{ error }`: unreachable 503, unreadable 502, no secret 503.
+
+## The acts (POST, in front of the rows)
+Each act validates its body and the id first (a 422 sentence, nothing asked of the Daybook), reads the note through the lane (a 404 passes through; a note holding an outcome is 409 `{ error: 'decided', outcome }` and no verb runs), runs its verb, then writes the decision with the forwarder to `POST /api/internal/feedback/notes/:id/outcome` as the operator's login, and answers 201 `{ outcome }`.
+| Route | Body | Verb | Decision |
+|---|---|---|---|
+| `POST /notes/:id/bug` | `title` 1-200, `priority` low\|medium\|high, `words` 1-8,000 | Gina's board is found (the live, non-detector board whose repos include `DAYBOOK_FOLDER`) or made (`createBoard({ name: 'Gina', repos: [folder] })`); then `dispatcher bug file --path <folder> --title=… --priority … --key daybook-note:<id> -- <words>`, no `--source` (it takes only nightly or cerberus; cerberus would land the card on the Cerberus board). First line `FILED`, `ALREADY FILED` or `REOPENED` gives the ticket N | `{ act: 'bug', ref: String(N), title }` |
+| `POST /notes/:id/feature` | `arc` (roadmap NAME_PATTERN), `title`, `goal` within the roadmap's fences | `dispatcher show daybook-note-<id>` exit 0: already made. Else the roadmap's `writeArgv('add')` for `{ kind: 'plan', name: 'daybook-note-<id>', parent: arc, repo: folder }`, run by `relayRoadmapWrite`; expects `ADDED daybook-note-<id> (plan) — idea — …` | `{ act: 'feature', ref: 'daybook-note-<id>', title }` |
+| `POST /notes/:id/aside` | `note` at most 500, optional | none | `{ act: 'aside', ref: null, title: null, note }` |
+Every text an act takes (`title`, `words`, `goal`, the aside `note`) is refused 422 before any verb when it holds a lone surrogate or a NUL (`isStorable`). The aside's sentence reads `note must be text of at most 500 characters`.
+A refusal (a non-zero dispatcher exit with its line on stdout, `REFUSED …`) is 422 `{ error: <that line> }`; a dispatcher that did not answer is 502 `{ error }`. A Feature add that is refused re-runs `show daybook-note-<id>`: when the plan stands (a simultaneous press made it), the press records it as made, not a 422. A verb that ran whose record did not land is 502 `{ error, made: { act, ref, title } }`; the same press records it, because `--key` finds the ticket and the plan's name finds the plan.
+
+## Rules an editor must not break
+1. **The rows are GET only.** The writes are the acts', through `forward`; no write is a row.
+2. **An id is checked before a byte leaves** (`NOTE_ID_RULE`), in the rows and in the acts.
+3. **The secret is not read here.** It stays in the forwarder (INV-8633); this module only names the file.
+4. **No timer, no cache, no model call.** The only socket the lane keeps is the open feed, one per watching browser, closed with it.
+5. **A verb is safe to run twice for one note.** Do not add a verb whose second run files a second ticket or plan.
+6. **No `--source` on the Bug.** Gina's board is found by the folder.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/daybook-feedback/daybook-feedback.acts.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/daybook-feedback/daybook-feedback.inputs.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/daybook-feedback/daybook-feedback.module.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/daybook-feedback/daybook-feedback.routes.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/daybook-feedback/daybook-feedback.verbs.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/daybook-feedback/index.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/daybook-feedback-words.ts
+
+## MAN-10829 — The Gina face — src/modules/daybook-feedback: GinaView, its parts, its hooks and its wire
+
+The Gina face of the Cerberus strip, the tenth view after Proving: what Gina sent from the Daybook's ? button and what became of each note. Live: it reads the daybook-feedback lane (MAN-10827, `/api/daybook-feedback`) and runs the three acts through it; no fixture and no `FILL:` marker is left. Strip, kept views, words: MAN-10643, MAN-8918, MAN-9893.
+
+## Files (`src/modules/daybook-feedback`)
+| file | holds |
+|---|---|
+| `index.ts` | the barrel: `GinaView`, lazy (its own chunk, loaded on the first show) |
+| `GinaView.tsx` | the container: `shown` prop, `state` (Waiting or All), `openId`; reads nothing while hidden; mounted by `CerberusPanel.tsx` inside `<KeptView id="gina">` |
+| `GinaHead.tsx` | the head: the count of waiting notes (warn), Waiting · All, Refresh |
+| `NoteList.tsx`, `NoteRow.tsx` | the list: waiting oldest first, then under All the decided newest first; a row's first line clamps to two |
+| `NoteSheet.tsx` | a note open: her words whole, when, who, door, where she was, the three acts |
+| `BugForm.tsx`, `FeatureForm.tsx`, `AsideForm.tsx` | the three acts' forms; the feature's epic picker is the kit's `Select`, labelled "Roadmap › Milestone › Epic" |
+| `ActFoot.tsx` | an act running, refused (danger) or made but not recorded (warn, press again) |
+| `hooks/useNotesRead.ts` | `useNotesRead(shown, state)` → `{ read, refresh, readAgain, readAt }`: the notes through `useLaneRead` (key = the state, null while hidden), ONE `EventSource` on `api.daybookFeedback.feedUrl` (`useEventFeed`, named events `note` and `decided`, active only while shown) that reads again on each frame (coalesced 500 ms) and on every (re)open; the loading state is `held` after 150 ms; the lane's 503 is `trouble` (`no_secret` → secret, else daybook); `readAt` is the clock every age is counted from |
+| `hooks/useNoteActs.ts` | `useNoteActs(onDecided)` → `{ act, fileBug, makeFeature, setAside, clear }`: one press at a time; 201 and 409 → the decision (told to `onDecided`), 422 → refused with the house's words, 502 with `made` → unmade, anything else → the `cerberus.gina.act.unread` words; an answer after `clear` is not drawn on the next form |
+| `hooks/useGinaEpics.ts` | every roadmap epic not complete (`useRoadmap`, `openEpicsOf`) and the last epic chosen for a Gina feature, in localStorage `daybook-feedback.last-epic` |
+| `utils/ginaWire.ts` | `readActAnswer(status, body)`: an act's answer read at the edge into `ActAnswer` |
+| `utils/ginaModel.ts` | `orderNotes`, `groupEpics`, `openEpicsOf`, `noteOnSheet` (the sheet stays on a note that left the Waiting list, carrying the decision just recorded), `GinaRead`, `GinaActState` |
+| `utils/ginaWords.ts` | the words' helpers; `bugDraft` takes the lane's default words (`buildBugWords`, `ginaSentLine` of `src/shared/daybook-feedback-words.ts`, the one copy of the Gina-sent line) and `featureGoal` the same line; `calendarDay`, `ZONE` (times in Los Angeles time) |
+| `src/shared/daybook-feedback-words.ts` | `buildBugWords` and `ginaSentLine`, the lane's words shared with the face; listed in `.oxlintrc.json` (INV-5890) |
+| `src/shared/daybook-feedback-types.ts` | the lane's wire types (`GinaNote`, `GinaAct`, `GinaDoor`, `GinaOutcome`, `GinaNotesState`), read by the module and `api.daybookFeedback`; listed in `.oxlintrc.json` (INV-5890) |
+
+## Reads and acts
+- Reads: on the first show and on every return (the key comes back), on Waiting · All, on Refresh and Try again, and on each `note` or `decided` frame of the feed; every (re)open of the feed reads again, since a drop loses frames. Hidden: the feed is closed and nothing is read (the walk's request log showed none in 5 s away from the face).
+- The feed's events are NAMED (`event: note`), which `onmessage` never hears: `useEventFeed` takes `eventNames` (MAN-9989).
+- `now` on the face is `readAt`: ages are counted from the newest read, never a timer.
+- Acts: Bug and Feature go to `api.daybookFeedback.fileBug` / `makeFeature`, Set aside to `setAside`; the lane (MAN-10827) runs the verb and records the decision. A refused act shows the house's words over its press; a 502 says what was made and that pressing again records it.
+- The Feature form keeps the last epic chosen on the device (a press on Add the feature keeps it) and chooses it first while the roadmap still holds it as open.
+
+## Rules
+- Parts come from `@/shared/ui`; no hand-built control (MAN-575). Tone: waiting is warn, nothing waiting positive, decided info, set aside neutral, refused danger, the 502 and unreachable warn.
+- Empty: "Nothing from Gina yet" under All; "Nothing waiting" with Show all under Waiting (the waiting read cannot tell nothing sent from all decided).
+- No `setInterval`; hidden, the face holds no feed.
+- Words: `cerberus.gina.*` (MAN-9893), English only.
+- Fetch, `EventSource` and the shared api appear only under `hooks/`.
+- Proof: `cases/face/the-proving-face-stands-on-the-cerberus-strip-in-its-four-places-and-bulletin-compare-is-the-first.mjs` holds the ten `FACES`, `KEPT_VIEWS` and the one `KeptView` after Proving's.
+
+governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/daybook-feedback/, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/daybook-feedback-types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/daybook-feedback-words.ts

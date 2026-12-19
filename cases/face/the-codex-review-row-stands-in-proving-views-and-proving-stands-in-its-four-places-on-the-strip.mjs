@@ -22,8 +22,8 @@ runCase(async () => {
   const foot = read("src/modules/cerberus/CerberusFoot.tsx") ?? "";
   const faces = (foot.match(/const\s+FACES\s*=\s*\[([\s\S]*?)\]\s*as const/) || [])[1] ?? "";
   const rows = [...faces.matchAll(/\{\s*id:\s*'([a-z-]+)'([^}]*)\}/g)];
-  const last = rows.at(-1);
-  if (rows.length !== 9 || !last || last[1] !== "proving" || !/labelKey:\s*'cerberus\.provingViews\.tab'/.test(last[2]) || !/hintKey:\s*'cerberus\.provingViews\.tabHint'/.test(last[2]) || !/icon:\s*FlaskConical/.test(last[2])) wrong.push("FACES has " + rows.length + " rows, last " + (last ? last[1] : "none") + ", not the ninth proving row");
+  const last = rows[8];
+  if (rows.length !== 10 || !last || last[1] !== "proving" || !/labelKey:\s*'cerberus\.provingViews\.tab'/.test(last[2]) || !/hintKey:\s*'cerberus\.provingViews\.tabHint'/.test(last[2]) || !/icon:\s*FlaskConical/.test(last[2])) wrong.push("FACES has " + rows.length + " rows, last " + (last ? last[1] : "none") + ", not the ninth proving row");
   const kept = read("src/modules/cerberus/hooks/useKeptViews.ts") ?? "";
   if (!/KEPT_VIEWS[^=]*=\s*\[[^\]]*'proving'/.test(kept)) wrong.push("KEPT_VIEWS lacks 'proving'");
   const panel = read("src/modules/cerberus/CerberusPanel.tsx") ?? "";

@@ -3334,9 +3334,9 @@ export type CerberusEnrollRefusal =
 
 /**
  * The Cerberus tab's views, in the order its strip offers them: Fleet, Catalog, Fixes, History, Tours, Bulletins, Uploads,
- * Scheduling, then Proving. The root's view table gives each its name and its hint.
+ * Scheduling, Proving, then Gina. The root's view table gives each its name and its hint.
  */
-export type CerberusView = 'fleet' | 'catalog' | 'fixes' | 'history' | 'tours' | 'bulletins' | 'uploads' | 'scheduling' | 'proving';
+export type CerberusView = 'fleet' | 'catalog' | 'fixes' | 'history' | 'tours' | 'bulletins' | 'uploads' | 'scheduling' | 'proving' | 'gina';
 
 // ---------------------------
 
