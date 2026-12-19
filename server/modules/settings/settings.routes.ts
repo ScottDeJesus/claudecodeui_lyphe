@@ -193,6 +193,9 @@ export function createSettingsRouter(
   // The gates' ceiling beside the switches, host-wide too: one value on the PUT body, whole hours or `null` for off.
   router.get('/single-session-ceiling', respond(() => service.getSingleSessionCeiling()));
   router.put('/single-session-ceiling', respond((req) => service.setSingleSessionCeiling(req.body?.hours)));
+  // How many of one epic's one-session features may build at once, host-wide: one value on the PUT body, a whole number from 1 to 8.
+  router.get('/single-session-epic-width', respond(() => service.getSingleSessionEpicWidth()));
+  router.put('/single-session-epic-width', respond((req) => service.setSingleSessionEpicWidth(req.body?.width)));
   router.get('/push/vapid-public-key', respond(() => service.getVapidPublicKey()));
   router.post('/push/subscribe', respond((req) => service.subscribeToPush(userId(req), req.body ?? {})));
   router.post('/push/unsubscribe', respond((req) => service.unsubscribeFromPush(

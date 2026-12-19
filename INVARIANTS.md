@@ -7804,7 +7804,7 @@ async def main():
 asyncio.run(main())
 EOF
 cat > "$D/p.sh" <<'EOF'
-cd /opt/shadow-connector && venv/bin/python -I "$1/p.py" 2>&1 | tail -3
+cd /opt/shadow-connector && ~/.claude/scripts/sc-db py "$1/p.py" 2>&1 | tail -3
 EOF
 bash "$D/p.sh" "$D"
 # expect: "newest 60 tours: (14, 7) | newest 60 with panorama_count >= 12: (19, 8)" and a row line that says "19 of 60 recent tours" without "12+ panos" while the qualifier is missing (the tallies drift as tours arrive; the point is that the unfiltered sample does not give 19)
@@ -8402,7 +8402,7 @@ async def main():
     print('fresh: tours with a flag', tours, '| tours showing a removed material', removed, '| room-flags', flags)
 asyncio.run(main())
 PY
-venv/bin/python -I "$1/e.py"
+~/.claude/scripts/sc-db py "$1/e.py"
 printf 'INV-8544 says: '; ~/.claude/scripts/docstore get INV-8544 --text | grep -o -E "over the [0-9]+ tours whose job carries a flag: [0-9]+ show a removed material, [0-9]+ room-flags"
 EOF
 bash "$D/p.sh" "$D"
@@ -21830,61 +21830,6 @@ probe-key: 2a00af2310c545af2adef2b4a1298596e0f0fa96
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-transcribe.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/speech-transcriber.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/transcript-cleanup.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/vocabulary-hints.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/vocabulary.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/voice.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/voice-settings/sections/VocabularySection.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/home-server-clean-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/home-server-clean.mjs
 
-## INV-11556 — probe — LOW — a vocabulary near the check's limits makes the first Clean-on press after every edit run out the 15 s wait: Gemini hears it, and the notice blames the box
-
-LOW — a vocabulary near the check's limits makes the first Clean-on press after every edit run out the 15 s wait: Gemini hears it, and the notice blames the box
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/v.mjs" <<'JS'
-import fs from 'node:fs';
-const REPO = '/home/lyphe/.claude/claudecodeui_lyphe';
-if (!process.env.DATABASE_PATH?.startsWith('/tmp/')) { console.error('refusing: DATABASE_PATH must be under /tmp'); process.exit(2); }
-const realFetch = globalThis.fetch; let geminiAsked = 0;
-globalThis.fetch = (input, init) => {
-  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-  if (new URL(url).host === 'generativelanguage.googleapis.com') { geminiAsked += 1; return Promise.resolve(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'gemini stand-in words' }] }, finishReason: 'STOP' }] }), { status: 200 })); }
-  return realFetch(input, init);
-};
-const lines = []; const realLog = console.log;
-console.log = (...a) => { const l = a.join(' '); if (l.startsWith('[voice]')) lines.push(l); else realLog(...a); };
-await (await import(`${REPO}/server/modules/database/index.ts`)).initializeDatabase();
-const { transcribeSpeech } = await import(`${REPO}/server/modules/voice/index.ts`);
-const { saveVocabulary } = await import(`${REPO}/server/modules/voice/vocabulary.ts`);
-const uid = Number(process.env.PROBE_USER);
-let seed = Date.now() % 2147483647;
-const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
-const word = () => Array.from({ length: 60 }, () => 'abcdefghijklmnopqrstuvwxyz'[Math.floor(rnd() * 26)]).join('');
-saveVocabulary(uid, Array.from({ length: 100 }, () => { const w = word(); return { spelling: w, pronunciation: w, misheard: [] }; }));
-const bytes = fs.readFileSync(`${REPO}/.verify/fixtures/kaylee-eyes-answer-one.wav`);
-for (const label of ['first press after saving the list', 'second press']) {
-  lines.length = 0; const t = Date.now();
-  const a = await transcribeSpeech(uid, { bytes, mimeType: 'audio/wav', fileName: 'clip.wav' });
-  realLog(`${label.padEnd(36)} ${((Date.now() - t) / 1000).toFixed(1).padStart(5)} s  standIn: ${JSON.stringify(a.standIn ?? null)}`);
-  for (const l of lines) realLog('   ' + l.slice(0, 150));
-}
-process.exit(0);
-JS
-cat > "$D/p.sh" <<'EOF'
-D="$1"
-S=$(mktemp -d /tmp/athena-probe-v.XXXXXX) || exit 1
-: > "$S/empty.env"
-sqlite3 -readonly ~/.cloudcli/auth.db ".backup '$S/auth.db'" || exit 1
-set -a; . "$HOME/.claude/state/secrets/home-stt.env"; set +a
-U=$(sqlite3 "$S/auth.db" "select user_id from user_credentials where credential_type='home_server_key' and is_active=1 order by user_id desc limit 1")
-cd /home/lyphe/.claude/claudecodeui_lyphe && env -u GEMINI_API_KEY GEMINI_ENV_FILE="$S/empty.env" DATABASE_PATH="$S/auth.db" CERBERUS_DB_PATH="$S/cerberus.db" PROBE_USER="$U" TSX_TSCONFIG_PATH=server/tsconfig.json timeout 120 node --import tsx "$D/v.mjs" 2>&1 | grep -v -E "^Database|ExperimentalWarning|^\(Use"
-cd /tmp; case "$S" in /tmp/athena-probe-v.??????) rm -rf "$S";; esac
-EOF
-bash "$D/p.sh" "$D"; echo "[probe exit $?]"
-cd /tmp; case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-# expect: today `first press after saving the list  15.0 s  standIn: "Home server took too long; Gemini transcribed this"` and `second press  1.2 s  standIn: null`; cured when the first press is heard by the box (no stand-in) or the line is bounded before it is sent. Real box, scratch copy of the auth database, Gemini's host answered by a stand-in in the script (no Gemini request leaves the machine); the list is 100 random 60-character words, new on every run so the box has never seen it. About 20 s.
-```
-
-measured 2026-11-08 by chain chain-home-transcription-box-cleanup-20261108-141630-653d, finding L1, LOW
-probe-key: 159953779e3a5781c3611f44bd70b7cf9e7e46a6
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/gemini-transcribe.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/speech-transcriber.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/transcript-cleanup.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/vocabulary-hints.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/vocabulary.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/modules/voice/voice.service.ts, /home/lyphe/.claude/claudecodeui_lyphe/server/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/settings/tabs/voice-settings/sections/VocabularySection.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/home-server-clean-live.mjs, /home/lyphe/.claude/claudecodeui_lyphe/.verify/home-server-clean.mjs
-
 ## INV-11557 — probe — LOW (design limit, flagged by the builder, re-measured) — with Clean on, a dictation over about two minutes outlasts the 15 s wait; the box finishes, Gemini hears it
 
 LOW (design limit, flagged by the builder, re-measured) — with Clean on, a dictation over about two minutes outlasts the 15 s wait; the box finishes, Gemini hears it
@@ -22144,101 +22089,6 @@ On a Windows touchscreen computer that Windows reports as used as a tablet, Chro
 Proof: `node .verify/kaylee-panel-move-mouse-on-touch.mjs` launches Chromium with those answers (`--blink-settings`) and a real mouse (MAN-9062).
 
 governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/shapes/useFilePreview.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useCompanionPanelPlace.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useFinePointer.ts, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-panel-move-mouse-on-touch.mjs
-
-## INV-11599 — probe — HIGH — the cure floats her under touch sizing, and there a draft aimed at a running chat takes the whole app down once the panel is shorter than its content
-
-HIGH — the cure floats her under touch sizing, and there a draft aimed at a running chat takes the whole app down once the panel is shorter than its content
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.mjs" <<'EOF'
-// Athena: the REAL app tree (no kit), his coarse state, a real mouse click on her door. The server's answers are stubbed so her picture carries a draft aimed at a chat that is working
-// (the house's `dense` fixture picture) — nothing is written anywhere.
-import { openConsole } from '/home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/console.mjs';
-import { reloadApp } from '/home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/app-load.mjs';
-const APP = 'http://127.0.0.1:5183';
-const COARSE_ONLY = '--blink-settings=primaryPointerType=2,availablePointerTypes=2,primaryHoverType=1,availableHoverTypes=1';
-const [state = 'his', height = '620'] = process.argv.slice(2);
-// 1. the fixture picture, read out of the dev client
-const probe = await openConsole({ appUrl: APP, hotUpdates: false });
-const picture = await probe.page.evaluate(async () => { const m = await import('/src/modules/companion/companion-fake.ts'); return JSON.parse(JSON.stringify(m.FAKE_PANEL.dense.picture)); });
-await probe.browser.close();
-const sessionId = picture.draft.target.session.sessionId;
-// 2. the real app, stubbed answers
-const { browser, page, errors } = await openConsole({ appUrl: APP, hotUpdates: false, viewport: { width: 1440, height: Number(height) },
-  launchOptions: state === 'his' ? { args: [COARSE_ONLY] } : {}, contextOptions: { deviceScaleFactor: state === 'his' ? 1.5 : 1 } });
-await page.route(/\/api\/companion$/, (route) => (route.request().method() === 'GET' ? route.fulfill({ json: picture }) : route.continue()));
-await page.route(/\/api\/providers\/sessions\/running/, (route) => route.fulfill({ json: { data: { sessions: [{ sessionId, startedAt: Date.now(), statusText: 'working', canInterrupt: true, provider: 'claude', projectPath: '/tmp/x', projectDisplayName: 'x', sessionTitle: 'busy chat', lastActivity: new Date().toISOString() }], subagentSessionIds: [], awaitingInputSessionIds: [] } } }));
-await page.evaluate(() => localStorage.removeItem('companion-panel'));
-await reloadApp(page); await page.waitForTimeout(1500);
-const pt = await page.evaluate(() => { const d = [...document.querySelectorAll('[data-companion-door], [data-companion-fab] > .vv-fab')].find((e) => e.checkVisibility({ visibilityProperty: true })); if (!d) return null; const r = d.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-if (!pt) { console.log('no door visible'); await browser.close(); process.exit(0); }
-if (process.argv[4] === 'mouse-first') { await page.mouse.move(pt.x + 300, pt.y - 200); await page.waitForTimeout(500); }
-await page.evaluate(() => { const d = [...document.querySelectorAll('[data-companion-door], [data-companion-fab] > .vv-fab')].find((e) => e.checkVisibility({ visibilityProperty: true })); d.click(); }); // a synthetic click: no pointer event reaches the page
-await page.waitForTimeout(1500);
-const before = { loops: errors.filter((e) => /Maximum update depth/.test(e)).length, panel: await page.evaluate(() => { const p = document.querySelector('[data-companion-panel]'); if (!p) return null; const r = p.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; }), grips: await page.evaluate(() => document.querySelectorAll('[data-companion-grip]').length) };
-console.log(`${state.padEnd(5)} opened with no mouse heard yet -> panel ${JSON.stringify(before.panel)}, grips ${before.grips}, update-depth errors ${before.loops}`);
-await page.mouse.move(pt.x + 300, pt.y - 200); await page.waitForTimeout(2000); // the first mouse move of the page
-const text = (await page.evaluate(() => document.body.innerText)).replace(/\n+/g, ' | ').slice(0, 90);
-const loops = errors.filter((e) => /Maximum update depth/.test(e)).length;
-const panel = await page.evaluate(() => { const p = document.querySelector('[data-companion-panel]'); if (!p) return null; const r = p.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; });
-const gripsAfter = await page.evaluate(() => document.querySelectorAll('[data-companion-grip]').length);
-console.log(`${state.padEnd(5)} real app tree, window 1440x${height}, after its first mouse move -> grips ${gripsAfter}, panel ${JSON.stringify(panel)} | "Maximum update depth" errors: ${loops} | page now reads: ${text}`);
-await browser.close();
-EOF
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-for st in his plain; do timeout 150 node "$1/p.mjs" $st 620 column-first 2>&1 | grep -E '^(his|plain)' | cut -c1-300; done
-EOF
-bash "$D/p.sh" "$D"
-case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-echo "[probe exit $?]"
-# expect: his: `opened with no mouse heard yet -> panel [1028,12,400,596], grips 0, update-depth errors 0`, then `after its first mouse move -> grips 0, panel null | "Maximum update depth" errors: 2 | page now reads: CloudCLI hit an error | The screen it was drawing could not finish…` while the defect stands; plain: the panel stays drawn, errors 0, the page reads the app's own text. Cured when his second line reads like plain's. Dev client :5183 (the probe reads the fixture from /src); about 90 s; nothing is written (server answers stubbed).
-```
-
-measured 2026-11-09 by chain chain-kaylee-panel-drag-root-cause-20261109-135843-6350, finding H1, HIGH
-probe-key: 1928741d1f006c45175d18e9694f9fffbf47261e
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/shapes/useFilePreview.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionHeader.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionPanelBoundary.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionPanelGrips.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionTalkButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useCompanionPanelPlace.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useFinePointer.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/ViewBoundary.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-panel-move-mouse-on-touch.mjs
-
-## INV-11600 — probe — MEDIUM — task item 2 ("every page and window where the same cause bites") is not done: two `(pointer: fine)` readers are left, and in his state one shows on her own panel the moment she floats
-
-MEDIUM — task item 2 ("every page and window where the same cause bites") is not done: two `(pointer: fine)` readers are left, and in his state one shows on her own panel the moment she floats
-
-```probe
-D=$(mktemp -d /tmp/athena-probe.XXXXXX) || exit 1
-cat > "$D/p.mjs" <<'EOF'
-// Athena: where the focus lands when a person opens her panel with a real mouse click — his state vs a plain desktop.
-import { reloadApp } from '/home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/app-load.mjs';
-import { openConsole } from '/home/lyphe/.claude/claudecodeui_lyphe/.verify/lib/console.mjs';
-const COARSE_ONLY = '--blink-settings=primaryPointerType=2,availablePointerTypes=2,primaryHoverType=1,availableHoverTypes=1';
-for (const state of ['his', 'plain']) {
-  const { browser, page } = await openConsole({ appUrl: 'http://127.0.0.1:5184', hotUpdates: false, viewport: { width: 1707, height: 960 },
-    launchOptions: state === 'his' ? { args: [COARSE_ONLY] } : {}, contextOptions: { deviceScaleFactor: 1.5 } });
-  await page.evaluate(() => localStorage.removeItem('companion-panel'));
-  await reloadApp(page); await page.waitForTimeout(600);
-  const pt = await page.evaluate(() => { const d = [...document.querySelectorAll('[data-companion-door], [data-companion-fab] > .vv-fab')].find((e) => e.checkVisibility({ visibilityProperty: true })); const r = d.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-  await page.mouse.move(pt.x, pt.y); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(900);
-  const r = await page.evaluate(() => ({ pointerFine: matchMedia('(pointer: fine)').matches, panelFloats: document.querySelectorAll('[data-companion-panel] [data-companion-grip]').length === 8, focus: document.activeElement === document.body ? 'BODY' : `${document.activeElement.tagName}${document.activeElement.hasAttribute('data-companion-composer-field') ? ' (her typing box)' : ''}` }));
-  console.log(`${state.padEnd(6)} real click on her door -> ${JSON.stringify(r)}`);
-  await browser.close();
-}
-EOF
-cat > "$D/p.sh" <<'EOF'
-cd /home/lyphe/.claude/claudecodeui_lyphe || exit 1
-grep -n "matchMedia('(pointer: fine)')" src/modules/companion/CompanionPanel.tsx src/modules/chat/transcript/shapes/useFilePreview.ts | cut -c1-140 || echo none
-timeout 140 node "$1/p.mjs" 2>&1 | grep -E '^(his|plain)' | cut -c1-200
-EOF
-bash "$D/p.sh" "$D"
-case "$D" in /tmp/athena-probe.??????) rm -r "$D";; esac
-echo "[probe exit $?]"
-# expect: the two reader lines (CompanionPanel.tsx:177 and useFilePreview.ts:41), then `his … {"pointerFine":false,"panelFloats":true,"focus":"BUTTON"}` and `plain … {"pointerFine":true,"panelFloats":true,"focus":"TEXTAREA (her typing box)"}` while the defect stands; cured when his focus reads TEXTAREA (her typing box). Live prod client :5184; about 60 s; nothing is written.
-```
-
-measured 2026-11-09 by chain chain-kaylee-panel-drag-root-cause-20261109-135843-6350, finding M1, MEDIUM
-probe-key: 47bef3e7b37a42131964b212db3dfc12eba90168
-
-governs: /home/lyphe/.claude/claudecodeui_lyphe/src/modules/chat/transcript/shapes/useFilePreview.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionHeader.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionPanelBoundary.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionPanelGrips.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionPanel.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/CompanionTalkButton.tsx, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useCompanionPanelPlace.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/modules/companion/hooks/useFinePointer.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/types.ts, /home/lyphe/.claude/claudecodeui_lyphe/src/shared/ui/ViewBoundary.tsx, /home/lyphe/.claude/claudecodeui_lyphe/.verify/kaylee-panel-move-mouse-on-touch.mjs
 
 ## INV-11601 — probe — LOW — the rows the builder rewrote are out of reach of editors of the files they describe, and the new standing proof is governed by no row
 

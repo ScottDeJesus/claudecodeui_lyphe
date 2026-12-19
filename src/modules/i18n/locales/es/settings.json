@@ -348,6 +348,12 @@
         "description": "Una etapa de sesión única no tiene límite de tiempo: sigue mientras trabaja, y una que no hace nada durante 30 minutos se detiene y se reanuda una vez. Activa esto para detener también una etapa cuando lleve las horas indicadas aquí, haga lo que haga. No se reanuda. Una etapa que ya está en marcha conserva el límite con el que empezó.",
         "field": "Horas",
         "unreadable": "No se pudo leer el límite de tiempo desde el servidor, así que no se sabe si está activado. Esto no es lo mismo que apagado."
+      },
+      "epicWidth": {
+        "label": "Funciones construidas a la vez en una épica",
+        "description": "Cuántas funciones de sesión única de una misma épica pueden construirse a la vez. Con 1 se construyen estrictamente una tras otra, en el orden de la épica. Con más de 1, las funciones que no dependen entre sí pueden construirse en paralelo. Una función siempre espera a las funciones que consume. Las funciones construidas paso a paso y las que no están en una épica no se ven afectadas.",
+        "field": "A la vez",
+        "unreadable": "No se pudo leer el número desde el servidor, así que no se conoce. Esto no es lo mismo que 1."
       }
     },
     "authStatus": {

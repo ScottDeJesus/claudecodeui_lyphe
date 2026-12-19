@@ -2680,7 +2680,24 @@
     },
     "oneSession": {
       "press": "Build in one session",
-      "pressTitle": "Build this whole feature in one session from its design, instead of step by step. This also accepts it: a feature not yet approved is approved and queued, and an approved one keeps its place in the queue."
+      "pressTitle": "Build this whole feature in one session from its design, instead of step by step. This also accepts it: a feature not yet approved is approved and queued, and an approved one keeps its place in the queue.",
+      "arcPressTitle_one": "Moves {{count}} feature to a one-session build. It builds in its own new session, after every feature it consumes is done.",
+      "arcPressTitle_other": "Moves {{count}} features to one-session builds. They build one at a time, in the epic's order, each in its own new session and after every feature it consumes is done. A feature that has started building stays as it is.",
+      "arcPressTitleWide_one": "Moves {{count}} feature to a one-session build. It builds in its own new session, after every feature it consumes is done.",
+      "arcPressTitleWide_other": "Moves {{count}} features to one-session builds, in the epic's order, each in its own new session and after every feature it consumes is done. Up to {{width}} build at a time. A feature that has started building stays as it is."
+    },
+    "singleBuild": {
+      "head": "One-session builds",
+      "orderOne": "one at a time, in the epic's order",
+      "orderMany_one": "one at a time, in the epic's order",
+      "orderMany_other": "up to {{count}} at a time, in the epic's order",
+      "building": "Building now",
+      "next": "Next",
+      "waiting": "Waiting",
+      "left": "Left as they were",
+      "waitsFor": "{{title}} waits for {{names}}",
+      "paused": "paused",
+      "stalled": "stopped"
     },
     "planningPause": {
       "press": "Pause planning",
@@ -4371,6 +4388,147 @@
           "active": "Active",
           "inactive": "Inactive"
         }
+      }
+    },
+    "gina": {
+      "tab": "Gina",
+      "tabHint": "What Gina sent from the Daybook",
+      "head": {
+        "lead": "Gina has",
+        "waiting_one": "{{count}} note waiting",
+        "waiting_other": "{{count}} notes waiting",
+        "noneWaiting": "nothing waiting",
+        "nothingYet": "sent nothing yet",
+        "reading": "Gina’s notes",
+        "troubleLead": "Gina’s notes",
+        "troubleAccent": "can’t be read",
+        "oldest": "Oldest first: the top one came {{ago}}.",
+        "decidedUnderAll": "What you decided is under All.",
+        "decided": "{{n}} decided, newest first.",
+        "arrive": "Her notes arrive here as she sends them.",
+        "which": "Which notes",
+        "states": {
+          "waiting": "Waiting",
+          "all": "All"
+        },
+        "refresh": "Refresh"
+      },
+      "loading": "Reading Gina’s notes…",
+      "trouble": {
+        "daybook": "The Daybook isn’t answering",
+        "daybookHelp": "Her notes are safe there; they show here once it answers again.",
+        "secret": "Cerberus can’t read the Daybook’s key",
+        "secretHelp": "It lives in ~/.claude/gina/.internal.env; until it reads, her notes stay closed to Cerberus.",
+        "retry": "Try again"
+      },
+      "empty": {
+        "waitingTitle": "Nothing waiting",
+        "waitingMessage": "Each note Gina sends from the Daybook waits here until you decide it.",
+        "showAll": "Show all",
+        "title": "Nothing from Gina yet",
+        "message": "When she sends a note from the Daybook’s ? button, it lands here."
+      },
+      "list": {
+        "waiting": "Waiting · {{n}}",
+        "decided": "Decided · {{n}}"
+      },
+      "row": {
+        "bug": "On Gina’s board: {{title}}",
+        "feature": "An idea: {{title}}",
+        "aside": "Set aside"
+      },
+      "sheet": {
+        "title": "Note from Gina",
+        "sent": "Sent",
+        "from": "From",
+        "through": "Through",
+        "where": "Where she was",
+        "whereNone": "Nothing came with it about her screen.",
+        "became": "What it became",
+        "asideNote": "“{{note}}”",
+        "decidedBy": "Decided by {{by}}, {{when}}.",
+        "decide": "Decide",
+        "decideHint": "File it on Gina’s board, add it to the roadmap as an idea, or set it aside.",
+        "acts": {
+          "bug": "Bug",
+          "feature": "Feature",
+          "aside": "Set aside"
+        }
+      },
+      "door": {
+        "cloudflare": "the Daybook’s web address (Cloudflare)",
+        "tailnet": "the tailnet"
+      },
+      "where": {
+        "period": "Pay period",
+        "periodEnding": "ending {{day}}",
+        "month": "Month",
+        "view": "Showing",
+        "views": {
+          "all": "Everything",
+          "gaps": "Gaps",
+          "checks": "Checks"
+        },
+        "techs": "Techs",
+        "visit": "Visit open",
+        "layout": "Layout",
+        "layouts": {
+          "table": "Table",
+          "list": "List"
+        },
+        "width": "Screen",
+        "widthPx": "{{px}} px wide"
+      },
+      "form": {
+        "count": "{{n}} of {{max}}"
+      },
+      "bug": {
+        "title": "Title",
+        "priority": "Priority",
+        "priorities": {
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High"
+        },
+        "words": "What the ticket says",
+        "wordsHelper": "Her words, then when she sent them, where she was and who sent them. Edit freely."
+      },
+      "feature": {
+        "epic": "Epic",
+        "epicsReading": "Reading the roadmap…",
+        "noEpicsTitle": "No open epic on the roadmap",
+        "noEpicsHelp": "Add one in Roadmap, then come back to this note.",
+        "title": "Title",
+        "goal": "Goal",
+        "goalHelper": "Her words and when she sent them; shape them into the goal."
+      },
+      "aside": {
+        "line": "A line on why (optional)"
+      },
+      "act": {
+        "press": {
+          "bug": "File the bug",
+          "feature": "Add the feature",
+          "aside": "Set aside"
+        },
+        "running": {
+          "bug": "Filing the bug…",
+          "feature": "Adding the feature…",
+          "aside": "Setting it aside…"
+        },
+        "refused": {
+          "bug": "The bug was not filed",
+          "feature": "The feature was not added",
+          "aside": "The note was not set aside"
+        },
+        "unmade": {
+          "bug": "“{{title}}” is on Gina’s board, but this note doesn’t say so yet",
+          "feature": "“{{title}}” is on the roadmap, but this note doesn’t say so yet",
+          "aside": "This note was not marked set aside"
+        },
+        "again": "Press {{press}} again to record it; nothing is made twice.",
+        "unread": "No answer came back that Cerberus can read, so nothing is known to be recorded. Refresh to see where the note stands.",
+        "cancel": "Cancel"
       }
     },
     "bulletins": {
@@ -6706,13 +6864,7 @@
         "duration": "Working time"
       }
     },
-    "change": {
-      "against": "against {{value}} ordinary",
-      "even": "no change",
-      "noOrdinary": "no ordinary build or chat to compare"
-    },
     "savingMode": {
-      "unknown": "—",
       "about": "Builds made whole by one session against ordinary pipeline builds, finished in the last {{days}} days. Each figure is the median per build.",
       "fairness": "Builds differ in size, so cost per file is the fairer comparison. Files are counted the way the automatic model pick counts the files a design or brief names, and each single-session build is set beside ordinary builds of the same size.",
       "basis": "Cost is Claude usage at list price, compactions included: {{tally}} launches read from their session's running total, {{priced}} priced from their recorded tokens, where no running total was kept.",
@@ -6728,91 +6880,106 @@
         "card": "Bug card",
         "inline": "Inline build"
       },
+      "single": "One session",
+      "ordinary": "Ordinary pipeline",
+      "cachedLegend": "Read from the cache",
       "counts": "{{single}} single · {{ordinary}} ordinary",
-      "noSingle": "No single-session builds yet. The ordinary pipeline's medians stand alone.",
-      "ordinaryMedian_one": "ordinary, {{count}} build",
-      "ordinaryMedian_other": "ordinary, median of {{count}} builds",
+      "noSingle": "No single-session build yet",
+      "noOrdinary": "No ordinary build to compare",
+      "vsOrdinary": "{{signed}} against ordinary",
+      "even": "Same as ordinary",
+      "costTitle": "Cost per build",
+      "costChart": "Median cost per build, one session against the ordinary pipeline, by kind",
+      "detailTitle": "Per file, tokens and time",
+      "figureChart": "{{figure}}, median per build, one session against the ordinary pipeline, by kind",
       "figures": {
-        "cost": "Cost per build",
         "costPerFile": "Cost per file",
         "tokensRead": "Tokens read",
         "tokensWritten": "Tokens written",
         "time": "Working time"
       },
-      "gatesTitle": "Single-session gates",
-      "gatesLabel": "The single sessions' gates over the last {{days}} days, medians per build",
+      "withCached": "{{tokens}} · {{cached}} cached",
+      "gatesTitle": "Where a single session's cost goes",
+      "gatesChart": "Each single-session build's cost, split by gate",
       "gates": {
         "scenarios": "Scenarios",
         "build": "Build",
         "review": "Review and fix",
-        "docs": "Docs"
+        "docs": "Docs",
+        "other": "Other"
       },
-      "buildsTitle": "Single-session builds",
-      "buildsLabel": "Single-session builds over the last {{days}} days",
-      "noBuildsTitle": "No single-session builds yet",
-      "noBuildsMessage": "When one session builds a feature, bug card or inline build, it is listed here beside ordinary builds of the same size.",
-      "columns": {
-        "gate": "Gate",
-        "builds": "Builds",
-        "cost": "Cost",
-        "tokensRead": "Tokens read",
-        "tokensWritten": "Tokens written",
-        "time": "Working time",
-        "build": "Build",
-        "kind": "Kind",
-        "model": "Model",
-        "files": "Files",
-        "perFile": "Per file",
-        "sameSize": "Ordinary, same size",
-        "tokens": "Tokens read · written",
-        "sentBack": "Sent back",
+      "buildsTitle": "Each build, per file",
+      "buildsChart": "Each single-session build's cost per file against the ordinary builds of its kind and size",
+      "thisBuild": "This build, per file",
+      "sameSize": "Ordinary, same size, per file",
+      "noFiles": "No file count, so no cost per file",
+      "noSameSize": "No ordinary build of this size to compare",
+      "marks": {
+        "cost": "{{cost}} in all",
+        "files_one": "{{count}} file",
+        "files_other": "{{count}} files",
+        "filesBand_one": "{{count}} file, size {{band}}",
+        "filesBand_other": "{{count}} files, size {{band}}",
+        "sentBack_one": "{{count}} gate sent back",
+        "sentBack_other": "{{count}} gates sent back",
         "compacted": "Compacted"
       },
-      "sameSize": "{{cost}} per file ({{band}})",
-      "band": "{{from}}–{{to}} files",
-      "bandOpen": "{{from}}+ files",
-      "tokens": "{{read}} · {{written}}",
-      "yes": "Yes",
-      "no": "No"
+      "band": "{{from}}–{{to}}",
+      "bandOpen": "{{from}}+",
+      "timeTitle": "Cost per build over time",
+      "timeChart": "{{kind}}: each single-session build's cost on the day it finished, against the ordinary median",
+      "timeDots": "A single-session build",
+      "median": "Ordinary median {{cost}}",
+      "timeTooFew": "A kind's time line is drawn once it has {{count}} single-session builds.",
+      "timeCrowded": "Builds that finished together at one cost stand side by side; a figure that would cover another is left off the line and stands on that build's row above.",
+      "noBuildsTitle": "No single-session builds yet",
+      "noBuildsMessage": "When one session builds a feature, bug card or inline build, its cost is drawn here gate by gate, beside ordinary builds of the same size."
     },
     "leanContext": {
-      "unknown": "—",
       "costTitle": "What a turn costs",
       "costAbout": "Median per turn over the last {{days}} days: Lean chats against the newest {{ordinary}} ordinary chats on the same models. Re-reading is the conversation read again; fresh reading is what the model had not read before.",
+      "costChart": "Median cost per turn, Lean chats against ordinary chats, by model",
       "noChats": "No chats on a Lean model in the last {{days}} days",
-      "noLean": "No Lean chats on this model yet. The ordinary chats' medians stand alone.",
-      "arms": "Lean: chats {{leanChats}}, turns {{leanTurns}} · Ordinary: chats {{chats}}, turns {{turns}}",
-      "ordinaryMedian": "ordinary, median per turn",
+      "lean": "Lean chats",
+      "ordinary": "Ordinary chats",
+      "noLean": "No Lean chat on this model yet",
+      "noOrdinary": "No ordinary chat on this model to compare",
+      "vsOrdinary": "{{signed}} against ordinary",
+      "even": "Same as ordinary",
+      "armLean": "Lean: chats {{chats}} · turns {{turns}}",
+      "armOrdinary": "Ordinary: chats {{chats}} · turns {{turns}}",
+      "readingTitle": "Reading and writing per turn",
       "figures": {
-        "cost": "Cost per turn",
         "reReading": "Re-reading",
         "freshReading": "Fresh reading",
         "written": "Tokens written"
       },
+      "figureChart": "{{figure}}, median per turn, Lean chats against ordinary chats, by model",
       "unread_one": "{{count}} chat's record could not be read.",
       "unread_other": "{{count}} chats' records could not be read.",
       "down": "The Lean service is not answering, so what it set aside is not shown; the costs above come from the chats' own records.",
       "freedTitle": "What Lean set aside",
       "freedAbout": "Tokens freed and items stored are each chat's whole store as the Lean service counts it now; fetches are counted over the last {{days}} days.",
+      "freedChart": "Tokens each Lean chat set aside, cut at the share fetched back",
       "noLeanChats": "No Lean chats yet.",
-      "totals": {
-        "freed": "Tokens freed",
-        "stored": "Items stored",
-        "fetches": "Fetched back",
-        "share": "Came back"
-      },
-      "shareNote": "of what was set aside",
-      "columns": {
-        "chat": "Chat",
-        "model": "Model",
-        "turns": "Turns",
-        "cost": "Cost per turn",
-        "freed": "Tokens freed",
-        "stored": "Items stored",
-        "fetches": "Fetched back",
-        "share": "Came back"
-      },
-      "chatsLabel": "Lean chats over the last {{days}} days"
+      "cameBack": "Fetched back",
+      "stayedAway": "Stayed set aside",
+      "allChats": "All Lean chats",
+      "freed": "{{tokens}} set aside",
+      "percent": "{{value}}%",
+      "notCounted": "Not counted: the Lean service did not answer",
+      "nothingFreed": "Nothing set aside yet",
+      "marks": {
+        "chats_one": "{{count}} chat",
+        "chats_other": "{{count}} chats",
+        "turns_one": "{{count}} turn",
+        "turns_other": "{{count}} turns",
+        "cost": "{{cost}} a turn",
+        "stored_one": "{{count}} item stored",
+        "stored_other": "{{count}} items stored",
+        "fetches_one": "{{count}} fetch",
+        "fetches_other": "{{count}} fetches"
+      }
     },
     "promptCache": {
       "unknown": "—",

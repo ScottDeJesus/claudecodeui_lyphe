@@ -3,6 +3,7 @@ import {
   getStoredAuthToken,
   storeAuthToken,
 } from '@/shared/authToken';
+import type { GinaAsideBody, GinaBugBody, GinaFeatureBody, GinaNotesState } from '@/shared/daybook-feedback-types';
 import type { AuthTraceEvent, AutopilotRoutineKey, CerberusEnrollInput, CerberusLabelInput, CerberusMuteInput, CerberusPromoteInput, ClaudeApiKeySave, DeepseekRange, DispatcherAsk, DispatcherEpicsWord, DispatcherModelChoice, DispatcherQueueMove, FileLinePatch, JevRange, NoteInput, NtfySettingsInput, ProposalPromoteTarget, SaveOrder, SimpleListItemRef, SimpleListPosition, SubagentTranscriptResult, VocabularyEntry, VoiceProvider, VoiceSettingsPatch, WriteAttempt } from '@/shared/types';
 import type { RndScheduleChange, RndScoutsRun } from '@/shared/rnd-types';
 import type { AreteSettingsChange } from '@/shared/arete-types';
@@ -826,6 +827,9 @@ export const api = {
     // The gates' ceiling beside them: whole hours while on, `null` for off; both answer `{ hours }` read back off the file.
     singleSessionCeiling: () => get('/api/settings/single-session-ceiling'),
     saveSingleSessionCeiling: (state: { hours: number | null }) => put('/api/settings/single-session-ceiling', state),
+    // How many of ONE epic's one-session features may build at once, 1 to 8: both answer `{ width }` read back off the file.
+    singleSessionEpicWidth: () => get('/api/settings/single-session-epic-width'),
+    saveSingleSessionEpicWidth: (state: { width: number }) => put('/api/settings/single-session-epic-width', state),
 
     push: {
       vapidPublicKey: () => get('/api/settings/push/vapid-public-key'),
@@ -1401,6 +1405,29 @@ export const api = {
     feedUrl: () => `/api/scheduling-report/feed${query({ token: getStoredAuthToken() })}`,
   },
 
+  // The daybook-feedback lane (the Gina face of the Cerberus tab; wire shapes in `@/shared/daybook-feedback-types`): what Gina sent
+  // from the Daybook's ? button, read through CloudCLI's allowlisted forwarder, and the three acts that decide a note. Reads are
+  // GETs and answer their wire shape BARE. An act answers 201 `{ outcome }`; 409 `{ error: 'decided', outcome }` when the note already
+  // holds a decision; 422 `{ error }` when the house refused it and made nothing; 502 `{ error, made }` when the verb ran and its record
+  // did not land (pressing again records it). A fault of the lane itself is 503 `{ error }` (the Daybook, or its secret). The feed's URL is for
+  // `EventSource`, which cannot send an Authorization header, so the token rides along as a query parameter; the lane never forwards it.
+  daybookFeedback: {
+    // → GinaNotesAnswer: the notes still waiting, or every note with what became of it; newest first, 200 at most.
+    notes: (state: GinaNotesState, options: ApiRequestOptions = {}) =>
+      get(`/api/daybook-feedback/notes${query({ state })}`, options),
+    // → GinaNote (404: no such note).
+    note: (id: number, options: ApiRequestOptions = {}) => get(`/api/daybook-feedback/notes/${encodeURIComponent(String(id))}`, options),
+    // The feed, for `EventSource`: named events `note` (she sent one) and `decided` (one was decided), each carrying only the note's id.
+    feedUrl: () => `/api/daybook-feedback/feed${query({ token: getStoredAuthToken() })}`,
+    // The three acts → `{ outcome }` (see above). Bug files the ticket on Gina's board, Feature adds an idea under the epic, Set aside makes nothing.
+    fileBug: (id: number, body: GinaBugBody, options: ApiRequestOptions = {}) =>
+      post(`/api/daybook-feedback/notes/${encodeURIComponent(String(id))}/bug`, body, options),
+    makeFeature: (id: number, body: GinaFeatureBody, options: ApiRequestOptions = {}) =>
+      post(`/api/daybook-feedback/notes/${encodeURIComponent(String(id))}/feature`, body, options),
+    setAside: (id: number, body: GinaAsideBody, options: ApiRequestOptions = {}) =>
+      post(`/api/daybook-feedback/notes/${encodeURIComponent(String(id))}/aside`, body, options),
+  },
+
   // The dispatcher lane (docs/MANUAL.md (dispatcher)): the plans in the dispatcher's own store, and the
   // verbs the plan cards, the arc header and In flight's queue press. The picture is `dispatcher status
   // --json` relayed whole, and the verbs are relayed to the dispatcher's own binary by argv, never by a shell.
@@ -1437,6 +1464,8 @@ export const api = {
     single: (name: string) => post(`/api/dispatcher/plans/${encodeURIComponent(name)}/single`, {}),
     // The same lift for an EPIC's own queued outings (`dispatcher override <arc> --by app:card`) — its design before any plan of
     // it exists, its whole-arc cut, a tell, its judgment — and its undo. Never its plans' phases: each plan card lifts its own.
+    // An epic's `Build in one session` (`dispatcher single <arc> --by app:card`): every feature the plan card's press would move, in one write.
+    arcSingle: (name: string) => post(`/api/dispatcher/arcs/${encodeURIComponent(name)}/single`, {}),
     arcOverride: (name: string) => post(`/api/dispatcher/arcs/${encodeURIComponent(name)}/override`, {}),
     arcOverrideOff: (name: string) => post(`/api/dispatcher/arcs/${encodeURIComponent(name)}/override-off`, {}),
     // The operator's brake on ONE feature's designing and planning (`dispatcher pause-planning <plan> --by app:card`): the dispatcher

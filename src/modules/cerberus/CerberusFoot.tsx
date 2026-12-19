@@ -1,5 +1,5 @@
-import { BookOpen, CalendarClock, CloudUpload, FlaskConical, History, Map as MapIcon, Newspaper, Plus, Radar, Wrench } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { BookOpen, CalendarClock, CloudUpload, FlaskConical, History, Map as MapIcon, MessageCircleQuestion, Newspaper, Plus, Radar, Wrench } from 'lucide-react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SCREEN_FRAME } from '@/shared/constants';
@@ -18,6 +18,7 @@ const FACES = [
   { id: 'uploads', labelKey: 'cerberus.uploads.tab', hintKey: 'cerberus.uploads.tabHint', icon: CloudUpload },
   { id: 'scheduling', labelKey: 'cerberus.scheduling.tab', hintKey: 'cerberus.scheduling.tabHint', icon: CalendarClock },
   { id: 'proving', labelKey: 'cerberus.provingViews.tab', hintKey: 'cerberus.provingViews.tabHint', icon: FlaskConical },
+  { id: 'gina', labelKey: 'cerberus.gina.tab', hintKey: 'cerberus.gina.tabHint', icon: MessageCircleQuestion },
 ] as const satisfies ReadonlyArray<{ id: CerberusView; labelKey: string; hintKey: string; icon: unknown }>;
 
 type CerberusFootProps = {
@@ -33,13 +34,16 @@ type CerberusFootProps = {
 
 /**
  * THE FOOT OF CERBERUS: the docked instrument at the start while another face is the work above (still live: a machine that comes to
- * need you still turns the accent there, and a press on it brings the fleet back), and in the middle the nine faces (the old strip's
- * names, in its order, then Proving) with, on the fleet, the plus that enrolls a node (its mark alone: the word is its title and its name).
- * Under 420 px the plus steps aside: nine 44 px faces and it do not fit one line, and enrolling stays one press away in the fleet's
+ * need you still turns the accent there, and a press on it brings the fleet back), and in the middle the ten faces (the old strip's
+ * names, in its order, then Proving and Gina) with, on the fleet, the plus that enrolls a node (its mark alone: the word is its title and its name).
+ * Under 440 px the ten 44 px faces do not fit one line: the strip scrolls sideways and brings the chosen face whole into view.
+ * Under 420 px the plus steps aside too, and enrolling stays one press away in the fleet's
  * own Opening, where it stands with its word.
  *
- * Each face is its mark and its word at a desk and its mark alone below the large breakpoint, where nine words do not fit; on a 390 px phone the ninth stands partly past the strip's
- * edge and the strip's sideways scroll reaches it; the word
+ * Each face is its mark and its word where the foot holds all ten worded beside the instrument's room (1208 px inside the foot's
+ * padding, a container query, so a 1440 desk's frame and not a 1280 one; worded, a face is 8 px a side), and its mark alone below
+ * that, as below the large breakpoint; on a 390 px phone the ninth meets the strip's
+ * edge, the tenth stands past it, and the strip's sideways scroll reaches them; the word
  * stays its name, so a face is still found by it, and its hover title says what it holds. The Fleet face counts the checks that need a person, in the warn tone, while
  * another face is shown. The docked instrument steps aside on a phone, where the Fleet face is the way back. Drawn by the panel
  * (`CerberusPanel`).
@@ -47,15 +51,29 @@ type CerberusFootProps = {
 export function CerberusFoot({ face, onFace, needs, onEnroll, docked }: CerberusFootProps) {
   const { t } = useTranslation();
   const enroll = t('cerberus.header.enroll');
+  // The chosen face is brought whole into the strip once the commit that chose it has laid out. Under 440 px the last faces
+  // stand past the strip's edge, and a face chosen from the fleet grows the Fleet face by its count, pushing them further
+  // right. Scrolled here sideways only, so the page itself never moves.
+  const strip = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const scroller = strip.current;
+    const chosen = scroller?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (!scroller || !chosen) return;
+    const box = scroller.getBoundingClientRect();
+    const tab = chosen.getBoundingClientRect();
+    if (tab.right > box.right) scroller.scrollLeft += tab.right - box.right;
+    else if (tab.left < box.left) scroller.scrollLeft -= box.left - tab.left;
+  }, [face, needs]);
 
   return (
     // In the page's frame (`SCREEN_FRAME`), as the head over the screen is: at a wide desk the docked instrument stands under the
-    // way back, not at the window's corner.
+    // way back, not at the window's corner. From md both side columns keep the docked instrument's 84 px, so no face ever
+    // passes under it and the strip stands in the middle whichever face is chosen.
     <footer
       data-cerberus-foot=""
       className={cn(
         SCREEN_FRAME,
-        'grid h-[72px] flex-none grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-0 px-3 max-sm:px-1 md:h-[100px] md:gap-3 md:px-7 lg:px-6',
+        '@container grid h-[72px] flex-none grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-0 px-3 max-sm:px-1 md:h-[100px] md:grid-cols-[minmax(84px,1fr)_minmax(0,auto)_minmax(84px,1fr)] md:gap-3 md:px-7 lg:px-6',
       )}
     >
       <div className="flex min-w-0 items-center">
@@ -75,10 +93,10 @@ export function CerberusFoot({ face, onFace, needs, onEnroll, docked }: Cerberus
       </div>
       <div className="flex min-w-0 items-center gap-2">
         {/* Under a finger each face is a 44 px press, its mark alone, and the faces stand flush, so eight fit a 390 px phone: on
-            the Fleet face with the plus stepped aside, on the others beside the Fleet face's count. The ninth, Proving, stands
-            partly past the strip's edge there, and the strip scrolls sideways to it rather than run off the screen. That room clips what
+            the Fleet face with the plus stepped aside, on the others beside the Fleet face's count. The ninth and tenth, Proving and Gina, stand
+            past the strip's edge there, and the strip scrolls sideways to them rather than run off the screen, the chosen face brought whole into view. That room clips what
             stands outside the strip, and under a finger the tray is 2 px, so there a face's focus ring is drawn inside the face. */}
-        <div className="min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden finger:[&_[role=tab]]:px-1 max-lg:[&_[role=tab]]:px-3 finger:[&_[role=tablist]]:gap-0 finger:[&_[role=tablist]]:p-0.5 finger:[&_[role=tab]:focus-visible]:[outline-offset:-2px]">
+        <div ref={strip} className="min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden finger:[&_[role=tab]]:px-1 max-lg:[&_[role=tab]]:px-3 @min-[1208px]:[&_[role=tab]]:px-2 @max-[1208px]:[&_[role=tab]]:px-3 @max-[1208px]:[&_[role=tab]>span:not(.vv-tabs__count)]:hidden finger:[&_[role=tablist]]:gap-0 finger:[&_[role=tablist]]:p-0.5 finger:[&_[role=tab]:focus-visible]:[outline-offset:-2px]">
           <Tabs
             variant="segmented"
             ariaLabel={t('tabs.cerberus')}

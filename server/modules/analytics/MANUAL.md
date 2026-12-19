@@ -45,7 +45,7 @@ Server half of the Usage-saving mode and Lean context sections, mounted in the r
 | File | What it holds |
 |---|---|
 | `sections/answer.ts` | `isRecord(value)`, `Answer`, `answerReader(command)` → `AnswerReader` = `recordAt`, `numberAt`, `numberOrNullAt`, `rowsAt<Row>(answer, key)`. A key missing or of another type throws `<command> answered without <key> of the type the screen reads` (a 502 `ANALYTICS_SOURCE_FAILED` with that sentence). `rowsAt` checks each row is an object and carries the rows as printed. Shared by the two readers below. |
-| `sections/saving-mode.ts` | `createSavingModeReader(bin)`: `saving-mode --days N` through `verb.ts` (`{ verb: 'saving-mode', command: 'saving-mode' }`) → `SavingModeAnalytics`. Builds `left_out`, `launches` and the counts key by key; carries `bands`, `kinds`, `gates`, `builds` as printed; computes nothing. |
+| `sections/saving-mode.ts` | `createSavingModeReader(bin)`: `saving-mode --days N` through `verb.ts` (`{ verb: 'saving-mode', command: 'saving-mode' }`) → `SavingModeAnalytics`. Builds `left_out`, `launches` and the counts key by key; carries `bands`, `kinds`, `builds` as printed; computes nothing. |
 | `sections/lean-context.ts` | `createLeanContextReader({ bin, client })` → `LeanContextAnalytics`. Takes the Lean chats and the ordinary chats from `leanChatsDb.listChatsSince(sinceIso, lean)`, hands their transcripts to `lean-turns --days N --lean ID=PATH … --ordinary ID=PATH …` through `verb.ts`, and asks the Lean service (`client.health()`, then `client.stats(id)` per Lean chat) what each store set aside. Only a transcript at an absolute path is handed over; an id that is not a chat-id shape is never put in a service path. |
 
 **Lean reader rules.**
@@ -55,7 +55,7 @@ Server half of the Usage-saving mode and Lean context sections, mounted in the r
 - `unread` is passed through from `lean-turns`; `ordinary_chats` is the count handed over.
 
 **Wire shapes.** `server/shared/saving-mode-types.ts` and `server/shared/lean-analytics-types.ts`, each with a field-for-field client mirror in `src/shared/` (all four listed in `.oxlintrc.json`, INV-5890, INV-6548).
-- `SavingModeAnalytics` = `{ days, generated_at, since, records_from (number | null), bands, left_out: { no_record, other_provider, unreadable }, launches: { tally, priced }, kinds: SavingKindRow[], gates: SavingGate[], builds: SavingBuild[] }`.
+- `SavingModeAnalytics` = `{ days, generated_at, since, records_from (number | null), bands, left_out: { no_record, other_provider, unreadable }, launches: { tally, priced }, kinds: SavingKindRow[], builds: SavingBuild[] }`.
 - `LeanContextAnalytics` = `{ days, generated_at, since, service, ordinary_chats, unread, models: LeanModelRow[], chats: LeanChatRow[], totals: LeanTotals | null }`; arms `LeanArm`, figures `LeanTurnFigures`.
 
 **Database door.** `leanChatsDb.listChatsSince(sinceIso, lean)` (`server/modules/database/repositories/lean-chats.db.ts`, exported from the database barrel): rows of `sessions` with `provider = 'claude'`, a model word, a transcript path and `last_completed_at >= sinceIso` (ISO, UTC, milliseconds), `COALESCE(lean, 0)` equal to `lean`, newest finished first → `LeanChatRecord` = `{ sessionId, title, modelWord, transcriptPath }`.

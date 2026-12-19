@@ -106,6 +106,7 @@ import { createCarrierBulletinsModule } from './modules/carrier-bulletins/index.
 import { createProvingViewsModule } from './modules/proving-views/index.js';
 import { createUploadRunsModule } from './modules/upload-runs/index.js';
 import { createSchedulingReportModule } from './modules/scheduling-report/index.js';
+import { createDaybookFeedbackModule } from './modules/daybook-feedback/index.js';
 import { createDispatcherModule } from './modules/dispatcher/index.js';
 import { sessionlessEnv } from './shared/child-env.js';
 import { createLaneStampsReader } from './shared/dispatcher-lane-stamps.service.js';
@@ -545,6 +546,14 @@ app.use('/api/upload-runs', authenticateToken, uploadRuns.router);
 // EventSource's `?token=` is read by `authenticateToken` here and never forwarded.
 const schedulingReport = createSchedulingReportModule();
 app.use('/api/scheduling-report', authenticateToken, schedulingReport.router);
+
+// Daybook feedback — the Daybook's `/api/internal/feedback` (Gina's app, :8020), what she sent from it and the feed that
+// says a note came or was decided, forwarded over loopback (protected); the same one hop as the lanes above, behind the
+// house's internal secret the browser never holds. Three GET rows, an id is checked before a byte leaves, and the feed is
+// relayed as it arrives and closes with the browser. In front of the rows, the three acts that decide a note (Bug, Feature,
+// Set aside): each runs its verb and writes the decision back through the same forwarder.
+const daybookFeedback = createDaybookFeedbackModule();
+app.use('/api/daybook-feedback', authenticateToken, daybookFeedback.router);
 
 // The launcher souls a session started by hand — the poll behind the `soul_launch_state` frame that
 // pins each one in its own chat's rows (protected). Built out here for the same

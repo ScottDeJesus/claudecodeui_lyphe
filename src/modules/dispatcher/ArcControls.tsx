@@ -4,6 +4,7 @@ import { AcceptWhenCut } from '@/modules/dispatcher/AcceptWhenCut';
 import { ActionBar } from '@/modules/dispatcher/ActionBar';
 import { useDispatcherPlans } from '@/modules/dispatcher/hooks/useDispatcherPlans';
 import { useDispatcherVerbs } from '@/modules/dispatcher/hooks/useDispatcherVerbs';
+import { ArcOneSessionPress } from '@/modules/dispatcher/ArcOneSessionPress';
 import { ModelPick } from '@/modules/dispatcher/ModelPick';
 import { OverrideFold } from '@/modules/dispatcher/OverrideFold';
 import { Button } from '@/shared/ui';
@@ -39,13 +40,16 @@ import { effectiveModelWord } from '@/shared/utils';
  * draws `arc.model` — the ARC's own word, never a plan's effective one — and pressing it hands the word to every plan
  * of the arc (`dispatcher model <arc> <word>`, `store.set_arc_model`); `default` clears the epic's and theirs.
  *
+ * `Build in one session` (`ArcOneSessionPress`) closes the verbs while `arc.single_build.movable` is above zero: it moves every feature the plan
+ * card's press would accept, and the readout under the controls (`ArcSingleBuild`) says how they then build, in the epic's order.
+ *
  * `Accept when cut` (`AcceptWhenCut`, `arc.armable` / `arc.armed`) heads the row while any designed member can
  * still be Accepted ahead of its cut, or stands armed with its Cancel.
  *
  * THE EPIC'S PLANNING PRESS IS NOT HERE: Pause planning and Resume planning live on the epic's line of the Planning card (`PlanningCard`),
  * the one place they are pressed; the deck's head still says `Planning paused` (`DispatchArcDeck`). Pause and Resume below are the walk's.
  *
- * Handles: `data-dispatch-arc-stop`, `data-dispatch-arc-resume`, the fold's (`OverrideFold`) and the model
+ * Handles: `data-dispatch-arc-stop`, `data-dispatch-arc-resume`, `data-dispatch-arc-one-session`, the fold's (`OverrideFold`) and the model
  * dropdown's (`data-dispatch-arc-model`). A probe
  * scopes them under the deck's own `[data-dispatch-arc][data-arc-name]` root, so it reads and presses ONE arc
  * — the operator's own arcs walk beside a probe's and must never be pressed.
@@ -54,10 +58,12 @@ import { effectiveModelWord } from '@/shared/utils';
  */
 export function DispatchArcControls({ arc }: { arc: DispatcherArc }) {
   const { t } = useTranslation();
-  const { stop, resume, setModel, armAccept, disarmAccept, busy } = useDispatcherVerbs(arc.name, 'arc', t('runner.resume'));
+  const { stop, resume, single, setModel, armAccept, disarmAccept, busy } = useDispatcherVerbs(arc.name, 'arc', t('runner.resume'));
   const { route } = useDispatcherPlans();
   const held = busy !== null;
   const resumable = arc.midwalk || arc.stalled;
+  // How many features the epic's one-session press would move now, and how many may then build at once (`report_single`).
+  const movable = arc.single_build?.movable ?? 0;
   // What an epic with no word of its own follows: the house switch, as the frame read it.
   const follows = effectiveModelWord(null, route ? route.provider === 'deepseek' : null);
   const overrides = [
@@ -68,7 +74,7 @@ export function DispatchArcControls({ arc }: { arc: DispatcherArc }) {
     <ActionBar
       // Only where a verb would be taken: an arc with nothing live and nothing stopped draws no verb,
       // so a deck never offers a press the dispatcher would refuse.
-      verbs={arc.walking || resumable || arc.armable > 0 || arc.armed > 0 ? (
+      verbs={arc.walking || resumable || arc.armable > 0 || arc.armed > 0 || movable > 0 ? (
         <>
           {/* `Accept when cut` over the deck: every DESIGNED member is Accepted ahead of its cut, each on its
               own current design (`arc.armable`); once none is left to press, the armed word and Cancel
@@ -84,6 +90,10 @@ export function DispatchArcControls({ arc }: { arc: DispatcherArc }) {
           {resumable && (
             <Button size="sm" className="h-8 finger:h-11" disabled={held} onClick={() => void resume()}
               data-dispatch-arc-resume>{t('runner.resume')}</Button>
+          )}
+          {/* THE EPIC'S BUILD IN ONE SESSION: every feature the plan card's press would move, drawn while any would be. */}
+          {movable > 0 && arc.single_build !== null && (
+            <ArcOneSessionPress movable={movable} width={arc.single_build.width} busy={held} onPress={() => void single()} />
           )}
         </>
       ) : null}

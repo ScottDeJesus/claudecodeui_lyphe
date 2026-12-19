@@ -1,7 +1,7 @@
 import type { Tone } from '@/shared/types';
 
 /** Which way a figure moved against what it is compared to: lower is a saving, higher an extra cost, the same is even. */
-export type ChangeMark = 'saving' | 'extra' | 'even';
+type ChangeMark = 'saving' | 'extra' | 'even';
 
 const MINUS_SIGN = '−';
 const TENTHS = 10;
@@ -10,14 +10,16 @@ const MODEL_ID = /^(?:claude-)?([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/;
 const ONE_MILLION = /\[1m\]$/i;
 
 /**
- * Used by ChangeReadout: a signed percentage to one decimal, its mark, and its tone (a saving the better way). `signed` is null for
- * no change, which has no sign to show.
+ * Used by the Usage-saving mode and Lean context charts: a signed percentage as a chart row's change. It is rounded to one
+ * decimal and signed (− a saving, + an extra cost), put in the caller's words (`say`, handed null when there is no change), toned
+ * a saving the better way, and marked. Null in, null out: nothing to compare.
  */
-export function signedChange(percent: number): { mark: ChangeMark; tone: Tone; signed: string | null } {
+export function changeOf(percent: number | null, say: (signed: string | null) => string): { words: string; tone: Tone; mark: ChangeMark } | null {
+  if (percent === null) return null;
   const tenths = Math.round(percent * TENTHS) / TENTHS;
-  if (tenths === 0) return { mark: 'even', tone: 'neutral', signed: null };
+  if (tenths === 0) return { words: say(null), tone: 'neutral', mark: 'even' };
   const size = Math.abs(tenths).toFixed(1).replace(/\.0$/, '');
-  return tenths < 0 ? { mark: 'saving', tone: 'positive', signed: `${MINUS_SIGN}${size}%` } : { mark: 'extra', tone: 'warn', signed: `+${size}%` };
+  return tenths < 0 ? { words: say(`${MINUS_SIGN}${size}%`), tone: 'positive', mark: 'saving' } : { words: say(`+${size}%`), tone: 'warn', mark: 'extra' };
 }
 
 /**

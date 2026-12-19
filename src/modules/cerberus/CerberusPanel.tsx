@@ -27,6 +27,7 @@ import { markLook, nodeMark } from '@/modules/cerberus/utils/cerberusStatus';
 import { fleetHeadline } from '@/modules/cerberus/utils/fleetWords';
 import { fleetHoop, groupLabel, groupOfMore, machineWord, moreSlotId } from '@/modules/cerberus/utils/fleetHoop';
 import type { FleetGroupId } from '@/modules/cerberus/utils/fleetHoop';
+import { GinaView } from '@/modules/daybook-feedback';
 import { ProvingViews } from '@/modules/proving-views';
 import { SchedulingView } from '@/modules/scheduling-report';
 import { UploadsView } from '@/modules/upload-runs';
@@ -80,7 +81,8 @@ type OtherOpening = { kind: 'fleet' } | { kind: 'more'; groupId: FleetGroupId };
  *   wardens' update and Enroll a node, what is muted, and What happened.
  * - A run's "more" slot, past its 23 slots: the rest of its machines, each a press that opens it.
  *
- * THE FOOT (`CerberusFoot`): the seven faces, Fleet · Catalog · History · Tours · Bulletins · Uploads · Scheduling, and on the fleet
+ * THE FOOT (`CerberusFoot`): the ten faces, Fleet · Catalog · Fixes · History · Tours · Bulletins · Uploads · Scheduling ·
+ * Proving · Gina, and on the fleet
  * the plus that enrolls a node. On any other face the face is the work, in its own scroller, and the instrument is docked at the
  * foot's start, still live; a press on it, or the Fleet face, brings the fleet back.
  *
@@ -91,7 +93,7 @@ type OtherOpening = { kind: 'fleet' } | { kind: 'more'; groupId: FleetGroupId };
  * read has answered for 90 s, the banner stands over the scene, and the fleet's live line stops saying Live. A monitor that cannot
  * see must never look green. Both banners are keyed by Try again's finished reads, so a retry that fails again is heard again.
  *
- * TOURS, BULLETINS, UPLOADS AND SCHEDULING ARE KEPT MOUNTED (`KeptView`): each mounts on its first show and is `hidden` after, so
+ * TOURS, BULLETINS, UPLOADS, SCHEDULING, PROVING AND GINA ARE KEPT MOUNTED (`KeptView`): each mounts on its first show and is `hidden` after, so
  * the place a person left survives a visit to another face, and each reads on open and on a press, never while hidden. Catalog
  * and History mount only while they show. The machine and fleet openings are the fleet's own and close as another face is chosen.
  *
@@ -309,6 +311,9 @@ export function CerberusPanel({ projectChoices }: CerberusPanelProps) {
                     </KeptView>
                     <KeptView id="proving" view={view} shownOnce={shownOnce} label={t('cerberus.provingViews.tab')}>
                       <ProvingViews />
+                    </KeptView>
+                    <KeptView id="gina" view={view} shownOnce={shownOnce} label={t('cerberus.gina.tab')}>
+                      <GinaView shown={view === 'gina'} />
                     </KeptView>
                   </div>
                 </ScrollArea>

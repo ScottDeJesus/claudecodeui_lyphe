@@ -43,7 +43,7 @@ const probe = `async ({page}) => {
     }
   }
   let dialog = false;
-  if (door) { await door.click(); await page.waitForTimeout(1500); dialog = (await firstVisible(page.getByRole('dialog'))) !== null; await page.keyboard.press('Escape'); }
+  if (door) { await door.click(); for (let k = 0; k < 40 && !dialog; k++) { await page.waitForTimeout(250); dialog = (await firstVisible(page.getByRole('dialog'))) !== null; } await page.keyboard.press('Escape'); }
   return { ...seen, door: how, dialog };
 }`;
 

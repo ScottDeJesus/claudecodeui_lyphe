@@ -6,3 +6,7 @@
 // start (after `listen`) and stop (at shutdown).
 export { createRoadmapModule } from './roadmap.module.js';
 export type { RoadmapModule } from './roadmap.module.js';
+// writeArgv, NAME_PATTERN and relayRoadmapWrite: used by the daybook-feedback module (`server/modules/daybook-feedback/`), whose Feature
+// act adds the plan a note became through the roadmap's own write path — the same fences, the same argv, the same relay its POST runs.
+export { NAME_PATTERN, writeArgv } from './roadmap-write.service.js';
+export { relayRoadmapWrite } from './roadmap-relay.service.js';

@@ -64,6 +64,8 @@ export type DispatcherPlanVerbs = ArmAcceptPlanVerbs & {
 export type DispatcherArcVerbs = ArmAcceptArcVerbs & {
   stop(): Promise<void>;
   resume(): Promise<void>;
+  /** Every feature of the epic that the plan card's press would move to a one-session build, in one write (`dispatcher single <arc>`). */
+  single(): Promise<void>;
   /** The operator's lift of the pacer's hold for the epic's OWN queued outings, and its undo — none of its plans' phases. */
   override(): Promise<void>;
   overrideOff(): Promise<void>;
@@ -249,8 +251,11 @@ export function useDispatcherVerbs(
     async () => { await send('override-off', () => (scope === 'arc' ? api.dispatcher.arcOverrideOff(name) : api.dispatcher.overrideOff(name))); },
     [name, scope, send],
   );
-  // The plan card's one-session build of a feature already cut: a plan's alone, no arc door opens on it.
-  const single = useCallback(async () => { await send('single', () => api.dispatcher.single(name)); }, [name, send]);
+  // The one-session build of a feature already cut (the plan card's) or of every such feature of an epic (the deck's): one verb, two doors.
+  const single = useCallback(
+    async () => { await send('single', () => (scope === 'arc' ? api.dispatcher.arcSingle(name) : api.dispatcher.single(name))); },
+    [name, scope, send],
+  );
   // The operator's brake on one feature's or one epic's planning, and its lift: two doors of the dispatcher's own pair,
   // one `busy`. The dispatcher resolves the name and says why it refused; nothing is drawn until the next frame. Each hands back
   // whether the lane took the press, so the button can hold itself until the frame shows it (`PlanningPausePress`).
@@ -275,6 +280,6 @@ export function useDispatcherVerbs(
   // "Accept when cut" and its Cancel: this hook's `send` carries them (`useArmAcceptVerbs`), both doors.
   const armVerbs = useArmAcceptVerbs(name, scope, send);
 
-  if (scope === 'arc') return { stop, resume, override, overrideOff, pausePlanning, resumePlanning, setModel, ...armVerbs, busy };
+  if (scope === 'arc') return { stop, resume, single, override, overrideOff, pausePlanning, resumePlanning, setModel, ...armVerbs, busy };
   return { stop, resume, release, schedule, park, unpark, drop, plannerResume, override, overrideOff, single, pausePlanning, resumePlanning, setModel, answer, ...armVerbs, busy };
 }

@@ -10,7 +10,7 @@ const read = answerReader(SAVING_MODE_WORDS.command);
 /**
  * The Usage-saving mode section's reader: `saving-mode --days N` (~/.claude/scripts/saving-mode, which reads the dispatcher's
  * store, the chain records and the launch records and calls no model) through `verb.ts`. Builds the counts key by key and carries
- * the rows of `bands`, `kinds`, `gates` and `builds` as printed; computes nothing.
+ * the rows of `bands`, `kinds` and `builds` as printed; computes nothing.
  */
 export function createSavingModeReader(bin: string): (days: number) => Promise<SavingModeAnalytics> {
   return async (days) => narrowAnswer(await runVerbForJson(bin, ['--days', String(days)], SAVING_MODE_WORDS));
@@ -33,7 +33,6 @@ function narrowAnswer(answer: unknown): SavingModeAnalytics {
     },
     launches: { tally: read.numberAt(launches, 'tally'), priced: read.numberAt(launches, 'priced') },
     kinds: read.rowsAt(answer, 'kinds'),
-    gates: read.rowsAt(answer, 'gates'),
     builds: read.rowsAt(answer, 'builds'),
   };
 }

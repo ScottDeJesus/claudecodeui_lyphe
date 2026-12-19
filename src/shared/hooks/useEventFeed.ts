@@ -18,6 +18,9 @@ export type FeedEvent<F> = { kind: 'open' } | { kind: 'frame'; frame: F };
 
 type FeedListener<F> = (event: FeedEvent<F>) => void;
 
+/** No named events: one array, so a caller that names none does not re-dial the feed each render. */
+const NO_EVENT_NAMES: readonly string[] = [];
+
 /**
  * The feed's one connection, as its readers hold it: they subscribe, and never open a connection of their own. `redial` dials
  * a feed that was refused at once instead of at the end of its wait (a press of Refresh or Try again asks it); it does
@@ -32,8 +35,10 @@ export type EventFeed<F> = { subscribe: (listener: FeedListener<F>) => () => voi
 type EventFeedAsk<F> = {
   /** Read at every dial, not once: it carries the stored token, which may change. */
   url: () => string;
-  /** Turns one message's data into a frame; a `null` is dropped and no listener hears it. */
-  parse: (data: string) => F | null;
+  /** Turns one message's data into a frame; a `null` is dropped and no listener hears it. `eventName` is `message` for an event with no name. */
+  parse: (data: string, eventName: string) => F | null;
+  /** The names of the server's NAMED events (`event: note`) to hear beside the unnamed ones: the browser's `onmessage` hears an event with no name only. */
+  eventNames?: readonly string[];
   /** Opens the feed while true, and closes it the moment it is false. */
   active: boolean;
   /** The feed's name as its console lines say it, e.g. `'upload runs'`. */
@@ -83,9 +88,10 @@ function createHub<F>(name: string): FeedHub<F> {
  * cleared when the view is hidden. It is the one timer here, and it asks nothing but "is the feed answering": what moved
  * meanwhile is read on the `open` that ends the wait.
  *
- * Used by the upload-runs module's `useRunsFeed` and the scheduling-report module's `useSchedulingRead`.
+ * Used by the upload-runs module's `useRunsFeed`, the scheduling-report module's `useSchedulingRead` and the daybook-feedback
+ * module's `useNotesRead` (whose feed sends named events).
  */
-export function useEventFeed<F>({ url, parse, active, name }: EventFeedAsk<F>): EventFeed<F> {
+export function useEventFeed<F>({ url, parse, eventNames = NO_EVENT_NAMES, active, name }: EventFeedAsk<F>): EventFeed<F> {
   const hostWindow = useHostWindow();
   // The listeners' registry, made once: every reader subscribes to this same object, so it must outlive any render.
   const [hub] = useState(() => createHub<F>(name));
@@ -96,6 +102,8 @@ export function useEventFeed<F>({ url, parse, active, name }: EventFeedAsk<F>): 
     urlRef.current = url;
     parseRef.current = parse;
   });
+  // Named per feed and fixed for its life; read at each dial.
+  const namesRef = useRef(eventNames);
 
   useEffect(() => {
     if (!active) return undefined;
@@ -113,10 +121,12 @@ export function useEventFeed<F>({ url, parse, active, name }: EventFeedAsk<F>): 
         refusals = 0;
         hub.publish({ kind: 'open' });
       };
-      dialled.onmessage = (message) => {
-        const frame = parseRef.current(message.data);
+      const hear = (message: MessageEvent) => {
+        const frame = parseRef.current(message.data, message.type);
         if (frame !== null) hub.publish({ kind: 'frame', frame });
       };
+      dialled.onmessage = hear;
+      for (const eventName of namesRef.current) dialled.addEventListener(eventName, hear);
       dialled.onerror = () => {
         // CONNECTING is a drop the browser is already re-dialling; CLOSED is a refusal it will not retry.
         if (dialled.readyState !== EventSource.CLOSED) return;

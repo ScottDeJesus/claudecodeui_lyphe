@@ -1,6 +1,6 @@
 // The soul pin row prints a Code Mode agent's task line in its line and its tooltip, never the tools preamble.
 //
-// protects: src/modules/chat/transcript/SoulLaunchPinRow.tsx, server/modules/dispatch-souls/soul-launch.transport.ts, /home/lyphe/.claude/hooks/plan_runner/code_mode/words.py
+// protects: src/modules/chat/transcript/SoulLaunchPinRow.tsx, server/modules/dispatch-souls/soul-launch.transport.ts, /home/lyphe/.claude/hooks/plan_runner/code_mode/words.py, src/modules/chat/transcript/SubagentCore.tsx, src/shared/hooks/useCoreMaterials.ts
 // writes: none
 //
 // No model call. The charters come from the real words.py; the launch directories are scratch folders the case removes.
@@ -56,12 +56,17 @@ function launchDir(root: string, name: string, brief: string, agent: string): st
 }
 
 const TASK = "Iris: hunt ui — CloudCLI";
+// The row draws a SubagentCore, whose useCoreMaterials reads a client-only store with no server snapshot; the draw gives it one
+// (patched on react's CJS exports before the first ESM import of react, which snapshots them) so the server render can reach the markup this case reads.
 const DRAW = [
   "import fs from 'node:fs';",
-  "import { createElement } from 'react';",
-  "import { renderToStaticMarkup } from 'react-dom/server';",
-  "import { ToastProvider } from '" + ROOT + "/src/shared/context/ToastContext.tsx';",
-  "import { SoulLaunchPinRow } from '" + ROOT + "/src/modules/chat/transcript/SoulLaunchPinRow.tsx';",
+  "import { createRequire } from 'node:module';",
+  "const React: any = createRequire('" + ROOT + "/package.json')('react');",
+  "React.useSyncExternalStore = (_subscribe: any, getSnapshot: any) => getSnapshot();",
+  "const { createElement } = React;",
+  "const { renderToStaticMarkup } = await import('react-dom/server');",
+  "const { ToastProvider } = await import('" + ROOT + "/src/shared/context/ToastContext.tsx');",
+  "const { SoulLaunchPinRow } = await import('" + ROOT + "/src/modules/chat/transcript/SoulLaunchPinRow.tsx');",
   "const launch = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));",
   "const row = createElement(SoulLaunchPinRow as any, { launch, modelLabel: null, onDismiss: () => {}, onOpen: () => {}, openLabel: 'Open' });",
   "process.stdout.write('MARKUP:' + renderToStaticMarkup(createElement(ToastProvider as any, null, row)));",
