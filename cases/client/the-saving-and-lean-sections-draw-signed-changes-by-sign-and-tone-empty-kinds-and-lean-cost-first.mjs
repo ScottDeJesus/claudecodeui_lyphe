@@ -1,9 +1,11 @@
 // THE TWO SECTIONS ON SCREEN (analytics-for-saving-mode-and-lean). The signed-in Analytics page is served both sections' answers as
 // fixtures (the routes fulfilled in the page, nothing read from the house), each judged at desktop and at phone width:
-// - Usage-saving mode: the feature and card kinds have no single-session build and each says "no single-session builds yet" beside
-//   the ordinary baseline's figures, with no change toned; the inline kind's signed changes each carry their + or − in their words
-//   and a tone (data-change-tone saving | extra | even) that agrees with the sign, so the colour is never the only telling; a plain
-//   line ([data-saving-fairness]) says the comparison is per file the design names.
+// - Usage-saving mode (drawn as paired bars, one row per kind: [data-pair-row], its chart in [data-saving-part="cost"] then the small
+//   multiples in [data-saving-part="detail"]): the feature and card kinds have no single-session build and each says "no
+//   single-session build yet" beside the ordinary baseline's figures, with no change toned; the inline kind's signed changes
+//   ([data-change-words]) each carry their + or − in their words and a tone (the row's data-change-tone saving | extra | even) that
+//   agrees with the sign, so the colour is never the only telling; a plain line ([data-saving-fairness]) says the comparison is
+//   per file the design names.
 // - Lean context: the first part of the section is the cost comparison (data-lean-part="cost"), what was freed comes after it; with
 //   the service down, one line ([data-lean-service="down"]) says so and the cost comparison is still drawn.
 // Neither panel scrolls sideways. The Analytics place is opened as walk/screens.toml opens it (the places rail's insights button,
@@ -30,16 +32,19 @@ const SIZES = [
 const STATES = [{ id: "saving-mode", service: null }, { id: "lean-context", service: "up" }, { id: "lean-context", service: "down" }];
 const SAVING_ROUTE = /\/api\/analytics\/saving-mode(\?|$)/;
 const LEAN_ROUTE = /\/api\/analytics\/lean-context(\?|$)/;
-const NO_SINGLE = /no single-session builds yet/i;
+const NO_SINGLE = /no single-session builds? yet/i;
 const SIGNED = /([+−-])\s?(\d+(?:\.\d+)?)/;
 const SIGN_OF_TONE = { extra: "+", saving: "−" };
 const PERCENT_SLACK = 0.6;
 const ONE_LINE_MAX = 200;
 const SAW_ROWS = 6;
-const INLINE_CHANGES = { tokens_read: ["saving", 30], tokens_written: ["extra", 12.5], cost_usd: ["saving", 18.2], wall_s: ["extra", 40] };
+const INLINE_CHANGES = { tokens_read: ["saving", 30], tokens_written: ["extra", 12.5], cost_usd: ["saving", 18.2], wall_s: ["extra", 40], cost_per_file: ["saving", 10.1] };
+// The charts in document order: the cost chart, then the small multiples, each keyed by the figure it draws.
+const SAVING_CHARTS = { cost: ["cost_usd"], detail: ["cost_per_file", "tokens_read", "tokens_written", "wall_s"] };
+const LEAN_CHARTS = ["cost_usd", "re_reading", "fresh_reading", "written"];
 const LEAN_CHANGES = { cost_usd: ["extra", 13.5], re_reading: ["saving", 37.5], fresh_reading: ["extra", 50] };
-const EMPTY_ARM = { builds: 0, tokens_read: null, tokens_written: null, cost_usd: null, wall_s: null, cost_per_file: null };
-const NO_CHANGE = { tokens_read: null, tokens_written: null, cost_usd: null, wall_s: null, cost_per_file: null };
+const EMPTY_ARM = { builds: 0, tokens_read: null, tokens_cached: null, tokens_written: null, cost_usd: null, wall_s: null, cost_per_file: null };
+const NO_CHANGE = { tokens_read: null, tokens_cached: null, tokens_written: null, cost_usd: null, wall_s: null, cost_per_file: null };
 
 const now = () => Math.floor(Date.now() / 1000);
 const flat = (text) => String(text ?? "").replace(/\s+/g, " ").slice(0, 160);
@@ -48,7 +53,8 @@ const flat = (text) => String(text ?? "").replace(/\s+/g, " ").slice(0, 160);
 function savingAnswer() {
   const at = now();
   const build = (name, kind, arm, cost) => ({
-    name, kind, arm, chain: null, model: arm === "single" ? "opus" : null, files: 9, tokens_read: 2940000, tokens_written: 50625,
+    name, kind, arm, chain: null, model: arm === "single" ? "opus" : null, files: 9, tokens_read: 2940000, tokens_cached: 2100000, tokens_written: 50625,
+    gate_cost: arm === "single" ? { scenarios: 0.3, build: 1.1, review: 0.5, docs: 0.2, other: cost - 2.1 } : null,
     cost_usd: cost, wall_s: 7560, cost_per_file: cost / 9, band_cost_per_file: arm === "single" ? 0.278 : null,
     sent_back: arm === "single" ? 1 : null, compacted: arm === "single" ? true : null, finished_at: at - 3600, band: 0, cost_basis: "tally",
   });
@@ -61,16 +67,15 @@ function savingAnswer() {
     left_out: { no_record: 0, other_provider: 0, unreadable: 0 },
     launches: { tally: 4, priced: 0 },
     kinds: [
-      { kind: "feature", single: EMPTY_ARM, ordinary: { builds: 6, tokens_read: 4200000, tokens_written: 61000, cost_usd: 4.12, wall_s: 5400, cost_per_file: 0.31 }, change: NO_CHANGE },
-      { kind: "card", single: EMPTY_ARM, ordinary: { builds: 4, tokens_read: 1300000, tokens_written: 22000, cost_usd: 1.37, wall_s: 2100, cost_per_file: 0.28 }, change: NO_CHANGE },
+      { kind: "feature", single: EMPTY_ARM, ordinary: { builds: 6, tokens_read: 4200000, tokens_cached: 3000000, tokens_written: 61000, cost_usd: 4.12, wall_s: 5400, cost_per_file: 0.31 }, change: NO_CHANGE },
+      { kind: "card", single: EMPTY_ARM, ordinary: { builds: 4, tokens_read: 1300000, tokens_cached: 900000, tokens_written: 22000, cost_usd: 1.37, wall_s: 2100, cost_per_file: 0.28 }, change: NO_CHANGE },
       {
         kind: "inline",
-        single: { builds: 1, tokens_read: 2940000, tokens_written: 50625, cost_usd: 2.29, wall_s: 7560, cost_per_file: 0.25 },
-        ordinary: { builds: 5, tokens_read: 4200000, tokens_written: 45000, cost_usd: 2.8, wall_s: 5400, cost_per_file: 0.278 },
-        change: { tokens_read: -30, tokens_written: 12.5, cost_usd: -18.2, wall_s: 40, cost_per_file: -10.1 },
+        single: { builds: 1, tokens_read: 2940000, tokens_cached: 2100000, tokens_written: 50625, cost_usd: 2.29, wall_s: 7560, cost_per_file: 0.25 },
+        ordinary: { builds: 5, tokens_read: 4200000, tokens_cached: 3000000, tokens_written: 45000, cost_usd: 2.8, wall_s: 5400, cost_per_file: 0.278 },
+        change: { tokens_read: -30, tokens_cached: -30, tokens_written: 12.5, cost_usd: -18.2, wall_s: 40, cost_per_file: -10.1 },
       },
     ],
-    gates: ["scenarios", "build", "review", "docs"].map((gate, i) => ({ gate, builds: 1, tokens_read: 300000 * (i + 1), tokens_written: 9000, cost_usd: 0.3 * (i + 1), wall_s: 600 * (i + 1) })),
     builds: [
       build("Build a cut feature in one session", "inline", "single", 2.29),
       build("Tidy the board filters", "inline", "ordinary", 2.8),
@@ -144,27 +149,35 @@ async function standingPanel(page, id) {
 }
 
 async function factsOf(page, id) {
-  return page.evaluate((panelId) => {
+  return page.evaluate(({ panelId, savingCharts, leanCharts }) => {
     const panel = document.querySelector(`[data-analytics-panel="${panelId}"]`);
-    const changes = (root) => [...root.querySelectorAll("[data-change]")].map((each) => ({
-      key: each.getAttribute("data-change"), tone: each.getAttribute("data-change-tone"), text: (each.textContent ?? "").trim(), shown: each.getClientRects().length > 0,
+    // Every row of every paired-bar chart under `root`, each keyed by the figure its chart (in document order) draws.
+    const rowsOf = (root, figures) => [...root.querySelectorAll("[data-pair-bars]")].flatMap((chart, at) => [...chart.querySelectorAll("[data-pair-row]")].map((row) => {
+      const words = row.querySelector("[data-change-words]");
+      return {
+        row: row.getAttribute("data-pair-row"), key: figures[at], tone: row.getAttribute("data-change-tone"), whole: row.innerText,
+        text: words === null ? "" : (words.textContent ?? "").trim(), has: words !== null, shown: words !== null && words.getClientRects().length > 0,
+      };
     }));
     const kinds = {};
+    const cost = panel.querySelector('[data-saving-part="cost"]');
+    const detail = panel.querySelector('[data-saving-part="detail"]');
+    const saving = [...(cost === null ? [] : rowsOf(cost, savingCharts.cost)), ...(detail === null ? [] : rowsOf(detail, savingCharts.detail))];
     for (const kind of ["feature", "card", "inline"]) {
-      const block = panel.querySelector(`[data-saving-kind="${kind}"]`);
-      kinds[kind] = block === null ? null : { text: block.innerText, changes: changes(block) };
+      const lead = saving.find((each) => each.row === kind && each.key === "cost_usd");
+      kinds[kind] = lead === undefined ? null : { text: lead.whole, changes: saving.filter((each) => each.row === kind && each.has) };
     }
-    const cost = panel.querySelector('[data-lean-part="cost"]');
+    const leanCost = panel.querySelector('[data-lean-part="cost"]');
     const down = panel.querySelector('[data-lean-service="down"]');
     return {
       kinds,
       fairness: panel.querySelector("[data-saving-fairness]")?.innerText.trim() ?? null,
       parts: [...panel.querySelectorAll("[data-lean-part]")].map((each) => each.getAttribute("data-lean-part")),
-      costChanges: cost === null ? [] : changes(cost),
+      costChanges: leanCost === null ? [] : rowsOf(leanCost, leanCharts).filter((each) => each.has),
       down: down === null ? null : { text: down.innerText.trim(), shown: down.getClientRects().length > 0 },
       overflow: panel.scrollWidth - panel.clientWidth,
     };
-  }, id);
+  }, { panelId: id, savingCharts: SAVING_CHARTS, leanCharts: LEAN_CHARTS });
 }
 
 function judgeToned(where, change) {
@@ -192,17 +205,17 @@ function judgeSaving(facts) {
   const wrong = [];
   for (const [kind, baseline] of [["feature", "4.12"], ["card", "1.37"]]) {
     const block = facts.kinds[kind];
-    if (block === null) { wrong.push(`no ${kind} block ([data-saving-kind="${kind}"])`); continue; }
-    if (!NO_SINGLE.test(block.text)) wrong.push(`the ${kind} block does not say "no single-session builds yet": ${flat(block.text)}`);
-    if (!block.text.includes(baseline)) wrong.push(`the ${kind} block does not show the ordinary baseline's $${baseline}`);
+    if (block === null) { wrong.push(`no ${kind} row in the cost chart ([data-pair-row="${kind}"])`); continue; }
+    if (!NO_SINGLE.test(block.text)) wrong.push(`the ${kind} row does not say "no single-session builds yet": ${flat(block.text)}`);
+    if (!block.text.includes(baseline)) wrong.push(`the ${kind} row does not show the ordinary baseline's $${baseline}`);
     const toned = block.changes.filter((change) => change.tone === "saving" || change.tone === "extra");
-    if (toned.length > 0) wrong.push(`the ${kind} block tones ${toned.length} changes with no single-session build to compare`);
+    if (toned.length > 0) wrong.push(`the ${kind} row tones ${toned.length} changes with no single-session build to compare`);
   }
   const inline = facts.kinds.inline;
-  if (inline === null) wrong.push('no inline block ([data-saving-kind="inline"])');
+  if (inline === null) wrong.push('no inline row in the cost chart ([data-pair-row="inline"])');
   else {
     for (const change of inline.changes) wrong.push(...judgeToned("inline", change));
-    wrong.push(...judgeExpected("the inline block", inline.changes, INLINE_CHANGES));
+    wrong.push(...judgeExpected("the inline rows", inline.changes, INLINE_CHANGES));
   }
   if (facts.fairness === null || !/\bfiles?\b/i.test(facts.fairness)) wrong.push(`no plain per-file line ([data-saving-fairness]): ${flat(facts.fairness)}`);
   if (facts.overflow > 1) wrong.push(`the saving panel scrolls sideways by ${facts.overflow}px`);

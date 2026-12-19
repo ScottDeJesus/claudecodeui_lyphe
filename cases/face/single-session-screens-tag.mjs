@@ -1,4 +1,4 @@
-// protects: src/modules/dispatcher/SingleTag.tsx, src/modules/kanban/card-drawer/KanbanCardDrawer.tsx, src/modules/dispatcher/PlanFace.tsx
+// protects: src/modules/dispatcher/SingleTag.tsx, src/modules/kanban/card-drawer/KanbanCardDrawer.tsx, src/modules/dispatcher/PlanFace.tsx, src/modules/i18n/locales/
 // writes: none
 //
 // A card whose single is not null is read as source → SingleTag is a neutral kit Badge reading Single session beside the pick in S12's four forms (automatic at or over the line, automatic under it, set in Agent Chains, files alone before launch), each form said in en and spelled in es and ko, drawn on the plan card's face and in KanbanCardDrawer from card.single.
@@ -77,7 +77,7 @@ runCase(async () => {
   const flats = {};
   for (const loc of LOCALES) flats[loc] = await flatten(loc);
   for (const [re, what] of FORMS) {
-    const ids = [...flats.en].filter(([, v]) => re.test(norm(v)));
+    const ids = [...flats.en].filter(([id, v]) => /^[^:]+:dispatcher\.single\./.test(id) && re.test(norm(v)));
     if (ids.length === 0) wrong.push("en holds no word for the " + what + " form");
     for (const [id, v] of ids) for (const loc of ["es", "ko"]) {
       const w = flats[loc].get(id);

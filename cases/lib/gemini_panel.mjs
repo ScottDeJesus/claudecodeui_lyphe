@@ -17,7 +17,8 @@
 //   await panel.text() / await panel.usd(3.11)        // what the view says; the view's own words for a dollar figure
 //
 // NOTHING REAL IS READ OR WRITTEN: every GET and PUT of /api/gemini-usage and /api/gemini-meter the page sends is answered
-// here, so no switch moves at the connector or the meter. The view is the real one, imported through the running Vite
+// here, and so is the view's third door, GET /api/routes-usage/usage (panel.routesAsked, panel.serve.routes), kept out of
+// panel.asked so a case counting the two Gemini doors' reads never counts it. No switch moves at the connector or the meter. The view is the real one, imported through the running Vite
 // server and mounted under the page's own React, in a host of the case's own laid over the app. hookEdits
 // ([RegExp, replacement] pairs) mount the view over a rewritten copy of useGeminiUsage.ts: a copy of a case passes them to
 // show the case can fail.
@@ -32,6 +33,7 @@ const FIGURES = "/src/modules/gemini-spend/geminiFigures.ts";
 const ENTRY = "/src/main.tsx";
 const READS = /\/api\/gemini-(usage|meter)\/usage(\?|$)/;
 const PRESSES = /\/api\/gemini-(usage|meter)\/switches\//;
+const ROUTES = /\/api\/routes-usage\/usage(\?|$)/;
 const WORDS = JSON.parse(fs.readFileSync(new URL("../../src/modules/i18n/locales/en/common.json", import.meta.url), "utf8"));
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -66,6 +68,15 @@ const row = (feature, label, enabled, cost) => ({
   feature, label, enabled, calls: 2, failures: 0, unmeasured_calls: 0, input_tokens: 120, output_tokens: 40,
   cost_usd: cost, models: ["gemini-2.5-flash"], last_at: new Date().toISOString(),
 });
+
+/** The Routes door (the view's third), served empty so the view never waits on the real connector for it. */
+function routesBody(range) {
+  return {
+    account_id: "case-account", range, from: day(), to: day(), cost_basis: "list prices, an estimate", cost_usd: 0, calls: 0, failures: 0, kept: 0,
+    month: { month: day().slice(0, 7), billable_calls: 0, free_calls: 0, cost_usd: 0 },
+    skus: [], days: [], callers: [], processes: [], unpriced_skus: [],
+  };
+}
 
 function connectorBody(range, on) {
   return {
@@ -103,6 +114,7 @@ export async function geminiPanel(t, { serve = {}, hookEdits = [] } = {}) {
   panel.defaults = {
     connector: (range) => ({ status: 200, body: connectorBody(range, on.connector) }),
     meter: (range) => ({ status: 200, body: meterBody(range, on.meter) }),
+    routes: (range) => ({ status: 200, body: routesBody(range) }),
     put: (put) => {
       on[put.door][put.feature] = put.body?.enabled === true;
       return { status: 200, body: { feature: put.feature, enabled: on[put.door][put.feature] } };
@@ -111,6 +123,12 @@ export async function geminiPanel(t, { serve = {}, hookEdits = [] } = {}) {
   panel.serve = { ...panel.defaults, ...serve };
   const answer = (route, { status, body }) =>
     route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) }).catch(() => undefined);
+  panel.routesAsked = [];
+  await page.route(ROUTES, async (route) => {
+    const range = new URL(route.request().url()).searchParams.get("range");
+    panel.routesAsked.push({ door: "routes", range });
+    await answer(route, panel.serve.routes(range));
+  });
   await page.route(READS, async (route) => {
     const url = new URL(route.request().url());
     const door = url.pathname.includes("/gemini-meter/") ? "meter" : "connector";
