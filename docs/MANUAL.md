@@ -1110,8 +1110,9 @@ ever touched. Its auth database is a copy too (`DATABASE_PATH` = `$APPS_AUTH_DB`
 
 **The auth database copy.**
 
-- `copy_live_auth_db` (run by `boot_probe_server`) makes `$APPS_AUTH_DB` only when the port has none, so a caller that kills its server and boots again (`chat-idle-restore.sh`) keeps the chats its first server wrote; the stop removes it (`remove_auth_db_copy`: the file, `-wal`, `-shm`, behind the same guarded `case` as the Cerberus store).
-- The copy is SQLite's backup API (`backup_sqlite_db`), never `cp`, owner-only (`umask 077`: it holds `jwt_secret`); the source opens read-only (`mode=ro`), so a missing source fails the boot and creates no empty database.
+- `copy_live_auth_db` (run by `boot_probe_server`) makes `$APPS_AUTH_DB` only when the port has none, so a caller that kills its server and boots again (`chat-idle-restore.sh`) keeps the chats its first server wrote; the stop removes it (`remove_auth_db_copy`: the file, `-wal`, `-shm`, `.part`, `.part-journal`, behind the same guarded `case` as the Cerberus store).
+- The copy is SQLite's backup API (`backup_sqlite_db`), never `cp`, owner-only (`umask 077`: it holds `jwt_secret`); the source opens read-only (`mode=ro`), so a missing source fails the boot at once and creates no empty database.
+- `backup_sqlite_db` builds the copy in `<to>.part` and renames it over `<to>` only when whole, because `copy_live_auth_db` keeps any file it finds at `$APPS_AUTH_DB`: a copy that died mid-way must never stand there. On a SQLite error (a transient `disk I/O error` while the operator's server writes the source) it removes its own `.part`, `-journal`, `-wal`, `-shm` and retries, up to four times, a second apart; the source opens with a 30 s busy timeout. `keep_probe_auth_db` uses the same function.
 - `APPS_AUTH_DB_SOURCE=<file>` makes the first copy from that file instead of the live one; `keep_probe_auth_db <file>` copies this port's database to `<file>`, which outlives the stop. why: a probe whose chat must outlive a stop or reach a second port's server (`.verify/custom-compaction-whole.sh`, `.verify/compaction-opening-history.sh`).
 - A verify that reads rows the probe server writes reads `"$APPS_AUTH_DB"`, never `~/.cloudcli/auth.db`.
 

@@ -163,8 +163,8 @@ boot_probe_server() {
 # port's server, keeps its server's copy with `keep_probe_auth_db` and boots the next server from it. A copy
 # already there is kept, so a caller that kills its server and boots again (chat-idle-restore.sh) finds the
 # chats its first server wrote; `stop_probe_server` removes it, so the next phase starts fresh. SQLite's own
-# backup API, never `cp`: the operator's server writes the live file in WAL mode, and a byte copy of the
-# main file alone can tear or miss committed pages. The copy holds the jwt_secret, so it is made owner-only.
+# backup API, never `cp`: the operator's server writes the live file while this reads it, and a byte copy
+# can tear or miss committed pages. The copy holds the jwt_secret, so it is made owner-only.
 copy_live_auth_db() {
   [ -f "$APPS_AUTH_DB" ] && return 0
   local source_db="${APPS_AUTH_DB_SOURCE:-$HOME/.cloudcli/auth.db}"
@@ -181,28 +181,57 @@ keep_probe_auth_db() {
 
 # backup_sqlite_db <from> <to>: SQLite's backup API, owner-only — the auth database holds the jwt_secret. A <from>
 # that does not exist fails the call, so a mistyped APPS_AUTH_DB_SOURCE never boots a server on an empty database.
+# The copy is built in `<to>.part` and renamed over <to> only when whole: `copy_live_auth_db` keeps any file it finds
+# at <to>, so a copy that died mid-way (a transient `disk I/O error` while the operator's server wrote the source) must never
+# stand there — the next boot would take a torn database for the live one. A failed attempt removes its own part file
+# and is tried again, up to four times, a second apart.
 backup_sqlite_db() {
   ( umask 077 && python3 - "$1" "$2" <<'PY'
-import sqlite3, sys
+import os, sqlite3, sys, time
 from urllib.parse import quote
-# Read-only by URI: a missing source fails here instead of being created empty, and the live file is never opened for writing.
-source = sqlite3.connect('file:' + quote(sys.argv[1]) + '?mode=ro', uri=True)
-target = sqlite3.connect(sys.argv[2])
-source.backup(target)
-target.close()
-source.close()
+src, dest = sys.argv[1], sys.argv[2]
+part = dest + '.part'
+def drop_part():
+    for suffix in ('', '-journal', '-wal', '-shm'):
+        try:
+            os.remove(part + suffix)
+        except FileNotFoundError:
+            pass
+for attempt in range(1, 5):
+    drop_part()
+    source = target = None
+    try:
+        # Read-only by URI: a missing source fails here instead of being created empty, and the live file is never opened for writing.
+        source = sqlite3.connect('file:' + quote(src) + '?mode=ro', uri=True, timeout=30)
+        target = sqlite3.connect(part)
+        source.backup(target)
+        target.close(); target = None
+        source.close(); source = None
+        os.replace(part, dest)
+        sys.exit(0)
+    except sqlite3.Error as error:
+        print(f'backup_sqlite_db: attempt {attempt} of 4: {error}', file=sys.stderr)
+        for held in (target, source):
+            if held is not None:
+                held.close()
+        drop_part()
+        if 'unable to open database' in str(error) or attempt == 4:
+            sys.exit(1)
+        time.sleep(1)
 PY
   )
 }
 
-# remove_auth_db_copy: deletes this port's auth copy with its -wal and -shm, guarded like every removal below.
+# remove_auth_db_copy: deletes this port's auth copy with its -wal, -shm and the backup's .part (a killed backup leaves it), guarded like every removal below.
 remove_auth_db_copy() {
   local auth_suffix
-  for auth_suffix in "" -wal -shm; do
+  for auth_suffix in "" -wal -shm .part .part-journal; do
     case "${APPS_AUTH_DB}${auth_suffix}" in
       /tmp/*/* | *..*) ;;
       /tmp/apps-auth.db | /tmp/apps-auth.db-wal | /tmp/apps-auth.db-shm \
-        | /tmp/apps-auth-[0-9]*.db | /tmp/apps-auth-[0-9]*.db-wal | /tmp/apps-auth-[0-9]*.db-shm)
+        | /tmp/apps-auth-[0-9]*.db | /tmp/apps-auth-[0-9]*.db-wal | /tmp/apps-auth-[0-9]*.db-shm \
+        | /tmp/apps-auth.db.part | /tmp/apps-auth.db.part-journal \
+        | /tmp/apps-auth-[0-9]*.db.part | /tmp/apps-auth-[0-9]*.db.part-journal)
         rm -f "${APPS_AUTH_DB}${auth_suffix}" ;;
     esac
   done
